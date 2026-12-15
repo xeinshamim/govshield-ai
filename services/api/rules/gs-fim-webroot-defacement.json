@@ -1,0 +1,23 @@
+{
+  "rule_id": "gs-fim-webroot-defacement-001",
+  "version": "1.0.0",
+  "title_bn": "সরকারি বা ব্যাংকিং ওয়েব পোর্টালে অননুমোদিত ফাইল পরিবর্তন (ডিফেসমেন্ট / ওয়েবশেল ঝুঁকি)",
+  "title_en": "Unauthorized Webroot File Modification (Defacement / Webshell Indicator)",
+  "description": "Detects creation or modification of executable web scripts inside production webroot directories outside approved maintenance windows.",
+  "severity": "critical",
+  "event_type": "file_integrity",
+  "mitre_techniques": ["T1491.002", "T1505.003"],
+  "selection": {
+    "payload.action": ["created", "modified"],
+    "payload.path__startswith": ["/var/www/", "/srv/www/", "/opt/portal/public/"],
+    "payload.path__endswith": [".php", ".jsp", ".aspx", ".sh", ".html"]
+  },
+  "exclude": {
+    "payload.actor": ["deploy-pipeline", "ci-release-bot"]
+  },
+  "correlation": {
+    "threshold_count": 1,
+    "window_seconds": 300,
+    "group_by": ["host.hostname"]
+  }
+}

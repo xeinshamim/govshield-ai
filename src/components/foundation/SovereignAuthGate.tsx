@@ -1,0 +1,221 @@
+import React, { useState } from 'react';
+import {
+  Shield,
+  LogIn,
+  ArrowLeft,
+  Globe,
+  BookOpen,
+  Lock,
+  AlertCircle,
+  CheckCircle2,
+} from 'lucide-react';
+import { signInWithGoogle } from '../../lib/firebase';
+
+interface SovereignAuthGateProps {
+  portalNameBn: string;
+  portalNameEn: string;
+  trustZone: 'Z2-SOC-Operations' | 'Z4-Privileged-Management';
+  locale: 'bn' | 'en';
+  onToggleLocale: () => void;
+  onReturnToWebsite: () => void;
+  onOpenDocs?: () => void;
+  authReady: boolean;
+}
+
+export const SovereignAuthGate: React.FC<SovereignAuthGateProps> = ({
+  portalNameBn,
+  portalNameEn,
+  trustZone,
+  locale,
+  onToggleLocale,
+  onReturnToWebsite,
+  onOpenDocs,
+  authReady,
+}) => {
+  const bn = locale === 'bn';
+  const [signingIn, setSigningIn] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleSignIn = async () => {
+    setSigningIn(true);
+    setErrorMsg(null);
+    try {
+      await signInWithGoogle();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Authentication failed.';
+      setErrorMsg(msg);
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0B1220] text-slate-100 flex flex-col font-sans">
+      <header className="border-b border-slate-800 bg-[#0B1220]/95">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4 gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-9 w-9 items-center justify-center rounded-md border border-cyan-500/30 bg-cyan-500/10 text-cyan-400 shrink-0">
+              <Shield className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold tracking-tight text-slate-100">
+                GovShield AI
+              </div>
+              <div className="text-xs text-slate-400 truncate">
+                {bn ? portalNameBn : portalNameEn}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onToggleLocale}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111C2E] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/60 hover:text-cyan-300 transition-colors cursor-pointer"
+            >
+              <Globe className="h-3.5 w-3.5 text-cyan-400" />
+              <span>{bn ? 'English' : 'বাংলা'}</span>
+            </button>
+            {onOpenDocs && (
+              <button
+                type="button"
+                onClick={onOpenDocs}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111C2E] px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-cyan-300 hover:border-cyan-500/60 transition-colors cursor-pointer"
+              >
+                <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
+                <span>{bn ? 'ডকুমেন্টেশন' : 'Docs'}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onReturnToWebsite}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111C2E] px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white hover:border-cyan-500 transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{bn ? 'কর্পোরেট সাইট' : 'Corporate Site'}</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-8 px-6 py-12 lg:grid-cols-12 lg:items-start">
+        <section className="lg:col-span-7 rounded-lg border border-slate-800 bg-[#111C2E] p-6 sm:p-8 space-y-6">
+          <div className="space-y-2">
+            <div className="text-xs font-mono text-cyan-400">
+              {trustZone} · PHASE 1 IDENTITY GATE
+            </div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-50">
+              {bn ? 'যাচাইকৃত সেশন সাইন ইন' : 'Verified Operator Sign-In'}
+            </h1>
+            <p className="text-sm text-slate-400 leading-relaxed">
+              {bn
+                ? 'এই ট্রাস্ট জোনটি ক্রিপ্টোগ্রাফিকভাবে যাচাইকৃত প্রাতিষ্ঠানিক পরিচয়ের মাধ্যমে সুরক্ষিত। কোনো স্ট্যাটিক বা ডেমো টোকেন অনুমোদিত নয়।'
+                : 'This trust zone enforces server-verified identity tokens with verified email claims. Static demo credentials have been retired.'}
+            </p>
+          </div>
+
+          {errorMsg && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-md border border-red-500/40 bg-red-950/30 p-3.5 text-xs text-red-200"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-400 mt-0.5" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            disabled={!authReady || signingIn}
+            onClick={() => void handleSignIn()}
+            className="w-full inline-flex items-center justify-center gap-2.5 rounded-md bg-cyan-500 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-60 transition-colors cursor-pointer"
+          >
+            <LogIn className="h-4 w-4" />
+            <span>
+              {!authReady
+                ? bn
+                  ? 'আইডেন্টিটি সার্ভিস প্রস্তুত হচ্ছে...'
+                  : 'Initializing identity provider...'
+                : signingIn
+                  ? bn
+                    ? 'সাইন ইন যাচাই হচ্ছে...'
+                    : 'Verifying sign-in...'
+                  : bn
+                    ? 'গুগল প্রাতিষ্ঠানিক অ্যাকাউন্ট দিয়ে সাইন ইন করুন'
+                    : 'Sign in with Verified Google Identity'}
+            </span>
+          </button>
+
+          <div className="flex items-start gap-2.5 pt-5 border-t border-slate-800 text-xs text-slate-400 leading-relaxed">
+            <Lock className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+            <span>
+              {bn
+                ? 'টোকেন কখনো ব্রাউজারের localStorage বা কুকিতে সংরক্ষিত হয় না। প্রতিটি API অনুরোধে সার্ভার ক্রিপ্টোগ্রাফিক স্বাক্ষর ও ইমেইল যাচাই করে।'
+                : 'Bearer ID tokens are never stored in localStorage. Every API request is cryptographically verified on the server against verified email and RBAC policies.'}
+            </span>
+          </div>
+        </section>
+
+        <aside className="lg:col-span-5 rounded-lg border border-slate-800 bg-[#111C2E] p-6 space-y-4">
+          <div className="text-xs font-mono uppercase tracking-wider text-slate-300">
+            {bn ? 'ফেজ ১ সক্রিয় নিরাপত্তা নিয়ন্ত্রণ' : 'Phase 1 Enforced Controls'}
+          </div>
+          <ul className="space-y-3 text-xs text-slate-300">
+            <li className="flex items-start gap-2.5 pb-3 border-b border-slate-800/80">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-medium text-slate-100">
+                  {bn ? 'সার্ভার-সাইড টোকেন ভেরিফিকেশন' : 'Server-Side Token Verification'}
+                </div>
+                <p className="text-slate-400 mt-0.5">
+                  {bn
+                    ? 'JWT স্বাক্ষর ও verified email বাধ্যতামূলক।'
+                    : 'Cryptographic JWT verification with verified email requirement.'}
+                </p>
+              </div>
+            </li>
+            <li className="flex items-start gap-2.5 pb-3 border-b border-slate-800/80">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-medium text-slate-100">
+                  {bn ? 'টেন্যান্ট আইসোলেশন ও RBAC' : 'Tenant Isolation & RBAC'}
+                </div>
+                <p className="text-slate-400 mt-0.5">
+                  {bn
+                    ? 'প্রতিটি প্রতিষ্ঠানের ডেটা কঠোরভাবে পৃথক ও মেম্বারশিপ-বাউন্ড।'
+                    : 'Strict tenant boundaries enforced directly in database security rules.'}
+                </p>
+              </div>
+            </li>
+            <li className="flex items-start gap-2.5 pb-3 border-b border-slate-800/80">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-medium text-slate-100">
+                  {bn ? 'WORM SHA-256 অডিট লেজার' : 'WORM SHA-256 Audit Ledger'}
+                </div>
+                <p className="text-slate-400 mt-0.5">
+                  {bn
+                    ? 'অপরিবর্তনীয় অ্যাপেন্ড-অনলি লগ এবং সার্ভার-সাইড চেইন ভেরিফায়ার।'
+                    : 'Append-only audit chain with zero update/delete permissions and server verification.'}
+                </p>
+              </div>
+            </li>
+            <li className="flex items-start gap-2.5">
+              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-medium text-slate-100">
+                  {bn ? 'সভরেন AI গেটওয়ে গার্ডরেইল' : 'Sovereign AI Gateway Guardrails'}
+                </div>
+                <p className="text-slate-400 mt-0.5">
+                  {bn
+                    ? 'RESTRICTED/SECRET ডেটা ব্লক, PII রিডাকশন ও হিউম্যান সাইন-অফ।'
+                    : 'Blocks RESTRICTED/SECRET egress, redacts PII, and mandates human review.'}
+                </p>
+              </div>
+            </li>
+          </ul>
+        </aside>
+      </main>
+    </div>
+  );
+};

@@ -1,0 +1,6 @@
+{
+  "name": "GovShield AI — Master Execution & Threat Command Center",
+  "description": "Bilingual (BN/EN) 24-month execution plan tracker, KPI gate governance console, BDT budget planner, and live AI forensic & threat analysis studio for GovShield AI Technologies.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

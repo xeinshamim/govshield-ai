@@ -1,0 +1,28 @@
+{
+  "rule_id": "gs-ransomware-backup-tamper-002",
+  "version": "1.0.0",
+  "title_bn": "র‍্যানসমওয়্যার ব্যাকআপ ধ্বংস বা শ্যাডো কপি মুছে ফেলার প্রচেষ্টা",
+  "title_en": "Ransomware Backup Destruction or Recovery Inhibit Attempt",
+  "description": "Detects execution of commands commonly abused by ransomware operators to destroy backups, snapshots, or recovery volumes.",
+  "severity": "critical",
+  "event_type": "process_exec",
+  "mitre_techniques": ["T1490", "T1486"],
+  "selection": {
+    "payload.cmdline__contains_any": [
+      "rm -rf /backup",
+      "rm -rf /var/backups",
+      "vssadmin delete shadows",
+      "wbadmin delete catalog",
+      "lvremove -f",
+      "zfs destroy -r"
+    ]
+  },
+  "exclude": {
+    "payload.user": ["govshield-dr-verified"]
+  },
+  "correlation": {
+    "threshold_count": 1,
+    "window_seconds": 60,
+    "group_by": ["host.hostname"]
+  }
+}

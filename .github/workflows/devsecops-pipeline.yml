@@ -1,0 +1,120 @@
+name: GovShield Sovereign DevSecOps Pipeline
+
+on:
+  push:
+    branches: [main, release/*]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+  id-token: write
+
+jobs:
+  # 1. Static Security Analysis & Secret Detection (SAST)
+  security-audit:
+    name: SAST, Secret Scanning & Dependency Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks Secret Scanner
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Run Semgrep SAST Analysis
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >-
+            p/security-audit
+            p/owasp-top-ten
+            p/typescript
+
+  # 2. Build, Test & Lint Validation
+  build-and-test:
+    name: Build, Lint & Unit Test Verification
+    runs-on: ubuntu-latest
+    needs: [security-audit]
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: TypeScript Type-Safety & Lint
+        run: npm run lint
+
+      - name: Firestore Security Rules Static Check
+        run: npx eslint firestore.rules
+
+      - name: Root & Corporate Web Test Suite
+        run: npm test
+
+      - name: Production Vite Build
+        run: npm run build
+
+  # 3. Supply Chain Security, Syft SBOM Generation, Trivy & Cosign Attestation
+  supply-chain-sbom:
+    name: Syft CycloneDX/SPDX SBOM, Trivy & Cosign
+    runs-on: ubuntu-latest
+    needs: [build-and-test]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Generate CycloneDX & SPDX SBOM via Anchore Syft
+        uses: anchore/sbom-action@v0.17.8
+        with:
+          path: .
+          format: cyclonedx-json
+          output-file: sbom-cyclonedx.json
+
+      - name: Generate SPDX SBOM via Anchore Syft
+        uses: anchore/sbom-action@v0.17.8
+        with:
+          path: .
+          format: spdx-json
+          output-file: sbom-spdx.json
+
+      - name: Trivy Filesystem & IaC Misconfiguration Scanner
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: 'fs'
+          ignore-unfixed: true
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
+
+      - name: Install Cosign CLI
+        uses: sigstore/cosign-installer@v3.7.0
+
+      - name: Compute SHA256SUMS & Sign SBOM Attestations (Main Branch)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          sha256sum sbom-cyclonedx.json sbom-spdx.json > SBOM_SHA256SUMS.txt
+          if [[ -n "${{ secrets.COSIGN_PRIVATE_KEY }}" ]]; then
+            echo "${{ secrets.COSIGN_PRIVATE_KEY }}" > /tmp/cosign.key
+            cosign sign-blob --yes --tlog-upload=false --key /tmp/cosign.key \
+              --output-signature SBOM_SHA256SUMS.txt.sig SBOM_SHA256SUMS.txt
+            rm -f /tmp/cosign.key
+          else
+            echo "COSIGN_PRIVATE_KEY not configured; checksums computed without offline signature."
+          fi
+
+      - name: Upload SARIF Security Findings
+        uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+

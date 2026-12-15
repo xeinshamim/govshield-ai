@@ -1,0 +1,25 @@
+{
+  "rule_id": "gs-proc-reverse-shell-004",
+  "version": "1.0.0",
+  "title_bn": "সন্দেহজনক রিভার্স শেল বা রিমোট কমান্ড এক্সিকিউশন শনাক্ত",
+  "title_en": "Suspicious Reverse Shell or Interactive Command Execution",
+  "description": "Detects interactive shell redirection patterns commonly used for post-exploitation command-and-control channels on Linux servers.",
+  "severity": "high",
+  "event_type": "process_exec",
+  "mitre_techniques": ["T1059.004"],
+  "selection": {
+    "payload.cmdline__contains_any": [
+      "/dev/tcp/",
+      "bash -i >&",
+      "nc -e /bin/",
+      "python3 -c 'import socket",
+      "mkfifo /tmp/"
+    ]
+  },
+  "exclude": {},
+  "correlation": {
+    "threshold_count": 1,
+    "window_seconds": 60,
+    "group_by": ["host.hostname"]
+  }
+}

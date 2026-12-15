@@ -1,0 +1,22 @@
+{
+  "rule_id": "gs-auth-bruteforce-corr-003",
+  "version": "1.0.0",
+  "title_bn": "একাধিক ব্যর্থ লগইন প্রচেষ্টা (ক্রেডেনশিয়াল ব্রুটফোর্স কোরিলেশন)",
+  "title_en": "Repeated Authentication Failures (Credential Bruteforce Correlation)",
+  "description": "Correlates 5 or more failed authentication attempts from the same source IP within 120 seconds on Linux SSH, bastion, or core database hosts.",
+  "severity": "high",
+  "event_type": "auth_event",
+  "mitre_techniques": ["T1110.001", "T1021.004"],
+  "selection": {
+    "payload.outcome": ["failed", "rejected"],
+    "payload.service": ["sshd", "pam", "postgresql", "keycloak"]
+  },
+  "exclude": {
+    "payload.source_ip": ["127.0.0.1"]
+  },
+  "correlation": {
+    "threshold_count": 5,
+    "window_seconds": 120,
+    "group_by": ["host.hostname", "payload.source_ip"]
+  }
+}

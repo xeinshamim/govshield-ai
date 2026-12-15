@@ -1,0 +1,31 @@
+# GovShield AI Technologies — Sovereign Linux auditd Governance Rules
+# Target: /etc/audit/rules.d/99-govshield-audit.rules
+# Monitors credential databases, SSH/sudoers tampering, kernel module loading, and privilege escalation.
+
+## Reset previous GovShield rules
+-D
+-b 8192
+-f 1
+
+## 1. Identity & Authentication Databases
+-w /etc/passwd -p wa -k govshield_identity
+-w /etc/group -p wa -k govshield_identity
+-w /etc/shadow -p wa -k govshield_identity
+-w /etc/gshadow -p wa -k govshield_identity
+-w /etc/sudoers -p wa -k govshield_priv_esc
+-w /etc/sudoers.d/ -p wa -k govshield_priv_esc
+
+## 2. Remote Access & Sovereign Agent Configuration
+-w /etc/ssh/sshd_config -p wa -k govshield_sshd
+-w /etc/govshield/ -p wa -k govshield_agent_tamper
+-w /etc/sysctl.d/99-govshield-sovereign.conf -p wa -k govshield_kernel_cfg
+
+## 3. Kernel Module Loading & eBPF Syscall Governance
+-a always,exit -F arch=b64 -S init_module,finit_module,delete_module -k govshield_kernel_module
+-a always,exit -F arch=b64 -S bpf -F uid!=0 -k govshield_unpriv_bpf_attempt
+
+## 4. Privilege Escalation & Setuid Execution
+-a always,exit -F arch=b64 -S setuid,setgid,setreuid,setregid -F auid>=1000 -F auid!=4294967295 -k govshield_setuid_exec
+
+## 5. Clock / Forensic Timestamp Tampering
+-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k govshield_time_tamper

@@ -1,0 +1,25 @@
+{{- $services := list
+  (dict "name" "govshield-api" "component" "api" "svc" .Values.api.service)
+  (dict "name" "govshield-ingest" "component" "ingest" "svc" .Values.ingest.service)
+  (dict "name" "govshield-console" "component" "console" "svc" .Values.console.service)
+-}}
+{{- range $item := $services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $item.name }}
+  labels:
+    {{- include "govshield.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: {{ $item.name }}
+    app.kubernetes.io/component: {{ $item.component }}
+spec:
+  type: {{ $item.svc.type }}
+  selector:
+    app.kubernetes.io/name: {{ $item.name }}
+  ports:
+    - name: http
+      port: {{ $item.svc.port }}
+      targetPort: http
+      protocol: TCP
+{{- end }}

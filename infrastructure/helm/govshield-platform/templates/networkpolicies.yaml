@@ -1,0 +1,185 @@
+{{- if .Values.networkPolicy.enabled }}
+---
+# 1. Default-Deny ALL Ingress and ALL Egress across the namespace.
+# Zero external internet traffic is permitted unless explicitly allowlisted below.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: govshield-default-deny-all
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+# 2. Enterprise Security Console (apps/console) — strictly decoupled UI + BFF
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: govshield-console-netpol
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: govshield-console
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        {{- range .Values.networkPolicy.consoleAllowedIngressCidrs }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.console.service.port }}
+  egress:
+    # Strictly allow Console BFF -> Control Plane API only
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-api
+      ports:
+        - protocol: TCP
+          port: {{ .Values.api.service.port }}
+    # Cluster-internal DNS resolution only
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.clusterDnsNamespace }}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# 3. Go Ingest Gateway (services/ingest) — mTLS endpoint intake -> NATS JetStream only
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: govshield-ingest-netpol
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: govshield-ingest
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        {{- range .Values.networkPolicy.ingestAllowedIngressCidrs }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.ingest.service.port }}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-nats
+      ports:
+        - protocol: TCP
+          port: 4222
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.clusterDnsNamespace }}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# 4. Python Control Plane API (services/api) — Zero external cloud egress
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: govshield-api-netpol
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: govshield-api
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-console
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-ingest
+      ports:
+        - protocol: TCP
+          port: {{ .Values.api.service.port }}
+  egress:
+    # TimescaleDB / PostgreSQL (RLS + WORM)
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-timescaledb
+      ports:
+        - protocol: TCP
+          port: 5432
+    # NATS JetStream event backbone
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-nats
+      ports:
+        - protocol: TCP
+          port: 4222
+    # Keycloak OIDC JWKS verification
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-keycloak
+      ports:
+        - protocol: TCP
+          port: 8080
+    # Sovereign Local AI inference (Ollama / vLLM pods inside same namespace)
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-ollama
+      ports:
+        - protocol: TCP
+          port: 11434
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-vllm
+      ports:
+        - protocol: TCP
+          port: 8000
+    # Cluster-internal DNS resolution only (wildcard internet egress prohibited)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.clusterDnsNamespace }}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+{{- end }}

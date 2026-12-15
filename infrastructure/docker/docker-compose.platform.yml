@@ -1,0 +1,317 @@
+name: govshield-platform
+
+networks:
+  govshield_internal:
+    driver: bridge
+    internal: false
+
+volumes:
+  timescaledb_data:
+  redis_data:
+  nats_data:
+  minio_data:
+  ollama_data:
+
+services:
+  timescaledb:
+    image: timescale/timescaledb:2.17.2-pg16
+    container_name: govshield-timescaledb
+    restart: unless-stopped
+    networks:
+      - govshield_internal
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-govshield}
+      POSTGRES_USER: ${POSTGRES_USER:-govshield_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+      - ../../database/migrations:/docker-entrypoint-initdb.d:ro
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-govshield_app} -d ${POSTGRES_DB:-govshield}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: govshield-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    networks:
+      - govshield_internal
+    volumes:
+      - redis_data:/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  nats:
+    image: nats:2.10.24-alpine
+    container_name: govshield-nats
+    restart: unless-stopped
+    command: ["-c", "/etc/nats/nats-server.conf"]
+    networks:
+      - govshield_internal
+    volumes:
+      - ../nats/nats-server.conf:/etc/nats/nats-server.conf:ro
+      - nats_data:/data/jetstream
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8222/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:RELEASE.2024-11-07T00-52-20Z
+    container_name: govshield-minio
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    networks:
+      - govshield_internal
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-govshield_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?MINIO_ROOT_PASSWORD must be set}
+    volumes:
+      - minio_data:/data
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:9000/minio/health/live"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    container_name: govshield-keycloak
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm"]
+    networks:
+      - govshield_internal
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-govshield_kc_admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?KC_BOOTSTRAP_ADMIN_PASSWORD must be set}
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ../keycloak/govshield-realm.json:/opt/keycloak/data/import/govshield-realm.json:ro
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && cat <&3 | grep -q 'UP'"]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+
+  govshield-ingest:
+    build:
+      context: ../../services/ingest
+      dockerfile: Dockerfile
+    image: govshield/ingest:0.1.0
+    container_name: govshield-ingest
+    restart: unless-stopped
+    depends_on:
+      nats:
+        condition: service_healthy
+    networks:
+      - govshield_internal
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      GOVSHIELD_LISTEN_ADDR: ":8081"
+      GOVSHIELD_NATS_URL: ${GOVSHIELD_NATS_URL:-nats://nats:4222}
+      GOVSHIELD_DEPLOYMENT_PROFILE: ${GOVSHIELD_DEPLOYMENT_PROFILE:-connected}
+      GOVSHIELD_INGEST_SHARED_TOKEN: ${GOVSHIELD_INGEST_SHARED_TOKEN:?GOVSHIELD_INGEST_SHARED_TOKEN must be set}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8081/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  govshield-api:
+    build:
+      context: ../../services/api
+      dockerfile: Dockerfile
+    image: govshield/api:0.1.0
+    container_name: govshield-api
+    restart: unless-stopped
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+    networks:
+      - govshield_internal
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      GOVSHIELD_DEPLOYMENT_PROFILE: ${GOVSHIELD_DEPLOYMENT_PROFILE:-connected}
+      GOVSHIELD_REGION: ${GOVSHIELD_REGION:-bd_primary}
+      GOVSHIELD_DATABASE_URL: postgresql://${POSTGRES_USER:-govshield_app}:${POSTGRES_PASSWORD}@timescaledb:5432/${POSTGRES_DB:-govshield}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      GOVSHIELD_NATS_URL: ${GOVSHIELD_NATS_URL:-nats://nats:4222}
+      GOVSHIELD_OIDC_ISSUER: ${GOVSHIELD_OIDC_ISSUER:-http://keycloak:8080/realms/govshield}
+      GOVSHIELD_OIDC_AUDIENCE: ${GOVSHIELD_OIDC_AUDIENCE:-govshield-api}
+      GOVSHIELD_OIDC_JWKS_URL: ${GOVSHIELD_OIDC_JWKS_URL:-http://keycloak:8080/realms/govshield/protocol/openid-connect/certs}
+      GOVSHIELD_LICENSE_VERIFICATION_KEY: ${GOVSHIELD_LICENSE_VERIFICATION_KEY:-}
+      GOVSHIELD_AI_PROVIDER: ${GOVSHIELD_AI_PROVIDER:-deterministic}
+      GOVSHIELD_AI_BASE_URL: ${GOVSHIELD_AI_BASE_URL:-http://ollama:11434}
+      GOVSHIELD_AI_MODEL: ${GOVSHIELD_AI_MODEL:-llama3.1:8b-instruct-q4_K_M}
+      GOVSHIELD_AI_TIMEOUT_SECONDS: ${GOVSHIELD_AI_TIMEOUT_SECONDS:-8.0}
+      GOVSHIELD_AI_ALLOWED_HOSTS: ${GOVSHIELD_AI_ALLOWED_HOSTS:-127.0.0.1,localhost,vllm,ollama,govshield-llm}
+      GOVSHIELD_AI_API_KEY: ${GOVSHIELD_AI_API_KEY:-}
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  govshield-console:
+    build:
+      context: ../../apps/console
+      dockerfile: Dockerfile
+    image: govshield/console:0.1.0
+    container_name: govshield-console
+    restart: unless-stopped
+    depends_on:
+      govshield-api:
+        condition: service_healthy
+    networks:
+      - govshield_internal
+    ports:
+      - "127.0.0.1:3001:3001"
+    environment:
+      GOVSHIELD_API_URL: http://govshield-api:8000
+      GOVSHIELD_ALLOWED_UPSTREAM_HOSTS: govshield-api,127.0.0.1,localhost
+      GOVSHIELD_DEPLOYMENT_PROFILE: ${GOVSHIELD_DEPLOYMENT_PROFILE:-connected}
+      NEXT_PUBLIC_KEYCLOAK_ISSUER: ${GOVSHIELD_OIDC_ISSUER:-http://keycloak:8080/realms/govshield}
+      NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: govshield-console
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  ollama:
+    image: ollama/ollama:0.5.7
+    container_name: govshield-ollama
+    profiles: ["local-ai"]
+    restart: unless-stopped
+    networks:
+      - govshield_internal
+    volumes:
+      - ollama_data:/root/.ollama
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  vllm:
+    image: vllm/vllm-openai:v0.7.2
+    container_name: govshield-vllm
+    profiles: ["local-ai-vllm"]
+    restart: unless-stopped
+    networks:
+      - govshield_internal
+    environment:
+      VLLM_NO_USAGE_STATS: "1"
+      DO_NOT_TRACK: "1"
+    command:
+      [
+        "--model",
+        "${GOVSHIELD_VLLM_MODEL:-Qwen/Qwen2.5-7B-Instruct}",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000"
+      ]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  corporate-web:
+    build:
+      context: ../../apps/corporate-web
+      dockerfile: Dockerfile
+    image: govshield/corporate-web:0.1.0
+    container_name: govshield-corporate-web
+    restart: unless-stopped
+    networks:
+      - govshield_internal
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: production
+      NEXT_TELEMETRY_DISABLED: "1"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  vault:
+    image: hashicorp/vault:1.18
+    container_name: govshield-vault
+    profiles: ["secrets"]
+    restart: unless-stopped
+    networks:
+      - govshield_internal
+    ports:
+      - "127.0.0.1:8200:8200"
+    environment:
+      VAULT_ADDR: "http://127.0.0.1:8200"
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_DEV_ROOT_TOKEN_ID:?VAULT_DEV_ROOT_TOKEN_ID must be set}
+    cap_add:
+      - IPC_LOCK
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "vault", "status"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+

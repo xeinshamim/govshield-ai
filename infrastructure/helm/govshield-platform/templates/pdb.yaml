@@ -1,0 +1,17 @@
+{{- if .Values.highAvailability.podDisruptionBudget.enabled }}
+{{- range $name := list "govshield-api" "govshield-ingest" "govshield-console" }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}-pdb
+  labels:
+    {{- include "govshield.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: {{ $name }}
+spec:
+  minAvailable: {{ $.Values.highAvailability.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+{{- end }}
+{{- end }}

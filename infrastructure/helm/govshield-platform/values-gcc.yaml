@@ -1,0 +1,25 @@
+# GovShield AI Platform — GCC (Gulf) Sovereign Enterprise Helm Overlay
+# Usage:
+#   helm template govshield infrastructure/helm/govshield-platform \
+#     -f infrastructure/helm/govshield-platform/values.yaml \
+#     -f infrastructure/helm/govshield-platform/values-airgapped.yaml \
+#     -f infrastructure/helm/govshield-platform/values-gcc.yaml
+
+region: gcc
+deploymentProfile: airgapped
+
+networkPolicy:
+  enabled: true
+  zeroEgress: true
+  # Strict GCC in-enclave RFC-1918 ingress scope only
+  consoleAllowedIngressCidrs:
+    - 10.0.0.0/8
+  ingestAllowedIngressCidrs:
+    - 10.0.0.0/8
+
+api:
+  replicaCount: 3
+  env:
+    aiProvider: "vllm"
+    aiBaseUrl: "http://govshield-llm:8000"
+    aiAllowedHosts: "127.0.0.1,localhost,govshield-llm,vllm"

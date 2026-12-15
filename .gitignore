@@ -1,0 +1,15 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+*.bpf.o
+agents/linux-endpoint/govshield-agent
+agents/linux-endpoint/govshield-ebpf-bridge
+agents/linux-endpoint/SHA256SUMS
+agents/linux-endpoint/.build-provenance.json
+.govshield-data/
+

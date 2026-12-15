@@ -1,0 +1,26 @@
+# GovShield AI Platform — South Asia Regional Expansion Helm Overlay
+# Usage:
+#   helm template govshield infrastructure/helm/govshield-platform \
+#     -f infrastructure/helm/govshield-platform/values.yaml \
+#     -f infrastructure/helm/govshield-platform/values-south-asia.yaml
+
+region: south_asia
+deploymentProfile: connected
+
+networkPolicy:
+  enabled: true
+  zeroEgress: true
+  # Strictly scope SOC and endpoint ingress to private customer data-center VLANs
+  consoleAllowedIngressCidrs:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+  ingestAllowedIngressCidrs:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+
+api:
+  replicaCount: 3
+  env:
+    aiProvider: "ollama"
+    aiBaseUrl: "http://govshield-ollama:11434"
+    aiAllowedHosts: "127.0.0.1,localhost,govshield-ollama,govshield-llm"

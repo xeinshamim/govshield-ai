@@ -1,0 +1,4005 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isPlatformAdmin() {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/platformAdmins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/platformAdmins/$(request.auth.uid)).data.status == 'ACTIVE' &&
+        get(/databases/$(database)/documents/platformAdmins/$(request.auth.uid)).data.role == 'PLATFORM_SUPER_ADMIN';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSha256(val) {
+      return val is string && val.size() == 64 && val.matches('^[0-9a-f]{64}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    // Pillar 1: Master Gate parent checks for subcollections
+    function hasWorkspaceParent(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function hasTenantParent(tenantId) {
+      return exists(/databases/$(database)/documents/tenants/$(tenantId));
+    }
+
+    function isTenantMember(tenantId) {
+      return isVerified() &&
+        exists(/databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid)).data.status == 'ACTIVE';
+    }
+
+    function isTenantAdmin(tenantId) {
+      return isPlatformAdmin() || (
+        isTenantMember(tenantId) &&
+        get(/databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid)).data.role in ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN']
+      );
+    }
+
+    // Pillar 5: Bounded string array guards
+    function isValidStringArray(arr) {
+      return arr is list &&
+        arr.size() <= 12 &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 400));
+    }
+
+    function isValidBoundedNonEmptyIds(arr) {
+      return arr is list &&
+        arr.size() >= 1 &&
+        arr.size() <= 12 &&
+        arr[0] is string &&
+        arr[0].size() >= 1 &&
+        arr[0].size() <= 128;
+    }
+
+    function isValidMitreArray(arr) {
+      return arr is list &&
+        arr.size() <= 8 &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 2 && arr[0].size() <= 32));
+    }
+
+    function isValidActivityArray(arr) {
+      return arr is list &&
+        arr.size() >= 1 &&
+        arr.size() <= 7 &&
+        arr[0] is string &&
+        arr[0].size() >= 3 &&
+        arr[0].size() <= 40 &&
+        arr[0] in [
+          'PASSIVE_DNS_TLS',
+          'PASSIVE_CERT_TRANSPARENCY',
+          'PASSIVE_OT_TELEMETRY',
+          'PASSIVE_VULN_FINGERPRINT',
+          'FIM_AGENT_MONITOR',
+          'AUTHORIZED_ACTIVE_SCAN',
+          'CONTROLLED_PENTEST'
+        ];
+    }
+
+    // --- Validation Blueprints (Pillar 2: Anti-Update-Gap) ---
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll(['ownerId', 'language', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'language',
+          'taskStatuses',
+          'checklistDone',
+          'gateStatuses',
+          'gateNotes',
+          'hiringStatuses',
+          'budgetActuals',
+          'riskStatuses',
+          'adrNotes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.language is string &&
+        data.language.size() <= 8 &&
+        data.language in ['bn', 'en'] &&
+        (!('taskStatuses' in data) || (data.taskStatuses is map && data.taskStatuses.size() <= 200)) &&
+        (!('checklistDone' in data) || (data.checklistDone is map && data.checklistDone.size() <= 50)) &&
+        (!('gateStatuses' in data) || (data.gateStatuses is map && data.gateStatuses.size() <= 20)) &&
+        (!('gateNotes' in data) || (data.gateNotes is map && data.gateNotes.size() <= 20)) &&
+        (!('hiringStatuses' in data) || (data.hiringStatuses is map && data.hiringStatuses.size() <= 30)) &&
+        (!('budgetActuals' in data) || (data.budgetActuals is map && data.budgetActuals.size() <= 30)) &&
+        (!('riskStatuses' in data) || (data.riskStatuses is map && data.riskStatuses.size() <= 30)) &&
+        (!('adrNotes' in data) || (data.adrNotes is map && data.adrNotes.size() <= 20)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCustomRisk(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'titleBn',
+          'titleEn',
+          'impact',
+          'mitigationBn',
+          'mitigationEn',
+          'status',
+          'ownerRole',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'titleBn',
+          'titleEn',
+          'impact',
+          'mitigationBn',
+          'mitigationEn',
+          'status',
+          'ownerRole',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.titleBn is string && data.titleBn.size() >= 2 && data.titleBn.size() <= 200 &&
+        data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 200 &&
+        data.impact is string && data.impact.size() <= 16 && data.impact in ['very_high', 'high', 'medium', 'low'] &&
+        data.mitigationBn is string && data.mitigationBn.size() >= 2 && data.mitigationBn.size() <= 1000 &&
+        data.mitigationEn is string && data.mitigationEn.size() >= 2 && data.mitigationEn.size() <= 1000 &&
+        data.status is string && data.status.size() <= 16 && data.status in ['open', 'mitigating', 'controlled'] &&
+        data.ownerRole is string && data.ownerRole.size() >= 1 && data.ownerRole.size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidForensicReport(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'mode',
+          'scenarioKey',
+          'titleBn',
+          'titleEn',
+          'severity',
+          'summaryBn',
+          'summaryEn',
+          'mitreTechniques',
+          'containmentStepsBn',
+          'containmentStepsEn',
+          'sigmaRuleDraft',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId',
+          'mode',
+          'scenarioKey',
+          'titleBn',
+          'titleEn',
+          'severity',
+          'summaryBn',
+          'summaryEn',
+          'mitreTechniques',
+          'containmentStepsBn',
+          'containmentStepsEn',
+          'sigmaRuleDraft',
+          'createdAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.ownerId == userId &&
+        data.mode is string && data.mode.size() <= 32 && data.mode in ['forensic_report', 'stride_assessment', 'gate_audit'] &&
+        data.scenarioKey is string && data.scenarioKey.size() >= 1 && data.scenarioKey.size() <= 64 &&
+        data.titleBn is string && data.titleBn.size() >= 2 && data.titleBn.size() <= 220 &&
+        data.titleEn is string && data.titleEn.size() >= 2 && data.titleEn.size() <= 220 &&
+        data.severity is string && data.severity.size() <= 16 && data.severity in ['critical', 'high', 'medium', 'low'] &&
+        data.summaryBn is string && data.summaryBn.size() >= 10 && data.summaryBn.size() <= 4000 &&
+        data.summaryEn is string && data.summaryEn.size() >= 10 && data.summaryEn.size() <= 4000 &&
+        isValidStringArray(data.mitreTechniques) &&
+        isValidStringArray(data.containmentStepsBn) &&
+        isValidStringArray(data.containmentStepsEn) &&
+        data.sigmaRuleDraft is string && data.sigmaRuleDraft.size() <= 3500 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTenant(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'slug',
+          'nameEn',
+          'nameBn',
+          'classificationBoundary',
+          'status',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'slug',
+          'nameEn',
+          'nameBn',
+          'classificationBoundary',
+          'status',
+          'ownerId',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64 && data.slug.matches('^[a-z0-9\\-]+$') &&
+        data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 120 &&
+        data.nameBn is string && data.nameBn.size() >= 2 && data.nameBn.size() <= 120 &&
+        data.classificationBoundary is string && data.classificationBoundary.size() <= 24 &&
+        data.classificationBoundary in ['PUBLIC', 'OFFICIAL', 'CONFIDENTIAL', 'RESTRICTED'] &&
+        data.status is string && data.status.size() <= 16 && data.status in ['ACTIVE', 'SUSPENDED'] &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTenantMembership(data, tenantId, memberUid) {
+      return data.keys().hasAll([
+          'tenantId',
+          'memberUid',
+          'displayLabel',
+          'role',
+          'status',
+          'grantedBy',
+          'reason',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'memberUid',
+          'displayLabel',
+          'role',
+          'status',
+          'grantedBy',
+          'reason',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.memberUid) &&
+        data.memberUid == memberUid &&
+        data.displayLabel is string && data.displayLabel.size() >= 2 && data.displayLabel.size() <= 100 &&
+        data.role is string && data.role.size() <= 32 &&
+        data.role in [
+          'PLATFORM_SUPER_ADMIN',
+          'ORG_ADMIN',
+          'SOC_MANAGER',
+          'SOC_ANALYST',
+          'DETECTION_ENGINEER',
+          'FORENSIC_INVESTIGATOR',
+          'AUDITOR',
+          'CISO_VIEWER',
+          'READ_ONLY'
+        ] &&
+        data.status is string && data.status.size() <= 16 && data.status in ['ACTIVE', 'REVOKED'] &&
+        isValidId(data.grantedBy) &&
+        data.reason is string && data.reason.size() >= 4 && data.reason.size() <= 300 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrganization(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'code',
+          'nameEn',
+          'nameBn',
+          'orgType',
+          'sector',
+          'isCii',
+          'verificationStatus',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'code',
+          'nameEn',
+          'nameBn',
+          'orgType',
+          'sector',
+          'isCii',
+          'verificationStatus',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.code is string && data.code.size() >= 2 && data.code.size() <= 32 && data.code.matches('^[A-Z0-9_\\-]+$') &&
+        data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 160 &&
+        data.nameBn is string && data.nameBn.size() >= 2 && data.nameBn.size() <= 160 &&
+        data.orgType is string && data.orgType.size() <= 32 &&
+        data.orgType in [
+          'ministry',
+          'department',
+          'agency',
+          'bank',
+          'nbfi',
+          'telecom',
+          'energy',
+          'utility',
+          'healthcare',
+          'university',
+          'transport',
+          'private',
+          'other'
+        ] &&
+        data.sector is string && data.sector.size() >= 2 && data.sector.size() <= 80 &&
+        data.isCii is bool &&
+        data.verificationStatus is string && data.verificationStatus.size() <= 24 &&
+        data.verificationStatus in ['CANDIDATE', 'PENDING_REVIEW', 'VERIFIED', 'DISPUTED', 'STALE'] &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditEvent(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'sequence',
+          'correlationId',
+          'actorUid',
+          'actorRole',
+          'action',
+          'targetType',
+          'targetId',
+          'decision',
+          'summary',
+          'prevHash',
+          'entryHash',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'sequence',
+          'correlationId',
+          'actorUid',
+          'actorRole',
+          'action',
+          'targetType',
+          'targetId',
+          'decision',
+          'summary',
+          'prevHash',
+          'entryHash',
+          'createdAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.sequence is int && data.sequence >= 1 && data.sequence <= 100000000 &&
+        data.correlationId is string && data.correlationId.size() >= 4 && data.correlationId.size() <= 80 &&
+        isValidId(data.actorUid) &&
+        data.actorUid == request.auth.uid &&
+        data.actorRole is string && data.actorRole.size() >= 2 && data.actorRole.size() <= 64 &&
+        data.action is string && data.action.size() >= 3 && data.action.size() <= 80 &&
+        data.targetType is string && data.targetType.size() >= 2 && data.targetType.size() <= 64 &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        data.decision is string && data.decision.size() <= 12 && data.decision in ['ALLOW', 'DENY'] &&
+        data.summary is string && data.summary.size() >= 4 && data.summary.size() <= 400 &&
+        isValidSha256(data.prevHash) &&
+        isValidSha256(data.entryHash) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAiInvocation(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'actorUid',
+          'mode',
+          'scenarioKey',
+          'classificationTier',
+          'redactedCount',
+          'inputSha256',
+          'outputSha256',
+          'modelId',
+          'promptVersion',
+          'reviewStatus',
+          'reviewedBy',
+          'reviewNotes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'actorUid',
+          'mode',
+          'scenarioKey',
+          'classificationTier',
+          'redactedCount',
+          'inputSha256',
+          'outputSha256',
+          'modelId',
+          'promptVersion',
+          'reviewStatus',
+          'reviewedBy',
+          'reviewNotes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.actorUid) &&
+        data.mode is string && data.mode.size() <= 32 &&
+        data.mode in ['forensic_report', 'stride_assessment', 'gate_audit', 'sigma_draft'] &&
+        data.scenarioKey is string && data.scenarioKey.size() >= 1 && data.scenarioKey.size() <= 64 &&
+        data.classificationTier is string && data.classificationTier.size() <= 24 &&
+        data.classificationTier in ['PUBLIC', 'OFFICIAL', 'CONFIDENTIAL', 'RESTRICTED', 'SECRET'] &&
+        data.redactedCount is int && data.redactedCount >= 0 && data.redactedCount <= 500 &&
+        isValidSha256(data.inputSha256) &&
+        isValidSha256(data.outputSha256) &&
+        data.modelId is string && data.modelId.size() >= 2 && data.modelId.size() <= 80 &&
+        data.promptVersion is string && data.promptVersion.size() >= 2 && data.promptVersion.size() <= 32 &&
+        data.reviewStatus is string && data.reviewStatus.size() <= 24 &&
+        data.reviewStatus in ['PENDING_REVIEW', 'APPROVED', 'REJECTED'] &&
+        data.reviewedBy is string && data.reviewedBy.size() <= 128 &&
+        data.reviewNotes is string && data.reviewNotes.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Phase 2 Validation Blueprints ---
+    function isValidAssetImportBatch(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'batchLabel',
+          'format',
+          'sourceName',
+          'sourceCategory',
+          'sourceTrustLevel',
+          'provenance',
+          'manifestSha256',
+          'totalRows',
+          'acceptedRows',
+          'rejectedRows',
+          'duplicateRows',
+          'status',
+          'importedBy',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'batchLabel',
+          'format',
+          'sourceName',
+          'sourceCategory',
+          'sourceTrustLevel',
+          'provenance',
+          'manifestSha256',
+          'totalRows',
+          'acceptedRows',
+          'rejectedRows',
+          'duplicateRows',
+          'status',
+          'importedBy',
+          'createdAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.batchLabel is string && data.batchLabel.size() >= 3 && data.batchLabel.size() <= 120 &&
+        data.format is string && data.format.size() <= 8 && data.format in ['csv', 'json'] &&
+        data.sourceName is string && data.sourceName.size() >= 2 && data.sourceName.size() <= 160 &&
+        data.sourceCategory is string && data.sourceCategory.size() <= 32 &&
+        data.sourceCategory in [
+          'OFFICIAL_GOV_PORTAL',
+          'REGULATOR_DIRECTORY',
+          'INSTITUTIONAL_REGISTRY',
+          'DIRECT_SUBMISSION',
+          'THIRD_PARTY_DISCOVERY'
+        ] &&
+        data.sourceTrustLevel is string && data.sourceTrustLevel.size() <= 24 &&
+        data.sourceTrustLevel in ['AUTHORITATIVE', 'INSTITUTIONAL', 'DISCOVERY_ONLY'] &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidSha256(data.manifestSha256) &&
+        data.totalRows is int && data.totalRows >= 1 && data.totalRows <= 500 &&
+        data.acceptedRows is int && data.acceptedRows >= 0 && data.acceptedRows <= 500 &&
+        data.rejectedRows is int && data.rejectedRows >= 0 && data.rejectedRows <= 500 &&
+        data.duplicateRows is int && data.duplicateRows >= 0 && data.duplicateRows <= 500 &&
+        data.status is string && data.status.size() <= 16 && data.status in ['STAGED', 'REJECTED'] &&
+        isValidId(data.importedBy) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidDigitalAsset(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'organizationName',
+          'organizationNameBn',
+          'categoryCode',
+          'assetType',
+          'canonicalIdentifier',
+          'criticality',
+          'otPassiveOnly',
+          'provenance',
+          'sourceName',
+          'sourceUrl',
+          'sourceCategory',
+          'sourceTrustLevel',
+          'importBatchId',
+          'verificationStatus',
+          'evidenceType',
+          'evidenceRef',
+          'verificationNotes',
+          'submittedBy',
+          'verifiedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'organizationName',
+          'organizationNameBn',
+          'categoryCode',
+          'assetType',
+          'canonicalIdentifier',
+          'criticality',
+          'otPassiveOnly',
+          'provenance',
+          'sourceName',
+          'sourceUrl',
+          'sourceCategory',
+          'sourceTrustLevel',
+          'importBatchId',
+          'verificationStatus',
+          'evidenceType',
+          'evidenceRef',
+          'verificationNotes',
+          'submittedBy',
+          'verifiedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.organizationName is string && data.organizationName.size() >= 2 && data.organizationName.size() <= 160 &&
+        data.organizationNameBn is string && data.organizationNameBn.size() <= 160 &&
+        data.categoryCode is string && data.categoryCode.size() <= 40 &&
+        data.categoryCode in [
+          'gov_ministries',
+          'gov_departments',
+          'gov_agencies',
+          'public_authorities',
+          'local_gov',
+          'banks',
+          'nbfi',
+          'insurance',
+          'psp_mfs',
+          'capital_markets',
+          'telecom',
+          'isp',
+          'tech_companies',
+          'cybersecurity_orgs',
+          'power_energy',
+          'water_utilities',
+          'hospitals_healthcare',
+          'pharma',
+          'public_universities',
+          'private_universities',
+          'schools_colleges',
+          'research_orgs',
+          'transport_aviation',
+          'ports_logistics',
+          'media_broadcasting',
+          'ecommerce_private',
+          'ngo_development',
+          'international_orgs',
+          'other_verified_bd'
+        ] &&
+        data.assetType is string && data.assetType.size() <= 32 &&
+        data.assetType in [
+          'root_domain',
+          'subdomain',
+          'website',
+          'web_application',
+          'public_api',
+          'ip_range',
+          'asn',
+          'cloud_asset',
+          'dns_record',
+          'certificate',
+          'network_service',
+          'external_integration',
+          'org_infrastructure'
+        ] &&
+        data.canonicalIdentifier is string && data.canonicalIdentifier.size() >= 2 && data.canonicalIdentifier.size() <= 255 &&
+        data.criticality is string && data.criticality.size() <= 16 &&
+        data.criticality in ['CRITICAL_CII', 'HIGH', 'MEDIUM', 'LOW'] &&
+        data.otPassiveOnly is bool &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        data.sourceName is string && data.sourceName.size() >= 2 && data.sourceName.size() <= 160 &&
+        data.sourceUrl is string && data.sourceUrl.size() <= 300 &&
+        data.sourceCategory is string && data.sourceCategory.size() <= 32 &&
+        data.sourceCategory in [
+          'OFFICIAL_GOV_PORTAL',
+          'REGULATOR_DIRECTORY',
+          'INSTITUTIONAL_REGISTRY',
+          'DIRECT_SUBMISSION',
+          'THIRD_PARTY_DISCOVERY'
+        ] &&
+        data.sourceTrustLevel is string && data.sourceTrustLevel.size() <= 24 &&
+        data.sourceTrustLevel in ['AUTHORITATIVE', 'INSTITUTIONAL', 'DISCOVERY_ONLY'] &&
+        data.importBatchId is string && data.importBatchId.size() <= 128 &&
+        data.verificationStatus is string && data.verificationStatus.size() <= 24 &&
+        data.verificationStatus in [
+          'DISCOVERED',
+          'CANDIDATE',
+          'PENDING_REVIEW',
+          'VERIFIED',
+          'UNVERIFIED',
+          'REJECTED',
+          'DISPUTED',
+          'STALE',
+          'EXPIRED'
+        ] &&
+        data.evidenceType is string && data.evidenceType.size() <= 64 &&
+        data.evidenceRef is string && data.evidenceRef.size() <= 240 &&
+        data.verificationNotes is string && data.verificationNotes.size() <= 500 &&
+        isValidId(data.submittedBy) &&
+        data.verifiedBy is string && data.verifiedBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuthorizationGrant(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'assetId',
+          'assetIdentifier',
+          'organizationName',
+          'allowedActivities',
+          'explicitExclusions',
+          'writtenAuthRef',
+          'documentSha256',
+          'maxRequestsPerMinute',
+          'emergencyDeskRef',
+          'applicablePolicy',
+          'validFromMs',
+          'validUntilMs',
+          'status',
+          'requesterUid',
+          'approverUid',
+          'decisionNotes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'assetId',
+          'assetIdentifier',
+          'organizationName',
+          'allowedActivities',
+          'explicitExclusions',
+          'writtenAuthRef',
+          'documentSha256',
+          'maxRequestsPerMinute',
+          'emergencyDeskRef',
+          'applicablePolicy',
+          'validFromMs',
+          'validUntilMs',
+          'status',
+          'requesterUid',
+          'approverUid',
+          'decisionNotes',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.assetId) &&
+        data.assetIdentifier is string && data.assetIdentifier.size() >= 2 && data.assetIdentifier.size() <= 255 &&
+        data.organizationName is string && data.organizationName.size() >= 2 && data.organizationName.size() <= 160 &&
+        isValidActivityArray(data.allowedActivities) &&
+        data.explicitExclusions is string && data.explicitExclusions.size() <= 400 &&
+        data.writtenAuthRef is string && data.writtenAuthRef.size() >= 3 && data.writtenAuthRef.size() <= 120 &&
+        isValidSha256(data.documentSha256) &&
+        data.maxRequestsPerMinute is int && data.maxRequestsPerMinute >= 1 && data.maxRequestsPerMinute <= 10000 &&
+        data.emergencyDeskRef is string && data.emergencyDeskRef.size() >= 2 && data.emergencyDeskRef.size() <= 120 &&
+        data.applicablePolicy is string && data.applicablePolicy.size() >= 2 && data.applicablePolicy.size() <= 120 &&
+        data.validFromMs is int && data.validFromMs > 0 &&
+        data.validUntilMs is int && data.validUntilMs > data.validFromMs &&
+        data.status is string && data.status.size() <= 16 &&
+        data.status in ['PENDING', 'APPROVED', 'SUSPENDED', 'REVOKED', 'EXPIRED'] &&
+        isValidId(data.requesterUid) &&
+        data.approverUid is string && data.approverUid.size() <= 128 &&
+        data.decisionNotes is string && data.decisionNotes.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Phase 3 Validation Blueprints (SOC Core & SIEM) ---
+    function isValidTelemetryConnector(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'name',
+          'connectorType',
+          'authMode',
+          'retryPolicy',
+          'rateLimitPerMin',
+          'otPassiveEnforced',
+          'status',
+          'lastIngestedAtMs',
+          'ingestedEventCount',
+          'quarantinedEventCount',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'name',
+          'connectorType',
+          'authMode',
+          'retryPolicy',
+          'rateLimitPerMin',
+          'otPassiveEnforced',
+          'status',
+          'lastIngestedAtMs',
+          'ingestedEventCount',
+          'quarantinedEventCount',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.name is string && data.name.size() >= 3 && data.name.size() <= 120 &&
+        data.connectorType is string && data.connectorType.size() <= 32 &&
+        data.connectorType in [
+          'syslog',
+          'windows_event',
+          'linux_audit',
+          'endpoint_telemetry',
+          'network_security',
+          'firewall',
+          'ids_ips',
+          'edr',
+          'cloud_audit',
+          'identity_idp',
+          'web_application',
+          'database_audit',
+          'ot_passive_tap'
+        ] &&
+        data.authMode is string && data.authMode.size() <= 24 &&
+        data.authMode in ['MTLS_CERT', 'SIGNED_BEARER', 'SYSLOG_TLS', 'PASSIVE_TAP'] &&
+        data.retryPolicy is string && data.retryPolicy.size() <= 24 &&
+        data.retryPolicy in ['EXPONENTIAL_BACKOFF', 'FIXED_INTERVAL', 'DLQ_ONLY'] &&
+        data.rateLimitPerMin is int && data.rateLimitPerMin >= 1 && data.rateLimitPerMin <= 100000 &&
+        data.otPassiveEnforced is bool &&
+        (data.connectorType != 'ot_passive_tap' || data.otPassiveEnforced == true) &&
+        data.status is string && data.status.size() <= 16 &&
+        data.status in ['ACTIVE', 'PAUSED', 'DEGRADED', 'REVOKED'] &&
+        data.lastIngestedAtMs is int && data.lastIngestedAtMs >= 0 &&
+        data.ingestedEventCount is int && data.ingestedEventCount >= 0 && data.ingestedEventCount <= 100000000 &&
+        data.quarantinedEventCount is int && data.quarantinedEventCount >= 0 && data.quarantinedEventCount <= 100000000 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSecurityEvent(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'connectorId',
+          'schemaVersion',
+          'idempotencyKey',
+          'rawDigestSha256',
+          'category',
+          'severity',
+          'quarantineStatus',
+          'quarantineReason',
+          'provenance',
+          'sourceHost',
+          'sourceIp',
+          'targetAsset',
+          'actorLabel',
+          'action',
+          'outcome',
+          'summary',
+          'mitreTechniques',
+          'occurredAtMs',
+          'ingestedBy',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'connectorId',
+          'schemaVersion',
+          'idempotencyKey',
+          'rawDigestSha256',
+          'category',
+          'severity',
+          'quarantineStatus',
+          'quarantineReason',
+          'provenance',
+          'sourceHost',
+          'sourceIp',
+          'targetAsset',
+          'actorLabel',
+          'action',
+          'outcome',
+          'summary',
+          'mitreTechniques',
+          'occurredAtMs',
+          'ingestedBy',
+          'createdAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.connectorId) &&
+        data.schemaVersion is string && data.schemaVersion.size() <= 16 && data.schemaVersion == 'ocsf-1.1' &&
+        isValidSha256(data.idempotencyKey) &&
+        isValidSha256(data.rawDigestSha256) &&
+        data.category is string && data.category.size() <= 32 &&
+        data.category in [
+          'AUTHENTICATION',
+          'PROCESS_ACTIVITY',
+          'NETWORK_ACTIVITY',
+          'FILE_INTEGRITY',
+          'WEB_APPLICATION',
+          'CLOUD_AUDIT',
+          'OT_PASSIVE_TELEMETRY'
+        ] &&
+        data.severity is string && data.severity.size() <= 16 &&
+        data.severity in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] &&
+        data.quarantineStatus is string && data.quarantineStatus.size() <= 16 &&
+        data.quarantineStatus in ['ACCEPTED', 'QUARANTINED'] &&
+        data.quarantineReason is string && data.quarantineReason.size() <= 240 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        data.sourceHost is string && data.sourceHost.size() <= 160 &&
+        data.sourceIp is string && data.sourceIp.size() <= 64 &&
+        data.targetAsset is string && data.targetAsset.size() <= 255 &&
+        data.actorLabel is string && data.actorLabel.size() <= 120 &&
+        data.action is string && data.action.size() <= 120 &&
+        data.outcome is string && data.outcome.size() <= 16 &&
+        data.outcome in ['SUCCESS', 'FAILURE', 'BLOCKED', 'UNKNOWN'] &&
+        data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 600 &&
+        isValidMitreArray(data.mitreTechniques) &&
+        data.occurredAtMs is int && data.occurredAtMs > 0 &&
+        isValidId(data.ingestedBy) &&
+        data.ingestedBy == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSecurityAlert(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'ruleId',
+          'ruleVersion',
+          'titleEn',
+          'titleBn',
+          'mitreTechnique',
+          'severity',
+          'confidence',
+          'status',
+          'eventIds',
+          'targetAsset',
+          'provenance',
+          'incidentId',
+          'triageNotes',
+          'assignedToUid',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'ruleId',
+          'ruleVersion',
+          'titleEn',
+          'titleBn',
+          'mitreTechnique',
+          'severity',
+          'confidence',
+          'status',
+          'eventIds',
+          'targetAsset',
+          'provenance',
+          'incidentId',
+          'triageNotes',
+          'assignedToUid',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.ruleId is string && data.ruleId.size() >= 3 && data.ruleId.size() <= 64 &&
+        data.ruleVersion is string && data.ruleVersion.size() >= 1 && data.ruleVersion.size() <= 24 &&
+        data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 200 &&
+        data.titleBn is string && data.titleBn.size() >= 3 && data.titleBn.size() <= 200 &&
+        data.mitreTechnique is string && data.mitreTechnique.size() >= 2 && data.mitreTechnique.size() <= 32 &&
+        data.severity is string && data.severity.size() <= 16 &&
+        data.severity in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] &&
+        data.confidence is int && data.confidence >= 0 && data.confidence <= 100 &&
+        data.status is string && data.status.size() <= 24 &&
+        data.status in ['OPEN', 'TRIAGED', 'IN_PROGRESS', 'ESCALATED', 'RESOLVED', 'FALSE_POSITIVE', 'SUPPRESSED'] &&
+        isValidBoundedNonEmptyIds(data.eventIds) &&
+        data.targetAsset is string && data.targetAsset.size() >= 1 && data.targetAsset.size() <= 255 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        data.incidentId is string && data.incidentId.size() <= 128 &&
+        data.triageNotes is string && data.triageNotes.size() <= 500 &&
+        data.assignedToUid is string && data.assignedToUid.size() <= 128 &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSecurityIncident(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'titleEn',
+          'titleBn',
+          'severity',
+          'priority',
+          'status',
+          'linkedAlertIds',
+          'relatedAssets',
+          'evidenceRefs',
+          'analystNotes',
+          'postIncidentSummary',
+          'assignedToUid',
+          'closedByUid',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'titleEn',
+          'titleBn',
+          'severity',
+          'priority',
+          'status',
+          'linkedAlertIds',
+          'relatedAssets',
+          'evidenceRefs',
+          'analystNotes',
+          'postIncidentSummary',
+          'assignedToUid',
+          'closedByUid',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 200 &&
+        data.titleBn is string && data.titleBn.size() <= 200 &&
+        data.severity is string && data.severity.size() <= 16 &&
+        data.severity in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] &&
+        data.priority is string && data.priority.size() <= 8 &&
+        data.priority in ['P1', 'P2', 'P3', 'P4'] &&
+        data.status is string && data.status.size() <= 24 &&
+        data.status in ['NEW', 'TRIAGING', 'CONTAINMENT', 'ERADICATION', 'RECOVERY', 'POST_INCIDENT_REVIEW', 'CLOSED'] &&
+        isValidStringArray(data.linkedAlertIds) &&
+        isValidStringArray(data.relatedAssets) &&
+        isValidStringArray(data.evidenceRefs) &&
+        data.analystNotes is string && data.analystNotes.size() <= 1500 &&
+        data.postIncidentSummary is string && data.postIncidentSummary.size() <= 1500 &&
+        data.assignedToUid is string && data.assignedToUid.size() <= 128 &&
+        data.closedByUid is string && data.closedByUid.size() <= 128 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Phase 4 Validation Blueprints (Detection Engineering & Rule Testing) ---
+    function isValidDetectionRule(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'ruleCode',
+          'version',
+          'titleEn',
+          'titleBn',
+          'engineType',
+          'severity',
+          'confidence',
+          'mitreTactic',
+          'mitreTechniques',
+          'sigmaYaml',
+          'ruleDigestSha256',
+          'suppressionNotes',
+          'status',
+          'aiAssisted',
+          'aiInvocationSha256',
+          'lastTestPassed',
+          'lastTestReportSha256',
+          'releaseSignatureSha256',
+          'rollbackReason',
+          'provenance',
+          'createdBy',
+          'approvedBy',
+          'deployedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'ruleCode',
+          'version',
+          'titleEn',
+          'titleBn',
+          'engineType',
+          'severity',
+          'confidence',
+          'mitreTactic',
+          'mitreTechniques',
+          'sigmaYaml',
+          'ruleDigestSha256',
+          'suppressionNotes',
+          'status',
+          'aiAssisted',
+          'aiInvocationSha256',
+          'lastTestPassed',
+          'lastTestReportSha256',
+          'releaseSignatureSha256',
+          'rollbackReason',
+          'provenance',
+          'createdBy',
+          'approvedBy',
+          'deployedBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.ruleCode is string && data.ruleCode.size() >= 3 && data.ruleCode.size() <= 64 && data.ruleCode.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.version is string && data.version.size() >= 1 && data.version.size() <= 24 &&
+        data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 200 &&
+        data.titleBn is string && data.titleBn.size() <= 200 &&
+        data.engineType is string && data.engineType.size() <= 32 &&
+        data.engineType in ['SIGMA_OCSF_PIPELINE', 'THRESHOLD_CORRELATION', 'SCHEDULED_HUNT'] &&
+        data.severity is string && data.severity.size() <= 16 &&
+        data.severity in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] &&
+        data.confidence is int && data.confidence >= 0 && data.confidence <= 100 &&
+        data.mitreTactic is string && data.mitreTactic.size() >= 2 && data.mitreTactic.size() <= 48 &&
+        isValidMitreArray(data.mitreTechniques) &&
+        data.sigmaYaml is string && data.sigmaYaml.size() >= 20 && data.sigmaYaml.size() <= 6000 &&
+        isValidSha256(data.ruleDigestSha256) &&
+        data.suppressionNotes is string && data.suppressionNotes.size() <= 300 &&
+        data.status is string && data.status.size() <= 24 &&
+        data.status in [
+          'DRAFT',
+          'VALIDATED',
+          'TESTED',
+          'PENDING_APPROVAL',
+          'APPROVED',
+          'DEPLOYED',
+          'ROLLED_BACK',
+          'DEPRECATED'
+        ] &&
+        data.aiAssisted is bool &&
+        data.aiInvocationSha256 is string && data.aiInvocationSha256.size() <= 64 &&
+        data.lastTestPassed is bool &&
+        data.lastTestReportSha256 is string && data.lastTestReportSha256.size() <= 64 &&
+        data.releaseSignatureSha256 is string && data.releaseSignatureSha256.size() <= 64 &&
+        data.rollbackReason is string && data.rollbackReason.size() <= 400 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.createdBy) &&
+        data.approvedBy is string && data.approvedBy.size() <= 128 &&
+        data.deployedBy is string && data.deployedBy.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRuleTestRun(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'ruleId',
+          'ruleVersion',
+          'ruleDigestSha256',
+          'totalCases',
+          'positiveExpected',
+          'positiveMatched',
+          'negativeExpected',
+          'falsePositives',
+          'passed',
+          'testReportSha256',
+          'summary',
+          'executedBy',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'ruleId',
+          'ruleVersion',
+          'ruleDigestSha256',
+          'totalCases',
+          'positiveExpected',
+          'positiveMatched',
+          'negativeExpected',
+          'falsePositives',
+          'passed',
+          'testReportSha256',
+          'summary',
+          'executedBy',
+          'createdAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.ruleId) &&
+        data.ruleVersion is string && data.ruleVersion.size() >= 1 && data.ruleVersion.size() <= 24 &&
+        isValidSha256(data.ruleDigestSha256) &&
+        data.totalCases is int && data.totalCases >= 2 && data.totalCases <= 20 &&
+        data.positiveExpected is int && data.positiveExpected >= 1 && data.positiveExpected <= 20 &&
+        data.positiveMatched is int && data.positiveMatched >= 0 && data.positiveMatched <= 20 &&
+        data.negativeExpected is int && data.negativeExpected >= 1 && data.negativeExpected <= 20 &&
+        data.falsePositives is int && data.falsePositives >= 0 && data.falsePositives <= 20 &&
+        data.passed is bool &&
+        isValidSha256(data.testReportSha256) &&
+        data.summary is string && data.summary.size() >= 4 && data.summary.size() <= 400 &&
+        isValidId(data.executedBy) &&
+        data.executedBy == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Phase 5 Validation Blueprints (AI Forensic Studio & Evidence Custody) ---
+    function isValidForensicCase(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'caseCode',
+          'titleEn',
+          'titleBn',
+          'classificationTier',
+          'severity',
+          'status',
+          'linkedIncidentId',
+          'leadInvestigatorUid',
+          'summary',
+          'evidenceCount',
+          'custodyEventCount',
+          'latestSynthesisSha256',
+          'humanSignOffStatus',
+          'signedOffBy',
+          'signOffNotes',
+          'exportPackageSha256',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'caseCode',
+          'titleEn',
+          'titleBn',
+          'classificationTier',
+          'severity',
+          'status',
+          'linkedIncidentId',
+          'leadInvestigatorUid',
+          'summary',
+          'evidenceCount',
+          'custodyEventCount',
+          'latestSynthesisSha256',
+          'humanSignOffStatus',
+          'signedOffBy',
+          'signOffNotes',
+          'exportPackageSha256',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.caseCode is string && data.caseCode.size() >= 3 && data.caseCode.size() <= 64 && data.caseCode.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 200 &&
+        data.titleBn is string && data.titleBn.size() <= 200 &&
+        data.classificationTier is string && data.classificationTier.size() <= 24 &&
+        data.classificationTier in ['PUBLIC', 'OFFICIAL', 'CONFIDENTIAL', 'RESTRICTED', 'SECRET'] &&
+        data.severity is string && data.severity.size() <= 16 &&
+        data.severity in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] &&
+        data.status is string && data.status.size() <= 24 &&
+        data.status in ['OPEN', 'COLLECTING', 'ANALYZING', 'PENDING_SIGNOFF', 'SIGNED_OFF', 'SEALED', 'ARCHIVED'] &&
+        data.linkedIncidentId is string && data.linkedIncidentId.size() <= 128 &&
+        isValidId(data.leadInvestigatorUid) &&
+        data.summary is string && data.summary.size() >= 4 && data.summary.size() <= 1500 &&
+        data.evidenceCount is int && data.evidenceCount >= 0 && data.evidenceCount <= 10000 &&
+        data.custodyEventCount is int && data.custodyEventCount >= 0 && data.custodyEventCount <= 100000 &&
+        data.latestSynthesisSha256 is string && data.latestSynthesisSha256.size() <= 64 &&
+        data.humanSignOffStatus is string && data.humanSignOffStatus.size() <= 16 &&
+        data.humanSignOffStatus in ['NONE', 'PENDING', 'APPROVED', 'REJECTED'] &&
+        data.signedOffBy is string && data.signedOffBy.size() <= 128 &&
+        data.signOffNotes is string && data.signOffNotes.size() <= 500 &&
+        data.exportPackageSha256 is string && data.exportPackageSha256.size() <= 64 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEvidenceManifest(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'caseId',
+          'evidenceCode',
+          'label',
+          'artifactType',
+          'storageRef',
+          'sizeBytes',
+          'contentSha256',
+          'manifestSha256',
+          'acquisitionMethod',
+          'sourceHost',
+          'excerpt',
+          'classificationTier',
+          'provenance',
+          'collectedBy',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'caseId',
+          'evidenceCode',
+          'label',
+          'artifactType',
+          'storageRef',
+          'sizeBytes',
+          'contentSha256',
+          'manifestSha256',
+          'acquisitionMethod',
+          'sourceHost',
+          'excerpt',
+          'classificationTier',
+          'provenance',
+          'collectedBy',
+          'createdAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.caseId) &&
+        data.evidenceCode is string && data.evidenceCode.size() >= 3 && data.evidenceCode.size() <= 64 && data.evidenceCode.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.label is string && data.label.size() >= 3 && data.label.size() <= 160 &&
+        data.artifactType is string && data.artifactType.size() <= 32 &&
+        data.artifactType in [
+          'MEMORY_DUMP',
+          'DISK_IMAGE',
+          'PCAP_CAPTURE',
+          'LOG_BUNDLE',
+          'PROCESS_TIMELINE',
+          'MALWARE_SAMPLE',
+          'CONFIG_SNAPSHOT',
+          'AUDIT_EXPORT'
+        ] &&
+        data.storageRef is string && data.storageRef.size() >= 5 && data.storageRef.size() <= 300 &&
+        data.sizeBytes is int && data.sizeBytes >= 1 && data.sizeBytes <= 100000000000 &&
+        isValidSha256(data.contentSha256) &&
+        isValidSha256(data.manifestSha256) &&
+        data.acquisitionMethod is string && data.acquisitionMethod.size() >= 3 && data.acquisitionMethod.size() <= 160 &&
+        data.sourceHost is string && data.sourceHost.size() >= 2 && data.sourceHost.size() <= 160 &&
+        data.excerpt is string && data.excerpt.size() >= 4 && data.excerpt.size() <= 1500 &&
+        data.classificationTier is string && data.classificationTier.size() <= 24 &&
+        data.classificationTier in ['PUBLIC', 'OFFICIAL', 'CONFIDENTIAL', 'RESTRICTED', 'SECRET'] &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.collectedBy) &&
+        data.collectedBy == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCustodyEvent(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'caseId',
+          'evidenceId',
+          'sequence',
+          'action',
+          'actorUid',
+          'actorRole',
+          'fromCustodian',
+          'toCustodian',
+          'locationRef',
+          'notes',
+          'prevCustodyHash',
+          'custodyHash',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'caseId',
+          'evidenceId',
+          'sequence',
+          'action',
+          'actorUid',
+          'actorRole',
+          'fromCustodian',
+          'toCustodian',
+          'locationRef',
+          'notes',
+          'prevCustodyHash',
+          'custodyHash',
+          'createdAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.caseId) &&
+        isValidId(data.evidenceId) &&
+        data.sequence is int && data.sequence >= 1 && data.sequence <= 100000000 &&
+        data.action is string && data.action.size() <= 24 &&
+        data.action in ['COLLECTED', 'HASH_VERIFIED', 'TRANSFERRED', 'ANALYZED', 'ACCESSED', 'EXPORTED', 'SEALED'] &&
+        isValidId(data.actorUid) &&
+        data.actorUid == request.auth.uid &&
+        data.actorRole is string && data.actorRole.size() >= 2 && data.actorRole.size() <= 64 &&
+        data.fromCustodian is string && data.fromCustodian.size() >= 2 && data.fromCustodian.size() <= 120 &&
+        data.toCustodian is string && data.toCustodian.size() >= 2 && data.toCustodian.size() <= 120 &&
+        data.locationRef is string && data.locationRef.size() >= 2 && data.locationRef.size() <= 160 &&
+        data.notes is string && data.notes.size() >= 4 && data.notes.size() <= 400 &&
+        isValidSha256(data.prevCustodyHash) &&
+        isValidSha256(data.custodyHash) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidForensicSynthesis(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'caseId',
+          'classificationTier',
+          'citedEvidenceIds',
+          'verifiedFacts',
+          'aiHypotheses',
+          'unknownsAndGaps',
+          'recommendedNextSteps',
+          'mitreTechniques',
+          'executiveSummaryEn',
+          'executiveSummaryBn',
+          'modelId',
+          'promptVersion',
+          'redactedCount',
+          'inputSha256',
+          'outputSha256',
+          'hallucinatedCitationsStripped',
+          'reviewStatus',
+          'reviewedBy',
+          'reviewNotes',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'caseId',
+          'classificationTier',
+          'citedEvidenceIds',
+          'verifiedFacts',
+          'aiHypotheses',
+          'unknownsAndGaps',
+          'recommendedNextSteps',
+          'mitreTechniques',
+          'executiveSummaryEn',
+          'executiveSummaryBn',
+          'modelId',
+          'promptVersion',
+          'redactedCount',
+          'inputSha256',
+          'outputSha256',
+          'hallucinatedCitationsStripped',
+          'reviewStatus',
+          'reviewedBy',
+          'reviewNotes',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.caseId) &&
+        data.classificationTier is string && data.classificationTier.size() <= 24 &&
+        data.classificationTier in ['PUBLIC', 'OFFICIAL', 'CONFIDENTIAL', 'RESTRICTED', 'SECRET'] &&
+        isValidBoundedNonEmptyIds(data.citedEvidenceIds) &&
+        isValidStringArray(data.verifiedFacts) &&
+        isValidStringArray(data.aiHypotheses) &&
+        isValidStringArray(data.unknownsAndGaps) &&
+        isValidStringArray(data.recommendedNextSteps) &&
+        isValidMitreArray(data.mitreTechniques) &&
+        data.executiveSummaryEn is string && data.executiveSummaryEn.size() >= 10 && data.executiveSummaryEn.size() <= 2000 &&
+        data.executiveSummaryBn is string && data.executiveSummaryBn.size() >= 10 && data.executiveSummaryBn.size() <= 2000 &&
+        data.modelId is string && data.modelId.size() >= 2 && data.modelId.size() <= 80 &&
+        data.promptVersion is string && data.promptVersion.size() >= 2 && data.promptVersion.size() <= 32 &&
+        data.redactedCount is int && data.redactedCount >= 0 && data.redactedCount <= 1000 &&
+        isValidSha256(data.inputSha256) &&
+        isValidSha256(data.outputSha256) &&
+        data.hallucinatedCitationsStripped is int && data.hallucinatedCitationsStripped >= 0 && data.hallucinatedCitationsStripped <= 100 &&
+        data.reviewStatus is string && data.reviewStatus.size() <= 24 &&
+        data.reviewStatus in ['PENDING_REVIEW', 'APPROVED', 'REJECTED'] &&
+        data.reviewedBy is string && data.reviewedBy.size() <= 128 &&
+        data.reviewNotes is string && data.reviewNotes.size() <= 500 &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Phase 6 Validation Blueprints (Threat Intelligence STIX 2.1 & Vulnerability Mgmt) ---
+    function isValidThreatFeed(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'name',
+          'sourceType',
+          'endpointRef',
+          'defaultTlp',
+          'trustScore',
+          'status',
+          'ingestedCount',
+          'lastBundleSha256',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'name',
+          'sourceType',
+          'endpointRef',
+          'defaultTlp',
+          'trustScore',
+          'status',
+          'ingestedCount',
+          'lastBundleSha256',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.name is string && data.name.size() >= 3 && data.name.size() <= 120 &&
+        data.sourceType is string && data.sourceType.size() <= 32 &&
+        data.sourceType in ['BGD_CIRT_ADVISORY', 'STIX_TAXII_FEED', 'ISAC_PARTNER', 'INTERNAL_HUNT', 'OSINT_CURATED'] &&
+        data.endpointRef is string && data.endpointRef.size() >= 3 && data.endpointRef.size() <= 240 &&
+        data.defaultTlp is string && data.defaultTlp.size() <= 24 &&
+        data.defaultTlp in ['TLP_CLEAR', 'TLP_GREEN', 'TLP_AMBER', 'TLP_AMBER_STRICT', 'TLP_RED'] &&
+        data.trustScore is int && data.trustScore >= 0 && data.trustScore <= 100 &&
+        data.status is string && data.status.size() <= 24 &&
+        data.status in ['ACTIVE', 'PAUSED', 'QUARANTINED', 'REVOKED'] &&
+        data.ingestedCount is int && data.ingestedCount >= 0 && data.ingestedCount <= 10000000 &&
+        data.lastBundleSha256 is string && data.lastBundleSha256.size() <= 64 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidThreatIoc(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'feedId',
+          'stixId',
+          'iocType',
+          'canonicalValue',
+          'dedupKeySha256',
+          'stixPattern',
+          'severity',
+          'confidence',
+          'tlpLevel',
+          'threatActor',
+          'mitreTechniques',
+          'description',
+          'status',
+          'expiresAtMs',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'feedId',
+          'stixId',
+          'iocType',
+          'canonicalValue',
+          'dedupKeySha256',
+          'stixPattern',
+          'severity',
+          'confidence',
+          'tlpLevel',
+          'threatActor',
+          'mitreTechniques',
+          'description',
+          'status',
+          'expiresAtMs',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.feedId) &&
+        data.stixId is string && data.stixId.size() >= 3 && data.stixId.size() <= 128 &&
+        data.iocType is string && data.iocType.size() <= 16 &&
+        data.iocType in ['IPV4', 'DOMAIN', 'URL', 'SHA256', 'EMAIL', 'CVE_REF', 'CIDR'] &&
+        data.canonicalValue is string && data.canonicalValue.size() >= 2 && data.canonicalValue.size() <= 255 &&
+        isValidSha256(data.dedupKeySha256) &&
+        data.stixPattern is string && data.stixPattern.size() >= 5 && data.stixPattern.size() <= 320 &&
+        data.severity is string && data.severity.size() <= 16 &&
+        data.severity in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFO'] &&
+        data.confidence is int && data.confidence >= 0 && data.confidence <= 100 &&
+        data.tlpLevel is string && data.tlpLevel.size() <= 24 &&
+        data.tlpLevel in ['TLP_CLEAR', 'TLP_GREEN', 'TLP_AMBER', 'TLP_AMBER_STRICT', 'TLP_RED'] &&
+        data.threatActor is string && data.threatActor.size() <= 120 &&
+        isValidMitreArray(data.mitreTechniques) &&
+        data.description is string && data.description.size() >= 2 && data.description.size() <= 400 &&
+        data.status is string && data.status.size() <= 24 &&
+        data.status in ['ACTIVE', 'MATCHED', 'EXPIRED', 'FALSE_POSITIVE', 'REVOKED'] &&
+        data.expiresAtMs is int && data.expiresAtMs > 0 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVulnerabilityFinding(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'cveId',
+          'titleEn',
+          'affectedProduct',
+          'assetId',
+          'assetIdentifier',
+          'assetCriticality',
+          'cvssTenths',
+          'epssPercentile',
+          'kevListed',
+          'internetExposed',
+          'riskScore',
+          'priorityTier',
+          'slaDueAtMs',
+          'discoverySource',
+          'authorizationGrantId',
+          'assessmentDigestSha256',
+          'status',
+          'remediationNotes',
+          'riskAcceptedBy',
+          'riskAcceptanceReason',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'cveId',
+          'titleEn',
+          'affectedProduct',
+          'assetId',
+          'assetIdentifier',
+          'assetCriticality',
+          'cvssTenths',
+          'epssPercentile',
+          'kevListed',
+          'internetExposed',
+          'riskScore',
+          'priorityTier',
+          'slaDueAtMs',
+          'discoverySource',
+          'authorizationGrantId',
+          'assessmentDigestSha256',
+          'status',
+          'remediationNotes',
+          'riskAcceptedBy',
+          'riskAcceptanceReason',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.cveId is string && data.cveId.size() >= 9 && data.cveId.size() <= 24 && data.cveId.matches('^CVE-[0-9]{4}-[0-9]{4,7}$') &&
+        data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 200 &&
+        data.affectedProduct is string && data.affectedProduct.size() >= 2 && data.affectedProduct.size() <= 160 &&
+        isValidId(data.assetId) &&
+        data.assetIdentifier is string && data.assetIdentifier.size() >= 2 && data.assetIdentifier.size() <= 255 &&
+        data.assetCriticality is string && data.assetCriticality.size() <= 16 &&
+        data.assetCriticality in ['CRITICAL_CII', 'HIGH', 'MEDIUM', 'LOW'] &&
+        data.cvssTenths is int && data.cvssTenths >= 0 && data.cvssTenths <= 100 &&
+        data.epssPercentile is int && data.epssPercentile >= 0 && data.epssPercentile <= 100 &&
+        data.kevListed is bool &&
+        data.internetExposed is bool &&
+        data.riskScore is int && data.riskScore >= 1 && data.riskScore <= 100 &&
+        data.priorityTier is string && data.priorityTier.size() <= 24 &&
+        data.priorityTier in ['P1_EMERGENCY', 'P2_URGENT', 'P3_SCHEDULED', 'P4_MONITOR'] &&
+        data.slaDueAtMs is int && data.slaDueAtMs > 0 &&
+        data.discoverySource is string && data.discoverySource.size() <= 32 &&
+        data.discoverySource in ['PASSIVE_ADVISORY', 'SBOM_CORRELATION', 'AUTHORIZED_SCAN', 'VENDOR_DISCLOSURE'] &&
+        data.authorizationGrantId is string && data.authorizationGrantId.size() <= 128 &&
+        (data.discoverySource != 'AUTHORIZED_SCAN' || data.authorizationGrantId.size() >= 3) &&
+        isValidSha256(data.assessmentDigestSha256) &&
+        data.status is string && data.status.size() <= 24 &&
+        data.status in ['OPEN', 'TRIAGED', 'IN_REMEDIATION', 'PATCH_VERIFIED', 'RISK_ACCEPTED', 'FALSE_POSITIVE', 'CLOSED'] &&
+        data.remediationNotes is string && data.remediationNotes.size() <= 500 &&
+        data.riskAcceptedBy is string && data.riskAcceptedBy.size() <= 128 &&
+        data.riskAcceptanceReason is string && data.riskAcceptanceReason.size() <= 500 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRemediationCampaign(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'titleEn',
+          'titleBn',
+          'priorityTier',
+          'targetCveIds',
+          'targetAssetIds',
+          'ownerLabel',
+          'status',
+          'slaDueAtMs',
+          'completedCount',
+          'totalCount',
+          'notes',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'titleEn',
+          'titleBn',
+          'priorityTier',
+          'targetCveIds',
+          'targetAssetIds',
+          'ownerLabel',
+          'status',
+          'slaDueAtMs',
+          'completedCount',
+          'totalCount',
+          'notes',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 200 &&
+        data.titleBn is string && data.titleBn.size() <= 200 &&
+        data.priorityTier is string && data.priorityTier.size() <= 24 &&
+        data.priorityTier in ['P1_EMERGENCY', 'P2_URGENT', 'P3_SCHEDULED', 'P4_MONITOR'] &&
+        isValidStringArray(data.targetCveIds) &&
+        isValidStringArray(data.targetAssetIds) &&
+        data.ownerLabel is string && data.ownerLabel.size() >= 2 && data.ownerLabel.size() <= 120 &&
+        data.status is string && data.status.size() <= 24 &&
+        data.status in ['PLANNED', 'IN_PROGRESS', 'VERIFICATION', 'COMPLETED', 'DEFERRED'] &&
+        data.slaDueAtMs is int && data.slaDueAtMs > 0 &&
+        data.totalCount is int && data.totalCount >= 1 && data.totalCount <= 10000 &&
+        data.completedCount is int && data.completedCount >= 0 && data.completedCount <= data.totalCount &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Phase 7 Validation Blueprints (SOAR Playbooks & Dual-Control Approvals) ---
+    function isValidSoarStepsArray(arr) {
+      return arr is list &&
+        arr.size() >= 1 &&
+        arr.size() <= 8 &&
+        arr[0] is map &&
+        arr[0].keys().hasAll([
+          'stepOrder',
+          'actionType',
+          'title',
+          'targetScope',
+          'rollbackAction',
+          'timeoutSec'
+        ]) &&
+        arr[0].keys().hasOnly([
+          'stepOrder',
+          'actionType',
+          'title',
+          'targetScope',
+          'rollbackAction',
+          'timeoutSec'
+        ]) &&
+        arr[0].stepOrder is int &&
+        arr[0].actionType is string && arr[0].actionType.size() <= 32 &&
+        arr[0].title is string && arr[0].title.size() >= 3 && arr[0].title.size() <= 140 &&
+        arr[0].targetScope is string && arr[0].targetScope.size() >= 2 && arr[0].targetScope.size() <= 160 &&
+        arr[0].rollbackAction is string && arr[0].rollbackAction.size() >= 3 && arr[0].rollbackAction.size() <= 160 &&
+        arr[0].timeoutSec is int && arr[0].timeoutSec >= 5 && arr[0].timeoutSec <= 600;
+    }
+
+    function isValidStepOutcomesArray(arr) {
+      return arr is list &&
+        arr.size() >= 1 &&
+        arr.size() <= 8 &&
+        arr[0] is map &&
+        arr[0].keys().hasAll(['stepOrder', 'actionType', 'title', 'outcome', 'rollbackAction']) &&
+        arr[0].keys().hasOnly(['stepOrder', 'actionType', 'title', 'outcome', 'rollbackAction']) &&
+        arr[0].stepOrder is int &&
+        arr[0].actionType is string && arr[0].actionType.size() <= 32 &&
+        arr[0].title is string && arr[0].title.size() >= 3 && arr[0].title.size() <= 140 &&
+        arr[0].outcome is string && arr[0].outcome in ['DRY_RUN_SIMULATED', 'EXECUTED_CONTROLLED'] &&
+        arr[0].rollbackAction is string && arr[0].rollbackAction.size() >= 3 && arr[0].rollbackAction.size() <= 160;
+    }
+
+    function isValidReversedStepsArray(arr) {
+      return arr is list &&
+        arr.size() >= 1 &&
+        arr.size() <= 8 &&
+        arr[0] is map &&
+        arr[0].keys().hasAll(['originalStepOrder', 'actionType', 'rollbackAction', 'status']) &&
+        arr[0].keys().hasOnly(['originalStepOrder', 'actionType', 'rollbackAction', 'status']) &&
+        arr[0].originalStepOrder is int &&
+        arr[0].actionType is string && arr[0].actionType.size() <= 32 &&
+        arr[0].rollbackAction is string && arr[0].rollbackAction.size() >= 3 && arr[0].rollbackAction.size() <= 160 &&
+        arr[0].status == 'REVERTED_CONTROLLED';
+    }
+
+    function isValidSoarPlaybook(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'titleEn',
+          'titleBn',
+          'description',
+          'riskTier',
+          'otSafeOnly',
+          'requiresDualControl',
+          'mitreTechniques',
+          'steps',
+          'stepCount',
+          'definitionDigestSha256',
+          'status',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'titleEn',
+          'titleBn',
+          'description',
+          'riskTier',
+          'otSafeOnly',
+          'requiresDualControl',
+          'mitreTechniques',
+          'steps',
+          'stepCount',
+          'definitionDigestSha256',
+          'status',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.titleEn is string && data.titleEn.size() >= 4 && data.titleEn.size() <= 180 &&
+        data.titleBn is string && data.titleBn.size() <= 180 &&
+        data.description is string && data.description.size() >= 8 && data.description.size() <= 500 &&
+        data.riskTier is string && data.riskTier.size() <= 24 &&
+        data.riskTier in ['LOW_PASSIVE', 'HIGH_CONTAINMENT', 'CRITICAL_INFRA'] &&
+        data.otSafeOnly is bool &&
+        data.requiresDualControl is bool &&
+        (data.riskTier == 'LOW_PASSIVE' || data.requiresDualControl == true) &&
+        isValidMitreArray(data.mitreTechniques) &&
+        isValidSoarStepsArray(data.steps) &&
+        data.stepCount is int && data.stepCount == data.steps.size() &&
+        isValidSha256(data.definitionDigestSha256) &&
+        data.status is string && data.status.size() <= 24 &&
+        data.status in ['DRAFT', 'ACTIVE', 'SUSPENDED', 'DEPRECATED'] &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidApprovalRequest(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'playbookId',
+          'playbookTitle',
+          'riskTier',
+          'targetAssetId',
+          'targetAssetIdentifier',
+          'incidentId',
+          'authorizationGrantId',
+          'dryRunDigestSha256',
+          'blastRadiusSummary',
+          'justification',
+          'requestedByUid',
+          'approverUid',
+          'decisionNotes',
+          'status',
+          'expiresAtMs',
+          'provenance',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'playbookId',
+          'playbookTitle',
+          'riskTier',
+          'targetAssetId',
+          'targetAssetIdentifier',
+          'incidentId',
+          'authorizationGrantId',
+          'dryRunDigestSha256',
+          'blastRadiusSummary',
+          'justification',
+          'requestedByUid',
+          'approverUid',
+          'decisionNotes',
+          'status',
+          'expiresAtMs',
+          'provenance',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.playbookId) &&
+        data.playbookTitle is string && data.playbookTitle.size() >= 3 && data.playbookTitle.size() <= 180 &&
+        data.riskTier is string && data.riskTier.size() <= 24 &&
+        data.riskTier in ['LOW_PASSIVE', 'HIGH_CONTAINMENT', 'CRITICAL_INFRA'] &&
+        isValidId(data.targetAssetId) &&
+        data.targetAssetIdentifier is string && data.targetAssetIdentifier.size() >= 2 && data.targetAssetIdentifier.size() <= 255 &&
+        data.incidentId is string && data.incidentId.size() <= 128 &&
+        data.authorizationGrantId is string && data.authorizationGrantId.size() <= 128 &&
+        isValidSha256(data.dryRunDigestSha256) &&
+        data.blastRadiusSummary is string && data.blastRadiusSummary.size() >= 8 && data.blastRadiusSummary.size() <= 500 &&
+        data.justification is string && data.justification.size() >= 8 && data.justification.size() <= 500 &&
+        isValidId(data.requestedByUid) &&
+        data.approverUid is string && data.approverUid.size() <= 128 &&
+        data.decisionNotes is string && data.decisionNotes.size() <= 500 &&
+        data.status is string && data.status.size() <= 16 &&
+        data.status in ['PENDING', 'APPROVED', 'REJECTED', 'EXPIRED'] &&
+        data.expiresAtMs is int && data.expiresAtMs > 0 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPlaybookExecution(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'playbookId',
+          'playbookTitle',
+          'riskTier',
+          'executionMode',
+          'triggerSource',
+          'targetAssetId',
+          'targetAssetIdentifier',
+          'incidentId',
+          'authorizationGrantId',
+          'approvalRequestId',
+          'dryRunDigestSha256',
+          'executionPlanDigestSha256',
+          'idempotencyKeySha256',
+          'status',
+          'stepOutcomes',
+          'rollbackRecordId',
+          'executedByUid',
+          'provenance',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'playbookId',
+          'playbookTitle',
+          'riskTier',
+          'executionMode',
+          'triggerSource',
+          'targetAssetId',
+          'targetAssetIdentifier',
+          'incidentId',
+          'authorizationGrantId',
+          'approvalRequestId',
+          'dryRunDigestSha256',
+          'executionPlanDigestSha256',
+          'idempotencyKeySha256',
+          'status',
+          'stepOutcomes',
+          'rollbackRecordId',
+          'executedByUid',
+          'provenance',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.playbookId) &&
+        data.playbookTitle is string && data.playbookTitle.size() >= 3 && data.playbookTitle.size() <= 180 &&
+        data.riskTier is string && data.riskTier.size() <= 24 &&
+        data.riskTier in ['LOW_PASSIVE', 'HIGH_CONTAINMENT', 'CRITICAL_INFRA'] &&
+        data.executionMode is string && data.executionMode.size() <= 20 &&
+        data.executionMode in ['DRY_RUN', 'LIVE_EXECUTE'] &&
+        data.triggerSource is string && data.triggerSource.size() <= 32 &&
+        data.triggerSource in ['SOC_ANALYST_TRIGGER', 'INCIDENT_RESPONSE', 'PLAYBOOK_DRILL'] &&
+        isValidId(data.targetAssetId) &&
+        data.targetAssetIdentifier is string && data.targetAssetIdentifier.size() >= 2 && data.targetAssetIdentifier.size() <= 255 &&
+        data.incidentId is string && data.incidentId.size() <= 128 &&
+        data.authorizationGrantId is string && data.authorizationGrantId.size() <= 128 &&
+        data.approvalRequestId is string && data.approvalRequestId.size() <= 128 &&
+        isValidSha256(data.dryRunDigestSha256) &&
+        isValidSha256(data.executionPlanDigestSha256) &&
+        isValidSha256(data.idempotencyKeySha256) &&
+        data.status is string && data.status.size() <= 24 &&
+        data.status in ['DRY_RUN_PASSED', 'EXECUTED', 'ROLLED_BACK', 'BLOCKED_POLICY'] &&
+        isValidStepOutcomesArray(data.stepOutcomes) &&
+        data.rollbackRecordId is string && data.rollbackRecordId.size() <= 128 &&
+        isValidId(data.executedByUid) &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRollbackRecord(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'executionId',
+          'playbookId',
+          'targetAssetIdentifier',
+          'rollbackReason',
+          'reversedSteps',
+          'rollbackDigestSha256',
+          'rolledBackByUid',
+          'provenance',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'executionId',
+          'playbookId',
+          'targetAssetIdentifier',
+          'rollbackReason',
+          'reversedSteps',
+          'rollbackDigestSha256',
+          'rolledBackByUid',
+          'provenance',
+          'createdAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.executionId) &&
+        isValidId(data.playbookId) &&
+        data.targetAssetIdentifier is string && data.targetAssetIdentifier.size() >= 2 && data.targetAssetIdentifier.size() <= 255 &&
+        data.rollbackReason is string && data.rollbackReason.size() >= 8 && data.rollbackReason.size() <= 400 &&
+        isValidReversedStepsArray(data.reversedSteps) &&
+        isValidSha256(data.rollbackDigestSha256) &&
+        isValidId(data.rolledBackByUid) &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Phase 8 Validation Blueprints (Sector Modules: CII, Banking, OT/SCADA Passive, PQC) ---
+    function isValidComplianceControlsArray(arr) {
+      return arr is list &&
+        arr.size() >= 1 &&
+        arr.size() <= 10 &&
+        arr[0] is map &&
+        arr[0].keys().hasAll(['controlCode', 'title', 'status', 'evidenceRef']) &&
+        arr[0].keys().hasOnly(['controlCode', 'title', 'status', 'evidenceRef']) &&
+        arr[0].controlCode is string && arr[0].controlCode.size() >= 2 && arr[0].controlCode.size() <= 40 &&
+        arr[0].title is string && arr[0].title.size() >= 3 && arr[0].title.size() <= 160 &&
+        arr[0].status is string && arr[0].status in ['COMPLIANT', 'PARTIAL', 'NON_COMPLIANT', 'NOT_APPLICABLE'] &&
+        arr[0].evidenceRef is string && arr[0].evidenceRef.size() <= 180;
+    }
+
+    function isValidSectorComplianceProfile(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'sectorTrack',
+          'framework',
+          'organizationName',
+          'targetAssetId',
+          'targetAssetIdentifier',
+          'assetCriticality',
+          'cirtNotificationReady',
+          'dataResidencyVerified',
+          'controls',
+          'readinessScore',
+          'complianceGrade',
+          'status',
+          'assessmentDigestSha256',
+          'approvedByUid',
+          'signOffNotes',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'sectorTrack',
+          'framework',
+          'organizationName',
+          'targetAssetId',
+          'targetAssetIdentifier',
+          'assetCriticality',
+          'cirtNotificationReady',
+          'dataResidencyVerified',
+          'controls',
+          'readinessScore',
+          'complianceGrade',
+          'status',
+          'assessmentDigestSha256',
+          'approvedByUid',
+          'signOffNotes',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        data.sectorTrack is string && data.sectorTrack.size() <= 24 &&
+        data.sectorTrack in ['CII_NATIONAL', 'BANKING_FINANCE'] &&
+        data.framework is string && data.framework.size() <= 32 &&
+        data.framework in ['DSA_CII_DIRECTIVE', 'BB_ICT_GUIDELINE_2023', 'SWIFT_CSP_2025', 'PCI_DSS_V4', 'ISO_27001_2022', 'NIST_SP800_82'] &&
+        data.organizationName is string && data.organizationName.size() >= 2 && data.organizationName.size() <= 160 &&
+        isValidId(data.targetAssetId) &&
+        data.targetAssetIdentifier is string && data.targetAssetIdentifier.size() >= 2 && data.targetAssetIdentifier.size() <= 255 &&
+        data.assetCriticality is string && data.assetCriticality.size() <= 16 &&
+        data.assetCriticality in ['CRITICAL_CII', 'HIGH', 'MEDIUM', 'LOW'] &&
+        data.cirtNotificationReady is bool &&
+        data.dataResidencyVerified is bool &&
+        isValidComplianceControlsArray(data.controls) &&
+        data.readinessScore is int && data.readinessScore >= 0 && data.readinessScore <= 100 &&
+        data.complianceGrade is string && data.complianceGrade.size() <= 32 &&
+        data.complianceGrade in ['SOVEREIGN_COMPLIANT', 'CONDITIONAL_REVIEW', 'REMEDIATION_REQUIRED'] &&
+        data.status is string && data.status.size() <= 24 &&
+        data.status in ['DRAFT', 'PENDING_SIGNOFF', 'VERIFIED', 'REMEDIATION_OPEN'] &&
+        isValidSha256(data.assessmentDigestSha256) &&
+        data.approvedByUid is string && data.approvedByUid.size() <= 128 &&
+        data.signOffNotes is string && data.signOffNotes.size() <= 400 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOtPassiveObservation(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'targetAssetId',
+          'targetAssetIdentifier',
+          'facilityName',
+          'protocol',
+          'tapMode',
+          'observedFrameAction',
+          'sourceIp',
+          'destinationPlc',
+          'metricLabel',
+          'metricValue',
+          'passiveOnlyEnforced',
+          'activeCommandAttempted',
+          'nistStage',
+          'anomalyDetected',
+          'severity',
+          'recommendedHumanAction',
+          'observationDigestSha256',
+          'recordedByUid',
+          'provenance',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'targetAssetId',
+          'targetAssetIdentifier',
+          'facilityName',
+          'protocol',
+          'tapMode',
+          'observedFrameAction',
+          'sourceIp',
+          'destinationPlc',
+          'metricLabel',
+          'metricValue',
+          'passiveOnlyEnforced',
+          'activeCommandAttempted',
+          'nistStage',
+          'anomalyDetected',
+          'severity',
+          'recommendedHumanAction',
+          'observationDigestSha256',
+          'recordedByUid',
+          'provenance',
+          'createdAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.targetAssetId) &&
+        data.targetAssetIdentifier is string && data.targetAssetIdentifier.size() >= 2 && data.targetAssetIdentifier.size() <= 255 &&
+        data.facilityName is string && data.facilityName.size() >= 2 && data.facilityName.size() <= 160 &&
+        data.protocol is string && data.protocol.size() <= 24 &&
+        data.protocol in ['IEC_60870_5_104', 'MODBUS_TCP', 'DNP3', 'OPC_UA', 'PROFINET_PASSIVE'] &&
+        data.tapMode is string && data.tapMode.size() <= 32 &&
+        data.tapMode in ['PASSIVE_SPAN_MIRROR', 'UNIDIRECTIONAL_DIODE'] &&
+        data.observedFrameAction is string && data.observedFrameAction.size() <= 40 &&
+        data.observedFrameAction in ['READ_HOLDING_REGISTER', 'TELEMETRY_HEARTBEAT', 'ANALOG_MEASUREMENT_REPORT', 'STATUS_POLL_PASSIVE_MIRROR', 'UNAUTHORIZED_WRITE_OBSERVED', 'FORCE_SINGLE_COIL_OBSERVED'] &&
+        data.sourceIp is string && data.sourceIp.size() >= 3 && data.sourceIp.size() <= 64 &&
+        data.destinationPlc is string && data.destinationPlc.size() >= 2 && data.destinationPlc.size() <= 120 &&
+        data.metricLabel is string && data.metricLabel.size() >= 2 && data.metricLabel.size() <= 80 &&
+        data.metricValue is string && data.metricValue.size() >= 1 && data.metricValue.size() <= 80 &&
+        data.passiveOnlyEnforced is bool && data.passiveOnlyEnforced == true &&
+        data.activeCommandAttempted is bool && data.activeCommandAttempted == false &&
+        data.nistStage is string && data.nistStage.size() <= 32 &&
+        data.nistStage in ['OBSERVE', 'DETECT', 'RECOMMEND_HUMAN_REVIEW'] &&
+        data.anomalyDetected is bool &&
+        data.severity is string && data.severity.size() <= 16 &&
+        data.severity in ['CRITICAL', 'HIGH', 'INFO'] &&
+        data.recommendedHumanAction is string && data.recommendedHumanAction.size() >= 4 && data.recommendedHumanAction.size() <= 400 &&
+        isValidSha256(data.observationDigestSha256) &&
+        isValidId(data.recordedByUid) &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidPqcCryptoAsset(data, tenantId) {
+      return data.keys().hasAll([
+          'tenantId',
+          'targetAssetId',
+          'targetAssetIdentifier',
+          'assetCriticality',
+          'sectorTrack',
+          'currentAlgorithm',
+          'targetPqcStandard',
+          'tlsPosture',
+          'dataRetentionYears',
+          'hsmBackedKeys',
+          'quantumVulnerability',
+          'harvestRiskScore',
+          'migrationPriority',
+          'migrationGuidance',
+          'pqcDigestSha256',
+          'auditRevision',
+          'verifiedByUid',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'tenantId',
+          'targetAssetId',
+          'targetAssetIdentifier',
+          'assetCriticality',
+          'sectorTrack',
+          'currentAlgorithm',
+          'targetPqcStandard',
+          'tlsPosture',
+          'dataRetentionYears',
+          'hsmBackedKeys',
+          'quantumVulnerability',
+          'harvestRiskScore',
+          'migrationPriority',
+          'migrationGuidance',
+          'pqcDigestSha256',
+          'auditRevision',
+          'verifiedByUid',
+          'provenance',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.tenantId) &&
+        data.tenantId == tenantId &&
+        isValidId(data.targetAssetId) &&
+        data.targetAssetIdentifier is string && data.targetAssetIdentifier.size() >= 2 && data.targetAssetIdentifier.size() <= 255 &&
+        data.assetCriticality is string && data.assetCriticality.size() <= 16 &&
+        data.assetCriticality in ['CRITICAL_CII', 'HIGH', 'MEDIUM', 'LOW'] &&
+        data.sectorTrack is string && data.sectorTrack.size() <= 24 &&
+        data.sectorTrack in ['CII_NATIONAL', 'BANKING_FINANCE', 'OT_SCADA_PASSIVE', 'PQC_CRYPTO'] &&
+        data.currentAlgorithm is string && data.currentAlgorithm.size() <= 32 &&
+        data.currentAlgorithm in ['RSA_2048', 'RSA_4096', 'ECDSA_P256', 'ECDSA_P384', 'X25519_KYBER768_HYBRID', 'ML_KEM_768', 'ML_DSA_65', 'SLH_DSA_SHA2_128S'] &&
+        data.targetPqcStandard is string && data.targetPqcStandard.size() <= 32 &&
+        data.targetPqcStandard in ['FIPS_203_ML_KEM_768', 'FIPS_203_ML_KEM_1024', 'FIPS_204_ML_DSA_65', 'FIPS_204_ML_DSA_87', 'FIPS_205_SLH_DSA'] &&
+        data.tlsPosture is string && data.tlsPosture.size() <= 32 &&
+        data.tlsPosture in ['TLS_1_0', 'TLS_1_1', 'TLS_1_2', 'TLS_1_3_CLASSIC', 'TLS_1_3_HYBRID_PQC', 'TLS_1_3_PURE_PQC'] &&
+        data.dataRetentionYears is int && data.dataRetentionYears >= 1 && data.dataRetentionYears <= 50 &&
+        data.hsmBackedKeys is bool &&
+        data.quantumVulnerability is string && data.quantumVulnerability.size() <= 24 &&
+        data.quantumVulnerability in ['CRITICAL_LEGACY', 'ELEVATED_CLASSICAL', 'HYBRID_TRANSITION', 'PQC_READY'] &&
+        data.harvestRiskScore is int && data.harvestRiskScore >= 0 && data.harvestRiskScore <= 100 &&
+        data.migrationPriority is string && data.migrationPriority.size() <= 24 &&
+        data.migrationPriority in ['IMMEDIATE_P1', 'PLANNED_2027_P2', 'MAINTAIN_HYBRID', 'VERIFIED_PQC'] &&
+        data.migrationGuidance is string && data.migrationGuidance.size() >= 8 && data.migrationGuidance.size() <= 400 &&
+        isValidSha256(data.pqcDigestSha256) &&
+        data.auditRevision is int && data.auditRevision >= 1 && data.auditRevision <= 100000 &&
+        data.verifiedByUid is string && data.verifiedByUid.size() <= 128 &&
+        data.provenance is string && data.provenance.size() <= 16 &&
+        data.provenance in ['REAL', 'DEMO', 'SIMULATED', 'UNVERIFIED'] &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /platformAdmins/{adminUid} (Server/Console-Managed Authority) ---
+    match /platformAdmins/{adminUid} {
+      allow get: if isValidId(adminUid) && isVerified() && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Collection: /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserWorkspace(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserWorkspace(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['language', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['taskStatuses', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['checklistDone', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['gateStatuses', 'gateNotes', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['gateStatuses', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['gateNotes', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['hiringStatuses', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['budgetActuals', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['riskStatuses', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['adrNotes', 'updatedAt'])
+        );
+
+      allow delete: if false;
+
+      // --- Subcollection: /users/{userId}/customRisks/{riskId} ---
+      match /customRisks/{riskId} {
+        allow get: if isValidId(userId) &&
+          isValidId(riskId) &&
+          isOwner(userId) &&
+          hasWorkspaceParent(userId);
+
+        allow list: if isOwner(userId) &&
+          resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) &&
+          isValidId(riskId) &&
+          isOwner(userId) &&
+          isValidCustomRisk(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasWorkspaceParent(userId);
+
+        allow update: if isValidId(userId) &&
+          isValidId(riskId) &&
+          isOwner(userId) &&
+          isValidCustomRisk(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'titleBn',
+              'titleEn',
+              'impact',
+              'mitigationBn',
+              'mitigationEn',
+              'status',
+              'ownerRole',
+              'updatedAt'
+            ])
+          ) &&
+          hasWorkspaceParent(userId);
+
+        allow delete: if isValidId(userId) &&
+          isValidId(riskId) &&
+          isOwner(userId) &&
+          hasWorkspaceParent(userId);
+      }
+
+      // --- Subcollection: /users/{userId}/forensicReports/{reportId} ---
+      match /forensicReports/{reportId} {
+        allow get: if isValidId(userId) &&
+          isValidId(reportId) &&
+          isOwner(userId) &&
+          hasWorkspaceParent(userId);
+
+        allow list: if isOwner(userId) &&
+          resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId) &&
+          isValidId(reportId) &&
+          isOwner(userId) &&
+          isValidForensicReport(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          hasWorkspaceParent(userId);
+
+        allow update: if false;
+
+        allow delete: if isValidId(userId) &&
+          isValidId(reportId) &&
+          isOwner(userId) &&
+          hasWorkspaceParent(userId);
+      }
+    }
+
+    // --- Collection: /tenants/{tenantId} (Phases 1–3) ---
+    match /tenants/{tenantId} {
+      allow get: if isValidId(tenantId) && (isPlatformAdmin() || isTenantMember(tenantId));
+
+      allow list: if isPlatformAdmin() || (
+        isVerified() && resource.data.ownerId == request.auth.uid
+      );
+
+      allow create: if isPlatformAdmin() &&
+        isValidId(tenantId) &&
+        isValidTenant(incoming(), tenantId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isPlatformAdmin() &&
+        isValidId(tenantId) &&
+        isValidTenant(incoming(), tenantId) &&
+        incoming().tenantId == existing().tenantId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'nameEn',
+          'nameBn',
+          'classificationBoundary',
+          'status',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      // --- Subcollection: /tenants/{tenantId}/memberships/{memberUid} ---
+      match /memberships/{memberUid} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(memberUid) &&
+          (isPlatformAdmin() || request.auth.uid == memberUid || isTenantAdmin(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantAdmin(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(memberUid) &&
+          isValidTenantMembership(incoming(), tenantId, memberUid) &&
+          incoming().grantedBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isTenantAdmin(tenantId) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(memberUid) &&
+          isValidTenantMembership(incoming(), tenantId, memberUid) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().memberUid == existing().memberUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().grantedBy == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayLabel',
+            'role',
+            'status',
+            'reason',
+            'grantedBy',
+            'updatedAt'
+          ]) &&
+          isTenantAdmin(tenantId) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Subcollection: /tenants/{tenantId}/organizations/{orgId} ---
+      match /organizations/{orgId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(orgId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(orgId) &&
+          isValidOrganization(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().verificationStatus == 'CANDIDATE' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isTenantAdmin(tenantId) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(orgId) &&
+          isValidOrganization(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().code == existing().code &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'nameEn',
+            'nameBn',
+            'sector',
+            'isCii',
+            'verificationStatus',
+            'updatedAt'
+          ]) &&
+          isTenantAdmin(tenantId) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Subcollection: /tenants/{tenantId}/auditEvents/{eventId} (WORM Append-Only) ---
+      match /auditEvents/{eventId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(eventId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(eventId) &&
+          isValidAuditEvent(incoming(), tenantId) &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // --- Subcollection: /tenants/{tenantId}/aiInvocations/{invocationId} ---
+      match /aiInvocations/{invocationId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(invocationId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(invocationId) &&
+          isValidAiInvocation(incoming(), tenantId) &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().reviewStatus == 'PENDING_REVIEW' &&
+          incoming().reviewedBy == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(invocationId) &&
+          isValidAiInvocation(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().actorUid == existing().actorUid &&
+          incoming().mode == existing().mode &&
+          incoming().scenarioKey == existing().scenarioKey &&
+          incoming().classificationTier == existing().classificationTier &&
+          incoming().redactedCount == existing().redactedCount &&
+          incoming().inputSha256 == existing().inputSha256 &&
+          incoming().outputSha256 == existing().outputSha256 &&
+          incoming().modelId == existing().modelId &&
+          incoming().promptVersion == existing().promptVersion &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (existing().reviewStatus == 'PENDING_REVIEW' || isPlatformAdmin()) &&
+          incoming().reviewedBy == request.auth.uid &&
+          (request.auth.uid != existing().actorUid || isPlatformAdmin()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'reviewStatus',
+            'reviewedBy',
+            'reviewNotes',
+            'updatedAt'
+          ]) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 2 Subcollection: /tenants/{tenantId}/assetImportBatches/{batchId} (Immutable) ---
+      match /assetImportBatches/{batchId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(batchId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(batchId) &&
+          isValidAssetImportBatch(incoming(), tenantId) &&
+          incoming().importedBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // --- Phase 2 Subcollection: /tenants/{tenantId}/digitalAssets/{assetId} ---
+      match /digitalAssets/{assetId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(assetId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(assetId) &&
+          isValidDigitalAsset(incoming(), tenantId) &&
+          incoming().submittedBy == request.auth.uid &&
+          incoming().verificationStatus in ['DISCOVERED', 'CANDIDATE', 'UNVERIFIED'] &&
+          incoming().verifiedBy == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(assetId) &&
+          isValidDigitalAsset(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().canonicalIdentifier == existing().canonicalIdentifier &&
+          incoming().assetType == existing().assetType &&
+          incoming().provenance == existing().provenance &&
+          incoming().sourceName == existing().sourceName &&
+          incoming().sourceUrl == existing().sourceUrl &&
+          incoming().sourceCategory == existing().sourceCategory &&
+          incoming().sourceTrustLevel == existing().sourceTrustLevel &&
+          incoming().importBatchId == existing().importBatchId &&
+          incoming().submittedBy == existing().submittedBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (incoming().otPassiveOnly == existing().otPassiveOnly || isTenantAdmin(tenantId)) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'organizationName',
+            'organizationNameBn',
+            'categoryCode',
+            'criticality',
+            'otPassiveOnly',
+            'verificationStatus',
+            'evidenceType',
+            'evidenceRef',
+            'verificationNotes',
+            'verifiedBy',
+            'updatedAt'
+          ]) &&
+          (
+            (
+              incoming().verificationStatus == 'VERIFIED' &&
+              existing().verificationStatus == 'PENDING_REVIEW' &&
+              isTenantAdmin(tenantId) &&
+              incoming().verifiedBy == request.auth.uid &&
+              (request.auth.uid != existing().submittedBy || isPlatformAdmin()) &&
+              incoming().evidenceType in [
+                'OFFICIAL_INSTITUTIONAL_CONFIRMATION',
+                'APPROVED_ORG_DOCUMENTATION',
+                'AUTHORIZED_DNS_CHALLENGE',
+                'VERIFIED_SOURCE_REGISTRY',
+                'APPROVED_ADMIN_CONFIRMATION'
+              ] &&
+              incoming().evidenceRef.size() >= 4
+            ) ||
+            (
+              incoming().verificationStatus != 'VERIFIED' &&
+              incoming().verifiedBy == existing().verifiedBy &&
+              (isPlatformAdmin() || isTenantMember(tenantId))
+            )
+          ) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 2 Subcollection: /tenants/{tenantId}/authorizationGrants/{grantId} ---
+      match /authorizationGrants/{grantId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(grantId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(grantId) &&
+          isValidAuthorizationGrant(incoming(), tenantId) &&
+          incoming().requesterUid == request.auth.uid &&
+          incoming().status == 'PENDING' &&
+          incoming().approverUid == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/digitalAssets/$(incoming().assetId)) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(grantId) &&
+          isValidAuthorizationGrant(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().assetId == existing().assetId &&
+          incoming().assetIdentifier == existing().assetIdentifier &&
+          incoming().organizationName == existing().organizationName &&
+          incoming().allowedActivities == existing().allowedActivities &&
+          incoming().explicitExclusions == existing().explicitExclusions &&
+          incoming().writtenAuthRef == existing().writtenAuthRef &&
+          incoming().documentSha256 == existing().documentSha256 &&
+          incoming().maxRequestsPerMinute == existing().maxRequestsPerMinute &&
+          incoming().emergencyDeskRef == existing().emergencyDeskRef &&
+          incoming().applicablePolicy == existing().applicablePolicy &&
+          incoming().validFromMs == existing().validFromMs &&
+          incoming().validUntilMs == existing().validUntilMs &&
+          incoming().requesterUid == existing().requesterUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          existing().status != 'REVOKED' &&
+          existing().status != 'EXPIRED' &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'approverUid',
+            'decisionNotes',
+            'updatedAt'
+          ]) &&
+          isTenantAdmin(tenantId) &&
+          (
+            (
+              incoming().status == 'APPROVED' &&
+              existing().status in ['PENDING', 'SUSPENDED'] &&
+              incoming().approverUid == request.auth.uid &&
+              (request.auth.uid != existing().requesterUid || isPlatformAdmin()) &&
+              get(/databases/$(database)/documents/tenants/$(tenantId)/digitalAssets/$(existing().assetId)).data.verificationStatus == 'VERIFIED'
+            ) ||
+            (
+              incoming().status in ['SUSPENDED', 'REVOKED', 'EXPIRED'] &&
+              incoming().approverUid == existing().approverUid
+            )
+          ) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 3 Subcollection: /tenants/{tenantId}/telemetryConnectors/{connectorId} ---
+      match /telemetryConnectors/{connectorId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(connectorId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(connectorId) &&
+          isValidTelemetryConnector(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().ingestedEventCount == 0 &&
+          incoming().quarantinedEventCount == 0 &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isTenantAdmin(tenantId) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(connectorId) &&
+          isValidTelemetryConnector(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().connectorType == existing().connectorType &&
+          incoming().otPassiveEnforced == existing().otPassiveEnforced &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          existing().status != 'REVOKED' &&
+          (
+            (
+              existing().status == 'ACTIVE' &&
+              incoming().ingestedEventCount >= existing().ingestedEventCount &&
+              incoming().quarantinedEventCount >= existing().quarantinedEventCount &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'lastIngestedAtMs',
+                'ingestedEventCount',
+                'quarantinedEventCount',
+                'updatedAt'
+              ]) &&
+              (isPlatformAdmin() || isTenantMember(tenantId))
+            ) ||
+            (
+              isTenantAdmin(tenantId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'name',
+                'authMode',
+                'retryPolicy',
+                'rateLimitPerMin',
+                'status',
+                'updatedAt'
+              ])
+            )
+          ) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 3 Subcollection: /tenants/{tenantId}/securityEvents/{eventId} (Immutable OCSF-1.1) ---
+      match /securityEvents/{eventId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(eventId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(eventId) &&
+          isValidSecurityEvent(incoming(), tenantId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/telemetryConnectors/$(incoming().connectorId)) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // --- Phase 3 Subcollection: /tenants/{tenantId}/securityAlerts/{alertId} ---
+      match /securityAlerts/{alertId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(alertId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(alertId) &&
+          isValidSecurityAlert(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().status == 'OPEN' &&
+          incoming().incidentId == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(alertId) &&
+          isValidSecurityAlert(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().ruleId == existing().ruleId &&
+          incoming().ruleVersion == existing().ruleVersion &&
+          incoming().titleEn == existing().titleEn &&
+          incoming().titleBn == existing().titleBn &&
+          incoming().mitreTechnique == existing().mitreTechnique &&
+          incoming().severity == existing().severity &&
+          incoming().confidence == existing().confidence &&
+          incoming().eventIds == existing().eventIds &&
+          incoming().targetAsset == existing().targetAsset &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (!(existing().status in ['RESOLVED', 'FALSE_POSITIVE']) || isTenantAdmin(tenantId)) &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'triageNotes',
+              'assignedToUid',
+              'updatedAt'
+            ]) ||
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'incidentId',
+                'triageNotes',
+                'updatedAt'
+              ]) &&
+              isValidId(incoming().incidentId) &&
+              exists(/databases/$(database)/documents/tenants/$(tenantId)/incidents/$(incoming().incidentId))
+            )
+          ) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 3 Subcollection: /tenants/{tenantId}/incidents/{incidentId} ---
+      match /incidents/{incidentId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(incidentId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(incidentId) &&
+          isValidSecurityIncident(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().status == 'NEW' &&
+          incoming().closedByUid == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(incidentId) &&
+          isValidSecurityIncident(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (existing().status != 'CLOSED' || isTenantAdmin(tenantId)) &&
+          (
+            incoming().status != 'CLOSED' ||
+            (
+              incoming().closedByUid == request.auth.uid &&
+              incoming().postIncidentSummary.size() >= 8
+            )
+          ) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'priority',
+            'severity',
+            'linkedAlertIds',
+            'relatedAssets',
+            'evidenceRefs',
+            'analystNotes',
+            'postIncidentSummary',
+            'assignedToUid',
+            'closedByUid',
+            'updatedAt'
+          ]) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 4 Subcollection: /tenants/{tenantId}/detectionRules/{ruleId} ---
+      match /detectionRules/{ruleId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(ruleId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(ruleId) &&
+          isValidDetectionRule(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().status == 'DRAFT' &&
+          incoming().lastTestPassed == false &&
+          incoming().approvedBy == '' &&
+          incoming().deployedBy == '' &&
+          incoming().releaseSignatureSha256 == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(ruleId) &&
+          isValidDetectionRule(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().ruleCode == existing().ruleCode &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (existing().status != 'DEPRECATED' || isPlatformAdmin()) &&
+          (
+            (
+              existing().status in ['DRAFT', 'VALIDATED', 'TESTED'] &&
+              incoming().status in ['DRAFT', 'VALIDATED', 'TESTED'] &&
+              (!incoming().lastTestPassed || isValidSha256(incoming().lastTestReportSha256)) &&
+              incoming().approvedBy == existing().approvedBy &&
+              incoming().deployedBy == existing().deployedBy &&
+              incoming().releaseSignatureSha256 == existing().releaseSignatureSha256 &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'version',
+                'titleEn',
+                'titleBn',
+                'severity',
+                'confidence',
+                'mitreTactic',
+                'mitreTechniques',
+                'sigmaYaml',
+                'ruleDigestSha256',
+                'suppressionNotes',
+                'status',
+                'lastTestPassed',
+                'lastTestReportSha256',
+                'updatedAt'
+              ]) &&
+              (isPlatformAdmin() || isTenantMember(tenantId))
+            ) ||
+            (
+              existing().status == 'TESTED' &&
+              existing().lastTestPassed == true &&
+              isValidSha256(existing().lastTestReportSha256) &&
+              incoming().status == 'PENDING_APPROVAL' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'updatedAt'
+              ]) &&
+              (isPlatformAdmin() || isTenantMember(tenantId))
+            ) ||
+            (
+              isTenantAdmin(tenantId) &&
+              existing().status == 'PENDING_APPROVAL' &&
+              incoming().status == 'APPROVED' &&
+              existing().lastTestPassed == true &&
+              isValidSha256(existing().lastTestReportSha256) &&
+              incoming().approvedBy == request.auth.uid &&
+              (request.auth.uid != existing().createdBy || isPlatformAdmin()) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'approvedBy',
+                'updatedAt'
+              ])
+            ) ||
+            (
+              isTenantAdmin(tenantId) &&
+              existing().status in ['APPROVED', 'ROLLED_BACK'] &&
+              incoming().status == 'DEPLOYED' &&
+              existing().lastTestPassed == true &&
+              existing().approvedBy.size() >= 1 &&
+              isValidSha256(incoming().releaseSignatureSha256) &&
+              incoming().deployedBy == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'deployedBy',
+                'releaseSignatureSha256',
+                'updatedAt'
+              ])
+            ) ||
+            (
+              isTenantAdmin(tenantId) &&
+              incoming().status in ['ROLLED_BACK', 'DEPRECATED'] &&
+              incoming().rollbackReason.size() >= 4 &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'rollbackReason',
+                'updatedAt'
+              ])
+            )
+          ) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 4 Subcollection: /tenants/{tenantId}/ruleTestRuns/{testRunId} (Immutable Evidence) ---
+      match /ruleTestRuns/{testRunId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(testRunId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(testRunId) &&
+          isValidRuleTestRun(incoming(), tenantId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/detectionRules/$(incoming().ruleId)) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // --- Phase 5 Subcollection: /tenants/{tenantId}/forensicCases/{caseId} ---
+      match /forensicCases/{caseId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(caseId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(caseId) &&
+          isValidForensicCase(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().leadInvestigatorUid == request.auth.uid &&
+          incoming().status == 'OPEN' &&
+          incoming().evidenceCount == 0 &&
+          incoming().custodyEventCount == 0 &&
+          incoming().humanSignOffStatus == 'NONE' &&
+          incoming().signedOffBy == '' &&
+          incoming().exportPackageSha256 == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(caseId) &&
+          isValidForensicCase(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().caseCode == existing().caseCode &&
+          incoming().classificationTier == existing().classificationTier &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (!(existing().status in ['SEALED', 'ARCHIVED']) || isPlatformAdmin()) &&
+          (
+            (
+              existing().status in ['OPEN', 'COLLECTING', 'ANALYZING'] &&
+              incoming().status in ['OPEN', 'COLLECTING', 'ANALYZING', 'PENDING_SIGNOFF'] &&
+              incoming().evidenceCount >= existing().evidenceCount &&
+              incoming().custodyEventCount >= existing().custodyEventCount &&
+              (
+                incoming().status != 'PENDING_SIGNOFF' ||
+                (existing().evidenceCount >= 1 && existing().custodyEventCount >= 1 && incoming().humanSignOffStatus == 'PENDING')
+              ) &&
+              incoming().humanSignOffStatus in ['NONE', 'PENDING', 'REJECTED'] &&
+              incoming().signedOffBy == existing().signedOffBy &&
+              incoming().exportPackageSha256 == existing().exportPackageSha256 &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'summary',
+                'linkedIncidentId',
+                'evidenceCount',
+                'custodyEventCount',
+                'latestSynthesisSha256',
+                'humanSignOffStatus',
+                'updatedAt'
+              ]) &&
+              (isPlatformAdmin() || isTenantMember(tenantId))
+            ) ||
+            (
+              isTenantAdmin(tenantId) &&
+              existing().status == 'PENDING_SIGNOFF' &&
+              existing().evidenceCount >= 1 &&
+              existing().custodyEventCount >= 1 &&
+              incoming().humanSignOffStatus in ['APPROVED', 'REJECTED'] &&
+              (
+                (incoming().humanSignOffStatus == 'APPROVED' && incoming().status == 'SIGNED_OFF') ||
+                (incoming().humanSignOffStatus == 'REJECTED' && incoming().status == 'ANALYZING')
+              ) &&
+              incoming().signedOffBy == request.auth.uid &&
+              (request.auth.uid != existing().createdBy || isPlatformAdmin()) &&
+              incoming().signOffNotes.size() >= 6 &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'humanSignOffStatus',
+                'signedOffBy',
+                'signOffNotes',
+                'updatedAt'
+              ])
+            ) ||
+            (
+              isTenantAdmin(tenantId) &&
+              existing().status == 'SIGNED_OFF' &&
+              existing().humanSignOffStatus == 'APPROVED' &&
+              existing().signedOffBy.size() >= 1 &&
+              incoming().status == 'SEALED' &&
+              isValidSha256(incoming().exportPackageSha256) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'exportPackageSha256',
+                'updatedAt'
+              ])
+            ) ||
+            (
+              isTenantAdmin(tenantId) &&
+              incoming().status == 'ARCHIVED' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'updatedAt'
+              ])
+            )
+          ) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 5 Subcollection: /tenants/{tenantId}/evidenceManifests/{evidenceId} (Immutable WORM) ---
+      match /evidenceManifests/{evidenceId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(evidenceId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(evidenceId) &&
+          isValidEvidenceManifest(incoming(), tenantId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/forensicCases/$(incoming().caseId)) &&
+          !(get(/databases/$(database)/documents/tenants/$(tenantId)/forensicCases/$(incoming().caseId)).data.status in ['SEALED', 'ARCHIVED']) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // --- Phase 5 Subcollection: /tenants/{tenantId}/custodyEvents/{custodyId} (Immutable Chain-of-Custody) ---
+      match /custodyEvents/{custodyId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(custodyId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(custodyId) &&
+          isValidCustodyEvent(incoming(), tenantId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/forensicCases/$(incoming().caseId)) &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/evidenceManifests/$(incoming().evidenceId)) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // --- Phase 5 Subcollection: /tenants/{tenantId}/forensicSyntheses/{synthesisId} ---
+      match /forensicSyntheses/{synthesisId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(synthesisId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(synthesisId) &&
+          isValidForensicSynthesis(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().reviewStatus == 'PENDING_REVIEW' &&
+          incoming().reviewedBy == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/forensicCases/$(incoming().caseId)) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(synthesisId) &&
+          isValidForensicSynthesis(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().caseId == existing().caseId &&
+          incoming().outputSha256 == existing().outputSha256 &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          existing().reviewStatus == 'PENDING_REVIEW' &&
+          incoming().reviewStatus in ['APPROVED', 'REJECTED'] &&
+          incoming().reviewedBy == request.auth.uid &&
+          (request.auth.uid != existing().createdBy || isPlatformAdmin()) &&
+          incoming().reviewNotes.size() >= 4 &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'reviewStatus',
+            'reviewedBy',
+            'reviewNotes',
+            'updatedAt'
+          ]) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 6 Subcollection: /tenants/{tenantId}/threatFeeds/{feedId} ---
+      match /threatFeeds/{feedId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(feedId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(feedId) &&
+          isValidThreatFeed(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().status == 'ACTIVE' &&
+          incoming().ingestedCount == 0 &&
+          incoming().lastBundleSha256 == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isTenantAdmin(tenantId) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(feedId) &&
+          isValidThreatFeed(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().sourceType == existing().sourceType &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (existing().status != 'REVOKED' || isPlatformAdmin()) &&
+          (
+            (
+              existing().status == 'ACTIVE' &&
+              incoming().status == 'ACTIVE' &&
+              incoming().ingestedCount >= existing().ingestedCount &&
+              isValidSha256(incoming().lastBundleSha256) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'ingestedCount',
+                'lastBundleSha256',
+                'updatedAt'
+              ]) &&
+              (isPlatformAdmin() || isTenantMember(tenantId))
+            ) ||
+            (
+              isTenantAdmin(tenantId) &&
+              incoming().ingestedCount == existing().ingestedCount &&
+              incoming().lastBundleSha256 == existing().lastBundleSha256 &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'trustScore',
+                'defaultTlp',
+                'updatedAt'
+              ])
+            )
+          ) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 6 Subcollection: /tenants/{tenantId}/iocs/{iocId} ---
+      match /iocs/{iocId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(iocId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(iocId) &&
+          isValidThreatIoc(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().status == 'ACTIVE' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/threatFeeds/$(incoming().feedId)) &&
+          get(/databases/$(database)/documents/tenants/$(tenantId)/threatFeeds/$(incoming().feedId)).data.status == 'ACTIVE' &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(iocId) &&
+          isValidThreatIoc(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().feedId == existing().feedId &&
+          incoming().stixId == existing().stixId &&
+          incoming().iocType == existing().iocType &&
+          incoming().canonicalValue == existing().canonicalValue &&
+          incoming().dedupKeySha256 == existing().dedupKeySha256 &&
+          incoming().stixPattern == existing().stixPattern &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'confidence',
+            'description',
+            'expiresAtMs',
+            'updatedAt'
+          ]) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 6 Subcollection: /tenants/{tenantId}/vulnerabilities/{vulnId} ---
+      match /vulnerabilities/{vulnId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(vulnId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(vulnId) &&
+          isValidVulnerabilityFinding(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().status == 'OPEN' &&
+          incoming().riskAcceptedBy == '' &&
+          incoming().riskAcceptanceReason == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(vulnId) &&
+          isValidVulnerabilityFinding(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().cveId == existing().cveId &&
+          incoming().assetId == existing().assetId &&
+          incoming().assetIdentifier == existing().assetIdentifier &&
+          incoming().discoverySource == existing().discoverySource &&
+          incoming().authorizationGrantId == existing().authorizationGrantId &&
+          incoming().assessmentDigestSha256 == existing().assessmentDigestSha256 &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (
+            (
+              incoming().status != 'RISK_ACCEPTED' &&
+              incoming().riskAcceptedBy == existing().riskAcceptedBy &&
+              incoming().riskAcceptanceReason == existing().riskAcceptanceReason &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'remediationNotes',
+                'updatedAt'
+              ]) &&
+              (isPlatformAdmin() || isTenantMember(tenantId))
+            ) ||
+            (
+              isTenantAdmin(tenantId) &&
+              incoming().status == 'RISK_ACCEPTED' &&
+              incoming().riskAcceptedBy == request.auth.uid &&
+              (request.auth.uid != existing().createdBy || isPlatformAdmin()) &&
+              incoming().riskAcceptanceReason.size() >= 8 &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'riskAcceptedBy',
+                'riskAcceptanceReason',
+                'updatedAt'
+              ])
+            )
+          ) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 6 Subcollection: /tenants/{tenantId}/remediationCampaigns/{campaignId} ---
+      match /remediationCampaigns/{campaignId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(campaignId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(campaignId) &&
+          isValidRemediationCampaign(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().status == 'PLANNED' &&
+          incoming().completedCount == 0 &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(campaignId) &&
+          isValidRemediationCampaign(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().totalCount == existing().totalCount &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'completedCount',
+            'notes',
+            'updatedAt'
+          ]) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 7 Subcollection: /tenants/{tenantId}/soarPlaybooks/{playbookId} ---
+      match /soarPlaybooks/{playbookId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(playbookId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(playbookId) &&
+          isValidSoarPlaybook(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().status in ['DRAFT', 'ACTIVE'] &&
+          (incoming().status == 'DRAFT' || isTenantAdmin(tenantId)) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(playbookId) &&
+          isValidSoarPlaybook(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (existing().status != 'DEPRECATED' || isPlatformAdmin()) &&
+          (
+            (
+              existing().status in ['DRAFT', 'SUSPENDED'] &&
+              incoming().status == existing().status &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'titleEn',
+                'titleBn',
+                'description',
+                'riskTier',
+                'otSafeOnly',
+                'requiresDualControl',
+                'mitreTechniques',
+                'steps',
+                'stepCount',
+                'definitionDigestSha256',
+                'updatedAt'
+              ]) &&
+              (isPlatformAdmin() || isTenantMember(tenantId))
+            ) ||
+            (
+              isTenantAdmin(tenantId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'updatedAt'
+              ])
+            )
+          ) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 7 Subcollection: /tenants/{tenantId}/approvalRequests/{approvalId} ---
+      match /approvalRequests/{approvalId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(approvalId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(approvalId) &&
+          isValidApprovalRequest(incoming(), tenantId) &&
+          incoming().requestedByUid == request.auth.uid &&
+          incoming().status == 'PENDING' &&
+          incoming().approverUid == '' &&
+          incoming().decisionNotes == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/soarPlaybooks/$(incoming().playbookId)) &&
+          get(/databases/$(database)/documents/tenants/$(tenantId)/soarPlaybooks/$(incoming().playbookId)).data.status == 'ACTIVE' &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/digitalAssets/$(incoming().targetAssetId)) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(approvalId) &&
+          isValidApprovalRequest(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().playbookId == existing().playbookId &&
+          incoming().playbookTitle == existing().playbookTitle &&
+          incoming().riskTier == existing().riskTier &&
+          incoming().targetAssetId == existing().targetAssetId &&
+          incoming().targetAssetIdentifier == existing().targetAssetIdentifier &&
+          incoming().incidentId == existing().incidentId &&
+          incoming().authorizationGrantId == existing().authorizationGrantId &&
+          incoming().dryRunDigestSha256 == existing().dryRunDigestSha256 &&
+          incoming().blastRadiusSummary == existing().blastRadiusSummary &&
+          incoming().justification == existing().justification &&
+          incoming().requestedByUid == existing().requestedByUid &&
+          incoming().expiresAtMs == existing().expiresAtMs &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          existing().status == 'PENDING' &&
+          (
+            (
+              isTenantAdmin(tenantId) &&
+              incoming().status in ['APPROVED', 'REJECTED'] &&
+              incoming().approverUid == request.auth.uid &&
+              (request.auth.uid != existing().requestedByUid || isPlatformAdmin()) &&
+              incoming().decisionNotes.size() >= 6 &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'approverUid',
+                'decisionNotes',
+                'updatedAt'
+              ])
+            ) ||
+            (
+              incoming().status == 'EXPIRED' &&
+              incoming().approverUid == existing().approverUid &&
+              incoming().decisionNotes == existing().decisionNotes &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'updatedAt'
+              ]) &&
+              (isPlatformAdmin() || isTenantMember(tenantId))
+            )
+          ) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 7 Subcollection: /tenants/{tenantId}/playbookExecutions/{executionId} ---
+      match /playbookExecutions/{executionId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(executionId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(executionId) &&
+          isValidPlaybookExecution(incoming(), tenantId) &&
+          incoming().executedByUid == request.auth.uid &&
+          incoming().rollbackRecordId == '' &&
+          incoming().status in ['DRY_RUN_PASSED', 'EXECUTED', 'BLOCKED_POLICY'] &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/soarPlaybooks/$(incoming().playbookId)) &&
+          get(/databases/$(database)/documents/tenants/$(tenantId)/soarPlaybooks/$(incoming().playbookId)).data.status == 'ACTIVE' &&
+          (
+            incoming().executionMode == 'DRY_RUN' ||
+            incoming().riskTier == 'LOW_PASSIVE' ||
+            (
+              incoming().approvalRequestId.size() >= 1 &&
+              exists(/databases/$(database)/documents/tenants/$(tenantId)/approvalRequests/$(incoming().approvalRequestId)) &&
+              get(/databases/$(database)/documents/tenants/$(tenantId)/approvalRequests/$(incoming().approvalRequestId)).data.status == 'APPROVED'
+            )
+          ) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(executionId) &&
+          isValidPlaybookExecution(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().playbookId == existing().playbookId &&
+          incoming().playbookTitle == existing().playbookTitle &&
+          incoming().riskTier == existing().riskTier &&
+          incoming().executionMode == existing().executionMode &&
+          incoming().triggerSource == existing().triggerSource &&
+          incoming().targetAssetId == existing().targetAssetId &&
+          incoming().targetAssetIdentifier == existing().targetAssetIdentifier &&
+          incoming().incidentId == existing().incidentId &&
+          incoming().authorizationGrantId == existing().authorizationGrantId &&
+          incoming().approvalRequestId == existing().approvalRequestId &&
+          incoming().dryRunDigestSha256 == existing().dryRunDigestSha256 &&
+          incoming().executionPlanDigestSha256 == existing().executionPlanDigestSha256 &&
+          incoming().idempotencyKeySha256 == existing().idempotencyKeySha256 &&
+          incoming().stepOutcomes == existing().stepOutcomes &&
+          incoming().executedByUid == existing().executedByUid &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          existing().status == 'EXECUTED' &&
+          incoming().status == 'ROLLED_BACK' &&
+          isValidId(incoming().rollbackRecordId) &&
+          existsAfter(/databases/$(database)/documents/tenants/$(tenantId)/rollbackRecords/$(incoming().rollbackRecordId)) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'status',
+            'rollbackRecordId',
+            'updatedAt'
+          ]) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 7 Subcollection: /tenants/{tenantId}/rollbackRecords/{rollbackId} ---
+      match /rollbackRecords/{rollbackId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(rollbackId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(rollbackId) &&
+          isValidRollbackRecord(incoming(), tenantId) &&
+          incoming().rolledBackByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/playbookExecutions/$(incoming().executionId)) &&
+          get(/databases/$(database)/documents/tenants/$(tenantId)/playbookExecutions/$(incoming().executionId)).data.status == 'EXECUTED' &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // --- Phase 8 Subcollection: /tenants/{tenantId}/sectorComplianceProfiles/{profileId} ---
+      match /sectorComplianceProfiles/{profileId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(profileId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(profileId) &&
+          isValidSectorComplianceProfile(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().status in ['DRAFT', 'PENDING_SIGNOFF', 'REMEDIATION_OPEN'] &&
+          incoming().approvedByUid == '' &&
+          incoming().signOffNotes == '' &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/digitalAssets/$(incoming().targetAssetId)) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(profileId) &&
+          isValidSectorComplianceProfile(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().sectorTrack == existing().sectorTrack &&
+          incoming().framework == existing().framework &&
+          incoming().targetAssetId == existing().targetAssetId &&
+          incoming().targetAssetIdentifier == existing().targetAssetIdentifier &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          (existing().status != 'VERIFIED' || isTenantAdmin(tenantId)) &&
+          (
+            (
+              incoming().status in ['DRAFT', 'PENDING_SIGNOFF', 'REMEDIATION_OPEN'] &&
+              incoming().approvedByUid == existing().approvedByUid &&
+              incoming().signOffNotes == existing().signOffNotes &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'organizationName',
+                'assetCriticality',
+                'cirtNotificationReady',
+                'dataResidencyVerified',
+                'controls',
+                'readinessScore',
+                'complianceGrade',
+                'status',
+                'assessmentDigestSha256',
+                'updatedAt'
+              ]) &&
+              (isPlatformAdmin() || isTenantMember(tenantId))
+            ) ||
+            (
+              isTenantAdmin(tenantId) &&
+              incoming().status == 'VERIFIED' &&
+              incoming().approvedByUid == request.auth.uid &&
+              (request.auth.uid != existing().createdBy || isPlatformAdmin()) &&
+              incoming().signOffNotes.size() >= 6 &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status',
+                'approvedByUid',
+                'signOffNotes',
+                'updatedAt'
+              ])
+            )
+          ) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+
+      // --- Phase 8 Subcollection: /tenants/{tenantId}/otPassiveObservations/{observationId} (Immutable WORM) ---
+      match /otPassiveObservations/{observationId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(observationId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(observationId) &&
+          isValidOtPassiveObservation(incoming(), tenantId) &&
+          incoming().recordedByUid == request.auth.uid &&
+          incoming().passiveOnlyEnforced == true &&
+          incoming().activeCommandAttempted == false &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/digitalAssets/$(incoming().targetAssetId)) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // --- Phase 8 Subcollection: /tenants/{tenantId}/pqcCryptoAssets/{assetCryptoId} ---
+      match /pqcCryptoAssets/{assetCryptoId} {
+        allow get: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(assetCryptoId) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow list: if isVerified() &&
+          resource.data.tenantId == tenantId &&
+          (isPlatformAdmin() || isTenantMember(tenantId));
+
+        allow create: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(assetCryptoId) &&
+          isValidPqcCryptoAsset(incoming(), tenantId) &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().auditRevision == 1 &&
+          (
+            incoming().quantumVulnerability != 'PQC_READY' ||
+            (isTenantAdmin(tenantId) && incoming().verifiedByUid == request.auth.uid)
+          ) &&
+          (incoming().quantumVulnerability == 'PQC_READY' || incoming().verifiedByUid == '') &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/digitalAssets/$(incoming().targetAssetId)) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow update: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(assetCryptoId) &&
+          isValidPqcCryptoAsset(incoming(), tenantId) &&
+          incoming().tenantId == existing().tenantId &&
+          incoming().targetAssetId == existing().targetAssetId &&
+          incoming().targetAssetIdentifier == existing().targetAssetIdentifier &&
+          incoming().provenance == existing().provenance &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().auditRevision > existing().auditRevision &&
+          (
+            incoming().quantumVulnerability != 'PQC_READY' ||
+            (isTenantAdmin(tenantId) && incoming().verifiedByUid == request.auth.uid)
+          ) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'assetCriticality',
+            'sectorTrack',
+            'currentAlgorithm',
+            'targetPqcStandard',
+            'tlsPosture',
+            'dataRetentionYears',
+            'hsmBackedKeys',
+            'quantumVulnerability',
+            'harvestRiskScore',
+            'migrationPriority',
+            'migrationGuidance',
+            'pqcDigestSha256',
+            'auditRevision',
+            'verifiedByUid',
+            'updatedAt'
+          ]) &&
+          (isPlatformAdmin() || isTenantMember(tenantId)) &&
+          hasTenantParent(tenantId);
+
+        allow delete: if false;
+      }
+    }
+  }
+}

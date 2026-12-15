@@ -1,0 +1,16 @@
+# GovShield AI Technologies — Sovereign SOPS GitOps Encryption Rules
+# Encrypts deployment secrets with Age / institutional KMS before committing to Git.
+# Usage:
+#   SOPS_AGE_RECIPIENTS=<age1...> sops --encrypt --in-place infrastructure/secrets/platform-secrets.enc.yaml
+creation_rules:
+  - path_regex: ^infrastructure/secrets/.*\.enc\.ya?ml$
+    encrypted_regex: ^(data|stringData|password|secret|token|privateKey|signingKey|databaseUrl)$
+    age: >-
+      age1replacewithinstitutionalsovereignpublickey00000000000000000000
+  - path_regex: ^infrastructure/helm/.*secrets.*\.enc\.ya?ml$
+    encrypted_regex: ^(data|stringData)$
+    age: >-
+      age1replacewithinstitutionalsovereignpublickey00000000000000000000
+  - path_regex: ^\.env\.enc$
+    age: >-
+      age1replacewithinstitutionalsovereignpublickey00000000000000000000

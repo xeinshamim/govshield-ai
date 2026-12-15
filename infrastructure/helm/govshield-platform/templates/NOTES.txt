@@ -1,0 +1,17 @@
+GovShield AI Sovereign Platform ({{ .Chart.Version }}) deployed!
+
+Deployment Profile : {{ .Values.deploymentProfile }}
+Namespace          : {{ .Release.Namespace }}
+HA Replicas        : api={{ .Values.api.replicaCount }}, ingest={{ .Values.ingest.replicaCount }}, console={{ .Values.console.replicaCount }}
+Zero-Egress Policy : {{ .Values.networkPolicy.zeroEgress }}
+
+Post-Install Verification:
+  1. Confirm 3-node spread & PodSecurity restricted compliance:
+     kubectl get pods -n {{ .Release.Namespace }} -o wide
+  2. Confirm PodDisruptionBudgets:
+     kubectl get pdb -n {{ .Release.Namespace }}
+  3. Confirm Default-Deny & Zero-Egress NetworkPolicies:
+     kubectl get networkpolicy -n {{ .Release.Namespace }}
+  4. Verify Control Plane health inside cluster:
+     kubectl -n {{ .Release.Namespace }} port-forward svc/govshield-api 8000:8000
+     curl -s http://127.0.0.1:8000/api/v1/health

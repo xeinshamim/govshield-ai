@@ -1,0 +1,190 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  AnalyzeAlertRequestSchema,
+  ComplianceRegionSchema,
+  PilotTrackSchema,
+  ROLE_CAPABILITIES,
+  TriageRequestSchema,
+  UuidSchema,
+  VerifyLicenseRequestSchema,
+  parseJwtDisplayClaims,
+} from "../src/lib/contracts.ts";
+import { CONSOLE_DICTIONARY } from "../src/lib/i18n.ts";
+import {
+  extractBearerHeader,
+  resolveSafeUpstreamBaseUrl,
+  verifyConsoleMutationOrigin,
+} from "../src/lib/upstreamPolicy.ts";
+
+function makeUnsignedTestJwt(header: Record<string, unknown>, payload: Record<string, unknown>): string {
+  const encode = (obj: Record<string, unknown>) =>
+    Buffer.from(JSON.stringify(obj), "utf8").toString("base64url");
+  return `${encode(header)}.${encode(payload)}.dummy-signature-segment`;
+}
+
+test("parseJwtDisplayClaims accepts valid RS256 OIDC payload with MFA and tenant scope", () => {
+  const now = 1_800_000_000;
+  const token = makeUnsignedTestJwt(
+    { alg: "RS256", typ: "JWT" },
+    {
+      sub: "lead-dhaka-01",
+      iss: "http://keycloak:8080/realms/govshield",
+      realm_access: { roles: ["soc_lead"] },
+      tenant_id: "11111111-1111-4111-8111-111111111111",
+      amr: ["pwd", "mfa"],
+      exp: now + 900,
+    }
+  );
+
+  const result = parseJwtDisplayClaims(token, now);
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.claims.sub, "lead-dhaka-01");
+    assert.equal(result.claims.role, "soc_lead");
+    assert.equal(result.claims.tenantId, "11111111-1111-4111-8111-111111111111");
+    assert.equal(result.claims.mfaVerified, true);
+  }
+});
+
+test("parseJwtDisplayClaims rejects alg=none and expired tokens", () => {
+  const now = 1_800_000_000;
+  const algNoneToken = makeUnsignedTestJwt(
+    { alg: "none", typ: "JWT" },
+    { sub: "attacker", role: "platform_superadmin", exp: now + 900 }
+  );
+  const algNoneResult = parseJwtDisplayClaims(algNoneToken, now);
+  assert.equal(algNoneResult.ok, false);
+
+  const expiredToken = makeUnsignedTestJwt(
+    { alg: "RS256", typ: "JWT" },
+    { sub: "analyst-1", role: "soc_analyst", exp: now - 10 }
+  );
+  const expiredResult = parseJwtDisplayClaims(expiredToken, now);
+  assert.equal(expiredResult.ok, false);
+});
+
+test("TriageRequestSchema and UuidSchema enforce strict API v1 contracts", () => {
+  const valid = TriageRequestSchema.safeParse({
+    tenant_id: "11111111-1111-4111-8111-111111111111",
+    status: "in_progress",
+    note: "Isolated compromised web worker pending forensic snapshot.",
+  });
+  assert.equal(valid.success, true);
+
+  const invalidStatus = TriageRequestSchema.safeParse({
+    tenant_id: "11111111-1111-4111-8111-111111111111",
+    status: "deleted",
+    note: "",
+  });
+  assert.equal(invalidStatus.success, false);
+
+  const tooLongNote = TriageRequestSchema.safeParse({
+    tenant_id: "11111111-1111-4111-8111-111111111111",
+    status: "resolved",
+    note: "x".repeat(501),
+  });
+  assert.equal(tooLongNote.success, false);
+
+  assert.equal(UuidSchema.safeParse("not-a-uuid").success, false);
+});
+
+test("resolveSafeUpstreamBaseUrl enforces SSRF host allowlist and protocol bounds", () => {
+  assert.equal(
+    resolveSafeUpstreamBaseUrl("http://govshield-api:8000/api/v1/health"),
+    "http://govshield-api:8000"
+  );
+
+  assert.throws(() => resolveSafeUpstreamBaseUrl("http://169.254.169.254/latest/meta-data"));
+  assert.throws(() => resolveSafeUpstreamBaseUrl("file:///etc/passwd"));
+  assert.throws(() => resolveSafeUpstreamBaseUrl("http://user:pass@localhost:8000"));
+});
+
+test("verifyConsoleMutationOrigin and extractBearerHeader enforce anti-CSRF and Bearer hygiene", () => {
+  const missingHeaderReq = new Request("http://localhost:3001/api/console/alerts/1/triage", {
+    method: "PATCH",
+  });
+  assert.ok(verifyConsoleMutationOrigin(missingHeaderReq));
+
+  const crossOriginReq = new Request("http://localhost:3001/api/console/alerts/1/triage", {
+    method: "PATCH",
+    headers: {
+      "X-GovShield-Console": "1",
+      Origin: "https://evil.example",
+      Host: "localhost:3001",
+    },
+  });
+  assert.ok(verifyConsoleMutationOrigin(crossOriginReq));
+
+  const validOriginReq = new Request("http://localhost:3001/api/console/alerts/1/triage", {
+    method: "PATCH",
+    headers: {
+      "X-GovShield-Console": "1",
+      Origin: "http://localhost:3001",
+      Host: "localhost:3001",
+      Authorization: "Bearer header1234567890.payload1234567890.sig",
+    },
+  });
+  assert.equal(verifyConsoleMutationOrigin(validOriginReq), null);
+  assert.equal(
+    extractBearerHeader(validOriginReq),
+    "Bearer header1234567890.payload1234567890.sig"
+  );
+});
+
+test("RBAC matrix, Phase 5 AI contracts, and bilingual BN/EN console dictionaries stay aligned", () => {
+  assert.equal(ROLE_CAPABILITIES.soc_analyst.canTriageAlerts, true);
+  assert.equal(ROLE_CAPABILITIES.soc_analyst.canAnalyzeAi, true);
+  assert.equal(ROLE_CAPABILITIES.soc_analyst.canReadAudit, false);
+  assert.equal(ROLE_CAPABILITIES.auditor_readonly.canTriageAlerts, false);
+  assert.equal(ROLE_CAPABILITIES.auditor_readonly.canAnalyzeAi, false);
+  assert.equal(ROLE_CAPABILITIES.auditor_readonly.canReadAudit, true);
+  assert.equal(ROLE_CAPABILITIES.soc_lead.canAnalyzeAi, true);
+  assert.equal(ROLE_CAPABILITIES.soc_lead.mfaRequired, true);
+
+  assert.equal(
+    AnalyzeAlertRequestSchema.safeParse({
+      tenant_id: "11111111-1111-4111-8111-111111111111",
+    }).success,
+    true
+  );
+  assert.equal(AnalyzeAlertRequestSchema.safeParse({ tenant_id: "bad-id" }).success, false);
+  assert.equal(PilotTrackSchema.safeParse("bank_revenue_track").success, true);
+  assert.equal(PilotTrackSchema.safeParse("government_reference_track").success, true);
+  assert.equal(PilotTrackSchema.safeParse("unknown_track").success, false);
+  assert.equal(ComplianceRegionSchema.safeParse("bd_primary").success, true);
+  assert.equal(ComplianceRegionSchema.safeParse("south_asia").success, true);
+  assert.equal(ComplianceRegionSchema.safeParse("gcc").success, true);
+  assert.equal(ComplianceRegionSchema.safeParse("eu_west").success, false);
+  assert.equal(
+    VerifyLicenseRequestSchema.safeParse({
+      tenant_id: "11111111-1111-4111-8111-111111111111",
+      license_token: "GS1.eyJ0ZXN0IjoxfQ.abcdef1234567890",
+      region: "gcc",
+    }).success,
+    true
+  );
+  assert.equal(
+    VerifyLicenseRequestSchema.safeParse({
+      tenant_id: "bad",
+      license_token: "short",
+    }).success,
+    false
+  );
+
+  for (const locale of ["bn", "en"] as const) {
+    const dict = CONSOLE_DICTIONARY[locale];
+    assert.ok(dict.alerts.heading.length > 0);
+    assert.ok(dict.alerts.ai.heading.length > 0);
+    assert.ok(dict.alerts.ai.injectionWarningTitle.length > 0);
+    assert.ok(dict.pilots.heading.length > 0);
+    assert.ok(dict.pilots.gateHeading.length > 0);
+    assert.ok(dict.compliance.heading.length > 0);
+    assert.ok(dict.compliance.controlsHeading.length > 0);
+    assert.ok(dict.audit.chainValidTitle.length > 0);
+    assert.ok(dict.rules.heading.length > 0);
+    assert.equal(Object.keys(dict.statuses).length, 5);
+    assert.equal(Object.keys(dict.severities).length, 5);
+    assert.equal(Object.keys(dict.roles).length, 6);
+  }
+});

@@ -1,0 +1,137 @@
+# Default values for GovShield AI Platform — 3-Node HA Connected On-Premises Profile
+# Override with values-airgapped.yaml for Profile B (Air-Gapped On-Premises).
+
+deploymentProfile: connected
+region: bd_primary
+
+namespace:
+  create: false
+  name: govshield-system
+  enforcePodSecurityRestricted: true
+
+global:
+  imageRegistry: ""
+  imagePullPolicy: IfNotPresent
+  imagePullSecrets: []
+  # Reference pre-created Kubernetes Secret managed by Vault / External Secrets / SOPS.
+  # Never store plaintext credentials in Helm values files.
+  existingSecretName: govshield-platform-secrets
+
+secretsManagement:
+  provider: vault-external-secrets # vault-external-secrets | sops-age
+  sopsAgeKeySecretName: govshield-sops-age-key
+  externalSecrets:
+    enabled: false
+    refreshInterval: "15m"
+  vault:
+    address: "http://govshield-vault:8200"
+    kvMount: "secret"
+    k8sAuthMount: "kubernetes"
+    role: "govshield-api"
+    secretPath: "govshield/platform/core"
+
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 1001
+  fsGroup: 1001
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop:
+      - ALL
+
+highAvailability:
+  enabled: true
+  topologyKey: kubernetes.io/hostname
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 2
+
+networkPolicy:
+  enabled: true
+  zeroEgress: true
+  clusterDnsNamespace: kube-system
+  # CIDRs allowed to reach the Enterprise Console (e.g., internal SOC VLAN / ingress proxy)
+  consoleAllowedIngressCidrs:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+  # CIDRs allowed to reach the Go mTLS Ingest Gateway (e.g., managed endpoint subnets)
+  ingestAllowedIngressCidrs:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+
+api:
+  replicaCount: 3
+  image:
+    repository: govshield/api
+    tag: "0.2.0"
+    digest: ""
+  service:
+    type: ClusterIP
+    port: 8000
+  env:
+    natsUrl: "nats://govshield-nats:4222"
+    oidcIssuer: "http://govshield-keycloak:8080/realms/govshield"
+    oidcAudience: "govshield-api"
+    aiProvider: "deterministic"
+    aiBaseUrl: "http://govshield-ollama:11434"
+    aiModel: "llama3.1:8b-instruct-q4_K_M"
+    aiTimeoutSeconds: "8.0"
+    aiAllowedHosts: "127.0.0.1,localhost,vllm,ollama,govshield-ollama,govshield-llm"
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+
+ingest:
+  replicaCount: 3
+  image:
+    repository: govshield/ingest
+    tag: "0.1.0"
+    digest: ""
+  service:
+    type: ClusterIP
+    port: 8081
+  env:
+    listenAddr: ":8081"
+    natsUrl: "nats://govshield-nats:4222"
+  resources:
+    requests:
+      cpu: 500m
+      memory: 256Mi
+    limits:
+      cpu: 2000m
+      memory: 1Gi
+
+console:
+  replicaCount: 3
+  image:
+    repository: govshield/console
+    tag: "0.1.0"
+    digest: ""
+  service:
+    type: ClusterIP
+    port: 3001
+  env:
+    allowedUpstreamHosts: "govshield-api,127.0.0.1,localhost"
+    keycloakIssuer: "https://auth.govshield.local/realms/govshield"
+    keycloakClientId: "govshield-console"
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi

@@ -1,0 +1,129 @@
+stages:
+  - validate
+  - test
+  - package
+  - deploy_approve
+  - rollback
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+corporate-web-test:
+  stage: test
+  image: node:22-alpine
+  script:
+    - cd apps/corporate-web
+    - npm ci
+    - npm run typecheck
+    - npm test
+    - npm run build
+
+enterprise-console-test:
+  stage: test
+  image: node:22-alpine
+  script:
+    - cd apps/console
+    - npm ci
+    - npm run typecheck
+    - npm test
+    - npm run build
+
+python-api-test:
+  stage: test
+  image: python:3.11-slim
+  script:
+    - cd services/api
+    - python3 -m py_compile app/main.py app/core/config.py app/core/security.py app/core/oidc.py app/approvals/workflow.py app/schemas/events.py app/detection/engine.py app/repositories/storage.py app/services/pipeline.py app/ai/guardrails.py app/ai/providers.py app/ai/service.py app/pilots/reporting.py app/commercial/licensing.py app/commercial/iso27001.py benchmarks/load_benchmark.py
+    - python3 -m unittest discover -s tests -v
+    - python3 benchmarks/load_benchmark.py --events 2000 --tenants 3
+
+go-services-test:
+  stage: test
+  image: golang:1.23-bookworm
+  script:
+    - cd services/ingest && go vet ./... && go test -race ./... && go build ./cmd/ingest
+    - cd ../../agents/linux-endpoint && go vet ./... && go test -race ./... && go build ./cmd/agent
+
+helm-airgap-validate:
+  stage: validate
+  image: alpine/helm:3.15.2
+  script:
+    - helm lint infrastructure/helm/govshield-platform
+    - helm template govshield infrastructure/helm/govshield-platform -f infrastructure/helm/govshield-platform/values.yaml -f infrastructure/helm/govshield-platform/values-airgapped.yaml > /tmp/airgapped.yaml
+    - helm template govshield infrastructure/helm/govshield-platform -f infrastructure/helm/govshield-platform/values.yaml -f infrastructure/helm/govshield-platform/values-airgapped.yaml -f infrastructure/helm/govshield-platform/values-gcc.yaml > /tmp/gcc.yaml
+    - '! grep -q "0\.0\.0\.0/0" /tmp/airgapped.yaml'
+    - '! grep -q "0\.0\.0\.0/0" /tmp/gcc.yaml'
+    - sh -c "bash -n infrastructure/airgap/build-airgap-bundle.sh && bash -n infrastructure/airgap/verify-airgap-bundle.sh && bash -n infrastructure/pilots/onboard-pilot-tenant.sh"
+    - DRY_RUN=1 bash infrastructure/airgap/build-airgap-bundle.sh /tmp/dry-run-bundle
+
+build-signed-airgap-bundle:
+  stage: package
+  image: alpine:3.20
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+  script:
+    - apk add --no-cache bash coreutils tar
+    - DRY_RUN=1 bash infrastructure/airgap/build-airgap-bundle.sh "dist/${CI_COMMIT_TAG}"
+    - sha256sum infrastructure/helm/govshield-platform/Chart.yaml > "dist/release-${CI_COMMIT_TAG}.sha256"
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 30 days
+
+deploy_production:
+  stage: deploy_approve
+  image: alpine/helm:3.15.2
+  when: manual
+  allow_failure: false
+  environment:
+    name: production
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - |
+      if [ -z "${PRODUCTION_KUBECONFIG_B64:-}" ]; then
+        echo "PRODUCTION_KUBECONFIG_B64 must be set on the protected production environment."
+        exit 1
+      fi
+      mkdir -p ~/.kube
+      printf '%s' "$PRODUCTION_KUBECONFIG_B64" | base64 -d > ~/.kube/config
+      chmod 600 ~/.kube/config
+      VALUES_OVERLAY="${HELM_VALUES_FILE:-values.yaml}"
+      TAG="${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
+      helm upgrade --install govshield infrastructure/helm/govshield-platform \
+        -n govshield-system --create-namespace \
+        -f infrastructure/helm/govshield-platform/values.yaml \
+        -f "infrastructure/helm/govshield-platform/${VALUES_OVERLAY}" \
+        --set "global.imageTag=${TAG}" \
+        --atomic --wait --timeout 10m
+
+rollback_production:
+  stage: rollback
+  image: alpine/helm:3.15.2
+  when: manual
+  allow_failure: false
+  environment:
+    name: production
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    - |
+      TARGET_REV="${ROLLBACK_REVISION:-0}"
+      if ! printf '%s' "$TARGET_REV" | grep -Eq '^[0-9]+$'; then
+        echo "ROLLBACK_REVISION must be a non-negative integer."
+        exit 1
+      fi
+      if [ -z "${PRODUCTION_KUBECONFIG_B64:-}" ]; then
+        echo "PRODUCTION_KUBECONFIG_B64 must be set on the protected production environment."
+        exit 1
+      fi
+      mkdir -p ~/.kube
+      printf '%s' "$PRODUCTION_KUBECONFIG_B64" | base64 -d > ~/.kube/config
+      chmod 600 ~/.kube/config
+      helm history govshield -n govshield-system
+      helm rollback govshield "$TARGET_REV" -n govshield-system --wait --timeout 5m

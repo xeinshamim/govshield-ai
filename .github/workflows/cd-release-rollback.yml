@@ -1,0 +1,134 @@
+name: GovShield Release & Rollback CD
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Release operation requiring human production approval"
+        required: true
+        type: choice
+        default: deploy
+        options:
+          - deploy
+          - rollback
+      target_version:
+        description: "Immutable milestone git tag (e.g., v1.8.0)"
+        required: true
+        type: string
+        default: v1.8.0
+      rollback_revision:
+        description: "Target Helm release revision number for rollback"
+        required: false
+        type: string
+        default: "0"
+      helm_values_file:
+        description: "Target Sovereign deployment overlay"
+        required: true
+        type: choice
+        default: values.yaml
+        options:
+          - values.yaml
+          - values-airgapped.yaml
+          - values-south-asia.yaml
+          - values-gcc.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  verify-release-candidate:
+    name: Pre-Approval Build, Security & Manifest Verification
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.target_version || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: azure/setup-helm@v4
+      - name: Verify Core API Bytecode, Security & Approval Tests
+        working-directory: services/api
+        run: |
+          python3 -m py_compile app/main.py app/core/config.py app/core/security.py app/core/oidc.py app/core/rate_limit.py app/approvals/workflow.py app/services/pipeline.py app/ai/providers.py app/pilots/reporting.py app/commercial/licensing.py app/commercial/iso27001.py
+          python3 -m unittest discover -s tests -v
+      - name: Verify Helm Chart & Sovereign Egress Rules
+        run: |
+          helm lint infrastructure/helm/govshield-platform
+          helm template govshield infrastructure/helm/govshield-platform \
+            -f infrastructure/helm/govshield-platform/values.yaml \
+            -f "infrastructure/helm/govshield-platform/${{ inputs.helm_values_file || 'values.yaml' }}" > /tmp/release-manifest.yaml
+          sha256sum /tmp/release-manifest.yaml > /tmp/release-manifest.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-manifest-digest
+          path: /tmp/release-manifest.sha256
+
+  deploy-production:
+    name: Human-Approved Production Deploy
+    needs: verify-release-candidate
+    if: github.event_name == 'push' || inputs.operation == 'deploy'
+    runs-on: ubuntu-latest
+    environment:
+      name: production-approval
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.target_version || github.ref_name }}
+      - uses: azure/setup-helm@v4
+      - name: Validate Version Tag & Execute Atomic Helm Deploy
+        env:
+          TARGET_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.target_version || github.ref_name }}
+          HELM_VALUES: ${{ inputs.helm_values_file || 'values.yaml' }}
+          KUBECONFIG_B64: ${{ secrets.PRODUCTION_KUBECONFIG_B64 }}
+        run: |
+          if ! [[ "$TARGET_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Rejected non-semver target_version: $TARGET_VERSION"
+            exit 1
+          fi
+          if [ -z "${KUBECONFIG_B64:-}" ]; then
+            echo "PRODUCTION_KUBECONFIG_B64 secret must be configured in the production-approval environment."
+            exit 1
+          fi
+          mkdir -p ~/.kube
+          printf '%s' "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+          helm history govshield -n govshield-system || true
+          helm upgrade --install govshield infrastructure/helm/govshield-platform \
+            -n govshield-system --create-namespace \
+            -f infrastructure/helm/govshield-platform/values.yaml \
+            -f "infrastructure/helm/govshield-platform/${HELM_VALUES}" \
+            --set "global.imageTag=${TARGET_VERSION}" \
+            --atomic --wait --timeout 10m
+
+  rollback-production:
+    name: Human-Approved Production Rollback
+    needs: verify-release-candidate
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'rollback'
+    runs-on: ubuntu-latest
+    environment:
+      name: production-approval
+    steps:
+      - uses: azure/setup-helm@v4
+      - name: Validate Target Revision & Roll Back Production Release
+        env:
+          ROLLBACK_REVISION: ${{ inputs.rollback_revision }}
+          KUBECONFIG_B64: ${{ secrets.PRODUCTION_KUBECONFIG_B64 }}
+        run: |
+          if ! [[ "$ROLLBACK_REVISION" =~ ^[0-9]+$ ]]; then
+            echo "rollback_revision must be a non-negative integer (0 rolls back to previous revision)."
+            exit 1
+          fi
+          if [ -z "${KUBECONFIG_B64:-}" ]; then
+            echo "PRODUCTION_KUBECONFIG_B64 secret must be configured in the production-approval environment."
+            exit 1
+          fi
+          mkdir -p ~/.kube
+          printf '%s' "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+          helm history govshield -n govshield-system
+          helm rollback govshield "$ROLLBACK_REVISION" -n govshield-system --wait --timeout 5m
+          kubectl rollout status deployment -n govshield-system --timeout=3m

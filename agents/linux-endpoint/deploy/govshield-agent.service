@@ -1,0 +1,43 @@
+[Unit]
+Description=GovShield AI Sovereign Linux Endpoint Telemetry Agent (eBPF + FIM)
+Documentation=https://govshield.ai/docs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=govshield
+Group=govshield
+ExecStart=/usr/local/bin/govshield-agent
+Restart=on-failure
+RestartSec=5s
+
+# Least-Privilege Kernel eBPF Capabilities (Zero full root shell)
+AmbientCapabilities=CAP_BPF CAP_PERFMON CAP_DAC_READ_SEARCH
+CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_DAC_READ_SEARCH
+
+# Strict Systemd Containment
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+RestrictRealtime=yes
+SystemCallFilter=@system-service bpf
+
+# Deterministic Resource Guardrails (Critical National Infrastructure Safety)
+MemoryMax=256M
+CPUQuota=25%
+TasksMax=64
+
+Environment=GOVSHIELD_EBPF_OBJECT=/opt/govshield/govshield_sensor.bpf.o
+Environment=GOVSHIELD_EBPF_BRIDGE=/usr/local/bin/govshield-ebpf-bridge
+Environment=GOVSHIELD_FIM_ROOTS=/etc/ssh,/etc/sudoers.d,/var/www
+EnvironmentFile=-/etc/govshield/agent.env
+
+[Install]
+WantedBy=multi-user.target

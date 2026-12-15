@@ -1,0 +1,157 @@
+{{- $components := list
+  (dict "name" "govshield-api" "cfg" .Values.api "port" .Values.api.service.port "healthPath" "/api/v1/health" "envType" "api")
+  (dict "name" "govshield-ingest" "cfg" .Values.ingest "port" .Values.ingest.service.port "healthPath" "/healthz" "envType" "ingest")
+  (dict "name" "govshield-console" "cfg" .Values.console "port" .Values.console.service.port "healthPath" "/api/health" "envType" "console")
+-}}
+{{- range $item := $components }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $item.name }}
+  labels:
+    {{- include "govshield.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: {{ $item.name }}
+    app.kubernetes.io/component: {{ $item.envType }}
+spec:
+  replicas: {{ $item.cfg.replicaCount }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $item.name }}
+  template:
+    metadata:
+      labels:
+        {{- include "govshield.labels" $ | nindent 8 }}
+        app.kubernetes.io/name: {{ $item.name }}
+        app.kubernetes.io/component: {{ $item.envType }}
+    spec:
+      serviceAccountName: {{ $item.name }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml $.Values.podSecurityContext | nindent 8 }}
+      {{- with $.Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if $.Values.highAvailability.enabled }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: {{ $.Values.highAvailability.topologyKey }}
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $item.name }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: {{ $.Values.highAvailability.topologyKey }}
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: {{ $item.name }}
+      {{- end }}
+      containers:
+        - name: {{ $item.name }}
+          image: {{ include "govshield.image" (dict "global" $.Values.global "image" $item.cfg.image) }}
+          imagePullPolicy: {{ $.Values.global.imagePullPolicy }}
+          securityContext:
+            {{- toYaml $.Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: {{ $item.port }}
+              protocol: TCP
+          env:
+            - name: GOVSHIELD_DEPLOYMENT_PROFILE
+              value: {{ $.Values.deploymentProfile | quote }}
+            {{- if eq $item.envType "api" }}
+            - name: GOVSHIELD_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecretName }}
+                  key: database-url
+            - name: GOVSHIELD_NATS_URL
+              value: {{ $item.cfg.env.natsUrl | quote }}
+            - name: GOVSHIELD_OIDC_ISSUER
+              value: {{ $item.cfg.env.oidcIssuer | quote }}
+            - name: GOVSHIELD_OIDC_AUDIENCE
+              value: {{ $item.cfg.env.oidcAudience | quote }}
+            {{- if $item.cfg.env.oidcJwksUrl }}
+            - name: GOVSHIELD_OIDC_JWKS_URL
+              value: {{ $item.cfg.env.oidcJwksUrl | quote }}
+            {{- end }}
+            - name: GOVSHIELD_AI_PROVIDER
+              value: {{ $item.cfg.env.aiProvider | quote }}
+            - name: GOVSHIELD_AI_BASE_URL
+              value: {{ $item.cfg.env.aiBaseUrl | quote }}
+            - name: GOVSHIELD_AI_MODEL
+              value: {{ $item.cfg.env.aiModel | quote }}
+            - name: GOVSHIELD_AI_TIMEOUT_SECONDS
+              value: {{ $item.cfg.env.aiTimeoutSeconds | quote }}
+            - name: GOVSHIELD_AI_ALLOWED_HOSTS
+              value: {{ $item.cfg.env.aiAllowedHosts | quote }}
+            - name: GOVSHIELD_REGION
+              value: {{ $.Values.region | default "bd_primary" | quote }}
+            - name: GOVSHIELD_LICENSE_VERIFICATION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecretName }}
+                  key: license-verification-key
+                  optional: true
+            - name: GOVSHIELD_AI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecretName }}
+                  key: ai-api-key
+                  optional: true
+            {{- else if eq $item.envType "ingest" }}
+            - name: GOVSHIELD_LISTEN_ADDR
+              value: {{ $item.cfg.env.listenAddr | quote }}
+            - name: GOVSHIELD_NATS_URL
+              value: {{ $item.cfg.env.natsUrl | quote }}
+            - name: GOVSHIELD_INGEST_SHARED_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecretName }}
+                  key: ingest-shared-token
+                  optional: true
+            {{- else if eq $item.envType "console" }}
+            - name: GOVSHIELD_API_URL
+              value: {{ printf "http://govshield-api:%v" $.Values.api.service.port | quote }}
+            - name: GOVSHIELD_ALLOWED_UPSTREAM_HOSTS
+              value: {{ $item.cfg.env.allowedUpstreamHosts | quote }}
+            - name: NEXT_PUBLIC_KEYCLOAK_ISSUER
+              value: {{ $item.cfg.env.keycloakIssuer | quote }}
+            - name: NEXT_PUBLIC_KEYCLOAK_CLIENT_ID
+              value: {{ $item.cfg.env.keycloakClientId | quote }}
+            {{- end }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            httpGet:
+              path: {{ $item.healthPath }}
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: {{ $item.healthPath }}
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml $item.cfg.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+{{- end }}

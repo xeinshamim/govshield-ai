@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://govshield.ai/schemas/event-v0.schema.json",
+  "title": "GovShield Telemetry Event v0",
+  "description": "Canonical sovereign endpoint and network telemetry contract shared between Linux eBPF agents, Go ingest, NATS JetStream, TimescaleDB, and Python detection services.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "event_id",
+    "tenant_id",
+    "agent_id",
+    "host",
+    "event_type",
+    "severity_hint",
+    "occurred_at",
+    "payload"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "0.1.0"
+    },
+    "event_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "tenant_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "agent_id": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 128,
+      "pattern": "^[a-zA-Z0-9._-]+$"
+    },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hostname", "os", "arch"],
+      "properties": {
+        "hostname": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "os": { "type": "string", "enum": ["linux", "windows"] },
+        "distro": { "type": "string", "maxLength": 120 },
+        "kernel": { "type": "string", "maxLength": 120 },
+        "arch": { "type": "string", "enum": ["amd64", "arm64"] },
+        "ip_v4": { "type": "string", "maxLength": 45 }
+      }
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "process_exec",
+        "file_integrity",
+        "network_conn",
+        "auth_event",
+        "agent_heartbeat"
+      ]
+    },
+    "severity_hint": {
+      "type": "string",
+      "enum": ["info", "low", "medium", "high", "critical"]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "received_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "payload": {
+      "type": "object",
+      "maxProperties": 64,
+      "additionalProperties": {
+        "type": ["string", "number", "boolean", "null", "array", "object"]
+      }
+    }
+  }
+}

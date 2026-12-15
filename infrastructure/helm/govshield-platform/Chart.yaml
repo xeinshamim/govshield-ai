@@ -1,0 +1,15 @@
+apiVersion: v2
+name: govshield-platform
+description: Sovereign 3-Node HA Helm Chart for GovShield AI Core Control Plane, Ingest Gateway, and Enterprise Security Console (Connected & Air-Gapped Profiles)
+type: application
+version: 0.6.0
+appVersion: "0.2.0"
+keywords:
+  - cybersecurity
+  - sovereign
+  - air-gapped
+  - timescaledb
+  - nats
+  - soc
+maintainers:
+  - name: GovShield AI Technologies Platform Engineering

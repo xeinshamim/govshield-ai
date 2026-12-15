@@ -1,0 +1,35 @@
+# Profile B — Air-Gapped On-Premises Override Values
+# Zero external internet egress; pulls exclusively from customer-local private registry.
+# Usage:
+#   helm upgrade --install govshield infrastructure/helm/govshield-platform \
+#     -n govshield-system --create-namespace \
+#     -f infrastructure/helm/govshield-platform/values.yaml \
+#     -f infrastructure/helm/govshield-platform/values-airgapped.yaml
+
+deploymentProfile: airgapped
+
+global:
+  # Customer-internal Harbor / OCI mirror loaded via verify-airgap-bundle.sh
+  imageRegistry: "registry.govshield.local:5000/"
+  imagePullPolicy: IfNotPresent
+
+networkPolicy:
+  enabled: true
+  zeroEgress: true
+  clusterDnsNamespace: kube-system
+  consoleAllowedIngressCidrs:
+    - 10.20.0.0/16
+  ingestAllowedIngressCidrs:
+    - 10.30.0.0/16
+
+api:
+  env:
+    aiProvider: "deterministic"
+    aiBaseUrl: "http://govshield-ollama:11434"
+    aiAllowedHosts: "127.0.0.1,localhost,govshield-ollama,govshield-llm"
+
+secretsManagement:
+  provider: sops-age
+  vault:
+    address: "http://govshield-vault.govshield-system.svc.cluster.local:8200"
+

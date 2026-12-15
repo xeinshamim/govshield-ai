@@ -1,0 +1,486 @@
+import 'dotenv/config';
+import express, { Request, Response, NextFunction } from 'express';
+import path from 'path';
+import crypto from 'crypto';
+import { fileURLToPath } from 'url';
+import nodemailer from 'nodemailer';
+import { contactSubmissionSchema } from './src/shared/contactSchema.ts';
+import {
+  v1Router,
+  aiAnalysisRequestSchema,
+  checkAiRateLimit,
+} from './src/server/v1Router.ts';
+import {
+  executeSovereignAiInference,
+  SovereignPolicyError,
+} from './src/server/sovereignAiGateway.ts';
+import {
+  attachCorrelationId,
+  AuthenticatedRequest,
+  requireVerifiedAuth,
+} from './src/server/authMiddleware.ts';
+import { sendProblem } from './src/server/problemDetails.ts';
+
+import { distributedRateLimiter } from './src/server/rateLimiter.ts';
+import { pgClientManager } from './src/server/db/pgClient.ts';
+import { wormObjectStore } from './src/server/storage/wormObjectStore.ts';
+import { metricsService } from './src/server/metricsService.ts';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const PORT = 3000;
+
+async function checkContactRateLimit(ip: string) {
+  return distributedRateLimiter.consume(
+    {
+      routeClass: 'public-contact',
+      windowMs: 15 * 60 * 1000,
+      maxRequests: 5,
+      failMode: 'fail-closed',
+    },
+    { ip },
+  );
+}
+
+function getClientIp(req: Request): string {
+  // Rely on Express trust-proxy-validated req.ip rather than raw leftmost X-Forwarded-For
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function getBaseUrl(req: Request): string {
+  const envUrl = process.env.APP_URL?.trim();
+  if (envUrl && envUrl !== 'MY_APP_URL' && /^https?:\/\//i.test(envUrl)) {
+    return envUrl.replace(/\/+$/, '');
+  }
+  const proto = req.headers['x-forwarded-proto'] === 'https' ? 'https' : req.protocol || 'http';
+  const rawHost =
+    (typeof req.headers['x-forwarded-host'] === 'string'
+      ? req.headers['x-forwarded-host'].split(',')[0]
+      : undefined) ||
+    req.headers.host ||
+    `localhost:${PORT}`;
+  const candidateHost = rawHost.trim();
+  const safeHost = /^[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(candidateHost)
+    ? candidateHost
+    : `localhost:${PORT}`;
+  return `${proto}://${safeHost}`;
+}
+
+const SITEMAP_PATHS = [
+  '/bn',
+  '/en',
+  '/bn/platform',
+  '/en/platform',
+  '/bn/solutions',
+  '/en/solutions',
+  '/bn/technology',
+  '/en/technology',
+  '/bn/industries',
+  '/en/industries',
+  '/bn/security',
+  '/en/security',
+  '/bn/company',
+  '/en/company',
+  '/bn/contact',
+  '/en/contact',
+  '/privacy',
+  '/terms',
+];
+
+async function startServer() {
+  const app = express();
+  app.set('trust proxy', 1);
+  app.use(express.json({ limit: '128kb' }));
+
+  // Baseline HTTP security & honest Trust Zone demarcation headers
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+    const reqPath = req.path;
+    if (reqPath.startsWith('/api/ai') || reqPath.startsWith('/command')) {
+      res.setHeader('X-GovShield-Trust-Zone', 'Z4-Privileged-Management');
+    } else if (reqPath.startsWith('/api/v1') || reqPath.startsWith('/console')) {
+      res.setHeader('X-GovShield-Trust-Zone', 'Z2-SOC-Operations');
+    } else {
+      res.setHeader('X-GovShield-Trust-Zone', 'Z0-Public-Edge');
+    }
+
+    next();
+  });
+
+  // Telemetry middleware for Prometheus HTTP request metrics
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    res.on('finish', () => {
+      metricsService.recordHttpRequest(req.method, req.path, res.statusCode);
+    });
+    next();
+  });
+
+  app.use('/api', attachCorrelationId);
+
+  app.get('/api/health', async (_req: Request, res: Response) => {
+    const [rateLimiter, database] = await Promise.all([
+      distributedRateLimiter.getHealthStatus(),
+      pgClientManager.getHealthStatus(),
+    ]);
+    const wormStorage = wormObjectStore.getHealthStatus();
+    const healthy = rateLimiter.healthy && database.mode !== 'UNAVAILABLE' && wormStorage.healthy;
+    res.json({
+      status: healthy ? 'ok' : 'degraded',
+      service: 'govshield-platform-web',
+      rateLimiter,
+      database,
+      wormStorage,
+    });
+  });
+
+  // Prometheus / OpenMetrics scraping endpoint for Kubernetes & Helm monitoring
+  app.get(['/metrics', '/api/v1/metrics'], async (_req: Request, res: Response) => {
+    try {
+      const data = await metricsService.generatePrometheusMetrics();
+      res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
+      res.send(data);
+    } catch (_err) {
+      res.status(500).send('# Failed to generate metrics\n');
+    }
+  });
+
+  // Enterprise v1 Sovereign REST APIs (Phase 1 Hardened)
+  app.use('/api/v1', v1Router);
+
+  // SEO: robots.txt
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    const baseUrl = getBaseUrl(req);
+    const body = [
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /api/',
+      'Disallow: /command',
+      'Disallow: /console',
+      `Sitemap: ${baseUrl}/sitemap.xml`,
+      '',
+    ].join('\n');
+    res.type('text/plain').send(body);
+  });
+
+  // SEO: sitemap.xml
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    const baseUrl = escapeXml(getBaseUrl(req));
+    const lastmod = '2026-12-12';
+    const urls = SITEMAP_PATHS.map(
+      (p) =>
+        `  <url>\n    <loc>${baseUrl}${p}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${p === '/bn' || p === '/en' ? 'weekly' : 'monthly'}</changefreq>\n    <priority>${p === '/bn' || p === '/en' ? '1.0' : '0.8'}</priority>\n  </url>`,
+    ).join('\n');
+
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+    res.type('application/xml').send(xml);
+  });
+
+  // Phase 1 Hardened Contact Endpoint: CSRF check + Rate limit + Honeypot + Zod + SMTP
+  app.post('/api/contact', async (req: Request, res: Response) => {
+    // 1. CSRF custom-header & origin guard
+    const csrfHeader = req.headers['x-govshield-request'];
+    if (csrfHeader !== '1') {
+      res.status(403).json({ error: 'Invalid request origin header.' });
+      return;
+    }
+
+    const origin = req.headers.origin;
+    const rawExpectedHost =
+      (typeof req.headers['x-forwarded-host'] === 'string'
+        ? req.headers['x-forwarded-host'].split(',')[0]?.trim()
+        : undefined) || req.headers.host;
+    if (origin && rawExpectedHost) {
+      try {
+        const originHost = new URL(origin).host;
+        if (originHost !== rawExpectedHost) {
+          res.status(403).json({ error: 'Cross-origin form submissions are not permitted.' });
+          return;
+        }
+      } catch {
+        res.status(403).json({ error: 'Malformed Origin header.' });
+        return;
+      }
+    }
+
+    // 2. Distributed sliding-window rate limiting
+    const ip = getClientIp(req);
+    const rateCheck = await checkContactRateLimit(ip);
+    if (!rateCheck.allowed) {
+      res.setHeader('Retry-After', String(rateCheck.retryAfterSec));
+      const isFailClosed = rateCheck.backend === 'FAIL_CLOSED_DENIED';
+      res.status(isFailClosed ? 503 : 429).json({
+        error: isFailClosed
+          ? 'Rate limiter service unavailable. Please retry shortly.'
+          : 'Too many inquiries submitted recently. Please wait before trying again.',
+        retryAfterSeconds: rateCheck.retryAfterSec,
+      });
+      return;
+    }
+
+    // 3. Zod validation
+    const parsed = contactSubmissionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const fieldErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = String(issue.path[0] ?? 'form');
+        if (!fieldErrors[key]) {
+          fieldErrors[key] = issue.message;
+        }
+      }
+      res.status(400).json({
+        error: 'Validation failed. Please review the highlighted fields.',
+        fieldErrors,
+      });
+      return;
+    }
+
+    const data = parsed.data;
+    const referenceId = `GS-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+
+    // 4. Honeypot anti-bot trap (return benign 200 without sending or logging PII)
+    if (data.companyWebsite && data.companyWebsite.trim().length > 0) {
+      res.status(200).json({
+        ok: true,
+        referenceId,
+        deliveryMode: 'accepted',
+      });
+      return;
+    }
+
+    // 5. Optional SMTP dispatch (credentials stay strictly server-side)
+    const smtpHost = process.env.SMTP_HOST?.trim();
+    const smtpUser = process.env.SMTP_USER?.trim();
+    const smtpPass = process.env.SMTP_PASS?.trim();
+    const smtpPort = Number(process.env.SMTP_PORT || '587');
+    const smtpSecure = process.env.SMTP_SECURE === 'true';
+    const smtpFrom = process.env.SMTP_FROM?.trim() || 'GovShield AI <no-reply@govshield.ai>';
+    const targetEmail = process.env.CONTACT_TO_EMAIL?.trim() || 'info@govshield.ai';
+
+    if (smtpHost && smtpUser && smtpPass) {
+      try {
+        const transporter = nodemailer.createTransport({
+          host: smtpHost,
+          port: Number.isFinite(smtpPort) ? smtpPort : 587,
+          secure: smtpSecure,
+          connectionTimeout: 8000,
+          greetingTimeout: 8000,
+          socketTimeout: 10000,
+          auth: {
+            user: smtpUser,
+            pass: smtpPass,
+          },
+        });
+
+        await transporter.sendMail({
+          from: smtpFrom,
+          to: targetEmail,
+          replyTo: data.email,
+          subject: `[GovShield ${referenceId}] ${data.subject}`,
+          text: [
+            `Reference: ${referenceId}`,
+            `Engagement Track: ${data.engagementTrack}`,
+            `Locale: ${data.locale}`,
+            `Name: ${data.fullName}`,
+            `Organization: ${data.organization}`,
+            `Corporate Email: ${data.email}`,
+            '',
+            'Message:',
+            data.message,
+          ].join('\n'),
+        });
+
+        // Privacy-preserving non-PII server log
+        console.log(
+          JSON.stringify({
+            event: 'contact_inquiry_dispatched',
+            referenceId,
+            engagementTrack: data.engagementTrack,
+            locale: data.locale,
+            deliveryMode: 'smtp',
+            timestamp: new Date().toISOString(),
+          }),
+        );
+
+        res.status(200).json({
+          ok: true,
+          referenceId,
+          deliveryMode: 'smtp',
+        });
+        return;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'SMTP delivery error';
+        console.error(
+          JSON.stringify({
+            event: 'contact_smtp_error',
+            referenceId,
+            reason: msg,
+            timestamp: new Date().toISOString(),
+          }),
+        );
+        res.status(502).json({
+          error: 'Unable to deliver inquiry through mail relay right now. Please try again shortly.',
+        });
+        return;
+      }
+    }
+
+    // Verified non-SMTP fallback (validates and acknowledges without retaining PII in logs)
+    console.log(
+      JSON.stringify({
+        event: 'contact_inquiry_validated',
+        referenceId,
+        engagementTrack: data.engagementTrack,
+        locale: data.locale,
+        deliveryMode: 'validated_queue',
+        timestamp: new Date().toISOString(),
+      }),
+    );
+
+    res.status(200).json({
+      ok: true,
+      referenceId,
+      deliveryMode: 'validated_queue',
+    });
+  });
+
+  // Sovereign National Cyber AI Gateway Endpoint (Phase 1 Hardened)
+  app.post('/api/ai/analyze', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+    const uid = req.authIdentity!.uid;
+
+    const rateCheck = await checkAiRateLimit(
+      uid,
+      typeof req.body?.tenantId === 'string' ? req.body.tenantId : 'global',
+      req.ip,
+    );
+    if (!rateCheck.allowed) {
+      res.setHeader('Retry-After', String(rateCheck.retryAfterSec));
+      const isFailClosed = rateCheck.backend === 'FAIL_CLOSED_DENIED';
+      sendProblem(res, {
+        status: isFailClosed ? 503 : 429,
+        typeSlug: isFailClosed ? 'rate-limiter-unavailable' : 'rate-limit-exceeded',
+        title: isFailClosed ? 'Rate Limiter Unavailable' : 'Too Many Requests',
+        detail: isFailClosed
+          ? 'Distributed rate-limit store is unavailable in strict mode.'
+          : 'AI analysis rate limit exceeded for this session. Wait before retrying.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
+    const parsed = aiAnalysisRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      const fieldErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path.length > 0 ? issue.path.join('.') : 'body';
+        if (!fieldErrors[key]) {
+          fieldErrors[key] = issue.message;
+        }
+      }
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Please provide valid analysis mode and 10 to 4000 characters of telemetry context.',
+        instance: req.originalUrl,
+        correlationId,
+        fieldErrors,
+      });
+      return;
+    }
+
+    try {
+      const safeScenarioKey = parsed.data.scenarioKey?.trim().slice(0, 64) || 'custom';
+      const inferenceResult = await executeSovereignAiInference({
+        mode: parsed.data.mode,
+        scenarioKey: safeScenarioKey,
+        contextText: parsed.data.contextText,
+        executionSnapshot: parsed.data.executionSnapshot,
+        declaredClassification: parsed.data.declaredClassification,
+        apiKey: process.env.GEMINI_API_KEY,
+      });
+
+      res.status(200).json({
+        provenance: 'REAL',
+        correlationId,
+        mode: parsed.data.mode,
+        scenarioKey: safeScenarioKey,
+        result: inferenceResult,
+      });
+    } catch (error: unknown) {
+      if (error instanceof SovereignPolicyError) {
+        sendProblem(res, {
+          status: error.statusCode,
+          typeSlug: error.typeSlug,
+          title: error.statusCode === 403 ? 'Policy Egress Denied' : 'Sovereign AI Service Unavailable',
+          detail: error.message,
+          instance: req.originalUrl,
+          correlationId,
+        });
+        return;
+      }
+
+      const message = error instanceof Error ? error.message : 'Unexpected server error';
+      console.error(JSON.stringify({ event: 'sovereign_ai_analyze_error', correlationId, message }));
+
+      if (message.includes('RESOURCE_EXHAUSTED') || message.includes('429')) {
+        sendProblem(res, {
+          status: 429,
+          typeSlug: 'ai-upstream-rate-limited',
+          title: 'Upstream Rate Limit',
+          detail: 'Upstream AI model quota limit reached. Please retry shortly.',
+          instance: req.originalUrl,
+          correlationId,
+        });
+        return;
+      }
+
+      sendProblem(res, {
+        status: 502,
+        typeSlug: 'ai-upstream-failure',
+        title: 'AI Gateway Failure',
+        detail: 'Sovereign AI Gateway could not complete inference safely.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  });
+
+  if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.resolve(__dirname, 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (_req: Request, res: Response) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`GovShield AI Server listening on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});

@@ -1,0 +1,66 @@
+{
+  "realm": "govshield",
+  "displayName": "GovShield AI Sovereign Identity",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 28800,
+  "roles": {
+    "realm": [
+      { "name": "platform_superadmin", "description": "Global platform administrator (MFA mandatory)" },
+      { "name": "tenant_admin", "description": "Organization tenant administrator (MFA mandatory)" },
+      { "name": "soc_lead", "description": "SOC Lead with rule approval & forensic sign-off (MFA mandatory)" },
+      { "name": "soc_analyst", "description": "SOC Analyst for alert triage and evidence review" },
+      { "name": "auditor_readonly", "description": "Read-only compliance auditor for WORM logs and reports" },
+      { "name": "agent_ingestor", "description": "Machine role scoped to event ingestion" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "govshield-console",
+      "name": "GovShield Enterprise Security Console",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "redirectUris": ["https://console.govshield.local/*"],
+      "webOrigins": ["https://console.govshield.local"],
+      "protocolMappers": [
+        {
+          "name": "tenant-id-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "tenant_id",
+            "claim.name": "tenant_id",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "govshield-api",
+      "name": "GovShield Core API Service",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ]
+}
