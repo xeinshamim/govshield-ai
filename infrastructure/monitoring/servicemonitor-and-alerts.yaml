@@ -1,0 +1,137 @@
+# GovShield AI — Prometheus Operator ServiceMonitors & Sovereign SOC Alert Rules (MED-07)
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: govshield-api-monitor
+  namespace: govshield-system
+  labels:
+    app.kubernetes.io/part-of: govshield-platform
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: govshield-api
+  endpoints:
+    - port: http
+      path: /api/v1/metrics
+      interval: 30s
+      scrapeTimeout: 10s
+      authorization:
+        type: Bearer
+        credentials:
+          name: govshield-platform-secrets
+          key: metrics-scrape-token
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: govshield-ingest-monitor
+  namespace: govshield-system
+  labels:
+    app.kubernetes.io/part-of: govshield-platform
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: govshield-ingest
+  endpoints:
+    - port: admin
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 5s
+      authorization:
+        type: Bearer
+        credentials:
+          name: govshield-platform-secrets
+          key: metrics-scrape-token
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: govshield-correlator-monitor
+  namespace: govshield-system
+  labels:
+    app.kubernetes.io/part-of: govshield-platform
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: govshield-correlator
+  endpoints:
+    - port: admin
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 5s
+      authorization:
+        type: Bearer
+        credentials:
+          name: govshield-platform-secrets
+          key: metrics-scrape-token
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: govshield-platform-alerts
+  namespace: govshield-system
+  labels:
+    app.kubernetes.io/part-of: govshield-platform
+spec:
+  groups:
+    - name: govshield.telemetry.pipeline
+      rules:
+        - alert: GovShieldNatsConsumerDisconnected
+          expr: govshield_nats_consumer_connected == 0
+          for: 2m
+          labels:
+            severity: critical
+            component: govshield-api
+          annotations:
+            summary: "GovShield API durable NATS JetStream consumer disconnected"
+            description: "Core API pod {{ $labels.pod }} cannot consume telemetry from GOVSHIELD_TELEMETRY stream for >2m."
+
+        - alert: GovShieldIngestBrokerErrors
+          expr: rate(govshield_ingest_broker_errors_total[5m]) > 0.5
+          for: 3m
+          labels:
+            severity: critical
+            component: govshield-ingest
+          annotations:
+            summary: "Go Ingest Gateway failing to publish to NATS JetStream"
+            description: "Elevated JetStream publish failures on {{ $labels.pod }} (>0.5/sec for 3m)."
+
+        - alert: GovShieldIngestNatsDisconnected
+          expr: govshield_ingest_nats_ready == 0
+          for: 1m
+          labels:
+            severity: critical
+            component: govshield-ingest
+          annotations:
+            summary: "Go Ingest Gateway lost NATS JetStream connection"
+            description: "Ingest pod {{ $labels.pod }} reports govshield_ingest_nats_ready == 0 for >1m."
+
+        - alert: GovShieldApiHigh5xxRate
+          expr: rate(govshield_api_errors_5xx_total[5m]) / clamp_min(rate(govshield_api_requests_total[5m]), 1) > 0.05
+          for: 5m
+          labels:
+            severity: high
+            component: govshield-api
+          annotations:
+            summary: "GovShield Core API 5xx error rate exceeds 5%"
+            description: "Pod {{ $labels.pod }} is returning >5% 5xx responses over a 5m window."
+
+        - alert: GovShieldMtlsIdentitySpoofingSpike
+          expr: increase(govshield_ingest_rejected_auth_total[5m]) > 50
+          for: 2m
+          labels:
+            severity: warning
+            component: govshield-ingest
+          annotations:
+            summary: "Elevated ingest auth/mTLS identity rejections"
+            description: "More than 50 auth/mTLS identity rejections in 5m on {{ $labels.pod }}."
+
+        - alert: GovShieldNatsConsumerRetryBacklog
+          expr: rate(govshield_nats_consumer_retried_total[5m]) > 1.0
+          for: 5m
+          labels:
+            severity: high
+            component: govshield-api
+          annotations:
+            summary: "GovShield NATS consumer experiencing sustained transient NAK retries"
+            description: "Core API consumer on {{ $labels.pod }} is retrying >1 msg/sec (check PostgreSQL/TimescaleDB health)."

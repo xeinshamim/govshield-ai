@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- GovShield AI — Windows Endpoint Telemetry Collector MSI Definition (WiX Toolset v4, ADR-009 Phase 2B) -->
+<!-- Build on a Windows host after running `make build`: -->
+<!--   wix build deploy/govshield-windows-agent.wxs -arch x64 -o govshield-windows-agent-amd64.msi -->
+<!-- Sign with sovereign Authenticode certificate before GPO/Intune distribution. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="GovShield AI Passive Windows Telemetry Agent"
+    Manufacturer="GovShield AI Technologies"
+    Version="2.0.0.0"
+    UpgradeCode="{8E74A5D2-4F8C-4B9A-9D12-5A6C3F1E8B40}"
+    Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of GovShield AI Windows Telemetry Agent is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="CompanyFolder" Name="GovShield AI">
+        <Directory Id="INSTALLFOLDER" Name="Endpoint Agent">
+          <Component Id="AgentExecutable" Guid="{4C3A21E0-9142-4B7A-8B5D-12E4F59C8A01}">
+            <File
+              Id="GovShieldWinAgentExe"
+              Source="govshield-windows-agent-amd64.exe"
+              KeyPath="yes" />
+            <ServiceInstall
+              Id="GovShieldWinAgentService"
+              Name="GovShieldWinAgent"
+              DisplayName="GovShield AI Passive Telemetry Collector"
+              Description="Strictly passive read-only Sysmon/EVTX and SHA-256 FIM telemetry collector shipping OCSF EventV0 records over TLS 1.3 mTLS."
+              Type="ownProcess"
+              Start="auto"
+              Account="NT AUTHORITY\LocalService"
+              ErrorControl="normal"
+              Vital="yes" />
+            <ServiceControl
+              Id="GovShieldWinAgentControl"
+              Name="GovShieldWinAgent"
+              Stop="both"
+              Remove="uninstall"
+              Wait="yes" />
+          </Component>
+
+          <Component Id="SysmonPassivePolicy" Guid="{7A91D2F4-3B8E-4A21-8C19-9D7E3F6A2012}">
+            <File
+              Id="SysmonPassiveXml"
+              Source="deploy\sysmon-passive-config.xml"
+              KeyPath="yes" />
+          </Component>
+
+          <Component Id="GpoInstallScript" Guid="{3E54C8B1-7D22-4C9A-A145-8B2C4D7E9123}">
+            <File
+              Id="InstallPs1"
+              Source="deploy\install-govshield-windows-agent.ps1"
+              KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="ProgramDataGovShield" Name="GovShield">
+        <Directory Id="SpoolFolder" Name="Spool">
+          <Component Id="SpoolDirCreate" Guid="{6B22F019-1A33-4F8C-9E71-2C4B6A8D3301}">
+            <CreateFolder />
+          </Component>
+        </Directory>
+        <Directory Id="CertsFolder" Name="Certs">
+          <Component Id="CertsDirCreate" Guid="{9D88E410-5C12-4D4B-8A60-3F1E5B7C4402}">
+            <CreateFolder />
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="MainAgentFeature" Title="GovShield Windows Passive Collector" Level="1">
+      <ComponentRef Id="AgentExecutable" />
+      <ComponentRef Id="SysmonPassivePolicy" />
+      <ComponentRef Id="GpoInstallScript" />
+      <ComponentRef Id="SpoolDirCreate" />
+      <ComponentRef Id="CertsDirCreate" />
+    </Feature>
+  </Package>
+</Wix>

@@ -1,0 +1,101 @@
+{
+  "uid": "govshield-sovereign-soc-slo",
+  "title": "GovShield AI — Sovereign SOC & Telemetry Pipeline SLOs",
+  "tags": ["govshield", "sovereign", "soc", "slo", "telemetry"],
+  "timezone": "Asia/Dhaka",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "editable": true,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Ingest NATS JetStream Ready",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [
+        { "expr": "min(govshield_ingest_nats_ready)", "legendFormat": "Ingest NATS Ready" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DOWN", "color": "red" }, "1": { "text": "READY", "color": "green" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "API NATS Durable Consumer Connected",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [
+        { "expr": "min(govshield_nats_consumer_connected)", "legendFormat": "Consumer Connected" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "options": { "0": { "text": "DISCONNECTED", "color": "red" }, "1": { "text": "CONNECTED", "color": "green" } } }
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Loaded Sigma Rules",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "max(govshield_api_rules_loaded)", "legendFormat": "Sigma Rules" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "API 5xx Error Ratio (5m)",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(govshield_api_errors_5xx_total[5m])) / clamp_min(sum(rate(govshield_api_requests_total[5m])), 1)",
+          "legendFormat": "5xx Ratio"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percentunit" } }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Telemetry Ingestion Throughput (EPS)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [
+        { "expr": "sum(rate(govshield_ingest_events_accepted_total[1m]))", "legendFormat": "Accepted EPS" },
+        { "expr": "sum(rate(govshield_ingest_events_duplicate_total[1m]))", "legendFormat": "Duplicate EPS" },
+        { "expr": "sum(rate(govshield_nats_consumer_processed_total[1m]))", "legendFormat": "API Correlated EPS" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "ops" } }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Security Rejections & Pipeline Errors",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [
+        { "expr": "sum(rate(govshield_ingest_rejected_auth_total[5m]))", "legendFormat": "mTLS / Auth Rejections" },
+        { "expr": "sum(rate(govshield_ingest_rejected_schema_total[5m]))", "legendFormat": "Schema Rejections" },
+        { "expr": "sum(rate(govshield_ingest_broker_errors_total[5m]))", "legendFormat": "JetStream Broker Errors" },
+        { "expr": "sum(rate(govshield_nats_consumer_terminated_total[5m]))", "legendFormat": "Consumer Terminated" },
+        { "expr": "sum(rate(govshield_nats_consumer_retried_total[5m]))", "legendFormat": "Consumer NAK Retries" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "SOC Alerts Emitted & Dedup Cache Utilization",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 12 },
+      "targets": [
+        { "expr": "sum(rate(govshield_nats_consumer_alerts_generated_total[5m]))", "legendFormat": "Alerts/sec (NATS)" },
+        { "expr": "max(govshield_ingest_dedup_cache_size)", "legendFormat": "Ingest LRU Dedup Entries" }
+      ]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "alerts:read",
             "rules:manage",
             "audit_logs:read",
+            "licensing:verify",
         }
     ),
     "tenant_admin": frozenset(
@@ -24,6 +25,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "alerts:read",
             "rules:manage",
             "audit_logs:read",
+            "licensing:verify",
         }
     ),
     "soc_lead": frozenset(
@@ -49,6 +51,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "events:read",
             "alerts:read",
             "audit_logs:read",
+            "licensing:verify",
         }
     ),
     "agent_ingestor": frozenset({"events:ingest"}),

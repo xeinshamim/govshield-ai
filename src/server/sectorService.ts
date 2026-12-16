@@ -1,12 +1,12 @@
 import crypto from 'crypto';
 import {
-  AssessPqcReadinessRequest,
-  ComplianceGrade,
-  EvaluateSectorComplianceRequest,
-  IngestOtPassiveTelemetryRequest,
-  OtNistStage,
-  QuantumVulnerabilityLevel,
-  SectorProfileStatus,
+  type AssessPqcReadinessRequest,
+  type ComplianceGrade,
+  type EvaluateSectorComplianceRequest,
+  type IngestOtPassiveTelemetryRequest,
+  type OtNistStage,
+  type QuantumVulnerabilityLevel,
+  type SectorProfileStatus,
 } from '../shared/sectorSchema.ts';
 
 function sha256Hex(value: string): string {

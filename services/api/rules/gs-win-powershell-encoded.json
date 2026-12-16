@@ -1,0 +1,29 @@
+{
+  "rule_id": "gs-win-powershell-encoded-005",
+  "version": "1.0.0",
+  "title_bn": "উইন্ডোজ এনকোডেড পাওয়ারশেল বা ডাউনলোড ক্রেডল নির্বাহ শনাক্ত",
+  "title_en": "Windows Encoded or Obfuscated PowerShell Execution",
+  "description": "Detects obfuscated PowerShell command lines (-EncodedCommand, Base64 decoding, or memory-resident download cradles) reported via Windows Sysmon EID 1, Security EID 4688, or ScriptBlock EID 4104.",
+  "severity": "high",
+  "event_type": "process_exec",
+  "mitre_techniques": ["T1059.001", "T1027"],
+  "selection": {
+    "host.os": ["windows"],
+    "payload.cmdline__contains_any": [
+      "-encodedcommand",
+      "-enc ",
+      "frombase64string(",
+      "downloadstring(",
+      "invoke-expression",
+      "iex ("
+    ]
+  },
+  "exclude": {
+    "payload.signer": ["GovShield Sovereign Admin"]
+  },
+  "correlation": {
+    "threshold_count": 1,
+    "window_seconds": 60,
+    "group_by": ["host.hostname"]
+  }
+}

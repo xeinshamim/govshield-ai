@@ -1,0 +1,166 @@
+{{- if .Values.pgbouncer.enabled }}
+---
+# GovShield AI — Sovereign PgBouncer Connection Pooler (MED-03)
+# Prevents PostgreSQL max_connections exhaustion when govshield-api HPA scales beyond 4 replicas.
+# Uses transaction pooling (compatible with per-transaction `set_config('app.current_tenant_id', ..., true)`).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: govshield-pgbouncer
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+    app.kubernetes.io/name: govshield-pgbouncer
+    app.kubernetes.io/component: db-pooler
+spec:
+  replicas: {{ .Values.pgbouncer.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: govshield-pgbouncer
+  template:
+    metadata:
+      labels:
+        {{- include "govshield.labels" . | nindent 8 }}
+        app.kubernetes.io/name: govshield-pgbouncer
+        app.kubernetes.io/component: db-pooler
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.highAvailability.enabled }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: {{ .Values.highAvailability.topologyKey }}
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-pgbouncer
+      {{- end }}
+      containers:
+        - name: pgbouncer
+          image: {{ include "govshield.image" (dict "global" .Values.global "image" .Values.pgbouncer.image) }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: pgbouncer
+              containerPort: {{ .Values.pgbouncer.service.port }}
+          env:
+            - name: DB_HOST
+              value: {{ .Values.pgbouncer.upstreamHost | quote }}
+            - name: DB_PORT
+              value: {{ .Values.pgbouncer.upstreamPort | quote }}
+            - name: DB_NAME
+              value: {{ .Values.pgbouncer.databaseName | quote }}
+            - name: LISTEN_PORT
+              value: {{ .Values.pgbouncer.service.port | quote }}
+            - name: POOL_MODE
+              value: {{ .Values.pgbouncer.poolMode | quote }}
+            - name: MAX_CLIENT_CONN
+              value: {{ .Values.pgbouncer.maxClientConn | quote }}
+            - name: DEFAULT_POOL_SIZE
+              value: {{ .Values.pgbouncer.defaultPoolSize | quote }}
+            - name: RESERVE_POOL_SIZE
+              value: {{ .Values.pgbouncer.reservePoolSize | quote }}
+            - name: SERVER_RESET_QUERY
+              value: "DISCARD ALL"
+            - name: AUTH_TYPE
+              value: "scram-sha-256"
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.global.existingSecretName }}
+                  key: POSTGRES_APP_USER
+                  optional: true
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.global.existingSecretName }}
+                  key: POSTGRES_APP_PASSWORD
+                  optional: true
+          readinessProbe:
+            tcpSocket:
+              port: pgbouncer
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: pgbouncer
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.pgbouncer.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: pgbouncer-run
+              mountPath: /var/run/pgbouncer
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: pgbouncer-run
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: govshield-pgbouncer
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+    app.kubernetes.io/name: govshield-pgbouncer
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: govshield-pgbouncer
+  ports:
+    - name: pgbouncer
+      port: {{ .Values.pgbouncer.service.port }}
+      targetPort: pgbouncer
+---
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: govshield-pgbouncer-netpol
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: govshield-pgbouncer
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-api
+      ports:
+        - protocol: TCP
+          port: {{ .Values.pgbouncer.service.port }}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-timescaledb
+      ports:
+        - protocol: TCP
+          port: {{ .Values.pgbouncer.upstreamPort }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.clusterDnsNamespace }}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+{{- end }}
+{{- end }}

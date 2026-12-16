@@ -35,11 +35,37 @@ CREATE TABLE IF NOT EXISTS siem_correlation_rules (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Enable RLS and Force RLS
+ALTER TABLE siem_correlation_rules
+    ADD COLUMN IF NOT EXISTS tenant_id UUID;
+
+-- Enable RLS and Force RLS with explicit tenant isolation policies
 ALTER TABLE soc_security_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE soc_security_events FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_soc_security_events_isolation ON soc_security_events;
+CREATE POLICY p_soc_security_events_isolation ON soc_security_events
+    FOR ALL
+    USING (
+        tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 ALTER TABLE siem_correlation_rules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE siem_correlation_rules FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_siem_correlation_rules_isolation ON siem_correlation_rules;
+CREATE POLICY p_siem_correlation_rules_isolation ON siem_correlation_rules
+    FOR ALL
+    USING (
+        tenant_id IS NULL
+        OR tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 COMMIT;

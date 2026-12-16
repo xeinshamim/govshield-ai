@@ -11,6 +11,7 @@ namespace:
 
 global:
   imageRegistry: ""
+  imageTag: ""
   imagePullPolicy: IfNotPresent
   imagePullSecrets: []
   # Reference pre-created Kubernetes Secret managed by Vault / External Secrets / SOPS.
@@ -58,6 +59,12 @@ networkPolicy:
   enabled: true
   zeroEgress: true
   clusterDnsNamespace: kube-system
+  monitoringNamespace: monitoring
+  ingressNamespace: ingress-nginx
+  vaultEnabled: true
+  otelEnabled: true
+  clickhouseEnabled: false
+  natsSuperclusterEnabled: false
   # CIDRs allowed to reach the Enterprise Console (e.g., internal SOC VLAN / ingress proxy)
   consoleAllowedIngressCidrs:
     - 10.0.0.0/8
@@ -68,6 +75,13 @@ networkPolicy:
     - 10.0.0.0/8
     - 172.16.0.0/12
     - 192.168.0.0/16
+
+nats:
+  streamReplicas: 3
+  tls:
+    enabled: false
+    secretName: govshield-nats-tls
+    mountPath: /etc/govshield/nats-tls
 
 api:
   replicaCount: 3
@@ -80,7 +94,8 @@ api:
     port: 8000
   env:
     natsUrl: "nats://govshield-nats:4222"
-    oidcIssuer: "http://govshield-keycloak:8080/realms/govshield"
+    oidcIssuer: "https://auth.govshield.local/realms/govshield"
+    oidcJwksUrl: "http://govshield-keycloak:8080/realms/govshield/protocol/openid-connect/certs"
     oidcAudience: "govshield-api"
     aiProvider: "deterministic"
     aiBaseUrl: "http://govshield-ollama:11434"
@@ -104,8 +119,15 @@ ingest:
   service:
     type: ClusterIP
     port: 8081
+    adminPort: 9091
+  mtls:
+    enabled: true
+    optional: false
+    secretName: govshield-ingest-mtls
+    mountPath: /etc/govshield/mtls
   env:
     listenAddr: ":8081"
+    adminListenAddr: ":9091"
     natsUrl: "nats://govshield-nats:4222"
   resources:
     requests:
@@ -127,7 +149,9 @@ console:
   env:
     allowedUpstreamHosts: "govshield-api,127.0.0.1,localhost"
     keycloakIssuer: "https://auth.govshield.local/realms/govshield"
+    keycloakInternalIssuer: "http://govshield-keycloak:8080/realms/govshield"
     keycloakClientId: "govshield-console"
+    oidcRedirectUri: "https://console.govshield.local/api/auth/callback"
   resources:
     requests:
       cpu: 250m
@@ -135,3 +159,114 @@ console:
     limits:
       cpu: 1000m
       memory: 1Gi
+
+autoscaling:
+  enabled: true
+  api:
+    minReplicas: 3
+    maxReplicas: 12
+    targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+  ingest:
+    minReplicas: 3
+    maxReplicas: 20
+    targetCPUUtilizationPercentage: 65
+    targetMemoryUtilizationPercentage: 75
+
+ingress:
+  enabled: false
+  className: nginx
+  tlsSecretName: govshield-platform-tls
+  hosts:
+    console: console.govshield.local
+    api: api.govshield.local
+    ingest: ingest.govshield.local
+  ingestMtlsClientCaSecret: govshield-system/govshield-ingest-mtls
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+    nginx.ingress.kubernetes.io/ssl-protocols: "TLSv1.3 TLSv1.2"
+
+drBackup:
+  enabled: false
+  schedule: "0 */6 * * *"
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  image:
+    repository: govshield/dr-tools
+    tag: "1.0.0"
+  pvcName: govshield-dr-vault-pvc
+  retentionDays: 30
+  encryptionMode: "age" # age | openssl-etm
+  ageRecipient: ""
+  minioAliasUrl: "http://govshield-minio:9000"
+  wormBucket: "govshield-forensics-worm"
+  keycloakUrl: "http://govshield-keycloak:8080"
+  natsUrl: "nats://govshield-nats:4222"
+
+pgbouncer:
+  enabled: false
+  replicaCount: 2
+  image:
+    repository: edoburu/pgbouncer
+    tag: "v1.23.1-p0"
+    digest: ""
+  service:
+    port: 6432
+  upstreamHost: govshield-timescaledb
+  upstreamPort: 5432
+  databaseName: govshield
+  poolMode: transaction
+  maxClientConn: 1000
+  defaultPoolSize: 40
+  reservePoolSize: 10
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+# Dedicated Correlator Worker Fleet (ADR-009 Phase 2A)
+# Set correlator.enabled=true (enabled by default in values-production.yaml and values-airgapped.yaml)
+# to decouple NATS JetStream ingestion/correlation from interactive govshield-api pods.
+correlator:
+  enabled: false
+  replicaCount: 3
+  service:
+    adminPort: 9092
+  env:
+    natsUrl: "nats://govshield-nats:4222"
+    consumerConcurrency: 16
+    batchSize: 128
+    durableName: "govshield-api-correlator"
+  autoscaling:
+    minReplicas: 3
+    maxReplicas: 24
+    targetCPUUtilizationPercentage: 65
+    targetMemoryUtilizationPercentage: 75
+  resources:
+    requests:
+      cpu: 500m
+      memory: 512Mi
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+
+# Optional ClickHouse Warm/Cold Columnar Telemetry Tier & Multi-DC Federation (ADR-009 Phase 2C Part 2)
+clickhouse:
+  enabled: false
+  mode: "postgres_only" # postgres_only | dual_write | clickhouse_cold
+  url: "https://govshield-clickhouse:8443"
+  database: "govshield_telemetry"
+  table: "events_raw"
+  allowedHosts: "127.0.0.1,localhost,clickhouse,govshield-clickhouse"
+  strict: false
+
+multiDc:
+  enabled: false
+  siteId: "dc-kaliakoir-primary"
+  peerNatsGatewayCidrs: []
+

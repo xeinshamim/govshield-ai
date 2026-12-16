@@ -1,0 +1,60 @@
+# GovShield AI Platform — Sovereign National-Scale Multi-DC Override (ADR-009 Phase 2C Part 2)
+# Apply alongside values.yaml & values-production.yaml for dual-DC active-active sovereign sites:
+#   helm upgrade --install govshield infrastructure/helm/govshield-platform \
+#     -f infrastructure/helm/govshield-platform/values.yaml \
+#     -f infrastructure/helm/govshield-platform/values-production.yaml \
+#     -f infrastructure/helm/govshield-platform/values-multidc.yaml
+
+deploymentProfile: connected
+region: bd_primary
+
+nats:
+  streamReplicas: 5
+  tls:
+    enabled: true
+    secretName: govshield-nats-tls
+    mountPath: /etc/govshield/nats-tls
+
+networkPolicy:
+  enabled: true
+  zeroEgress: true
+  clickhouseEnabled: true
+  natsSuperclusterEnabled: true
+
+pgbouncer:
+  enabled: true
+  replicaCount: 3
+  maxClientConn: 2000
+  defaultPoolSize: 60
+
+correlator:
+  enabled: true
+  replicaCount: 5
+  env:
+    natsUrl: "tls://govshield-nats:4222"
+    consumerConcurrency: 32
+    batchSize: 256
+  autoscaling:
+    minReplicas: 5
+    maxReplicas: 40
+
+clickhouse:
+  enabled: true
+  mode: "dual_write"
+  url: "https://govshield-clickhouse:8443"
+  database: "govshield_telemetry"
+  table: "events_raw"
+  allowedHosts: "govshield-clickhouse"
+  strict: false
+
+multiDc:
+  enabled: true
+  siteId: "dc-kaliakoir-primary"
+  peerNatsGatewayCidrs:
+    - 10.240.0.0/16
+
+drBackup:
+  enabled: true
+  minioAliasUrl: "https://govshield-minio:9000"
+  keycloakUrl: "https://govshield-keycloak:8443"
+  natsUrl: "tls://govshield-nats:4222"

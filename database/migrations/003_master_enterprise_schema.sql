@@ -93,6 +93,8 @@ CREATE TABLE IF NOT EXISTS security_events (
     occurred_at TIMESTAMPTZ NOT NULL,
     ingested_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE security_events
+    ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES organizations(id) ON DELETE RESTRICT;
 CREATE INDEX IF NOT EXISTS idx_security_events_org_time ON security_events (organization_id, occurred_at DESC);
 
 -- 7. THREAT_INDICATORS (STIX 2.1 Threat Feed from BGD e-GOV CIRT)
@@ -179,6 +181,7 @@ CREATE TABLE IF NOT EXISTS approval_requests (
 -- 12. EVIDENCE_RECORDS (Digital Forensics & Court Dossiers)
 CREATE TABLE IF NOT EXISTS evidence_records (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    organization_id UUID NOT NULL REFERENCES organizations(id) ON DELETE RESTRICT,
     incident_id UUID NOT NULL REFERENCES incidents(id) ON DELETE RESTRICT,
     evidence_tag TEXT NOT NULL UNIQUE,
     file_name TEXT NOT NULL,
@@ -206,6 +209,8 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     current_entry_hash TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+ALTER TABLE audit_logs
+    ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES organizations(id) ON DELETE RESTRICT;
 CREATE INDEX IF NOT EXISTS idx_audit_logs_org_chain ON audit_logs (organization_id, created_at DESC);
 
 -- 14. INTEGRATIONS (Authorized External Connectors)

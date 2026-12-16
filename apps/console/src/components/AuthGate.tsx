@@ -22,10 +22,11 @@ interface StatusProbeState {
 }
 
 export function AuthGate() {
-  const { locale, dict, toggleLocale, signInWithToken } = useConsoleSession();
+  const { locale, dict, toggleLocale, startSsoLogin, signInWithToken } = useConsoleSession();
   const [tokenInput, setTokenInput] = useState("");
   const [tenantOverride, setTenantOverride] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [showManualToken, setShowManualToken] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusProbe, setStatusProbe] = useState<StatusProbeState>({
     loading: true,
@@ -35,8 +36,18 @@ export function AuthGate() {
   });
 
   const keycloakIssuer =
-    process.env.NEXT_PUBLIC_KEYCLOAK_ISSUER || "http://127.0.0.1:8080/realms/govshield";
+    process.env.NEXT_PUBLIC_KEYCLOAK_ISSUER || "https://auth.govshield.local/realms/govshield";
   const keycloakClientId = process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID || "govshield-console";
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const authErr = params.get("auth_error");
+      if (authErr) {
+        setErrorMessage(`SSO authentication error: ${authErr}`);
+      }
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -134,71 +145,122 @@ export function AuthGate() {
             <p className="mt-2 text-sm leading-relaxed text-slate-400">{dict.auth.subtitle}</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-            <div>
-              <label
-                htmlFor="oidc-token"
-                className="mb-1.5 block text-xs font-medium text-slate-300"
-              >
-                {dict.auth.tokenLabel}
-              </label>
-              <textarea
-                id="oidc-token"
-                name="oidcToken"
-                rows={4}
-                autoComplete="off"
-                spellCheck={false}
-                value={tokenInput}
-                onChange={(e) => setTokenInput(e.target.value)}
-                placeholder={dict.auth.tokenPlaceholder}
-                className="font-mono-tabular w-full rounded-md border border-slate-700 bg-[#0A0F1E] px-3.5 py-2.5 text-xs leading-relaxed text-slate-100 placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
-                required
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="tenant-override"
-                className="mb-1.5 block text-xs font-medium text-slate-300"
-              >
-                {dict.auth.tenantOverrideLabel}
-              </label>
-              <input
-                id="tenant-override"
-                name="tenantOverride"
-                type="text"
-                autoComplete="off"
-                spellCheck={false}
-                value={tenantOverride}
-                onChange={(e) => setTenantOverride(e.target.value)}
-                placeholder="11111111-1111-4111-8111-111111111111"
-                className="font-mono-tabular w-full rounded-md border border-slate-700 bg-[#0A0F1E] px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
-              />
-              <p className="mt-1.5 text-xs text-slate-500">{dict.auth.tenantOverrideHint}</p>
-            </div>
-
-            {errorMessage && (
-              <div
-                role="alert"
-                className="flex items-start gap-2.5 rounded-md border border-rose-500/40 bg-rose-950/30 px-3.5 py-3 text-xs text-rose-200"
-              >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
-                <div>
-                  <span className="font-semibold">{dict.auth.invalidTokenPrefix}: </span>
-                  <span>{errorMessage}</span>
-                </div>
-              </div>
-            )}
-
+          <div className="space-y-4">
             <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+              type="button"
+              onClick={startSsoLogin}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-cyan-500 px-4 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
             >
-              <KeyRound className="h-4 w-4" aria-hidden="true" />
-              <span>{submitting ? dict.auth.verifyingButton : dict.auth.submitButton}</span>
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              <span>
+                {locale === "bn"
+                  ? "সার্বভৌম SSO (Keycloak + MFA) দিয়ে সাইন ইন করুন"
+                  : "Sign in with Sovereign SSO (Keycloak + MFA)"}
+              </span>
             </button>
-          </form>
+
+            <div className="flex items-center justify-between pt-2">
+              <span className="text-xs text-slate-500">
+                {locale === "bn"
+                  ? "এয়ার-গ্যাপ / CLI অডিট টোকেন ব্যবহার করবেন?"
+                  : "Air-gap / CLI operator token?"}
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowManualToken((prev) => !prev)}
+                className="text-xs font-medium text-cyan-400 hover:text-cyan-300"
+              >
+                {showManualToken
+                  ? locale === "bn"
+                    ? "টোকেন ফর্ম লুকান"
+                    : "Hide manual token"
+                  : locale === "bn"
+                    ? "ম্যানুয়াল OIDC Bearer টোকেন"
+                    : "Manual OIDC Bearer Token"}
+              </button>
+            </div>
+          </div>
+
+          {errorMessage && !showManualToken && (
+            <div
+              role="alert"
+              className="mt-4 flex items-start gap-2.5 rounded-md border border-rose-500/40 bg-rose-950/30 px-3.5 py-3 text-xs text-rose-200"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+              <div>
+                <span className="font-semibold">{dict.auth.invalidTokenPrefix}: </span>
+                <span>{errorMessage}</span>
+              </div>
+            </div>
+          )}
+
+          {showManualToken && (
+            <form onSubmit={handleSubmit} className="mt-5 space-y-5 border-t border-slate-800 pt-5" noValidate>
+              <div>
+                <label
+                  htmlFor="oidc-token"
+                  className="mb-1.5 block text-xs font-medium text-slate-300"
+                >
+                  {dict.auth.tokenLabel}
+                </label>
+                <textarea
+                  id="oidc-token"
+                  name="oidcToken"
+                  rows={4}
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={tokenInput}
+                  onChange={(e) => setTokenInput(e.target.value)}
+                  placeholder={dict.auth.tokenPlaceholder}
+                  className="font-mono-tabular w-full rounded-md border border-slate-700 bg-[#0A0F1E] px-3.5 py-2.5 text-xs leading-relaxed text-slate-100 placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  required
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="tenant-override"
+                  className="mb-1.5 block text-xs font-medium text-slate-300"
+                >
+                  {dict.auth.tenantOverrideLabel}
+                </label>
+                <input
+                  id="tenant-override"
+                  name="tenantOverride"
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={tenantOverride}
+                  onChange={(e) => setTenantOverride(e.target.value)}
+                  placeholder="11111111-1111-4111-8111-111111111111"
+                  className="font-mono-tabular w-full rounded-md border border-slate-700 bg-[#0A0F1E] px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                />
+                <p className="mt-1.5 text-xs text-slate-500">{dict.auth.tenantOverrideHint}</p>
+              </div>
+
+              {errorMessage && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-md border border-rose-500/40 bg-rose-950/30 px-3.5 py-3 text-xs text-rose-200"
+                >
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+                  <div>
+                    <span className="font-semibold">{dict.auth.invalidTokenPrefix}: </span>
+                    <span>{errorMessage}</span>
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-4 py-2.5 text-sm font-semibold text-cyan-200 transition-colors hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+              >
+                <KeyRound className="h-4 w-4" aria-hidden="true" />
+                <span>{submitting ? dict.auth.verifyingButton : dict.auth.submitButton}</span>
+              </button>
+            </form>
+          )}
 
           <div className="mt-6 flex items-start gap-2.5 border-t border-slate-800 pt-5 text-xs text-slate-400">
             <Lock className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />

@@ -134,6 +134,28 @@ export interface ConsoleDictionary {
       resource: string;
       hashLink: string;
     };
+    merkle: {
+      heading: string;
+      subtitle: string;
+      toggleShow: string;
+      toggleHide: string;
+      rootLabel: string;
+      rootPlaceholder: string;
+      leafLabel: string;
+      proofLabel: string;
+      submitButton: string;
+      submittingButton: string;
+      useAnchorButton: string;
+      invalidLeafJson: string;
+      invalidProofJson: string;
+      verifiedTitle: string;
+      unverifiedTitle: string;
+      proofValidLabel: string;
+      anchoredLabel: string;
+      anchorAuditIdLabel: string;
+      yesLabel: string;
+      noLabel: string;
+    };
   };
   session: {
     heading: string;
@@ -231,7 +253,7 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
       submitButton: "কনসোলে সংযুক্ত হন",
       verifyingButton: "টোকেন যাচাই হচ্ছে...",
       memoryOnlyNotice:
-        "নিরাপত্তা নীতি: অ্যাক্সেস টোকেন শুধুমাত্র ব্রাউজারের মেমোরিতে সংরক্ষিত থাকে এবং কখনোই localStorage বা sessionStorage-এ লেখা হয় না।",
+        "নিরাপত্তা নীতি: সেশন টোকেন সার্ভার-সাইড BFF কর্তৃক AES-256-GCM এনক্রিপ্টেড HttpOnly কুকিতে সংরক্ষিত থাকে এবং কখনোই localStorage, sessionStorage বা ব্রাউজার JavaScript-এ উন্মুক্ত হয় না।",
       keycloakHeader: "কনফিগারকৃত OIDC আইডেন্টিটি প্রোভাইডার",
       issuerLabel: "ইস্যুয়ার",
       clientIdLabel: "ক্লায়েন্ট আইডি",
@@ -345,6 +367,29 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
         resource: "রিসোর্স ও রিকোয়েস্ট আইডি",
         hashLink: "SHA-256 চেইন লিংক",
       },
+      merkle: {
+        heading: "RFC 6962 মার্কেল ইনক্লুশন প্রুফ যাচাইকারী",
+        subtitle:
+          "ব্যাচ WORM অডিট অ্যাঙ্করের বিপরীতে পৃথক অ্যালার্ট/ইভেন্ট রেকর্ডের ক্রিপ্টোগ্রাফিক অন্তর্ভুক্তি যাচাই করুন।",
+        toggleShow: "মার্কেল প্রুফ যাচাইকারী খুলুন",
+        toggleHide: "মার্কেল প্রুফ যাচাইকারী বন্ধ করুন",
+        rootLabel: "মার্কেল রুট (৬৪-হেক্স SHA-256)",
+        rootPlaceholder: "64-character lowercase hex merkle_root",
+        leafLabel: "লিফ রেকর্ড (JSON অবজেক্ট)",
+        proofLabel: "ইনক্লুশন প্রুফ ধাপ (JSON অ্যারে)",
+        submitButton: "মার্কেল প্রুফ যাচাই করুন",
+        submittingButton: "প্রুফ যাচাই হচ্ছে...",
+        useAnchorButton: "রুট ব্যবহার করুন",
+        invalidLeafJson: "লিফ রেকর্ড অবশ্যই একটি বৈধ JSON অবজেক্ট হতে হবে।",
+        invalidProofJson: "প্রুফ অবশ্যই একটি বৈধ JSON অ্যারে হতে হবে (সর্বোচ্চ ৬৪ ধাপ)।",
+        verifiedTitle: "মার্কেল প্রুফ ও WORM অ্যাঙ্কর যাচাইকৃত",
+        unverifiedTitle: "মার্কেল প্রুফ বা WORM অ্যাঙ্কর মেলেনি",
+        proofValidLabel: "ক্রিপ্টোগ্রাফিক প্রুফ",
+        anchoredLabel: "টেন্যান্ট WORM অ্যাঙ্কর",
+        anchorAuditIdLabel: "অ্যাঙ্কর অডিট ID",
+        yesLabel: "বৈধ",
+        noLabel: "অবৈধ / অনুপস্থিত",
+      },
     },
     session: {
       heading: "অপারেটর সেশন ও RBAC নীতি",
@@ -357,9 +402,9 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
       mfaNotVerified: "অযাচাইকৃত",
       expiresLabel: "টোকেনের মেয়াদ শেষ (UTC)",
       capabilitiesHeading: "ভূমিকা-ভিত্তিক অনুমোদন ম্যাট্রিক্স",
-      storagePolicyHeading: "জিরো-পার্সিস্টেন্স টোকেন নীতি",
+      storagePolicyHeading: "এনক্রিপ্টেড BFF HttpOnly সেশন নীতি",
       storagePolicyBody:
-        "এই এন্টারপ্রাইজ কনসোল ব্রাউজারের localStorage, sessionStorage বা অসুরক্ষিত কুকিতে কোনো OIDC টোকেন সংরক্ষণ করে না। ট্যাব বন্ধ বা রিফ্রেশ করলে সেশন মেমোরি তাৎক্ষণিকভাবে মুছে যায়।",
+        "এই এন্টারপ্রাইজ কনসোল ব্রাউজারের localStorage, sessionStorage বা JavaScript-অ্যাক্সেসযোগ্য কুকিতে কোনো OIDC টোকেন সংরক্ষণ করে না। OIDC টোকেন সার্ভার-সাইড BFF-এ AES-256-GCM এনক্রিপ্টেড HttpOnly, SameSite=Lax, Secure কুকিতে সুরক্ষিত থাকে; সাইন আউট করলে কুকি তাৎক্ষণিকভাবে মুছে যায়।",
     },
     pilots: {
       heading: "অনুমোদিত পাইলট KPI ও গেট G6 প্রস্তুতি রিপোর্ট",
@@ -462,7 +507,7 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
       submitButton: "Connect to Console",
       verifyingButton: "Verifying session...",
       memoryOnlyNotice:
-        "Security invariant: access tokens are held strictly in browser RAM and are never persisted to localStorage or sessionStorage.",
+        "Security invariant: OIDC tokens are sealed server-side in an AES-256-GCM encrypted HttpOnly BFF cookie and are never persisted to localStorage, sessionStorage, or browser-readable JavaScript storage.",
       keycloakHeader: "Configured OIDC Identity Provider",
       issuerLabel: "Issuer",
       clientIdLabel: "Client ID",
@@ -576,6 +621,29 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
         resource: "Resource & Request ID",
         hashLink: "SHA-256 Chain Link",
       },
+      merkle: {
+        heading: "RFC 6962 Merkle Inclusion Proof Verifier",
+        subtitle:
+          "Cryptographically verify individual alert inclusion against a tenant-anchored WORM batch Merkle root.",
+        toggleShow: "Open Merkle Verifier",
+        toggleHide: "Hide Merkle Verifier",
+        rootLabel: "Merkle Root (64-hex SHA-256)",
+        rootPlaceholder: "64-character lowercase hex merkle_root",
+        leafLabel: "Leaf Record (JSON Object)",
+        proofLabel: "Inclusion Proof Steps (JSON Array)",
+        submitButton: "Verify Merkle Proof",
+        submittingButton: "Verifying proof...",
+        useAnchorButton: "Load Root",
+        invalidLeafJson: "Leaf record must be a valid non-array JSON object.",
+        invalidProofJson: "Proof must be a valid JSON array of {position, hash} steps (max 64).",
+        verifiedTitle: "Merkle Inclusion & Tenant WORM Anchor Verified",
+        unverifiedTitle: "Merkle Proof or WORM Anchor Verification Failed",
+        proofValidLabel: "Cryptographic Proof",
+        anchoredLabel: "Tenant WORM Anchor",
+        anchorAuditIdLabel: "Anchor Audit ID",
+        yesLabel: "Valid",
+        noLabel: "Invalid / Missing",
+      },
     },
     session: {
       heading: "Operator Session & RBAC Policy",
@@ -588,9 +656,9 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
       mfaNotVerified: "Not Verified",
       expiresLabel: "Token Expiry (UTC)",
       capabilitiesHeading: "Role-Based Capability Matrix",
-      storagePolicyHeading: "Zero-Persistence Token Policy",
+      storagePolicyHeading: "Encrypted HttpOnly BFF Session Policy",
       storagePolicyBody:
-        "This Enterprise Security Console holds OIDC Bearer tokens strictly in React memory and never writes tokens to localStorage, sessionStorage, or client-accessible cookies. Refreshing or closing the tab clears session state immediately.",
+        "This Enterprise Security Console never stores OIDC tokens in localStorage, sessionStorage, or JavaScript-accessible cookies. Active OIDC tokens are sealed server-side inside an AES-256-GCM encrypted HttpOnly, SameSite=Lax, Secure BFF cookie and cleared immediately upon Sign Out or token expiry.",
     },
     pilots: {
       heading: "Authorized Pilot KPI & Gate G6 Readiness Report",

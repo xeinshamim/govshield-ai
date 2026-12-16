@@ -10,17 +10,17 @@
 import crypto from 'crypto';
 import { GoogleGenAI, Type } from '@google/genai';
 import {
-  BuildExportPackageRequest,
+  type BuildExportPackageRequest,
   CUSTODY_GENESIS_HASH,
-  CustodyHashRequest,
-  ForensicAiSynthesisRequest,
-  SealEvidenceRequest,
-  VerifyCustodyChainRequest,
+  type CustodyHashRequest,
+  type ForensicAiSynthesisRequest,
+  type SealEvidenceRequest,
+  type VerifyCustodyChainRequest,
 } from '../shared/forensicSchema.ts';
 import {
   classifyTelemetrySensitivity,
   sanitizeSensitiveData,
-  SovereignDataTier,
+  type SovereignDataTier,
   SovereignPolicyError,
 } from './sovereignAiGateway.ts';
 

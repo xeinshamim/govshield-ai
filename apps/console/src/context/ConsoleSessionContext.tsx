@@ -1,6 +1,13 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import {
   ROLE_CAPABILITIES,
   UuidSchema,
@@ -10,16 +17,20 @@ import {
 import { CONSOLE_DICTIONARY, type ConsoleDictionary, type ConsoleLocale } from "@/lib/i18n";
 
 export type ConsoleSection = "alerts" | "rules" | "audit" | "pilots" | "compliance" | "session";
+export type ConsoleAuthMode = "sso_cookie" | "manual_bearer" | null;
 
 interface ConsoleSessionContextValue {
   locale: ConsoleLocale;
   dict: ConsoleDictionary;
   toggleLocale: () => void;
   accessToken: string | null;
+  authMode: ConsoleAuthMode;
+  sessionLoading: boolean;
   principal: PrincipalDisplayClaims | null;
   activeTenantId: string | null;
   capabilities: (typeof ROLE_CAPABILITIES)[keyof typeof ROLE_CAPABILITIES] | null;
   isAuthenticated: boolean;
+  startSsoLogin: () => void;
   signInWithToken: (
     rawToken: string,
     overrideTenantId?: string
@@ -32,24 +43,84 @@ interface ConsoleSessionContextValue {
 const ConsoleSessionContext = createContext<ConsoleSessionContextValue | null>(null);
 
 /**
- * Holds OIDC Bearer tokens strictly in React JS memory.
- * NEVER persists credentials to localStorage, sessionStorage, or client cookies.
+ * Supports two sovereign authentication modes:
+ *  1. Primary: OIDC Authorization Code + PKCE S256 via Next.js BFF encrypted HttpOnly cookies
+ *     (tokens never touch browser JS or Web Storage).
+ *  2. Secondary (air-gap/CLI testing): In-memory Bearer token strictly in React state.
  */
 export function ConsoleSessionProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocale] = useState<ConsoleLocale>("bn");
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [authMode, setAuthMode] = useState<ConsoleAuthMode>(null);
+  const [sessionLoading, setSessionLoading] = useState<boolean>(true);
   const [principal, setPrincipal] = useState<PrincipalDisplayClaims | null>(null);
   const [activeTenantId, setActiveTenantIdState] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function hydrateBffSession() {
+      try {
+        const res = await fetch("/api/auth/session", { cache: "no-store" });
+        if (!active) return;
+        if (res.ok) {
+          const data = (await res.json()) as {
+            authenticated?: boolean;
+            principal?: {
+              sub: string;
+              role: PrincipalDisplayClaims["role"];
+              tenantId: string | null;
+              mfaVerified: boolean;
+              expiresAtEpochSec: number;
+            } | null;
+          };
+          if (data.authenticated && data.principal) {
+            setPrincipal({
+              sub: data.principal.sub,
+              role: data.principal.role,
+              tenantId: data.principal.tenantId,
+              mfaVerified: data.principal.mfaVerified,
+              issuer: process.env.NEXT_PUBLIC_KEYCLOAK_ISSUER || "sovereign-oidc",
+              audience: "govshield-api",
+              expiresAtIso: new Date(data.principal.expiresAtEpochSec * 1000).toISOString(),
+            });
+            setActiveTenantIdState(data.principal.tenantId);
+            setAuthMode("sso_cookie");
+          }
+        }
+      } catch {
+        // Ignore transient hydration failures; AuthGate remains interactive
+      } finally {
+        if (active) {
+          setSessionLoading(false);
+        }
+      }
+    }
+    void hydrateBffSession();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleLocale = useCallback(() => {
     setLocale((prev) => (prev === "bn" ? "en" : "bn"));
   }, []);
 
+  const startSsoLogin = useCallback(() => {
+    window.location.assign("/api/auth/login");
+  }, []);
+
   const signOut = useCallback(() => {
+    if (authMode === "sso_cookie") {
+      void fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "X-GovShield-Console": "1" },
+      }).catch(() => undefined);
+    }
     setAccessToken(null);
+    setAuthMode(null);
     setPrincipal(null);
     setActiveTenantIdState(null);
-  }, []);
+  }, [authMode]);
 
   const signInWithToken = useCallback(
     async (
@@ -118,6 +189,7 @@ export function ConsoleSessionProvider({ children }: { children: React.ReactNode
       }
 
       setAccessToken(cleanedToken);
+      setAuthMode("manual_bearer");
       setPrincipal(parsed.claims);
       setActiveTenantIdState(resolvedTenantId);
       return { ok: true };
@@ -133,6 +205,11 @@ export function ConsoleSessionProvider({ children }: { children: React.ReactNode
   }, []);
 
   const authHeaders = useCallback((): Record<string, string> => {
+    if (authMode === "sso_cookie") {
+      return {
+        "X-GovShield-Console": "1",
+      };
+    }
     if (!accessToken) {
       return {};
     }
@@ -140,7 +217,7 @@ export function ConsoleSessionProvider({ children }: { children: React.ReactNode
       Authorization: `Bearer ${accessToken}`,
       "X-GovShield-Console": "1",
     };
-  }, [accessToken]);
+  }, [accessToken, authMode]);
 
   const value = useMemo<ConsoleSessionContextValue>(
     () => ({
@@ -148,10 +225,13 @@ export function ConsoleSessionProvider({ children }: { children: React.ReactNode
       dict: CONSOLE_DICTIONARY[locale],
       toggleLocale,
       accessToken,
+      authMode,
+      sessionLoading,
       principal,
       activeTenantId,
       capabilities: principal ? ROLE_CAPABILITIES[principal.role] : null,
-      isAuthenticated: Boolean(accessToken && principal),
+      isAuthenticated: Boolean(principal && (authMode === "sso_cookie" || accessToken)),
+      startSsoLogin,
       signInWithToken,
       signOut,
       setActiveTenantId,
@@ -161,8 +241,11 @@ export function ConsoleSessionProvider({ children }: { children: React.ReactNode
       locale,
       toggleLocale,
       accessToken,
+      authMode,
+      sessionLoading,
       principal,
       activeTenantId,
+      startSsoLogin,
       signInWithToken,
       signOut,
       setActiveTenantId,

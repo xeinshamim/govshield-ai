@@ -56,8 +56,8 @@ export interface ForensicStructuredOutput {
   };
 }
 
-const PROMPT_VERSION = 'v1.0-sovereign-phase1';
-const MODEL_ID = 'gemini-4-hydrogen';
+const PROMPT_VERSION = 'v1.1-sovereign-hardened';
+const MODEL_ID = process.env.GOVSHIELD_GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
 export const GOVSHIELD_PRIMARY_MODEL = MODEL_ID;
 export const ALLOWED_EXTERNAL_AI_CLASSIFICATIONS = new Set<SovereignDataTier>([
   'PUBLIC',
@@ -98,7 +98,19 @@ export function resolveSafeLocalAiUrl(
       .map((h) => h.trim().toLowerCase())
       .filter(Boolean),
   );
-  const host = parsed.hostname.toLowerCase();
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+  if (
+    host === '169.254.169.254' ||
+    host.startsWith('169.254.') ||
+    host === 'metadata.google.internal' ||
+    host.startsWith('fe80:') ||
+    host === 'fd00:ec2::254'
+  ) {
+    return {
+      ok: false,
+      error: `Host "${host}" is a forbidden link-local or cloud metadata endpoint.`,
+    };
+  }
   if (!allowlist.has(host)) {
     return {
       ok: false,
@@ -186,6 +198,10 @@ export function sanitizeSensitiveData(text: string): { sanitized: string; count:
     count++;
     return '[REDACTED_EMAIL]';
   });
+
+  // 7. Neutralize prompt-injection delimiter escapes inside untrusted telemetry
+  const promptDelimiterRegex = /---\s*(BEGIN|END)\s+UNTRUSTED\s+(SNAPSHOT|TELEMETRY)\s*---/gi;
+  result = result.replace(promptDelimiterRegex, '[NEUTRALIZED_DELIMITER]');
 
   return { sanitized: result, count };
 }
@@ -350,7 +366,17 @@ export async function executeSovereignAiInference(params: {
           dataTier,
         );
       }
-      const data = (await resp.json()) as {
+      const MAX_LOCAL_AI_BYTES = 512 * 1024;
+      const rawBuf = Buffer.from(await resp.arrayBuffer());
+      if (rawBuf.byteLength > MAX_LOCAL_AI_BYTES) {
+        throw new SovereignPolicyError(
+          `On-premises ${runtimeCfg.provider} response exceeded 512 KiB safety cap.`,
+          502,
+          'ai-local-response-too-large',
+          dataTier,
+        );
+      }
+      const data = JSON.parse(rawBuf.toString('utf8')) as {
         message?: { content?: string };
         choices?: Array<{ message?: { content?: string } }>;
       };
@@ -446,11 +472,6 @@ MANDATORY RULES:
 
   const ai = new GoogleGenAI({
     apiKey: apiKey.trim(),
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
   });
 
   const responseSchema = {

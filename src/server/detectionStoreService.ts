@@ -2,16 +2,16 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {
-  DetectionEngineType,
-  DetectionRuleStatus,
-  DetectionTestCase,
+  type DetectionEngineType,
+  type DetectionRuleStatus,
+  type DetectionTestCase,
   canTransitionRule,
 } from '../shared/detectionSchema.ts';
-import { SiemProvenance, SiemSeverity } from '../shared/siemSchema.ts';
+import { type SiemProvenance, type SiemSeverity } from '../shared/siemSchema.ts';
 import { pgClientManager } from './db/pgClient.ts';
 import {
-  DetectionTestRunResult,
-  SigmaValidationResult,
+  type DetectionTestRunResult,
+  type SigmaValidationResult,
   runDetectionRuleTests,
   signDetectionRelease,
   validateSigmaRule,

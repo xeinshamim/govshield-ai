@@ -1,4 +1,4 @@
-import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
+import { Pool, type PoolClient, type QueryResult, type QueryResultRow } from 'pg';
 
 export interface PostgresHealthStatus {
   configured: boolean;
@@ -158,6 +158,15 @@ export class PostgresClientManager {
         latencyMs: null,
         detail: err instanceof Error ? err.message : 'Database connection check failed.',
       };
+    }
+  }
+
+  public async close(): Promise<void> {
+    if (this.pool) {
+      const p = this.pool;
+      this.pool = null;
+      this.initializedUrl = '';
+      await p.end().catch(() => undefined);
     }
   }
 }

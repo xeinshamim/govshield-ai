@@ -4,14 +4,14 @@ import {
   ASSET_CATEGORY_MAP,
   ASSET_CRITICALITY_VALUES,
   ASSET_TYPE_VALUES,
-  AssetCriticality,
-  AssetProvenance,
-  AuthorizationEvaluateRequest,
-  DigitalAssetType,
-  SourceCategory,
-  SourceTrustLevel,
-  StageImportRequest,
-  VerificationStatus,
+  type AssetCriticality,
+  type AssetProvenance,
+  type AuthorizationEvaluateRequest,
+  type DigitalAssetType,
+  type SourceCategory,
+  type SourceTrustLevel,
+  type StageImportRequest,
+  type VerificationStatus,
 } from '../shared/assetRegistryTaxonomy.ts';
 
 const MAX_BATCH_ROWS = 200;

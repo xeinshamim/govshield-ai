@@ -2,24 +2,24 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {
-  AlertStatus,
+  type AlertStatus,
   BASELINE_CORRELATION_RULES,
   canTransitionAlert,
   canTransitionIncident,
-  ConnectorAuthMode,
-  ConnectorRetryPolicy,
-  ConnectorStatus,
-  ConnectorType,
-  EventOutcome,
-  EventQuarantineStatus,
-  IncidentPriority,
-  IncidentStatus,
+  type ConnectorAuthMode,
+  type ConnectorRetryPolicy,
+  type ConnectorStatus,
+  type ConnectorType,
+  type EventOutcome,
+  type EventQuarantineStatus,
+  type IncidentPriority,
+  type IncidentStatus,
   OCSF_SCHEMA_VERSION,
-  OcsfEventCategory,
-  SiemProvenance,
-  SiemSeverity,
+  type OcsfEventCategory,
+  type SiemProvenance,
+  type SiemSeverity,
 } from '../shared/siemSchema.ts';
-import { SiemPipelineBatchResult } from './siemService.ts';
+import { type SiemPipelineBatchResult } from './siemService.ts';
 import { pgClientManager } from './db/pgClient.ts';
 
 export interface SocConnectorRecord {

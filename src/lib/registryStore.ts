@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -629,6 +630,32 @@ export async function transitionAssetVerification(input: {
     targetId: input.asset.id,
     decision: 'ALLOW',
     summary: `Asset ${input.asset.canonicalIdentifier}: ${input.asset.verificationStatus} -> ${input.nextStatus}${selfOverrideNote} (${input.verificationNotes || 'reviewed'})`.slice(0, 390),
+  });
+}
+
+export async function deleteDigitalAsset(input: {
+  tenantId: string;
+  asset: DigitalAssetRecord;
+  actorRole: string;
+}): Promise<void> {
+  const uid = await requireVerifiedAuthUid();
+  if (!uid) throw new Error('Signed-in verified session required.');
+
+  const path = `tenants/${input.tenantId}/digitalAssets/${input.asset.id}`;
+  try {
+    await deleteDoc(doc(db, 'tenants', input.tenantId, 'digitalAssets', input.asset.id));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+
+  await appendAuditEvent({
+    tenantId: input.tenantId,
+    actorRole: input.actorRole,
+    action: 'registry.asset_deleted',
+    targetType: 'digital_asset',
+    targetId: input.asset.id,
+    decision: 'ALLOW',
+    summary: `Deleted digital asset ${input.asset.canonicalIdentifier} (${input.asset.verificationStatus})`.slice(0, 390),
   });
 }
 

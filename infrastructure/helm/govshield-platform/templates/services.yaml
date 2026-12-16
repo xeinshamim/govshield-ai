@@ -22,4 +22,10 @@ spec:
       port: {{ $item.svc.port }}
       targetPort: http
       protocol: TCP
+    {{- if eq $item.component "ingest" }}
+    - name: admin
+      port: {{ $item.svc.adminPort | default 9091 }}
+      targetPort: admin
+      protocol: TCP
+    {{- end }}
 {{- end }}

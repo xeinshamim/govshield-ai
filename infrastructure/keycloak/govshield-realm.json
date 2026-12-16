@@ -2,7 +2,7 @@
   "realm": "govshield",
   "displayName": "GovShield AI Sovereign Identity",
   "enabled": true,
-  "sslRequired": "external",
+  "sslRequired": "all",
   "registrationAllowed": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
@@ -14,13 +14,31 @@
   "accessTokenLifespan": 900,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 28800,
+  "requiredActions": [
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": true,
+      "priority": 10
+    },
+    {
+      "alias": "webauthn-register",
+      "name": "Webauthn Register",
+      "providerId": "webauthn-register",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 20
+    }
+  ],
   "roles": {
     "realm": [
       { "name": "platform_superadmin", "description": "Global platform administrator (MFA mandatory)" },
       { "name": "tenant_admin", "description": "Organization tenant administrator (MFA mandatory)" },
       { "name": "soc_lead", "description": "SOC Lead with rule approval & forensic sign-off (MFA mandatory)" },
       { "name": "soc_analyst", "description": "SOC Analyst for alert triage and evidence review" },
-      { "name": "auditor_readonly", "description": "Read-only compliance auditor for WORM logs and reports" },
+      { "name": "auditor_readonly", "description": "Read-only compliance auditor for WORM logs and reports (MFA mandatory)" },
       { "name": "agent_ingestor", "description": "Machine role scoped to event ingestion" }
     ]
   },
@@ -35,7 +53,10 @@
       "attributes": {
         "pkce.code.challenge.method": "S256"
       },
-      "redirectUris": ["https://console.govshield.local/*"],
+      "redirectUris": [
+        "https://console.govshield.local/api/auth/callback",
+        "https://console.govshield.local/*"
+      ],
       "webOrigins": ["https://console.govshield.local"],
       "protocolMappers": [
         {
@@ -49,6 +70,38 @@
             "id.token.claim": "true",
             "access.token.claim": "true",
             "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "govshield-api-audience-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "govshield-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "acr-mfa-level-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-acr-mapper",
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "amr-mfa-method-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "config": {
+            "user.session.note": "amr",
+            "claim.name": "amr",
+            "jsonType.label": "JSON",
+            "multivalued": "true",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
           }
         }
       ]

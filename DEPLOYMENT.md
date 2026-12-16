@@ -1,15 +1,15 @@
 # Deployment Guide — GovShield AI Platform & Corporate Website
 
-Updated: 14 December 2026
+Updated: 15 December 2026
 
 ---
 
-## 1. Choosing the Target Deployment Unit
+## 1. Choosing the Target Deployment Unit (`ADR-008`)
 
-Refer to the canonical **Top-Level Application Matrix** in `README.md`. Production environments support three primary deployment topologies:
-1. **Standalone Corporate Website (`apps/corporate-web`)** — Zone 1 public web portal.
-2. **Unified Workspace Server (`server.ts` + `dist/`)** — Full-stack Express + Vite preview/control portal (`PORT=3000`).
-3. **Full Sovereign Platform (`infrastructure/docker/docker-compose.platform.yml` or Helm)** — TimescaleDB, Redis, NATS JetStream, MinIO WORM, Keycloak OIDC, Vault, FastAPI Control Plane (`:8000`), Go Ingest (`:8080`), and Console (`:3001`).
+Refer to `docs/adr/ADR-008-canonical-sovereign-production-control-plane.md` and the **Top-Level Application Matrix** in `README.md`. Production environments follow strict trust-zone separation:
+1. **Canonical Sovereign Production Stack — Track A (`infrastructure/helm/govshield-platform`)**: Deployed with `values.yaml` + `values-production.yaml` (or `values-airgapped.yaml` for air-gapped enclaves) — TimescaleDB + PgBouncer (`:6432`), Redis, NATS JetStream (TLS), MinIO WORM, Keycloak OIDC (HTTPS `:8443`), Vault External Secrets, FastAPI Control Plane (`:8000`), Go Ingest Gateway (`:8081` mTLS intake, `:9091` internal admin/metrics), and Enterprise Console (`:3001`).
+2. **Standalone Corporate Website (`apps/corporate-web`)** — Zone 1 public web portal (fail-closed `POST /api/contact` requires SMTP relay in production).
+3. **Development & Reference Preview Portal — Track B (`server.ts` + `dist/`)** — Integrated Express + Vite workspace (`PORT=3000`) for rapid UI preview and local development. Do not deploy Track B or legacy `infrastructure/k8s/production-stack.yaml` as the sovereign SOC control plane.
 
 ---
 
@@ -45,12 +45,33 @@ Or via hardened container (`docker-compose.yml`, non-root UID `1001`, `read_only
 docker compose up --build -d
 ```
 
-### B. Full Sovereign Platform Stack
+### B. Canonical Sovereign Production Stack (Helm + Migrations 001–013)
+```bash
+# 1. Run pre-flight repository & digest checks
+bash infrastructure/scripts/verify-production-release.sh --require-digests \
+  --api-digest sha256:<verified-api-digest> \
+  --ingest-digest sha256:<verified-ingest-digest> \
+  --console-digest sha256:<verified-console-digest>
+
+# 2. Apply idempotent PostgreSQL/TimescaleDB migrations with pre-migration snapshot
+GOVSHIELD_PRE_MIGRATION_BACKUP=1 DATABASE_URL="postgresql://..." ./database/migrate.sh
+
+# 3. Deploy hardened Helm release (enables ExternalSecrets, PgBouncer, NATS TLS, DR CronJob)
+helm upgrade --install govshield infrastructure/helm/govshield-platform \
+  -n govshield-system --create-namespace \
+  -f infrastructure/helm/govshield-platform/values.yaml \
+  -f infrastructure/helm/govshield-platform/values-production.yaml \
+  --set api.image.digest=sha256:<verified-api-digest> \
+  --set ingest.image.digest=sha256:<verified-ingest-digest> \
+  --set console.image.digest=sha256:<verified-console-digest> \
+  --atomic --wait --timeout 10m
+```
+For single-host local evaluation / pilot staging via Docker Compose:
 ```bash
 docker compose -f infrastructure/docker/docker-compose.platform.yml up --build -d
 ```
 
-### C. Root Workspace Production Build
+### C. Root Workspace Development / Reference Build (Track B)
 ```bash
 npm install
 npm run lint
@@ -82,4 +103,4 @@ bash infrastructure/airgap/verify-airgap-bundle.sh /mnt/usb/govshield-airgap-bun
 - Confirm `GET /api/health` returns HTTP `200` with `rateLimiter.readyForMultiReplica: true` (when `REDIS_URL` is configured).
 - Confirm `GET /` redirects to `/bn` and `/en/docs` / `/bn/docs` render cleanly with zero external CDN requests.
 - Confirm `POST /api/contact` enforces Zod validation, CSRF header (`X-GovShield-Request: 1`), and distributed rate limiting.
-- Verify `PROJECT_STATUS.md` Gate 3 host checks (live K8s/Redis/DB connectivity, eBPF kernel attach on Linux 5.8+, Lighthouse ≥ 90, VAPT) before marking environments `LIVE_VERIFIED` or `ACCEPTED`.
+- Verify `docs/runbooks/PRODUCTION_LAUNCH_GATES_AND_DR_DRILL.md` and `PROJECT_STATUS.md` Gate 3 host checks (9/9 CI jobs green, live K8s/Redis/DB/PgBouncer connectivity, timed DR backup/restore drill, 24h load soak, eBPF kernel attach on Linux 5.8+, external VAPT) before promoting to sovereign production.

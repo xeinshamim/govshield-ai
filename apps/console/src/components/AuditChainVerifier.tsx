@@ -4,13 +4,20 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   AlertOctagon,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Link2,
   Lock,
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
 import { useConsoleSession } from "@/context/ConsoleSessionContext";
-import type { AuditChainResult, AuditLogEntry } from "@/lib/contracts";
+import {
+  VerifyMerkleProofRequestSchema,
+  type AuditChainResult,
+  type AuditLogEntry,
+  type MerkleVerificationResult,
+} from "@/lib/contracts";
 
 interface AuditChainVerifierProps {
   refreshSignal: number;
@@ -42,6 +49,14 @@ export function AuditChainVerifier({
   const [loading, setLoading] = useState(true);
   const [forbiddenMessage, setForbiddenMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const [merkleOpen, setMerkleOpen] = useState(false);
+  const [merkleRoot, setMerkleRoot] = useState("");
+  const [leafJson, setLeafJson] = useState("{}");
+  const [proofJson, setProofJson] = useState("[]");
+  const [merkleBusy, setMerkleBusy] = useState(false);
+  const [merkleError, setMerkleError] = useState<string | null>(null);
+  const [merkleResult, setMerkleResult] = useState<MerkleVerificationResult | null>(null);
 
   const loadAudit = useCallback(async () => {
     if (!activeTenantId) {
@@ -102,6 +117,92 @@ export function AuditChainVerifier({
     void loadAudit();
   }, [loadAudit, refreshSignal]);
 
+  async function handleVerifyMerkle(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeTenantId) return;
+
+    setMerkleError(null);
+    setMerkleResult(null);
+
+    let parsedLeaf: unknown;
+    try {
+      parsedLeaf = JSON.parse(leafJson);
+    } catch {
+      setMerkleError(dict.audit.merkle.invalidLeafJson);
+      return;
+    }
+    if (!parsedLeaf || typeof parsedLeaf !== "object" || Array.isArray(parsedLeaf)) {
+      setMerkleError(dict.audit.merkle.invalidLeafJson);
+      return;
+    }
+
+    let parsedProof: unknown;
+    try {
+      parsedProof = JSON.parse(proofJson);
+    } catch {
+      setMerkleError(dict.audit.merkle.invalidProofJson);
+      return;
+    }
+    if (!Array.isArray(parsedProof)) {
+      setMerkleError(dict.audit.merkle.invalidProofJson);
+      return;
+    }
+
+    const candidate = VerifyMerkleProofRequestSchema.safeParse({
+      tenant_id: activeTenantId,
+      merkle_root: merkleRoot.trim().toLowerCase(),
+      leaf_record: parsedLeaf,
+      proof: parsedProof,
+    });
+    if (!candidate.success) {
+      setMerkleError(
+        candidate.error.issues[0]?.message || dict.audit.merkle.invalidProofJson
+      );
+      return;
+    }
+
+    setMerkleBusy(true);
+    try {
+      const res = await fetch("/api/console/audit/merkle/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...authHeaders(),
+          "X-Request-Id": crypto.randomUUID(),
+        },
+        body: JSON.stringify(candidate.data),
+        cache: "no-store",
+      });
+
+      if (res.status === 401) {
+        signOut();
+        return;
+      }
+
+      const payload = (await res.json().catch(() => null)) as
+        | (MerkleVerificationResult & { detail?: string })
+        | { detail?: string }
+        | null;
+
+      if (!res.ok) {
+        setMerkleError(
+          payload && "detail" in payload && payload.detail
+            ? payload.detail
+            : `Merkle verification failed (HTTP ${res.status}).`
+        );
+        return;
+      }
+
+      if (payload && "verified" in payload) {
+        setMerkleResult(payload);
+      }
+    } catch {
+      setMerkleError("Network failure while verifying RFC 6962 Merkle inclusion proof.");
+    } finally {
+      setMerkleBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 border-b border-slate-800 pb-5 sm:flex-row sm:items-end sm:justify-between">
@@ -112,15 +213,33 @@ export function AuditChainVerifier({
           <p className="mt-1 text-sm text-slate-400">{dict.audit.subtitle}</p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadAudit()}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-400 disabled:opacity-60"
-        >
-          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          <span>{loading ? dict.audit.verifyingButton : dict.audit.verifyButton}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {!forbiddenMessage && (
+            <button
+              type="button"
+              onClick={() => setMerkleOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/50 hover:text-cyan-300"
+            >
+              <span>
+                {merkleOpen ? dict.audit.merkle.toggleHide : dict.audit.merkle.toggleShow}
+              </span>
+              {merkleOpen ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void loadAudit()}
+            disabled={loading}
+            className="inline-flex items-center gap-2 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-400 disabled:opacity-60"
+          >
+            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            <span>{loading ? dict.audit.verifyingButton : dict.audit.verifyButton}</span>
+          </button>
+        </div>
       </div>
 
       {forbiddenMessage && (
@@ -213,6 +332,140 @@ export function AuditChainVerifier({
         </section>
       )}
 
+      {!forbiddenMessage && merkleOpen && (
+        <section className="rounded-lg border border-slate-800 bg-[#111827] p-5">
+          <div className="mb-4">
+            <h2 className="text-sm font-semibold text-slate-100">
+              {dict.audit.merkle.heading}
+            </h2>
+            <p className="mt-1 text-xs text-slate-400">{dict.audit.merkle.subtitle}</p>
+          </div>
+
+          <form onSubmit={handleVerifyMerkle} className="space-y-4">
+            <div>
+              <label
+                htmlFor="merkle-root-input"
+                className="block text-xs font-medium text-slate-300"
+              >
+                {dict.audit.merkle.rootLabel}
+              </label>
+              <input
+                id="merkle-root-input"
+                type="text"
+                value={merkleRoot}
+                onChange={(e) => setMerkleRoot(e.target.value)}
+                placeholder={dict.audit.merkle.rootPlaceholder}
+                required
+                className="font-mono-tabular mt-1.5 w-full rounded-md border border-slate-700 bg-[#0D1426] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+              />
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="merkle-leaf-input"
+                  className="block text-xs font-medium text-slate-300"
+                >
+                  {dict.audit.merkle.leafLabel}
+                </label>
+                <textarea
+                  id="merkle-leaf-input"
+                  rows={4}
+                  value={leafJson}
+                  onChange={(e) => setLeafJson(e.target.value)}
+                  required
+                  className="font-mono-tabular mt-1.5 w-full rounded-md border border-slate-700 bg-[#0D1426] px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="merkle-proof-input"
+                  className="block text-xs font-medium text-slate-300"
+                >
+                  {dict.audit.merkle.proofLabel}
+                </label>
+                <textarea
+                  id="merkle-proof-input"
+                  rows={4}
+                  value={proofJson}
+                  onChange={(e) => setProofJson(e.target.value)}
+                  required
+                  className="font-mono-tabular mt-1.5 w-full rounded-md border border-slate-700 bg-[#0D1426] px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {merkleError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-950/25 px-3 py-2 text-xs text-rose-200"
+              >
+                <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+                <span>{merkleError}</span>
+              </div>
+            )}
+
+            {merkleResult && (
+              <div
+                aria-live="polite"
+                className={`rounded-md border p-3.5 text-xs ${
+                  merkleResult.verified
+                    ? "border-emerald-500/40 bg-emerald-950/20 text-emerald-200"
+                    : "border-rose-500/40 bg-rose-950/25 text-rose-200"
+                }`}
+              >
+                <div className="font-semibold">
+                  {merkleResult.verified
+                    ? dict.audit.merkle.verifiedTitle
+                    : dict.audit.merkle.unverifiedTitle}
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-slate-300">
+                  <span>
+                    {dict.audit.merkle.proofValidLabel}:{" "}
+                    <strong className="font-mono-tabular">
+                      {merkleResult.proof_valid
+                        ? dict.audit.merkle.yesLabel
+                        : dict.audit.merkle.noLabel}
+                    </strong>
+                  </span>
+                  <span>
+                    {dict.audit.merkle.anchoredLabel}:{" "}
+                    <strong className="font-mono-tabular">
+                      {merkleResult.anchored_in_worm
+                        ? dict.audit.merkle.yesLabel
+                        : dict.audit.merkle.noLabel}
+                    </strong>
+                  </span>
+                  {merkleResult.anchor_audit_id !== null && (
+                    <span>
+                      {dict.audit.merkle.anchorAuditIdLabel}:{" "}
+                      <strong className="font-mono-tabular">
+                        #{merkleResult.anchor_audit_id}
+                      </strong>
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={merkleBusy}
+                className="inline-flex items-center gap-2 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-400 disabled:opacity-60"
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {merkleBusy
+                    ? dict.audit.merkle.submittingButton
+                    : dict.audit.merkle.submitButton}
+                </span>
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
+
       {!forbiddenMessage && (
         <section className="overflow-hidden rounded-lg border border-slate-800 bg-[#111827]">
           {loading ? (
@@ -243,33 +496,54 @@ export function AuditChainVerifier({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">
-                  {entries.map((entry) => (
-                    <tr key={entry.id} className="hover:bg-slate-800/35">
-                      <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-slate-400">
-                        #{entry.id}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-[11px] text-slate-300">
-                        {formatUtc(entry.created_at)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-mono-tabular text-slate-100">{entry.actor_sub}</div>
-                        <div className="text-[11px] text-slate-400">{entry.actor_role}</div>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-cyan-300">
-                        {entry.action}
-                      </td>
-                      <td className="px-4 py-3 font-mono-tabular text-[11px]">
-                        <div className="text-slate-200">
-                          {entry.resource_type}: {entry.resource_id}
-                        </div>
-                        <div className="text-slate-500">req: {entry.request_id}</div>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-[11px]">
-                        <div className="text-slate-500">prev: {shortHash(entry.prev_hash)}</div>
-                        <div className="text-emerald-400">hash: {shortHash(entry.entry_hash)}</div>
-                      </td>
-                    </tr>
-                  ))}
+                  {entries.map((entry) => {
+                    const anchoredRoot =
+                      entry.action === "alert.batch_merkle_anchored" &&
+                      typeof entry.metadata?.merkle_root === "string"
+                        ? entry.metadata.merkle_root
+                        : null;
+                    return (
+                      <tr key={entry.id} className="hover:bg-slate-800/35">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-slate-400">
+                          #{entry.id}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-[11px] text-slate-300">
+                          {formatUtc(entry.created_at)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-mono-tabular text-slate-100">{entry.actor_sub}</div>
+                          <div className="text-[11px] text-slate-400">{entry.actor_role}</div>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-cyan-300">
+                          <div>{entry.action}</div>
+                          {anchoredRoot && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMerkleRoot(anchoredRoot);
+                                setMerkleOpen(true);
+                                setMerkleResult(null);
+                                setMerkleError(null);
+                              }}
+                              className="mt-1 rounded border border-cyan-500/40 bg-cyan-950/30 px-2 py-0.5 text-[10px] font-medium text-cyan-300 hover:bg-cyan-900/40"
+                            >
+                              {dict.audit.merkle.useAnchorButton}
+                            </button>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-mono-tabular text-[11px]">
+                          <div className="text-slate-200">
+                            {entry.resource_type}: {entry.resource_id}
+                          </div>
+                          <div className="text-slate-500">req: {entry.request_id}</div>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-[11px]">
+                          <div className="text-slate-500">prev: {shortHash(entry.prev_hash)}</div>
+                          <div className="text-emerald-400">hash: {shortHash(entry.entry_hash)}</div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

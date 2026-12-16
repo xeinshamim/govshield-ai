@@ -1,6 +1,11 @@
 # ==============================================================================
-# GovShield AI Technologies — Production Kubernetes Deployment Blueprint
-# High-Availability Sovereign Zero-Trust Cluster Configuration
+# DEPRECATED LEGACY MANIFEST — DO NOT USE FOR SOVEREIGN PRODUCTION (ADR-008)
+# ==============================================================================
+# This single-app raw Kubernetes blueprint is retained solely as a legacy Track B
+# reference artifact. Per docs/adr/ADR-008-canonical-sovereign-production-control-plane.md, all
+# sovereign pilot and production deployments MUST use the canonical Helm chart:
+#   infrastructure/helm/govshield-platform/
+# with values-production.yaml (connected) or values-airgapped.yaml (air-gapped).
 # ==============================================================================
 apiVersion: v1
 kind: Namespace
@@ -58,6 +63,19 @@ spec:
           port: 6379
         - protocol: TCP
           port: 4222
+    # Cluster-internal CoreDNS resolution (required under default-deny-all)
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
 ---
 # Production Application Deployment
 apiVersion: apps/v1
@@ -92,11 +110,14 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: sovereign-registry.govshield.bd/govshield-platform:1.8.1
+          image: sovereign-registry.govshield.bd/govshield-platform:2.0.0
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 3000
               name: http
+          envFrom:
+            - secretRef:
+                name: govshield-runtime-secrets
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -127,9 +148,14 @@ spec:
           volumeMounts:
             - name: tmp-volume
               mountPath: /tmp
+            - name: govshield-data-volume
+              mountPath: /app/.govshield-data
       volumes:
         - name: tmp-volume
           emptyDir: {}
+        - name: govshield-data-volume
+          emptyDir:
+            sizeLimit: 512Mi
 ---
 # Horizontal Pod Autoscaler (HPA) for 50,000 Sites Ingest Spikes
 apiVersion: autoscaling/v2

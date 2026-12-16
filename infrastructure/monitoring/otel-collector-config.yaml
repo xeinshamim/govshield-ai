@@ -1,0 +1,61 @@
+# GovShield AI — Sovereign Air-Gap OpenTelemetry Collector Configuration (MED-07)
+# Zero external egress: exports strictly to internal sovereign Prometheus and Tempo/OTLP endpoints.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 512
+    spike_limit_mib: 128
+  batch:
+    send_batch_size: 1024
+    timeout: 5s
+  # Scrub sensitive credentials, cookies, and raw tokens before telemetry export
+  attributes/redact_secrets:
+    actions:
+      - key: http.request.header.authorization
+        action: delete
+      - key: http.request.header.cookie
+        action: delete
+      - key: db.statement
+        action: hash
+  resource/sovereign:
+    attributes:
+      - key: service.namespace
+        value: govshield-system
+        action: upsert
+      - key: deployment.sovereignty_zone
+        value: bangladesh-onprem
+        action: upsert
+
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:9464
+    namespace: govshield_otel
+  otlp/tempo:
+    endpoint: govshield-tempo.govshield-monitoring.svc.cluster.local:4317
+    tls:
+      insecure: false
+      ca_file: /etc/govshield/otel/ca.crt
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/redact_secrets, resource/sovereign, batch]
+      exporters: [otlp/tempo]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/sovereign, batch]
+      exporters: [prometheus]

@@ -67,17 +67,96 @@ CREATE TABLE IF NOT EXISTS asset_authorization_grants (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Enable RLS and Force RLS
+ALTER TABLE asset_registry_organizations
+    ADD COLUMN IF NOT EXISTS tenant_id UUID;
+
+-- Enable RLS and Force RLS with explicit tenant isolation policies
 ALTER TABLE asset_registry_organizations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE asset_registry_organizations FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_asset_reg_orgs_isolation ON asset_registry_organizations;
+CREATE POLICY p_asset_reg_orgs_isolation ON asset_registry_organizations
+    FOR ALL
+    USING (
+        tenant_id = govshield_active_tenant_uuid()
+        OR id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        tenant_id = govshield_active_tenant_uuid()
+        OR id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 ALTER TABLE asset_registry_domains ENABLE ROW LEVEL SECURITY;
 ALTER TABLE asset_registry_domains FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_asset_reg_domains_isolation ON asset_registry_domains;
+CREATE POLICY p_asset_reg_domains_isolation ON asset_registry_domains
+    FOR ALL
+    USING (
+        organization_id = govshield_active_tenant_uuid()
+        OR EXISTS (
+            SELECT 1 FROM asset_registry_organizations o
+            WHERE o.id = asset_registry_domains.organization_id
+              AND o.tenant_id = govshield_active_tenant_uuid()
+        )
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        organization_id = govshield_active_tenant_uuid()
+        OR EXISTS (
+            SELECT 1 FROM asset_registry_organizations o
+            WHERE o.id = asset_registry_domains.organization_id
+              AND o.tenant_id = govshield_active_tenant_uuid()
+        )
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 ALTER TABLE asset_registry_sources ENABLE ROW LEVEL SECURITY;
 ALTER TABLE asset_registry_sources FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_asset_reg_sources_isolation ON asset_registry_sources;
+CREATE POLICY p_asset_reg_sources_isolation ON asset_registry_sources
+    FOR ALL
+    USING (
+        EXISTS (
+            SELECT 1 FROM asset_registry_domains d
+            JOIN asset_registry_organizations o ON o.id = d.organization_id
+            WHERE d.id = asset_registry_sources.domain_id
+              AND (d.organization_id = govshield_active_tenant_uuid() OR o.tenant_id = govshield_active_tenant_uuid())
+        )
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        EXISTS (
+            SELECT 1 FROM asset_registry_domains d
+            JOIN asset_registry_organizations o ON o.id = d.organization_id
+            WHERE d.id = asset_registry_sources.domain_id
+              AND (d.organization_id = govshield_active_tenant_uuid() OR o.tenant_id = govshield_active_tenant_uuid())
+        )
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 ALTER TABLE asset_authorization_grants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE asset_authorization_grants FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_asset_auth_grants_isolation ON asset_authorization_grants;
+CREATE POLICY p_asset_auth_grants_isolation ON asset_authorization_grants
+    FOR ALL
+    USING (
+        organization_id = govshield_active_tenant_uuid()
+        OR EXISTS (
+            SELECT 1 FROM asset_registry_organizations o
+            WHERE o.id = asset_authorization_grants.organization_id
+              AND o.tenant_id = govshield_active_tenant_uuid()
+        )
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        organization_id = govshield_active_tenant_uuid()
+        OR EXISTS (
+            SELECT 1 FROM asset_registry_organizations o
+            WHERE o.id = asset_authorization_grants.organization_id
+              AND o.tenant_id = govshield_active_tenant_uuid()
+        )
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 COMMIT;

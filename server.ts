@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express, { Request, Response, NextFunction } from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
@@ -16,7 +16,8 @@ import {
 } from './src/server/sovereignAiGateway.ts';
 import {
   attachCorrelationId,
-  AuthenticatedRequest,
+  type AuthenticatedRequest,
+  requirePlatformAdmin,
   requireVerifiedAuth,
 } from './src/server/authMiddleware.ts';
 import { sendProblem } from './src/server/problemDetails.ts';
@@ -29,7 +30,22 @@ import { metricsService } from './src/server/metricsService.ts';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = 3000;
+function parseCliArg(flag: string): string | undefined {
+  const idx = process.argv.indexOf(flag);
+  if (idx !== -1 && idx + 1 < process.argv.length) {
+    return process.argv[idx + 1];
+  }
+  const prefix = `${flag}=`;
+  const inline = process.argv.find((arg) => arg.startsWith(prefix));
+  return inline ? inline.slice(prefix.length) : undefined;
+}
+
+const parsedCliPort = Number(parseCliArg('--port'));
+const PORT =
+  Number.isInteger(parsedCliPort) && parsedCliPort > 0 && parsedCliPort <= 65535
+    ? parsedCliPort
+    : Number(process.env.PORT || 3000);
+const HOST = parseCliArg('--host')?.trim() || '0.0.0.0';
 
 async function checkContactRateLimit(ip: string) {
   return distributedRateLimiter.consume(
@@ -107,6 +123,14 @@ async function startServer() {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (process.env.NODE_ENV === 'production') {
+      res.setHeader('X-Frame-Options', 'DENY');
+      res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
+      res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+      );
+    }
 
     const reqPath = req.path;
     if (reqPath.startsWith('/api/ai') || reqPath.startsWith('/command')) {
@@ -146,8 +170,25 @@ async function startServer() {
     });
   });
 
-  // Prometheus / OpenMetrics scraping endpoint for Kubernetes & Helm monitoring
-  app.get(['/metrics', '/api/v1/metrics'], async (_req: Request, res: Response) => {
+  // Prometheus / OpenMetrics scraping endpoint (authenticated via static scrape token OR Platform Admin JWT)
+  const requireMetricsAuth = (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    const scrapeToken = process.env.GOVSHIELD_METRICS_SCRAPE_TOKEN?.trim();
+    const authHeader = req.headers.authorization || '';
+    if (scrapeToken && scrapeToken.length >= 16 && authHeader.startsWith('Bearer ')) {
+      const provided = authHeader.slice('Bearer '.length).trim();
+      const a = Buffer.from(provided, 'utf8');
+      const b = Buffer.from(scrapeToken, 'utf8');
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        next();
+        return;
+      }
+    }
+    void requireVerifiedAuth(req, res, () => {
+      requirePlatformAdmin(req, res, next);
+    });
+  };
+
+  app.get(['/metrics', '/api/v1/metrics'], requireMetricsAuth, async (_req: Request, res: Response) => {
     try {
       const data = await metricsService.generatePrometheusMetrics();
       res.setHeader('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
@@ -460,12 +501,20 @@ async function startServer() {
     }
   });
 
+  let viteServer: { close: () => Promise<void> } | null = null;
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: !hmrDisabled,
+        ws: hmrDisabled ? false : undefined,
+        watch: hmrDisabled ? null : undefined,
+      },
       appType: 'spa',
     });
+    viteServer = vite;
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
@@ -475,9 +524,35 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`GovShield AI Server listening on http://0.0.0.0:${PORT}`);
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`GovShield AI Server listening on http://${HOST}:${PORT}`);
   });
+
+  let shuttingDown = false;
+  const gracefulShutdown = (signal: NodeJS.Signals) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(JSON.stringify({ event: 'server_shutdown_initiated', signal }));
+    const forceTimer = setTimeout(() => {
+      console.error(JSON.stringify({ event: 'server_shutdown_forced_timeout', signal }));
+      process.exit(1);
+    }, 10_000);
+    forceTimer.unref();
+
+    server.close(async () => {
+      await Promise.allSettled([
+        viteServer ? viteServer.close() : Promise.resolve(),
+        pgClientManager.close(),
+        distributedRateLimiter.close(),
+      ]);
+      clearTimeout(forceTimer);
+      console.log(JSON.stringify({ event: 'server_shutdown_complete', signal }));
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+  process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 }
 
 startServer().catch((err) => {

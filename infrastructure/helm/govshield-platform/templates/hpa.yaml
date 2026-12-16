@@ -1,0 +1,49 @@
+{{- if .Values.autoscaling.enabled }}
+{{- $hpaTargets := list
+  (dict "name" "govshield-api" "cfg" .Values.autoscaling.api)
+  (dict "name" "govshield-ingest" "cfg" .Values.autoscaling.ingest)
+-}}
+{{- range $target := $hpaTargets }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $target.name }}
+  labels:
+    {{- include "govshield.labels" $ | nindent 4 }}
+    app.kubernetes.io/name: {{ $target.name }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $target.name }}
+  minReplicas: {{ $target.cfg.minReplicas }}
+  maxReplicas: {{ $target.cfg.maxReplicas }}
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 25
+          periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 30
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 30
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $target.cfg.targetCPUUtilizationPercentage }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ $target.cfg.targetMemoryUtilizationPercentage }}
+{{- end }}
+{{- end }}

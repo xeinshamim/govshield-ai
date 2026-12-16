@@ -785,36 +785,55 @@ export async function assessAndSavePqcCryptoAsset(input: {
 export interface ExecutivePlatformSummary {
   provenance: 'REAL';
   tenantId: string;
-  calculatedAtIso: string;
+  generatedAt: string;
   overallHealthScore: number;
   soc: {
     activeConnectors: number;
-    totalAlerts: number;
-    criticalAlertsOpen: number;
-    triagedAlerts: number;
-    activeIncidents: number;
+    totalConnectors: number;
+    ingestedEvents: number;
+    openAlerts: number;
+    criticalOpenAlerts: number;
+    openIncidents: number;
+    mitreDetectedTechniques: number;
+    auditChainStatus: 'VERIFIED' | 'TAMPER_DETECTED';
+    auditEventsCount: number;
   };
   forensics: {
     totalCases: number;
-    sealedDossiers: number;
-    pendingInvestigatorSignOff: number;
+    openCases: number;
+    sealedCases: number;
+    totalEvidenceArtifacts: number;
   };
-  detection: {
+  detections: {
     totalRules: number;
-    deployedRules: number;
-    testedRules: number;
+    deployedSignedRules: number;
+    passingTestRuns: number;
   };
   sector: {
     complianceProfiles: number;
     verifiedComplianceProfiles: number;
+    avgComplianceScore: number;
     otPassiveObservations: number;
-    pqcAssets: number;
+    otAnomaliesDetected: number;
+    pqcInventoriedAssets: number;
     pqcReadyOrHybridAssets: number;
   };
   resilience: {
     verifiedBackups: number;
-    auditLogIntact: boolean;
+    totalBackups: number;
+    passedRestoreDrills: number;
+    totalRestoreDrills: number;
   };
+  identity?: {
+    activeRoleBindings: number;
+    activeBreakGlassGrants: number;
+  };
+  frameworkReadiness?: {
+    framework: ComplianceFramework;
+    scorePct: number;
+    evidenceCount: number;
+    status: 'STRONG' | 'MODERATE' | 'ATTENTION_REQUIRED';
+  }[];
   correlationId?: string;
 }
 

@@ -12,6 +12,7 @@ import {
   XCircle,
   AlertTriangle,
   Lock,
+  Trash2,
 } from 'lucide-react';
 import {
   AiInvocationRecord,
@@ -21,6 +22,7 @@ import {
   createSovereignTenant,
   createTenantOrganization,
   DEFAULT_PILOT_TENANT_ID,
+  deleteTenantOrganization,
   fetchPlatformReadiness,
   fetchVerifiedSession,
   listAiInvocations,
@@ -116,6 +118,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
   const [orgType, setOrgType] = useState<OrgType>('ministry');
   const [orgSector, setOrgSector] = useState('government');
   const [orgIsCii, setOrgIsCii] = useState(true);
+  const [confirmDeleteOrgId, setConfirmDeleteOrgId] = useState<string | null>(null);
 
   // Form states: Role Assignment
   const [memberUidInput, setMemberUidInput] = useState('');
@@ -401,6 +404,33 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
       setSuccessBanner(`${org.code} -> ${nextStatus}`);
     } catch (err: unknown) {
       setErrorBanner(err instanceof Error ? err.message : 'Failed to update organization status.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleDeleteOrganization = async (org: OrganizationRecord) => {
+    if (!activeTenantId || !sessionInfo) return;
+    setBusyAction(`org_${org.id}`);
+    setErrorBanner(null);
+    setSuccessBanner(null);
+    try {
+      await deleteTenantOrganization({
+        tenantId: activeTenantId,
+        orgId: org.id,
+        code: org.code,
+        verificationStatus: org.verificationStatus,
+        actorRole: sessionInfo.identity.roles[0] || 'ORG_ADMIN',
+      });
+      setConfirmDeleteOrgId(null);
+      await loadTenantDetails(activeTenantId, sessionInfo.identity.isPlatformAdmin);
+      setSuccessBanner(
+        bn
+          ? `${org.code} (${org.nameBn}) টেন্যান্ট তালিকা থেকে স্থায়ীভাবে মুছে ফেলা হয়েছে।`
+          : `Deleted organization ${org.code} (${org.nameEn}) from tenant registry.`,
+      );
+    } catch (err: unknown) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to delete organization.');
     } finally {
       setBusyAction(null);
     }
@@ -922,7 +952,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                           <th className="py-2.5 pr-4">Type · Sector</th>
                           <th className="py-2.5 pr-4">Provenance</th>
                           <th className="py-2.5 pr-4">Verification</th>
-                          {isAdmin && <th className="py-2.5 text-right">Workflow</th>}
+                          {isAdmin && <th className="py-2.5 text-right">{bn ? 'অ্যাকশন' : 'Workflow'}</th>}
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/80">
@@ -971,6 +1001,37 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                       className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-300 hover:bg-amber-500/20 cursor-pointer"
                                     >
                                       {bn ? 'বিতর্কিত' : 'Dispute'}
+                                    </button>
+                                  )}
+                                  {confirmDeleteOrgId === org.id ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        disabled={busyAction === `org_${org.id}`}
+                                        onClick={() => void handleDeleteOrganization(org)}
+                                        className="rounded border border-rose-500/60 bg-rose-600/25 px-2 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-600/40 disabled:opacity-50 cursor-pointer"
+                                      >
+                                        {bn ? 'নিশ্চিত করুন' : 'Confirm'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={busyAction === `org_${org.id}`}
+                                        onClick={() => setConfirmDeleteOrgId(null)}
+                                        className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-300 hover:border-slate-500 disabled:opacity-50 cursor-pointer"
+                                      >
+                                        {bn ? 'বাতিল' : 'Cancel'}
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      disabled={busyAction === `org_${org.id}`}
+                                      onClick={() => setConfirmDeleteOrgId(org.id)}
+                                      title={bn ? 'সংস্থা মুছুন' : 'Delete organization'}
+                                      className="inline-flex items-center gap-1 rounded border border-rose-800/60 bg-rose-950/40 px-2 py-1 text-[11px] font-medium text-rose-300 hover:border-rose-500/60 hover:bg-rose-900/40 disabled:opacity-50 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                      <span>{bn ? 'মুছুন' : 'Delete'}</span>
                                     </button>
                                   )}
                                 </div>

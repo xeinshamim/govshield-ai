@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import dns from 'dns/promises';
 import fs from 'fs/promises';
+import https from 'https';
 import net from 'net';
 import path from 'path';
 import tls from 'tls';
@@ -14,11 +15,19 @@ import {
 } from './sovereignAiGateway.ts';
 import type { PqcCurrentAlgorithm, TlsPosture } from '../shared/sectorSchema.ts';
 
-// Ephemeral fallback key only if GOVSHIELD_ATTESTATION_KEY is not injected; never hardcoded static string.
+// Ephemeral fallback key only for non-production development; production fails closed.
 const EPHEMERAL_ATTESTATION_KEY = crypto.randomBytes(32);
 
 function getAttestationKey(): Buffer | string {
   const configured = process.env.GOVSHIELD_ATTESTATION_KEY?.trim();
+  if (configured && configured.length >= 32) {
+    return configured;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'Production Security Failure: GOVSHIELD_ATTESTATION_KEY (>=32 chars) is required for cryptographic compliance attestation.',
+    );
+  }
   return configured && configured.length >= 16 ? configured : EPHEMERAL_ATTESTATION_KEY;
 }
 
@@ -413,22 +422,64 @@ export async function inspectTargetSurface(input: z.infer<typeof inspectSurfaceR
 
   if (input.checkType === 'WEB_INTEGRITY' || input.checkType === 'TLS_CERT') {
     const started = Date.now();
-    const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 6500);
     try {
-      const resp = await fetch(httpsUrl, {
-        method: 'GET',
-        redirect: 'manual', // Prevent open redirect SSRF
-        signal: ac.signal,
-        headers: {
-          'User-Agent': 'GovShield-Live-Integrity-Inspector/1.0',
-          Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
-        },
+      const targetUrl = new URL(httpsUrl);
+      const pinnedResp = await new Promise<{
+        status: number;
+        headers: Record<string, string | string[] | undefined>;
+        body: Buffer;
+      }>((resolve, reject) => {
+        const MAX_BYTES = 512 * 1024;
+        // Pin socket directly to the pre-validated non-private IP while preserving TLS SNI & Host header (prevents DNS rebinding TOCTOU)
+        const req = https.request(
+          {
+            host: connectIp,
+            port: targetUrl.port ? Number(targetUrl.port) : 443,
+            path: `${targetUrl.pathname || '/'}${targetUrl.search || ''}`,
+            method: 'GET',
+            servername: hostname,
+            timeout: 6500,
+            headers: {
+              Host: hostname,
+              'User-Agent': 'GovShield-Live-Integrity-Inspector/1.0',
+              Accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+              Connection: 'close',
+            },
+          },
+          (res) => {
+            const chunks: Buffer[] = [];
+            let total = 0;
+            res.on('data', (chunk: Buffer) => {
+              if (total < MAX_BYTES) {
+                const slice = chunk.subarray(0, MAX_BYTES - total);
+                chunks.push(slice);
+                total += slice.length;
+              }
+            });
+            res.on('end', () => {
+              resolve({
+                status: res.statusCode ?? 0,
+                headers: res.headers,
+                body: Buffer.concat(chunks),
+              });
+            });
+          },
+        );
+        req.on('timeout', () => {
+          req.destroy(new Error('Pinned HTTPS probe timed out after 6.5s'));
+        });
+        req.on('error', reject);
+        req.end();
       });
-      const latencyMs = Date.now() - started;
 
-      // Read capped max 512KB
-      const rawBuf = Buffer.from(await resp.arrayBuffer()).subarray(0, 512 * 1024);
+      const latencyMs = Date.now() - started;
+      const getHdr = (name: string): string | null => {
+        const val = pinnedResp.headers[name.toLowerCase()];
+        if (Array.isArray(val)) return val.join(', ');
+        return typeof val === 'string' ? val : null;
+      };
+
+      const rawBuf = pinnedResp.body;
       const bodySha256 = crypto.createHash('sha256').update(rawBuf).digest('hex');
       const textPreview = rawBuf.toString('utf8', 0, Math.min(rawBuf.length, 4096));
       const titleMatch = textPreview.match(/<title[^>]*>([\s\S]{1,140}?)<\/title>/i);
@@ -437,19 +488,19 @@ export async function inspectTargetSurface(input: z.infer<typeof inspectSurfaceR
       const expected = input.expectedSha256?.trim().toLowerCase();
       httpResult = {
         reachable: true,
-        statusCode: resp.status,
+        statusCode: pinnedResp.status,
         latencyMs,
-        redirectedTo: resp.headers.get('location'),
-        contentType: resp.headers.get('content-type') || 'unknown',
+        redirectedTo: getHdr('location'),
+        contentType: getHdr('content-type') || 'unknown',
         bodyBytes: rawBuf.length,
         bodySha256,
         baselineMatched: expected ? expected === bodySha256 : null,
         securityHeaders: {
-          hsts: Boolean(resp.headers.get('strict-transport-security')),
-          csp: Boolean(resp.headers.get('content-security-policy')),
-          xFrameOptions: Boolean(resp.headers.get('x-frame-options')),
-          xContentTypeOptions: Boolean(resp.headers.get('x-content-type-options')),
-          referrerPolicy: Boolean(resp.headers.get('referrer-policy')),
+          hsts: Boolean(getHdr('strict-transport-security')),
+          csp: Boolean(getHdr('content-security-policy')),
+          xFrameOptions: Boolean(getHdr('x-frame-options')),
+          xContentTypeOptions: Boolean(getHdr('x-content-type-options')),
+          referrerPolicy: Boolean(getHdr('referrer-policy')),
         },
         titleSnippet,
         error: null,
@@ -474,8 +525,6 @@ export async function inspectTargetSurface(input: z.infer<typeof inspectSurfaceR
         titleSnippet: '',
         error: err instanceof Error ? err.message : 'HTTPS fetch failed',
       };
-    } finally {
-      clearTimeout(timer);
     }
   }
 

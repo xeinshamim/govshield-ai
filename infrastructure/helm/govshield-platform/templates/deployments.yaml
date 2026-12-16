@@ -1,7 +1,7 @@
 {{- $components := list
-  (dict "name" "govshield-api" "cfg" .Values.api "port" .Values.api.service.port "healthPath" "/api/v1/health" "envType" "api")
-  (dict "name" "govshield-ingest" "cfg" .Values.ingest "port" .Values.ingest.service.port "healthPath" "/healthz" "envType" "ingest")
-  (dict "name" "govshield-console" "cfg" .Values.console "port" .Values.console.service.port "healthPath" "/api/health" "envType" "console")
+  (dict "name" "govshield-api" "cfg" .Values.api "port" .Values.api.service.port "livenessPath" "/api/v1/livez" "readinessPath" "/api/v1/readyz" "envType" "api")
+  (dict "name" "govshield-ingest" "cfg" .Values.ingest "port" .Values.ingest.service.port "livenessPath" "/healthz" "readinessPath" "/readyz" "envType" "ingest")
+  (dict "name" "govshield-console" "cfg" .Values.console "port" .Values.console.service.port "livenessPath" "/api/health" "readinessPath" "/api/health" "envType" "console")
 -}}
 {{- range $item := $components }}
 ---
@@ -67,17 +67,54 @@ spec:
             - name: http
               containerPort: {{ $item.port }}
               protocol: TCP
+            {{- if eq $item.envType "ingest" }}
+            - name: admin
+              containerPort: {{ $item.cfg.service.adminPort | default 9091 }}
+              protocol: TCP
+            {{- end }}
           env:
             - name: GOVSHIELD_DEPLOYMENT_PROFILE
               value: {{ $.Values.deploymentProfile | quote }}
             {{- if eq $item.envType "api" }}
+            - name: GOVSHIELD_TESTING
+              value: "0"
             - name: GOVSHIELD_DATABASE_URL
               valueFrom:
                 secretKeyRef:
                   name: {{ $.Values.global.existingSecretName }}
                   key: database-url
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecretName }}
+                  key: redis-url
+                  optional: true
             - name: GOVSHIELD_NATS_URL
               value: {{ $item.cfg.env.natsUrl | quote }}
+            - name: GOVSHIELD_ENABLE_NATS_CONSUMER
+              value: {{ if and $.Values.correlator $.Values.correlator.enabled }}"false"{{ else }}"true"{{ end }}
+            - name: GOVSHIELD_NATS_STREAM_REPLICAS
+              value: {{ ($.Values.nats.streamReplicas | default 3) | quote }}
+            {{- if and $.Values.nats $.Values.nats.tls $.Values.nats.tls.enabled }}
+            - name: GOVSHIELD_NATS_TLS_CA_FILE
+              value: {{ printf "%s/ca.crt" $.Values.nats.tls.mountPath | quote }}
+            - name: GOVSHIELD_NATS_TLS_CERT_FILE
+              value: {{ printf "%s/tls.crt" $.Values.nats.tls.mountPath | quote }}
+            - name: GOVSHIELD_NATS_TLS_KEY_FILE
+              value: {{ printf "%s/tls.key" $.Values.nats.tls.mountPath | quote }}
+            {{- end }}
+            - name: GOVSHIELD_NATS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecretName }}
+                  key: nats-token
+                  optional: true
+            - name: GOVSHIELD_METRICS_SCRAPE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecretName }}
+                  key: metrics-scrape-token
+                  optional: true
             - name: GOVSHIELD_OIDC_ISSUER
               value: {{ $item.cfg.env.oidcIssuer | quote }}
             - name: GOVSHIELD_OIDC_AUDIENCE
@@ -110,17 +147,63 @@ spec:
                   name: {{ $.Values.global.existingSecretName }}
                   key: ai-api-key
                   optional: true
+            {{- if and $.Values.clickhouse $.Values.clickhouse.enabled }}
+            - name: GOVSHIELD_TELEMETRY_TIER_MODE
+              value: {{ $.Values.clickhouse.mode | default "dual_write" | quote }}
+            - name: GOVSHIELD_CLICKHOUSE_URL
+              value: {{ $.Values.clickhouse.url | quote }}
+            - name: GOVSHIELD_CLICKHOUSE_DATABASE
+              value: {{ $.Values.clickhouse.database | default "govshield_telemetry" | quote }}
+            - name: GOVSHIELD_CLICKHOUSE_TABLE
+              value: {{ $.Values.clickhouse.table | default "events_raw" | quote }}
+            - name: GOVSHIELD_CLICKHOUSE_ALLOWED_HOSTS
+              value: {{ $.Values.clickhouse.allowedHosts | default "govshield-clickhouse" | quote }}
+            - name: GOVSHIELD_CLICKHOUSE_REQUIRE_TLS
+              value: "true"
+            {{- end }}
             {{- else if eq $item.envType "ingest" }}
             - name: GOVSHIELD_LISTEN_ADDR
               value: {{ $item.cfg.env.listenAddr | quote }}
+            - name: GOVSHIELD_ADMIN_LISTEN_ADDR
+              value: {{ $item.cfg.env.adminListenAddr | default ":9091" | quote }}
             - name: GOVSHIELD_NATS_URL
               value: {{ $item.cfg.env.natsUrl | quote }}
+            - name: GOVSHIELD_NATS_STREAM_REPLICAS
+              value: {{ ($.Values.nats.streamReplicas | default 3) | quote }}
+            {{- if and $.Values.nats $.Values.nats.tls $.Values.nats.tls.enabled }}
+            - name: GOVSHIELD_NATS_TLS_CA_FILE
+              value: {{ printf "%s/ca.crt" $.Values.nats.tls.mountPath | quote }}
+            - name: GOVSHIELD_NATS_TLS_CERT_FILE
+              value: {{ printf "%s/tls.crt" $.Values.nats.tls.mountPath | quote }}
+            - name: GOVSHIELD_NATS_TLS_KEY_FILE
+              value: {{ printf "%s/tls.key" $.Values.nats.tls.mountPath | quote }}
+            {{- end }}
+            - name: GOVSHIELD_NATS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecretName }}
+                  key: nats-token
+                  optional: true
+            - name: GOVSHIELD_METRICS_SCRAPE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecretName }}
+                  key: metrics-scrape-token
+                  optional: true
             - name: GOVSHIELD_INGEST_SHARED_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: {{ $.Values.global.existingSecretName }}
                   key: ingest-shared-token
                   optional: true
+            {{- if and $item.cfg.mtls $item.cfg.mtls.enabled }}
+            - name: GOVSHIELD_TLS_CA_FILE
+              value: {{ printf "%s/ca.crt" $item.cfg.mtls.mountPath | quote }}
+            - name: GOVSHIELD_TLS_CERT_FILE
+              value: {{ printf "%s/tls.crt" $item.cfg.mtls.mountPath | quote }}
+            - name: GOVSHIELD_TLS_KEY_FILE
+              value: {{ printf "%s/tls.key" $item.cfg.mtls.mountPath | quote }}
+            {{- end }}
             {{- else if eq $item.envType "console" }}
             - name: GOVSHIELD_API_URL
               value: {{ printf "http://govshield-api:%v" $.Values.api.service.port | quote }}
@@ -128,23 +211,44 @@ spec:
               value: {{ $item.cfg.env.allowedUpstreamHosts | quote }}
             - name: NEXT_PUBLIC_KEYCLOAK_ISSUER
               value: {{ $item.cfg.env.keycloakIssuer | quote }}
+            - name: GOVSHIELD_OIDC_INTERNAL_ISSUER
+              value: {{ $item.cfg.env.keycloakInternalIssuer | default $item.cfg.env.keycloakIssuer | quote }}
             - name: NEXT_PUBLIC_KEYCLOAK_CLIENT_ID
               value: {{ $item.cfg.env.keycloakClientId | quote }}
+            {{- if $item.cfg.env.oidcRedirectUri }}
+            - name: GOVSHIELD_OIDC_REDIRECT_URI
+              value: {{ $item.cfg.env.oidcRedirectUri | quote }}
+            {{- end }}
+            - name: GOVSHIELD_SESSION_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecretName }}
+                  key: console-session-secret
             {{- end }}
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            {{- if and (eq $item.envType "ingest") $item.cfg.mtls $item.cfg.mtls.enabled }}
+            - name: ingest-mtls
+              mountPath: {{ $item.cfg.mtls.mountPath }}
+              readOnly: true
+            {{- end }}
+            {{- if and (or (eq $item.envType "api") (eq $item.envType "ingest")) $.Values.nats $.Values.nats.tls $.Values.nats.tls.enabled }}
+            - name: nats-tls
+              mountPath: {{ $.Values.nats.tls.mountPath }}
+              readOnly: true
+            {{- end }}
           livenessProbe:
             httpGet:
-              path: {{ $item.healthPath }}
-              port: http
+              path: {{ $item.livenessPath }}
+              port: {{ if eq $item.envType "ingest" }}admin{{ else }}http{{ end }}
             initialDelaySeconds: 15
             periodSeconds: 20
             timeoutSeconds: 5
           readinessProbe:
             httpGet:
-              path: {{ $item.healthPath }}
-              port: http
+              path: {{ $item.readinessPath }}
+              port: {{ if eq $item.envType "ingest" }}admin{{ else }}http{{ end }}
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
@@ -154,4 +258,16 @@ spec:
         - name: tmp
           emptyDir:
             sizeLimit: 128Mi
+        {{- if and (eq $item.envType "ingest") $item.cfg.mtls $item.cfg.mtls.enabled }}
+        - name: ingest-mtls
+          secret:
+            secretName: {{ $item.cfg.mtls.secretName }}
+            optional: {{ $item.cfg.mtls.optional | default false }}
+        {{- end }}
+        {{- if and (or (eq $item.envType "api") (eq $item.envType "ingest")) $.Values.nats $.Values.nats.tls $.Values.nats.tls.enabled }}
+        - name: nats-tls
+          secret:
+            secretName: {{ $.Values.nats.tls.secretName }}
+            optional: false
+        {{- end }}
 {{- end }}

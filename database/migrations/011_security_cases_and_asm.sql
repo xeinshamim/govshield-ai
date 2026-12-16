@@ -93,14 +93,53 @@ CREATE TABLE IF NOT EXISTS ai_governance_audit_ledger (
 CREATE INDEX IF NOT EXISTS idx_ai_gov_audit_tenant_time
     ON ai_governance_audit_ledger (tenant_key, created_at DESC);
 
--- Enable RLS and Force RLS
+-- Enable RLS and Force RLS with explicit tenant isolation policies
 ALTER TABLE security_investigation_cases ENABLE ROW LEVEL SECURITY;
 ALTER TABLE security_investigation_cases FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_sec_cases_isolation ON security_investigation_cases;
+CREATE POLICY p_sec_cases_isolation ON security_investigation_cases
+    FOR ALL
+    USING (
+        tenant_key = NULLIF(current_setting('app.current_tenant_key', true), '')
+        OR tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        tenant_key = NULLIF(current_setting('app.current_tenant_key', true), '')
+        OR tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 ALTER TABLE asm_surface_findings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE asm_surface_findings FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_asm_findings_isolation ON asm_surface_findings;
+CREATE POLICY p_asm_findings_isolation ON asm_surface_findings
+    FOR ALL
+    USING (
+        tenant_key = NULLIF(current_setting('app.current_tenant_key', true), '')
+        OR tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        tenant_key = NULLIF(current_setting('app.current_tenant_key', true), '')
+        OR tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 ALTER TABLE ai_governance_audit_ledger ENABLE ROW LEVEL SECURITY;
 ALTER TABLE ai_governance_audit_ledger FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_ai_gov_ledger_isolation ON ai_governance_audit_ledger;
+CREATE POLICY p_ai_gov_ledger_isolation ON ai_governance_audit_ledger
+    FOR ALL
+    USING (
+        tenant_key = NULLIF(current_setting('app.current_tenant_key', true), '')
+        OR tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        tenant_key = NULLIF(current_setting('app.current_tenant_key', true), '')
+        OR tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 COMMIT;

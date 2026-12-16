@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { adminAuth } from './firebaseAdmin.ts';
 import { sendProblem } from './problemDetails.ts';
 import {
-  GovShieldRole,
+  type GovShieldRole,
   identityGovernance,
 } from './identityGovernanceService.ts';
 
@@ -77,7 +77,8 @@ export async function requireVerifiedAuth(
   }
 
   try {
-    const decoded = await adminAuth.verifyIdToken(token);
+    const checkRevoked = process.env.GOVSHIELD_CHECK_TOKEN_REVOKED !== 'false';
+    const decoded = await adminAuth.verifyIdToken(token, checkRevoked);
     const email = typeof decoded.email === 'string' ? decoded.email.toLowerCase() : '';
     const emailVerified = decoded.email_verified === true;
 
@@ -156,6 +157,52 @@ export function requirePlatformAdmin(
   next();
 }
 
+export function requireAnyRole(allowedRoles: readonly GovShieldRole[]) {
+  const allowedSet = new Set<GovShieldRole>(allowedRoles);
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+    const identity = req.authIdentity;
+    if (!identity) {
+      sendProblem(res, {
+        status: 401,
+        typeSlug: 'unauthorized',
+        title: 'Unauthorized',
+        detail: 'Verified authentication context is missing.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    if (identity.isPlatformAdmin) {
+      next();
+      return;
+    }
+    const allRoles = new Set<GovShieldRole>(identity.roles);
+    for (const roleList of Object.values(identity.tenantRoles)) {
+      for (const r of roleList) allRoles.add(r);
+    }
+    const permitted = Array.from(allRoles).some((r) => allowedSet.has(r));
+    if (!permitted) {
+      identityGovernance.recordSecurityDeny({
+        eventType: 'TENANT_ACCESS_DENIED',
+        actorUid: identity.uid,
+        tenantId: '*',
+        detail: `Role gate denied access to ${req.originalUrl}; required one of [${allowedRoles.join(', ')}]`,
+      });
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'forbidden-role-required',
+        title: 'Forbidden',
+        detail: `Caller lacks required operational role (${allowedRoles.join(' | ')}) for this endpoint.`,
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    next();
+  };
+}
+
 export function requirePrivilegedMfa(
   req: AuthenticatedRequest,
   res: Response,
@@ -223,13 +270,7 @@ export function authorizeTenantAccess(
     allowedRoles,
   );
 
-  // In single-tenant sandbox preview for verified operators on the pilot tenant, keep explicit read-only / operator compatibility unless strict isolation is requested
-  const allowPilotPreview =
-    process.env.NODE_ENV !== 'production' &&
-    process.env.GOVSHIELD_STRICT_TENANT_MEMBERSHIP !== 'true' &&
-    tenantId === 'tenant-bd-sovereign-pilot';
-
-  if (!authorized && !allowPilotPreview) {
+  if (!authorized) {
     identityGovernance.recordSecurityDeny({
       eventType: 'TENANT_ACCESS_DENIED',
       actorUid: req.authIdentity.uid,

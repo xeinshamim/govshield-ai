@@ -12,10 +12,22 @@ class SovereignRepository(Protocol):
     def insert_event(self, tenant_id: str, event: dict[str, Any]) -> bool:
         """Persist event idempotently. Returns False if event_id already exists."""
 
+    def insert_events_batch(self, tenant_id: str, events: list[dict[str, Any]]) -> int:
+        """Persist a batch of tenant-scoped events idempotently. Returns newly inserted count."""
+
+    def insert_events_batch_returning_new_ids(
+        self, tenant_id: str, events: list[dict[str, Any]]
+    ) -> set[str]:
+        """Persist a batch of tenant-scoped events idempotently and return newly inserted event_ids."""
+
     def insert_alert(self, tenant_id: str, alert: dict[str, Any]) -> None: ...
 
     def list_alerts(
-        self, tenant_id: str, status_filter: str | None = None
+        self,
+        tenant_id: str,
+        status_filter: str | None = None,
+        limit: int = 200,
+        offset: int = 0,
     ) -> list[dict[str, Any]]: ...
 
     def get_alert(self, tenant_id: str, alert_id: str) -> dict[str, Any] | None: ...
@@ -40,7 +52,12 @@ class SovereignRepository(Protocol):
         metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]: ...
 
-    def list_audit_logs(self, tenant_id: str) -> list[dict[str, Any]]: ...
+    def list_audit_logs(
+        self,
+        tenant_id: str,
+        limit: int | None = None,
+        after_id: int = 0,
+    ) -> list[dict[str, Any]]: ...
 
 
 class InMemorySovereignRepository:
@@ -61,16 +78,35 @@ class InMemorySovereignRepository:
         self._events[tenant_id][event_id] = dict(event)
         return True
 
+    def insert_events_batch(self, tenant_id: str, events: list[dict[str, Any]]) -> int:
+        return len(self.insert_events_batch_returning_new_ids(tenant_id, events))
+
+    def insert_events_batch_returning_new_ids(
+        self, tenant_id: str, events: list[dict[str, Any]]
+    ) -> set[str]:
+        new_ids: set[str] = set()
+        for event in events:
+            if self.insert_event(tenant_id, event):
+                new_ids.add(str(event["event_id"]))
+        return new_ids
+
     def insert_alert(self, tenant_id: str, alert: dict[str, Any]) -> None:
         self._alerts[tenant_id][str(alert["alert_id"])] = dict(alert)
 
     def list_alerts(
-        self, tenant_id: str, status_filter: str | None = None
+        self,
+        tenant_id: str,
+        status_filter: str | None = None,
+        limit: int = 200,
+        offset: int = 0,
     ) -> list[dict[str, Any]]:
         alerts = list(self._alerts[tenant_id].values())
         if status_filter:
             alerts = [a for a in alerts if a.get("status") == status_filter]
-        return sorted(alerts, key=lambda a: str(a.get("detected_at", "")), reverse=True)
+        ordered = sorted(alerts, key=lambda a: str(a.get("detected_at", "")), reverse=True)
+        safe_offset = max(0, int(offset))
+        safe_limit = max(1, min(int(limit), 500))
+        return ordered[safe_offset : safe_offset + safe_limit]
 
     def get_alert(self, tenant_id: str, alert_id: str) -> dict[str, Any] | None:
         alert = self._alerts[tenant_id].get(alert_id)
@@ -135,25 +171,98 @@ class InMemorySovereignRepository:
         chain.append(entry)
         return dict(entry)
 
-    def list_audit_logs(self, tenant_id: str) -> list[dict[str, Any]]:
-        return [dict(e) for e in self._audit_logs[tenant_id]]
+    def list_audit_logs(
+        self,
+        tenant_id: str,
+        limit: int | None = None,
+        after_id: int = 0,
+    ) -> list[dict[str, Any]]:
+        entries = [dict(e) for e in self._audit_logs[tenant_id] if int(e.get("id", 0)) > int(after_id)]
+        if limit is not None:
+            safe_limit = max(1, min(int(limit), 500))
+            return entries[:safe_limit]
+        return entries
+
+    def ping(self) -> bool:
+        return True
+
+    def close(self) -> None:
+        return None
 
 
 class PostgresSovereignRepository:
     """
     Production PostgreSQL + TimescaleDB repository enforcing parameterized SQL,
-    per-transaction Row-Level Security (app.current_tenant_id), and WORM audit hash chaining.
+    pooled connections (psycopg_pool), per-transaction Row-Level Security
+    (app.current_tenant_id), and WORM audit hash chaining.
     """
 
-    def __init__(self, database_url: str) -> None:
+    def __init__(
+        self,
+        database_url: str,
+        min_size: int = 2,
+        max_size: int = 20,
+        statement_timeout_ms: int = 10000,
+    ) -> None:
         if not database_url:
             raise ValueError("GOVSHIELD_DATABASE_URL is required for PostgresSovereignRepository.")
         self._database_url = database_url
+        self._min_size = max(1, min_size)
+        self._max_size = max(self._min_size, max_size)
+        self._statement_timeout_ms = max(1000, statement_timeout_ms)
+        self._pool: Any = None
+        self._pool_lock = __import__("threading").Lock()
+
+    def _get_pool(self) -> Any:
+        if self._pool is not None:
+            return self._pool
+        with self._pool_lock:
+            if self._pool is not None:
+                return self._pool
+            try:
+                from psycopg_pool import ConnectionPool  # type: ignore
+
+                self._pool = ConnectionPool(
+                    conninfo=self._database_url,
+                    min_size=self._min_size,
+                    max_size=self._max_size,
+                    kwargs={
+                        "connect_timeout": 5,
+                        "options": f"-c statement_timeout={self._statement_timeout_ms}",
+                    },
+                    open=True,
+                )
+            except ImportError:
+                self._pool = False
+        return self._pool
 
     def _connect(self) -> Any:
+        pool = self._get_pool()
+        if pool:
+            return pool.connection()
         import psycopg  # type: ignore
 
-        return psycopg.connect(self._database_url)
+        return psycopg.connect(
+            self._database_url,
+            connect_timeout=5,
+            options=f"-c statement_timeout={self._statement_timeout_ms}",
+        )
+
+    def ping(self) -> bool:
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute("SELECT 1")
+                    row = cur.fetchone()
+                    return bool(row and row[0] == 1)
+        except Exception:
+            return False
+
+    def close(self) -> None:
+        with self._pool_lock:
+            if self._pool and hasattr(self._pool, "close"):
+                self._pool.close()
+            self._pool = None
 
     def insert_event(self, tenant_id: str, event: dict[str, Any]) -> bool:
         with self._connect() as conn:
@@ -180,6 +289,52 @@ class PostgresSovereignRepository:
                     ),
                 )
                 return bool(cur.rowcount and cur.rowcount > 0)
+
+    def insert_events_batch(self, tenant_id: str, events: list[dict[str, Any]]) -> int:
+        return len(self.insert_events_batch_returning_new_ids(tenant_id, events))
+
+    def insert_events_batch_returning_new_ids(
+        self, tenant_id: str, events: list[dict[str, Any]]
+    ) -> set[str]:
+        if not events:
+            return set()
+        rows = [
+            (
+                event["event_id"],
+                tenant_id,
+                event["agent_id"],
+                event["schema_version"],
+                event["event_type"],
+                event["severity_hint"],
+                event["host"]["hostname"],
+                event["occurred_at"],
+                json.dumps(event["payload"]),
+            )
+            for event in events
+        ]
+        new_ids: set[str] = set()
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT set_config('app.current_tenant_id', %s, true)", (tenant_id,))
+                cur.executemany(
+                    """
+                    INSERT INTO security_events (
+                        event_id, tenant_id, agent_id, schema_version, event_type,
+                        severity_hint, hostname, occurred_at, payload
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+                    ON CONFLICT (tenant_id, occurred_at, event_id) DO NOTHING
+                    RETURNING event_id
+                    """,
+                    rows,
+                    returning=True,
+                )
+                while True:
+                    row = cur.fetchone()
+                    if row:
+                        new_ids.add(str(row[0]))
+                    if not cur.nextset():
+                        break
+        return new_ids
 
     def insert_alert(self, tenant_id: str, alert: dict[str, Any]) -> None:
         with self._connect() as conn:
@@ -208,8 +363,14 @@ class PostgresSovereignRepository:
                 )
 
     def list_alerts(
-        self, tenant_id: str, status_filter: str | None = None
+        self,
+        tenant_id: str,
+        status_filter: str | None = None,
+        limit: int = 200,
+        offset: int = 0,
     ) -> list[dict[str, Any]]:
+        safe_limit = max(1, min(int(limit), 500))
+        safe_offset = max(0, int(offset))
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT set_config('app.current_tenant_id', %s, true)", (tenant_id,))
@@ -221,9 +382,9 @@ class PostgresSovereignRepository:
                         FROM security_alerts
                         WHERE status = %s
                         ORDER BY detected_at DESC
-                        LIMIT 200
+                        LIMIT %s OFFSET %s
                         """,
-                        (status_filter,),
+                        (status_filter, safe_limit, safe_offset),
                     )
                 else:
                     cur.execute(
@@ -232,8 +393,9 @@ class PostgresSovereignRepository:
                                severity, status, mitre_techniques, source_event_ids, detected_at
                         FROM security_alerts
                         ORDER BY detected_at DESC
-                        LIMIT 200
-                        """
+                        LIMIT %s OFFSET %s
+                        """,
+                        (safe_limit, safe_offset),
                     )
                 rows = cur.fetchall()
                 return [
@@ -430,31 +592,27 @@ class PostgresSovereignRepository:
                 }
 
     def list_audit_logs(
-        self, tenant_id: str, limit: int | None = None
+        self,
+        tenant_id: str,
+        limit: int | None = None,
+        after_id: int = 0,
     ) -> list[dict[str, Any]]:
+        safe_after_id = max(0, int(after_id))
+        safe_limit = max(1, min(int(limit), 500)) if limit is not None else 500
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT set_config('app.current_tenant_id', %s, true)", (tenant_id,))
-                if limit is not None:
-                    cur.execute(
-                        """
-                        SELECT id, tenant_id, actor_sub, actor_role, action, resource_type,
-                               resource_id, request_id, metadata, prev_hash, entry_hash, created_at
-                        FROM audit_logs
-                        ORDER BY id ASC
-                        LIMIT %s
-                        """,
-                        (limit,),
-                    )
-                else:
-                    cur.execute(
-                        """
-                        SELECT id, tenant_id, actor_sub, actor_role, action, resource_type,
-                               resource_id, request_id, metadata, prev_hash, entry_hash, created_at
-                        FROM audit_logs
-                        ORDER BY id ASC
-                        """
-                    )
+                cur.execute(
+                    """
+                    SELECT id, tenant_id, actor_sub, actor_role, action, resource_type,
+                           resource_id, request_id, metadata, prev_hash, entry_hash, created_at
+                    FROM audit_logs
+                    WHERE id > %s
+                    ORDER BY id ASC
+                    LIMIT %s
+                    """,
+                    (safe_after_id, safe_limit),
+                )
                 return [
                     {
                         "id": r[0],

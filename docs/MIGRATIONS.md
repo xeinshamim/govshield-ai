@@ -1,58 +1,68 @@
 # GovShield AI — Database Migration & Rollback Guide
 
-This guide describes how PostgreSQL + TimescaleDB schema migrations are authored, executed, and rolled back across GovShield AI environments.
+This guide describes the reconciled PostgreSQL 16 + TimescaleDB schema migration sequence, Row-Level Security (RLS) verification, WORM audit chain integrity checks, and safe rollback procedures.
 
 ---
 
-## 1. Repository Migration Baseline (`database/migrations/`)
+## 1. Reconciled Migration Sequence (`database/migrations/`)
 
-Ordered SQL migrations reside under `database/migrations/`:
-- `001_initial_sovereign_schema.sql` — Core tenants, alerts, telemetry hypertables, WORM ledger baseline
-- `002_human_approvals_and_rls.sql` — Dual-control approval tables & Row-Level Security (RLS) policies
-- `003_master_enterprise_schema.sql` — Extended multi-tenant organizational governance schemas
-- `004_security_audit_hardening.sql` — Immutable WORM audit triggers & hash verification constraints
-- `005_phase1_foundation_hardening.sql` — Foundation security posture and constraints
-- `006_national_asset_registry.sql` — National CII asset registry tables and authorization gates
-- `007_soc_core_siem.sql` — Normalized OCSF 1.1 event tables and correlation incidents
-- `008_detection_rule_lifecycle.sql` — Sigma rule versioning, validation evidence, and release signatures
-- `009_forensics_soar_governance.sql` — Forensic chain-of-custody seals, SOAR execution gates, and playbooks
+Ordered, idempotent SQL migrations executed via `./database/migrate.sh`:
 
----
-
-## 2. Migration Protocol & Zero-Downtime Principles
-
-1. **Additive Schema Changes First:** Keep migrations backward-compatible with active application containers before retiring legacy columns (`Expand → Dual-Write → Backfill → Contract`).
-2. **No Blocking Table Locks:** Author new telemetry indexes with `CREATE INDEX CONCURRENTLY`.
-3. **Preserve WORM & RLS Invariants:** Never drop or disable `ENABLE ROW LEVEL SECURITY` policies or append-only triggers on `worm_audit_ledger`.
+1. `001_initial_sovereign_schema.sql` — Core tenants, alerts, telemetry hypertables, WORM audit ledger baseline.
+2. `002_human_approvals_and_rls.sql` — Four-eyes `human_approval_requests` table and initial RLS policies.
+3. `003_master_enterprise_schema.sql` — Multi-tenant organizational governance tables (reconciled for collision-free replay).
+4. `004_security_audit_hardening.sql` — Unified `govshield_active_tenant_uuid()` RLS GUC resolver (unifies `app.current_tenant_id` and `app.tenant_id`), `audit_logs` insert policy, and repaired `verify_audit_worm_chain()` hash-chain verifier.
+5. `005_phase1_foundation_hardening.sql` — Phase 1 security posture constraints and valid function syntax.
+6. `006_national_asset_registry.sql` — National CII asset registry tables with explicit `USING`/`WITH CHECK` tenant RLS policies.
+7. `007_soc_core_siem.sql` — OCSF 1.1 event tables and correlation incidents with explicit tenant RLS policies.
+8. `008_detection_rule_lifecycle.sql` — Sigma rule versioning, validation evidence, release signatures, and tenant RLS policies.
+9. `009_forensics_soar_governance.sql` — Forensic custody ledgers, SOAR playbooks, compliance governance tables, and tenant RLS policies.
+10. `010_portal_workflows_and_artifacts.sql` — Portal workflow state and signed operational artifact metadata.
+11. `011_security_cases_and_asm.sql` — Security case management and attack surface discovery tables with explicit tenant RLS policies.
+12. `012_timescaledb_retention_and_migration_ledger.sql` — `schema_migrations` SHA-256 checksum ledger, TimescaleDB 1-day chunk interval, 7-day compression policy, 365-day retention policy, and `v_rls_policy_audit` zero-orphan RLS audit view.
 
 ---
 
-## 3. Applying & Verifying SQL Migrations
+## 2. Applying & Verifying Migrations (`database/migrate.sh`)
 
-Verify SQL integrity before applying against staging/production PostgreSQL instances using `psql` inside an explicit transaction or backup-verified maintenance window:
+Never apply production migrations manually file-by-file. Use the idempotent checksum-tracked runner:
 
 ```bash
-# 1. Inspect migration sequence
-ls -1 database/migrations/*.sql
+# 1. Verify backup snapshot exists before DDL changes
+./infrastructure/dr/backup-sovereign-state.sh /var/backups/govshield
 
-# 2. Validate migration SQL in dry-run / staging container
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/001_initial_sovereign_schema.sql
+# 2. Apply pending migrations sequentially inside ON_ERROR_STOP transactions
+DATABASE_URL="postgresql://govshield_migrator:***@timescaledb:5432/govshield" \
+  ./database/migrate.sh
 
-# 3. Verify applied RLS policies and WORM tables
-psql "$DATABASE_URL" -c "SELECT tablename, rowsecurity FROM pg_tables WHERE schemaname = 'public';"
+# 3. Verify zero locked-out RLS tables (must return 0 rows)
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+  -c "SELECT * FROM v_rls_policy_audit WHERE policy_count = 0;"
+
+# 4. Verify WORM audit hash-chain continuity across all tenants
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+  -c "SELECT * FROM verify_audit_worm_chain();"
 ```
 
-> Note: Run `PYTHONPATH=services/api python3 -m unittest services/api/tests/test_production_readiness_fixes.py -v` to verify SQL migration contracts against automated test assertions.
+---
+
+## 3. Zero-Downtime & Multi-Tenant Invariants
+
+1. **Additive First (`Expand → Dual-Write → Backfill → Contract`)**: Never drop or rename columns referenced by currently running replicas during a rolling Helm upgrade.
+2. **Unified Tenant Context**: Application sessions must set `SET LOCAL app.current_tenant_id = '<tenant-uuid>'` inside every database transaction; all RLS policies evaluate `govshield_active_tenant_uuid()`.
+3. **Mandatory `USING` + `WITH CHECK` RLS**: Every tenant-scoped table must have `policy_count >= 1` in `v_rls_policy_audit`. The GitHub Actions `postgres-migrations-and-rls` CI job blocks merges if any RLS-enabled table has `policy_count = 0`.
+4. **Immutable WORM Ledger**: Never disable append-only triggers on `audit_logs` / `worm_audit_ledger`.
 
 ---
 
 ## 4. Rollback & Recovery Procedures
 
-1. **Pre-Migration Sovereign Backup:** Always trigger and verify a server backup + isolated restore drill (`POST /api/v1/operations/backups` → `POST /api/v1/operations/backups/:id/drill`) before running destructive or structural DDL in production.
-2. **Transactional Rollback:** Single-transaction SQL scripts automatically abort on any error when run with `psql -v ON_ERROR_STOP=1`.
-3. **Diagnostics:**
+1. **Automatic Transaction Abort**: Each migration runs with `psql -v ON_ERROR_STOP=1 --single-transaction`; any syntax or constraint error rolls back cleanly without recording a `schema_migrations` row.
+2. **State Restoration**: If a schema change causes post-deployment regression, roll back application workloads first (`helm rollback govshield <rev> -n govshield-system`) and restore pre-migration state via `infrastructure/dr/restore-sovereign-state.sh <archive>`, which validates MAC/checksum integrity and executes `verify_audit_worm_chain()` automatically.
+3. **Lock Diagnostics**:
    ```sql
-   SELECT pid, query, state, age(clock_timestamp(), query_start)
+   SELECT pid, usename, state, wait_event_type, age(clock_timestamp(), query_start) AS runtime, query
    FROM pg_stat_activity
-   WHERE state != 'idle';
+   WHERE state != 'idle'
+   ORDER BY runtime DESC;
    ```

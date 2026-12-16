@@ -1,4 +1,4 @@
-# Profile B — Air-Gapped On-Premises Override Values
+# Profile B — Air-Gapped On-Premises Override Values (Hardened)
 # Zero external internet egress; pulls exclusively from customer-local private registry.
 # Usage:
 #   helm upgrade --install govshield infrastructure/helm/govshield-platform \
@@ -17,19 +17,72 @@ networkPolicy:
   enabled: true
   zeroEgress: true
   clusterDnsNamespace: kube-system
+  monitoringNamespace: monitoring
+  ingressNamespace: ingress-nginx
+  vaultEnabled: true
+  otelEnabled: true
   consoleAllowedIngressCidrs:
     - 10.20.0.0/16
   ingestAllowedIngressCidrs:
     - 10.30.0.0/16
 
+nats:
+  streamReplicas: 3
+  tls:
+    enabled: true
+    secretName: govshield-nats-tls
+    mountPath: /etc/govshield/nats-tls
+
 api:
   env:
+    natsUrl: "tls://govshield-nats:4222"
+    oidcIssuer: "https://auth.govshield.local/realms/govshield"
+    oidcJwksUrl: "https://govshield-keycloak:8443/realms/govshield/protocol/openid-connect/certs"
     aiProvider: "deterministic"
-    aiBaseUrl: "http://govshield-ollama:11434"
+    aiBaseUrl: "https://govshield-ollama:11434"
     aiAllowedHosts: "127.0.0.1,localhost,govshield-ollama,govshield-llm"
+
+ingest:
+  mtls:
+    enabled: true
+    optional: false
+  env:
+    listenAddr: ":8081"
+    adminListenAddr: ":9091"
+    natsUrl: "tls://govshield-nats:4222"
+
+console:
+  env:
+    allowedUpstreamHosts: "govshield-api"
+    keycloakIssuer: "https://auth.govshield.local/realms/govshield"
+    keycloakInternalIssuer: "https://govshield-keycloak:8443/realms/govshield"
+    oidcRedirectUri: "https://console.govshield.local/api/auth/callback"
+
+pgbouncer:
+  enabled: true
+  replicaCount: 2
+  poolMode: transaction
+  maxClientConn: 1000
+  defaultPoolSize: 40
+  reservePoolSize: 10
+
+drBackup:
+  enabled: true
+  schedule: "0 */6 * * *"
+  encryptionMode: "age"
+  minioAliasUrl: "https://govshield-minio:9000"
+  keycloakUrl: "https://govshield-keycloak:8443"
+  natsUrl: "tls://govshield-nats:4222"
 
 secretsManagement:
   provider: sops-age
   vault:
-    address: "http://govshield-vault.govshield-system.svc.cluster.local:8200"
+    address: "https://govshield-vault.govshield-system.svc.cluster.local:8200"
 
+correlator:
+  enabled: true
+  replicaCount: 3
+  env:
+    natsUrl: "tls://govshield-nats:4222"
+    consumerConcurrency: 16
+    batchSize: 128

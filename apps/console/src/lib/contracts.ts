@@ -60,6 +60,32 @@ export const VerifyLicenseRequestSchema = z.object({
 });
 export type VerifyLicenseRequest = z.infer<typeof VerifyLicenseRequestSchema>;
 
+export const Sha256HexSchema = z
+  .string()
+  .trim()
+  .regex(/^[0-9a-f]{64}$/, "Must be a 64-character lowercase SHA-256 hex digest.");
+
+export const MerkleProofStepSchema = z
+  .object({
+    position: z.enum(["left", "right"]),
+    hash: Sha256HexSchema,
+  })
+  .strict();
+export type MerkleProofStep = z.infer<typeof MerkleProofStepSchema>;
+
+export const VerifyMerkleProofRequestSchema = z
+  .object({
+    tenant_id: UuidSchema.optional(),
+    merkle_root: Sha256HexSchema,
+    leaf_record: z.record(z.string(), z.unknown()),
+    proof: z
+      .array(MerkleProofStepSchema)
+      .max(64, "Merkle inclusion proof cannot exceed 64 steps.")
+      .default([]),
+  })
+  .strict();
+export type VerifyMerkleProofRequest = z.infer<typeof VerifyMerkleProofRequestSchema>;
+
 export type ConsoleRole =
   | "platform_superadmin"
   | "tenant_admin"
@@ -183,6 +209,15 @@ export interface AuditChainResult {
   tenant_id: string;
   checked_entries: number;
   valid: boolean;
+}
+
+export interface MerkleVerificationResult {
+  tenant_id: string;
+  merkle_root: string;
+  proof_valid: boolean;
+  anchored_in_worm: boolean;
+  anchor_audit_id: number | null;
+  verified: boolean;
 }
 
 export interface UpstreamHealthStatus {

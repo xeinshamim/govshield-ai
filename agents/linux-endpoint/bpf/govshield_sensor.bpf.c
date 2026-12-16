@@ -17,18 +17,23 @@
 
 #define GOVSHIELD_COMM_LEN 16
 #define GOVSHIELD_PATH_LEN 128
+#define GOVSHIELD_ARGV_LEN 128
 
+/* Exact 312-byte aligned structure (no implicit padding) matching Go BinaryRecordSize = 312 */
 struct govshield_ebpf_event {
     __u64 timestamp_ns;
-    __u32 pid;
-    __u32 tgid;
+    __u32 pid;            /* Userspace process ID (kernel TGID, upper 32 bits) */
+    __u32 tgid;           /* Kernel thread ID (TID, lower 32 bits) */
     __u32 uid;
     __u32 event_kind;
     __u16 dst_port;
     __u16 addr_family;
     __u32 syscall_flags;
+    __u32 dst_ipv4;       /* Network-byte-order IPv4 address for AF_INET connect */
+    __u32 reserved;
     char  comm[GOVSHIELD_COMM_LEN];
     char  path[GOVSHIELD_PATH_LEN];
+    char  argv[GOVSHIELD_ARGV_LEN];
 };
 
 struct {
@@ -49,13 +54,18 @@ static __always_inline void populate_common(struct govshield_ebpf_event *ev, __u
     __u64 pid_tgid = bpf_get_current_pid_tgid();
     __u64 uid_gid = bpf_get_current_uid_gid();
     ev->timestamp_ns = bpf_ktime_get_ns();
-    ev->pid = (__u32)(pid_tgid & 0xFFFFFFFF);
-    ev->tgid = (__u32)(pid_tgid >> 32);
+    /* Fix MED-05: upper 32 bits of bpf_get_current_pid_tgid() is TGID (userspace PID) */
+    ev->pid = (__u32)(pid_tgid >> 32);
+    ev->tgid = (__u32)(pid_tgid & 0xFFFFFFFF);
     ev->uid = (__u32)(uid_gid & 0xFFFFFFFF);
     ev->event_kind = kind;
     ev->dst_port = 0;
     ev->addr_family = 0;
     ev->syscall_flags = flags;
+    ev->dst_ipv4 = 0;
+    ev->reserved = 0;
+    ev->path[0] = '\0';
+    ev->argv[0] = '\0';
     bpf_get_current_comm(&ev->comm, sizeof(ev->comm));
 }
 
@@ -72,6 +82,15 @@ int trace_execve_enter(struct trace_event_raw_sys_enter_compat *ctx) {
         bpf_probe_read_user_str(&ev->path, sizeof(ev->path), filename_ptr);
     }
 
+    /* Capture argv[1] (primary command argument) safely from userspace argv pointer array */
+    const char *const *argv_ptr = (const char *const *)ctx->args[1];
+    if (argv_ptr) {
+        const char *arg1 = NULL;
+        if (bpf_probe_read_user(&arg1, sizeof(arg1), &argv_ptr[1]) == 0 && arg1 != NULL) {
+            bpf_probe_read_user_str(&ev->argv, sizeof(ev->argv), arg1);
+        }
+    }
+
     bpf_ringbuf_submit(ev, 0);
     return 0;
 }
@@ -85,14 +104,18 @@ int trace_connect_enter(struct trace_event_raw_sys_enter_compat *ctx) {
 
     populate_common(ev, GOVSHIELD_EVENT_CONNECT, 0);
 
-    /* Read sa_family and big-endian sin_port/sin6_port safely from userspace sockaddr */
+    /* Read sa_family, big-endian sin_port/sin6_port, and IPv4 sin_addr safely from sockaddr */
     const __u8 *sa = (const __u8 *)ctx->args[1];
     if (sa) {
         __u16 family = 0;
         __u16 raw_port = 0;
         bpf_probe_read_user(&family, sizeof(family), sa);
         ev->addr_family = family;
-        if (family == 2 || family == 10) { /* AF_INET or AF_INET6 */
+        if (family == 2) { /* AF_INET */
+            bpf_probe_read_user(&raw_port, sizeof(raw_port), sa + 2);
+            ev->dst_port = __builtin_bswap16(raw_port);
+            bpf_probe_read_user(&ev->dst_ipv4, sizeof(ev->dst_ipv4), sa + 4);
+        } else if (family == 10) { /* AF_INET6 */
             bpf_probe_read_user(&raw_port, sizeof(raw_port), sa + 2);
             ev->dst_port = __builtin_bswap16(raw_port);
         }

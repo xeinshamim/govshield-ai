@@ -1,17 +1,17 @@
 import crypto from 'crypto';
 import {
   BASELINE_CORRELATION_RULES,
-  ConnectorType,
-  EventOutcome,
-  EventQuarantineStatus,
+  type ConnectorType,
+  type EventOutcome,
+  type EventQuarantineStatus,
   OCSF_CATEGORY_VALUES,
   OCSF_SCHEMA_VERSION,
-  OcsfEventCategory,
+  type OcsfEventCategory,
   rawTelemetryEventSchema,
   SIEM_SEVERITY_VALUES,
-  SiemIngestRequest,
-  SiemProvenance,
-  SiemSeverity,
+  type SiemIngestRequest,
+  type SiemProvenance,
+  type SiemSeverity,
 } from '../shared/siemSchema.ts';
 
 // ============================================================================

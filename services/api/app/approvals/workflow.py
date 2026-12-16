@@ -157,23 +157,74 @@ class HumanApprovalRegistry:
     def list_requests(self, tenant_id: str) -> list[dict[str, Any]]:
         return [dict(r) for r in self._requests.get(tenant_id, {}).values()]
 
+    def close(self) -> None:
+        return None
+
 
 class PostgresHumanApprovalRegistry:
     """
     PostgreSQL-backed four-eyes dual-control approval registry for HA deployments.
-    Uses row-level locking (FOR UPDATE) and per-transaction RLS isolation so all API
-    replicas enforce single-use execution and separation of duties atomically.
+    Uses pooled connections (psycopg_pool), row-level locking (FOR UPDATE), and
+    per-transaction RLS isolation so all API replicas enforce single-use execution
+    and separation of duties atomically.
     """
 
-    def __init__(self, database_url: str) -> None:
+    def __init__(
+        self,
+        database_url: str,
+        min_size: int = 1,
+        max_size: int = 10,
+        statement_timeout_ms: int = 10000,
+    ) -> None:
         if not database_url:
             raise ValueError("GOVSHIELD_DATABASE_URL is required for PostgresHumanApprovalRegistry.")
         self._database_url = database_url
+        self._min_size = max(1, min_size)
+        self._max_size = max(self._min_size, max_size)
+        self._statement_timeout_ms = max(1000, statement_timeout_ms)
+        self._pool: Any = None
+        self._pool_lock = __import__("threading").Lock()
+
+    def _get_pool(self) -> Any:
+        if self._pool is not None:
+            return self._pool
+        with self._pool_lock:
+            if self._pool is not None:
+                return self._pool
+            try:
+                from psycopg_pool import ConnectionPool  # type: ignore
+
+                self._pool = ConnectionPool(
+                    conninfo=self._database_url,
+                    min_size=self._min_size,
+                    max_size=self._max_size,
+                    kwargs={
+                        "connect_timeout": 5,
+                        "options": f"-c statement_timeout={self._statement_timeout_ms}",
+                    },
+                    open=True,
+                )
+            except ImportError:
+                self._pool = False
+        return self._pool
 
     def _connect(self) -> Any:
+        pool = self._get_pool()
+        if pool:
+            return pool.connection()
         import psycopg  # type: ignore
 
-        return psycopg.connect(self._database_url)
+        return psycopg.connect(
+            self._database_url,
+            connect_timeout=5,
+            options=f"-c statement_timeout={self._statement_timeout_ms}",
+        )
+
+    def close(self) -> None:
+        with self._pool_lock:
+            if self._pool and hasattr(self._pool, "close"):
+                self._pool.close()
+            self._pool = None
 
     def _row_to_dict(self, row: Any) -> dict[str, Any]:
         return {

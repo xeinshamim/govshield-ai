@@ -1,0 +1,39 @@
+<!-- GovShield AI — Passive Read-Only Sysmon Telemetry Configuration (ADR-009 Phase 2B) -->
+<!-- Aligns strictly with GovShield Windows Sigma Rules: gs-win-powershell-encoded-005, -->
+<!-- gs-win-lsass-credential-dump-006, and gs-win-suspicious-service-install-007. -->
+<Sysmon schemaversion="4.90">
+  <HashAlgorithms>sha256</HashAlgorithms>
+  <CheckRevocation />
+  <EventFiltering>
+    <!-- Event ID 1: Process Creation (PowerShell encoded commandlines, rundll32 MiniDump, suspicious loaders) -->
+    <RuleGroup name="GovShieldProcessCreate" groupRelation="or">
+      <ProcessCreate onmatch="exclude">
+        <IntegrityLevel condition="is">System</IntegrityLevel>
+        <Image condition="is">C:\Windows\System32\conhost.exe</Image>
+      </ProcessCreate>
+    </RuleGroup>
+
+    <!-- Event ID 3: Network Connection (outbound suspicious C2 telemetry) -->
+    <RuleGroup name="GovShieldNetworkConnect" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <Image condition="contains any">powershell.exe;pwsh.exe;cmd.exe;rundll32.exe;regsvr32.exe;mshta.exe;certutil.exe</Image>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <!-- Event ID 11: File Create (sensitive webroots, system drivers, public drops) -->
+    <RuleGroup name="GovShieldFileCreate" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="begin with">C:\Windows\System32\drivers\etc\</TargetFilename>
+        <TargetFilename condition="begin with">C:\inetpub\wwwroot\</TargetFilename>
+        <TargetFilename condition="begin with">C:\Users\Public\</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+
+    <!-- Event ID 22: DNS Query (excluding localhost lookups) -->
+    <RuleGroup name="GovShieldDnsQuery" groupRelation="or">
+      <DnsQuery onmatch="exclude">
+        <QueryName condition="end with">.local</QueryName>
+      </DnsQuery>
+    </RuleGroup>
+  </EventFiltering>
+</Sysmon>

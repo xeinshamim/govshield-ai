@@ -3,6 +3,7 @@
 // Opens govshield_sensor.bpf.o, attaches tracepoint programs, and streams sanitized NDJSON
 // telemetry events to stdout for consumption by the zero-dependency Go endpoint agent.
 
+#include <arpa/inet.h>
 #include <errno.h>
 #include <signal.h>
 #include <stdint.h>
@@ -20,6 +21,7 @@
 
 #define GOVSHIELD_COMM_LEN 16
 #define GOVSHIELD_PATH_LEN 128
+#define GOVSHIELD_ARGV_LEN 128
 
 struct govshield_ebpf_event {
     uint64_t timestamp_ns;
@@ -30,8 +32,11 @@ struct govshield_ebpf_event {
     uint16_t dst_port;
     uint16_t addr_family;
     uint32_t syscall_flags;
+    uint32_t dst_ipv4;
+    uint32_t reserved;
     char     comm[GOVSHIELD_COMM_LEN];
     char     path[GOVSHIELD_PATH_LEN];
+    char     argv[GOVSHIELD_ARGV_LEN];
 };
 
 static volatile sig_atomic_t exiting = 0;
@@ -91,8 +96,14 @@ static int handle_event(void *ctx, void *data, size_t data_sz) {
         return 0;
     }
     const struct govshield_ebpf_event *ev = (const struct govshield_ebpf_event *)data;
+    char ip_buf[INET_ADDRSTRLEN] = "";
+    if (ev->addr_family == AF_INET && ev->dst_ipv4 != 0) {
+        struct in_addr in;
+        in.s_addr = ev->dst_ipv4;
+        inet_ntop(AF_INET, &in, ip_buf, sizeof(ip_buf));
+    }
 
-    printf("{\"timestamp_ns\":%llu,\"pid\":%u,\"tgid\":%u,\"uid\":%u,\"kind\":\"%s\",\"dst_port\":%u,\"addr_family\":%u,\"flags\":%u,\"comm\":",
+    printf("{\"timestamp_ns\":%llu,\"pid\":%u,\"tgid\":%u,\"uid\":%u,\"kind\":\"%s\",\"dst_port\":%u,\"addr_family\":%u,\"flags\":%u,\"dst_ipv4\":\"%s\",\"comm\":",
            (unsigned long long)ev->timestamp_ns,
            ev->pid,
            ev->tgid,
@@ -100,10 +111,13 @@ static int handle_event(void *ctx, void *data, size_t data_sz) {
            event_kind_str(ev->event_kind),
            ev->dst_port,
            ev->addr_family,
-           ev->syscall_flags);
+           ev->syscall_flags,
+           ip_buf);
     print_json_escaped(ev->comm, sizeof(ev->comm));
     fputs(",\"path\":", stdout);
     print_json_escaped(ev->path, sizeof(ev->path));
+    fputs(",\"argv\":", stdout);
+    print_json_escaped(ev->argv, sizeof(ev->argv));
     fputs("}\n", stdout);
     fflush(stdout);
     return 0;

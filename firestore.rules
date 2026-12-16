@@ -2504,7 +2504,12 @@ service cloud.firestore {
           isTenantAdmin(tenantId) &&
           hasTenantParent(tenantId);
 
-        allow delete: if false;
+        allow delete: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(orgId) &&
+          existing().tenantId == tenantId &&
+          isTenantAdmin(tenantId) &&
+          hasTenantParent(tenantId);
       }
 
       // --- Subcollection: /tenants/{tenantId}/auditEvents/{eventId} (WORM Append-Only) ---
@@ -2690,7 +2695,20 @@ service cloud.firestore {
           ) &&
           hasTenantParent(tenantId);
 
-        allow delete: if false;
+        allow delete: if isVerified() &&
+          isValidId(tenantId) &&
+          isValidId(assetId) &&
+          existing().tenantId == tenantId &&
+          (
+            isPlatformAdmin() ||
+            isTenantAdmin(tenantId) ||
+            (
+              isTenantMember(tenantId) &&
+              existing().submittedBy == request.auth.uid &&
+              existing().verificationStatus != 'VERIFIED'
+            )
+          ) &&
+          hasTenantParent(tenantId);
       }
 
       // --- Phase 2 Subcollection: /tenants/{tenantId}/authorizationGrants/{grantId} ---

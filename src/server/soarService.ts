@@ -1,14 +1,14 @@
 import crypto from 'crypto';
 import {
-  BuildRollbackPlanRequest,
+  type BuildRollbackPlanRequest,
   CRITICAL_INFRA_ACTIONS,
-  EvaluateExecutionGateRequest,
+  type EvaluateExecutionGateRequest,
   PASSIVE_ONLY_ACTIONS,
-  SimulateDryRunRequest,
-  SoarActionType,
-  SoarPlaybookStep,
-  SoarRiskTier,
-  ValidatePlaybookRequest,
+  type SimulateDryRunRequest,
+  type SoarActionType,
+  type SoarPlaybookStep,
+  type SoarRiskTier,
+  type ValidatePlaybookRequest,
 } from '../shared/soarSchema.ts';
 
 function sha256Hex(value: string): string {

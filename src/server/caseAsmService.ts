@@ -2,19 +2,19 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {
-  AsmRiskTier,
-  AuditAiInferenceRequest,
-  CaseCategory,
-  CasePriority,
-  CaseStatus,
+  type AsmRiskTier,
+  type AuditAiInferenceRequest,
+  type CaseCategory,
+  type CasePriority,
+  type CaseStatus,
   canTransitionCase,
-  CreateCaseRequest,
-  ExposureType,
-  ScanSurfaceRequest,
-  SealCaseDossierRequest,
-  TransitionCaseRequest,
+  type CreateCaseRequest,
+  type ExposureType,
+  type ScanSurfaceRequest,
+  type SealCaseDossierRequest,
+  type TransitionCaseRequest,
 } from '../shared/caseAsmSchema.ts';
-import { SiemSeverity } from '../shared/siemSchema.ts';
+import { type SiemSeverity } from '../shared/siemSchema.ts';
 import { wormObjectStore } from './storage/wormObjectStore.ts';
 
 function sha256Hex(value: string | Buffer): string {

@@ -3,19 +3,19 @@ import { GoogleGenAI, Type } from '@google/genai';
 import {
   classifyTelemetrySensitivity,
   sanitizeSensitiveData,
-  SovereignDataTier,
+  type SovereignDataTier,
   SovereignPolicyError,
 } from './sovereignAiGateway.ts';
 import {
-  AiDraftRuleRequest,
-  DetectionEngineType,
-  DetectionTestCase,
+  type AiDraftRuleRequest,
+  type DetectionEngineType,
+  type DetectionTestCase,
   MITRE_TACTIC_VALUES,
-  SignReleaseRequest,
-  TestRuleRequest,
-  ValidateRuleRequest,
+  type SignReleaseRequest,
+  type TestRuleRequest,
+  type ValidateRuleRequest,
 } from '../shared/detectionSchema.ts';
-import { SIEM_SEVERITY_VALUES, SiemSeverity } from '../shared/siemSchema.ts';
+import { SIEM_SEVERITY_VALUES, type SiemSeverity } from '../shared/siemSchema.ts';
 
 // ============================================================================
 // GovShield AI — Phase 4: Detection Engineering & AI Rule Builder Service

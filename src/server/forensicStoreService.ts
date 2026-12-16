@@ -3,20 +3,20 @@ import fs from 'fs';
 import path from 'path';
 import {
   CUSTODY_GENESIS_HASH,
-  CustodyActionType,
-  EvidenceArtifactType,
-  ForensicCaseStatus,
-  ForensicClassificationTier,
-  ForensicTimelineSourceType,
-  HumanSignOffStatus,
+  type CustodyActionType,
+  type EvidenceArtifactType,
+  type ForensicCaseStatus,
+  type ForensicClassificationTier,
+  type ForensicTimelineSourceType,
+  type HumanSignOffStatus,
   canTransitionForensicCase,
 } from '../shared/forensicSchema.ts';
-import { SiemProvenance, SiemSeverity } from '../shared/siemSchema.ts';
+import { type SiemProvenance, type SiemSeverity } from '../shared/siemSchema.ts';
 import { pgClientManager } from './db/pgClient.ts';
 import {
-  ForensicExportPackageResult,
-  ForensicSynthesisResult,
-  VerifyCustodyChainResult,
+  type ForensicExportPackageResult,
+  type ForensicSynthesisResult,
+  type VerifyCustodyChainResult,
   buildForensicExportPackage,
   computeCanonicalCustodyHash,
   sealEvidenceManifest,
@@ -24,7 +24,7 @@ import {
 } from './forensicService.ts';
 import { socStoreService } from './socStoreService.ts';
 import {
-  WormObjectMetadata,
+  type WormObjectMetadata,
   WormObjectStoreService,
   wormObjectStore,
 } from './storage/wormObjectStore.ts';

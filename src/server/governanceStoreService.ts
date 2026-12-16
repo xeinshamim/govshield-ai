@@ -2,23 +2,23 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import {
-  AssessPqcReadinessRequest,
-  ComplianceControlItem,
-  ComplianceFramework,
-  ComplianceGrade,
-  EvaluateSectorComplianceRequest,
-  IngestOtPassiveTelemetryRequest,
-  OtFrameAction,
-  OtNistStage,
-  OtProtocol,
-  OtTapMode,
-  PqcCurrentAlgorithm,
-  PqcTargetStandard,
-  QuantumVulnerabilityLevel,
-  SectorAssetCriticality,
-  SectorProfileStatus,
-  SectorTrack,
-  TlsPosture,
+  type AssessPqcReadinessRequest,
+  type ComplianceControlItem,
+  type ComplianceFramework,
+  type ComplianceGrade,
+  type EvaluateSectorComplianceRequest,
+  type IngestOtPassiveTelemetryRequest,
+  type OtFrameAction,
+  type OtNistStage,
+  type OtProtocol,
+  type OtTapMode,
+  type PqcCurrentAlgorithm,
+  type PqcTargetStandard,
+  type QuantumVulnerabilityLevel,
+  type SectorAssetCriticality,
+  type SectorProfileStatus,
+  type SectorTrack,
+  type TlsPosture,
 } from '../shared/sectorSchema.ts';
 import { pgClientManager } from './db/pgClient.ts';
 import { detectionStoreService, DetectionRuleStoreService } from './detectionStoreService.ts';
@@ -29,7 +29,7 @@ import {
   assessPqcCryptoPosture,
   evaluateOtPassiveObservation,
   evaluateSectorCompliance,
-  ComplianceFindingWithSla,
+  type ComplianceFindingWithSla,
 } from './sectorService.ts';
 import { socStoreService, SocConsoleStoreService } from './socStoreService.ts';
 import { WormObjectStoreService, wormObjectStore } from './storage/wormObjectStore.ts';

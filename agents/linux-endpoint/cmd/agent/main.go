@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/json"
+	"fmt"
 	"log"
 	"os"
 	"os/signal"
@@ -17,15 +19,54 @@ import (
 	"github.com/govshield-ai/govshield/agents/linux-endpoint/internal/transport"
 )
 
+const canonicalSchemaVersion = "0.1.0"
+
+// HostMeta matches services/ingest/internal/schema.HostMeta (CRIT-03).
+type HostMeta struct {
+	Hostname string `json:"hostname"`
+	OS       string `json:"os"`
+	Distro   string `json:"distro,omitempty"`
+	Kernel   string `json:"kernel,omitempty"`
+	Arch     string `json:"arch"`
+}
+
+// TelemetryEnvelope matches services/ingest/internal/schema.EventV0 1:1 (CRIT-03).
 type TelemetryEnvelope struct {
 	SchemaVersion string         `json:"schema_version"`
+	EventID       string         `json:"event_id"`
 	TenantID      string         `json:"tenant_id"`
 	AgentID       string         `json:"agent_id"`
 	EventType     string         `json:"event_type"`
 	SeverityHint  string         `json:"severity_hint"`
 	OccurredAt    string         `json:"occurred_at"`
-	Host          map[string]any `json:"host"`
+	Host          HostMeta       `json:"host"`
 	Payload       map[string]any `json:"payload"`
+}
+
+func newUUIDv4() string {
+	var b [16]byte
+	_, _ = rand.Read(b[:])
+	b[6] = (b[6] & 0x0f) | 0x40
+	b[8] = (b[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%08x-%04x-%04x-%04x-%012x",
+		b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+}
+
+// mapKernelKindToEventType normalizes kernel/userspace event kinds onto the canonical
+// EventV0 allowlist: process_exec | file_integrity | network_conn | auth_event | agent_heartbeat.
+func mapKernelKindToEventType(kind string) string {
+	switch kind {
+	case "process_exec":
+		return "process_exec"
+	case "network_connect", "network_conn":
+		return "network_conn"
+	case "file_unlink", "file_write_open", "file_integrity":
+		return "file_integrity"
+	case "auth_event":
+		return "auth_event"
+	default:
+		return "agent_heartbeat"
+	}
 }
 
 func main() {
@@ -46,13 +87,28 @@ func main() {
 	if bridgeBin == "" {
 		bridgeBin = "/usr/local/bin/govshield-ebpf-bridge"
 	}
-	fimRootsEnv := os.Getenv("GOVSHIELD_FIM_ROOTS")
+	spoolDir := os.Getenv("GOVSHIELD_SPOOL_DIR")
+	if spoolDir == "" {
+		spoolDir = "/var/lib/govshield-agent/spool"
+	}
+	fimRootsEnv := strings.TrimSpace(os.Getenv("GOVSHIELD_FIM_ROOTS"))
 	var fimRoots []string
-	if strings.TrimSpace(fimRootsEnv) != "" {
+	switch {
+	case strings.EqualFold(fimRootsEnv, "none"):
+		// Explicit operator opt-out for FIM scanning
+	case fimRootsEnv != "":
 		for _, r := range strings.Split(fimRootsEnv, ",") {
 			if clean := strings.TrimSpace(r); clean != "" {
 				fimRoots = append(fimRoots, clean)
 			}
+		}
+	case runtime.GOOS == "linux":
+		// MED-05: Default critical Linux identity/SSH configuration files for FIM
+		fimRoots = []string{
+			"/etc/passwd",
+			"/etc/group",
+			"/etc/ssh/sshd_config",
+			"/etc/sudoers",
 		}
 	}
 
@@ -60,6 +116,13 @@ func main() {
 	caps := sensor.Status()
 	fim := collector.NewFIMWatcher(fimRoots)
 	ring := buffer.New[TelemetryEnvelope](4096)
+
+	var diskSpool *buffer.DiskSpool[TelemetryEnvelope]
+	if sp, err := buffer.NewDiskSpool[TelemetryEnvelope](spoolDir, 10*1024*1024); err == nil {
+		diskSpool = sp
+	} else {
+		log.Printf("disk spool unavailable (%v); continuing with in-memory ring buffer", err)
+	}
 
 	var mtlsClient *transport.MTLSClient
 	if ingestURL := os.Getenv("GOVSHIELD_INGEST_URL"); ingestURL != "" {
@@ -80,25 +143,47 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	hostMeta := map[string]any{
-		"hostname": hostname,
-		"os":       runtime.GOOS,
-		"arch":     runtime.GOARCH,
+	hostMeta := HostMeta{
+		Hostname: hostname,
+		OS:       runtime.GOOS,
+		Arch:     runtime.GOARCH,
 	}
 
-	flushRing := func() {
-		batch := ring.Drain(32)
-		for _, item := range batch {
-			if mtlsClient != nil {
-				if err := mtlsClient.SendEvent(ctx, item); err != nil {
-					log.Printf("mTLS ingest delivery error (re-buffering): %v", err)
-					ring.Push(item)
-					return
+	// flushRing transmits batches via gzip+mTLS and never silently drops the tail of a failed batch (HIGH-08, MED-05).
+	flushRing := func(flushCtx context.Context) {
+		if diskSpool != nil {
+			if spooled, err := diskSpool.Drain(64); err == nil && len(spooled) > 0 {
+				for _, ev := range spooled {
+					ring.Push(ev)
 				}
-			} else {
-				raw, _ := json.Marshal(item)
-				log.Printf("telemetry event ready: %s", string(raw))
 			}
+		}
+
+		batch := ring.Drain(64)
+		if len(batch) == 0 {
+			return
+		}
+
+		if mtlsClient != nil {
+			if err := mtlsClient.SendBatch(flushCtx, batch); err != nil {
+				log.Printf("mTLS batch ingest delivery error (re-queuing all %d events): %v", len(batch), err)
+				// Re-enqueue ALL undelivered events; spill to disk spool if configured
+				if diskSpool != nil {
+					if spErr := diskSpool.Append(batch); spErr == nil {
+						return
+					}
+				}
+				for _, ev := range batch {
+					ring.Push(ev)
+				}
+				return
+			}
+			return
+		}
+
+		for _, item := range batch {
+			raw, _ := json.Marshal(item)
+			log.Printf("telemetry event ready: %s", string(raw))
 		}
 	}
 
@@ -114,10 +199,11 @@ func main() {
 			if procEvents, err := sensor.PollUserspaceProcessDiff(); err == nil {
 				for _, pev := range procEvents {
 					ring.Push(TelemetryEnvelope{
-						SchemaVersion: "0.2.0",
+						SchemaVersion: canonicalSchemaVersion,
+						EventID:       newUUIDv4(),
 						TenantID:      tenantID,
 						AgentID:       agentID,
-						EventType:     pev.Kind,
+						EventType:     mapKernelKindToEventType(pev.Kind),
 						SeverityHint:  "info",
 						OccurredAt:    pev.OccurredAt,
 						Host:          hostMeta,
@@ -136,14 +222,16 @@ func main() {
 			if changes, err := fim.Scan(); err == nil {
 				for _, ch := range changes {
 					ring.Push(TelemetryEnvelope{
-						SchemaVersion: "0.2.0",
+						SchemaVersion: canonicalSchemaVersion,
+						EventID:       newUUIDv4(),
 						TenantID:      tenantID,
 						AgentID:       agentID,
-						EventType:     "fim_file_" + ch.Action,
+						EventType:     "file_integrity",
 						SeverityHint:  "high",
 						OccurredAt:    ch.DetectedAt,
 						Host:          hostMeta,
 						Payload: map[string]any{
+							"fim_action":  ch.Action,
 							"path":        ch.Path,
 							"prev_sha256": ch.PrevSHA256,
 							"new_sha256":  ch.NewSHA256,
@@ -154,7 +242,8 @@ func main() {
 		}
 
 		ring.Push(TelemetryEnvelope{
-			SchemaVersion: "0.2.0",
+			SchemaVersion: canonicalSchemaVersion,
+			EventID:       newUUIDv4(),
 			TenantID:      tenantID,
 			AgentID:       agentID,
 			EventType:     "agent_heartbeat",
@@ -171,7 +260,7 @@ func main() {
 				"ebpf_reason":     caps.Reason,
 			},
 		})
-		flushRing()
+		flushRing(ctx)
 	}
 
 	emitCycle()
@@ -181,7 +270,15 @@ func main() {
 	for {
 		select {
 		case <-ctx.Done():
-			log.Println("govshield linux-endpoint agent shutting down cleanly")
+			log.Println("govshield linux-endpoint agent draining buffered telemetry before shutdown")
+			shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
+			flushRing(shutdownCtx)
+			shutdownCancel()
+			if diskSpool != nil {
+				if rem := ring.Drain(4096); len(rem) > 0 {
+					_ = diskSpool.Append(rem)
+				}
+			}
 			return
 		case kev, ok := <-bridgeCh:
 			if !ok {
@@ -194,26 +291,31 @@ func main() {
 				sev = "medium"
 			}
 			ring.Push(TelemetryEnvelope{
-				SchemaVersion: "0.2.0",
+				SchemaVersion: canonicalSchemaVersion,
+				EventID:       newUUIDv4(),
 				TenantID:      tenantID,
 				AgentID:       agentID,
-				EventType:     kev.Kind,
+				EventType:     mapKernelKindToEventType(kev.Kind),
 				SeverityHint:  sev,
 				OccurredAt:    kev.OccurredAt,
 				Host:          hostMeta,
 				Payload: map[string]any{
-					"pid":            kev.PID,
-					"uid":            kev.UID,
-					"comm":           kev.Comm,
-					"path":           kev.Path,
-					"dst_port":       kev.DstPort,
-					"addr_family":    kev.AddrFamily,
-					"flags":          kev.Flags,
-					"telemetry_mode": "ebpf_ringbuf_active",
+					"kernel_event_kind": kev.Kind,
+					"pid":               kev.PID,
+					"tid":               kev.TGID,
+					"uid":               kev.UID,
+					"comm":              kev.Comm,
+					"path":              kev.Path,
+					"argv":              kev.Argv,
+					"dst_ipv4":          kev.DstIPv4,
+					"dst_port":          kev.DstPort,
+					"addr_family":       kev.AddrFamily,
+					"flags":             kev.Flags,
+					"telemetry_mode":    "ebpf_ringbuf_active",
 				},
 			})
-			if ring.Len() >= 16 {
-				flushRing()
+			if ring.Len() >= 32 {
+				flushRing(ctx)
 			}
 		case <-ticker.C:
 			emitCycle()

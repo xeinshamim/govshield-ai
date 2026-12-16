@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -236,6 +237,57 @@ export async function fetchPlatformReadiness(): Promise<PlatformReadinessRespons
     throw new Error(await parseApiError(res));
   }
   return (await res.json()) as PlatformReadinessResponse;
+}
+
+export interface FirestoreAdminAuthority {
+  isFirestorePlatformAdmin: boolean;
+  isFirestoreTenantAdmin: boolean;
+  membershipRole: TenantRole | null;
+}
+
+export async function resolveFirestoreTenantAdmin(tenantId: string): Promise<FirestoreAdminAuthority> {
+  const uid = await requireVerifiedAuthUid();
+  if (!uid) {
+    return { isFirestorePlatformAdmin: false, isFirestoreTenantAdmin: false, membershipRole: null };
+  }
+
+  let isFirestorePlatformAdmin = false;
+  let isFirestoreTenantAdmin = false;
+  let membershipRole: TenantRole | null = null;
+
+  try {
+    const adminSnap = await getDoc(doc(db, 'platformAdmins', uid));
+    if (adminSnap.exists()) {
+      const data = adminSnap.data();
+      if (data.status === 'ACTIVE' && data.role === 'PLATFORM_SUPER_ADMIN') {
+        isFirestorePlatformAdmin = true;
+        isFirestoreTenantAdmin = true;
+        membershipRole = 'PLATFORM_SUPER_ADMIN';
+      }
+    }
+  } catch {
+    // Non-admin users do not have an active platformAdmins document
+  }
+
+  if (tenantId) {
+    try {
+      const memSnap = await getDoc(doc(db, 'tenants', tenantId, 'memberships', uid));
+      if (memSnap.exists()) {
+        const data = memSnap.data();
+        if (data.status === 'ACTIVE' && typeof data.role === 'string') {
+          const role = data.role as TenantRole;
+          membershipRole = membershipRole ?? role;
+          if (role === 'PLATFORM_SUPER_ADMIN' || role === 'ORG_ADMIN') {
+            isFirestoreTenantAdmin = true;
+          }
+        }
+      }
+    } catch {
+      // Membership document may not exist for this tenant
+    }
+  }
+
+  return { isFirestorePlatformAdmin, isFirestoreTenantAdmin, membershipRole };
 }
 
 export async function listAccessibleTenants(isPlatformAdmin: boolean): Promise<TenantRecord[]> {
@@ -562,6 +614,34 @@ export async function updateOrganizationVerification(input: {
     targetId: input.orgId,
     decision: 'ALLOW',
     summary: `Updated organization ${input.code} verification status to ${input.verificationStatus}`.slice(0, 390),
+  });
+}
+
+export async function deleteTenantOrganization(input: {
+  tenantId: string;
+  orgId: string;
+  code: string;
+  verificationStatus: OrgVerificationStatus;
+  actorRole: string;
+}): Promise<void> {
+  const uid = await requireVerifiedAuthUid();
+  if (!uid) throw new Error('Verified signed-in session required.');
+
+  const path = `tenants/${input.tenantId}/organizations/${input.orgId}`;
+  try {
+    await deleteDoc(doc(db, 'tenants', input.tenantId, 'organizations', input.orgId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+
+  await appendAuditEvent({
+    tenantId: input.tenantId,
+    actorRole: input.actorRole,
+    action: 'organization.deleted',
+    targetType: 'organization',
+    targetId: input.orgId,
+    decision: 'ALLOW',
+    summary: `Deleted organization ${input.code} (${input.verificationStatus}) from tenant registry`.slice(0, 390),
   });
 }
 

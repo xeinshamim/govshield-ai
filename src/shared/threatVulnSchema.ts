@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SIEM_SEVERITY_VALUES, SiemSeverity } from './siemSchema.ts';
+import { SIEM_SEVERITY_VALUES, type SiemSeverity } from './siemSchema.ts';
 
 export const THREAT_FEED_SOURCE_TYPES = [
   'BGD_CIRT_ADVISORY',

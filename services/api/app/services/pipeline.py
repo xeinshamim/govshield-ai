@@ -8,11 +8,22 @@ from app.ai.service import SovereignAiAdvisor
 from app.approvals.workflow import HumanApprovalRegistry
 from app.commercial.iso27001 import build_iso27001_readiness_pack
 from app.commercial.licensing import verify_signed_license
-from app.core.security import ActorPrincipal, authorize_action, verify_audit_chain
+from app.core.merkle import compute_merkle_root, generate_merkle_proof, verify_merkle_proof
+from app.core.security import (
+    ActorPrincipal,
+    authorize_action,
+    compute_audit_entry_hash,
+    verify_audit_chain,
+)
 from app.detection.engine import DetectionEngine
 from app.pilots.reporting import generate_pilot_executive_report
 from app.repositories.storage import SovereignRepository
+from app.repositories.telemetry_tier import NoopTelemetryColdTier, TelemetryColdTierSink
 from app.schemas.events import build_nats_event_subject, validate_event_v0
+
+import logging
+
+_pipeline_logger = logging.getLogger("govshield.pipeline")
 
 ALLOWED_TRIAGE_STATUSES = frozenset({"triaged", "in_progress", "resolved", "false_positive"})
 
@@ -38,12 +49,28 @@ class SovereignDefensePipeline:
         ai_advisor: SovereignAiAdvisor | None = None,
         license_verification_key: str | None = None,
         approval_registry: HumanApprovalRegistry | None = None,
+        merkle_batch_anchoring: bool | None = None,
+        cold_tier_sink: TelemetryColdTierSink | None = None,
+        strict_cold_tier: bool | None = None,
     ) -> None:
         self._repo = repository
         self._engine = engine
         self._ai_advisor = ai_advisor or SovereignAiAdvisor()
         self._license_verification_key = license_verification_key
         self._approvals = approval_registry or HumanApprovalRegistry()
+        self._cold_tier: TelemetryColdTierSink = cold_tier_sink or NoopTelemetryColdTier()
+        if strict_cold_tier is None:
+            self._strict_cold_tier = os.environ.get(
+                "GOVSHIELD_CLICKHOUSE_STRICT", "false"
+            ).strip().lower() in {"1", "true", "yes"}
+        else:
+            self._strict_cold_tier = bool(strict_cold_tier)
+        if merkle_batch_anchoring is None:
+            self._merkle_batch_anchoring = os.environ.get(
+                "GOVSHIELD_MERKLE_BATCH_ANCHORING", "false"
+            ).strip().lower() in {"1", "true", "yes"}
+        else:
+            self._merkle_batch_anchoring = bool(merkle_batch_anchoring)
 
     def ingest_event(
         self,
@@ -95,14 +122,150 @@ class SovereignDefensePipeline:
             "alerts_generated": generated_alerts,
         }
 
+    def ingest_events_batch(
+        self,
+        actor: ActorPrincipal,
+        tenant_id: str,
+        raw_events: list[dict[str, Any]],
+        request_id: str | None = None,
+    ) -> dict[str, Any]:
+        """
+        Validate, bulk-persist, and correlate a tenant-scoped batch of EventV0 records
+        in a single database transaction under PostgreSQL RLS (MED-03).
+        """
+        authorize_action(actor, "events:ingest", target_tenant_id=tenant_id)
+        if not raw_events:
+            return {
+                "accepted": 0,
+                "inserted": 0,
+                "duplicates": 0,
+                "alerts_generated": [],
+            }
+
+        for raw_event in raw_events:
+            errors = validate_event_v0(raw_event)
+            if errors:
+                raise EventValidationError(errors)
+            if str(raw_event["tenant_id"]) != tenant_id:
+                raise EventValidationError(
+                    ["All events in a tenant batch must share the authorized tenant_id."]
+                )
+
+        req_id = request_id or str(uuid.uuid4())
+        new_ids = self._repo.insert_events_batch_returning_new_ids(tenant_id, raw_events)
+
+        seen_new: set[str] = set()
+        new_events: list[dict[str, Any]] = []
+        generated_alerts: list[dict[str, Any]] = []
+        for raw_event in raw_events:
+            eid = str(raw_event["event_id"])
+            if eid not in new_ids or eid in seen_new:
+                continue
+            seen_new.add(eid)
+            new_events.append(raw_event)
+            alerts = self._engine.evaluate(raw_event)
+            for alert in alerts:
+                self._repo.insert_alert(tenant_id, alert)
+                if not self._merkle_batch_anchoring:
+                    self._repo.append_audit_log(
+                        tenant_id=tenant_id,
+                        actor_sub=actor.sub,
+                        actor_role=actor.role,
+                        action="alert.generated",
+                        resource_type="security_alert",
+                        resource_id=str(alert["alert_id"]),
+                        request_id=req_id,
+                        metadata={
+                            "rule_id": alert["rule_id"],
+                            "severity": alert["severity"],
+                            "mitre_techniques": alert["mitre_techniques"],
+                        },
+                    )
+                generated_alerts.append(alert)
+
+        cold_tier_written = 0
+        if new_events and self._cold_tier.mode != "postgres_only":
+            try:
+                cold_tier_written = self._cold_tier.write_events_batch(tenant_id, new_events)
+            except Exception as exc:
+                _pipeline_logger.warning(
+                    "ClickHouse cold-tier archival failure for tenant=%s: %s",
+                    tenant_id,
+                    exc,
+                )
+                if self._strict_cold_tier:
+                    raise
+
+        merkle_anchor: dict[str, Any] | None = None
+        if self._merkle_batch_anchoring and generated_alerts:
+            leaf_records = [
+                {
+                    "alert_id": str(a["alert_id"]),
+                    "tenant_id": tenant_id,
+                    "rule_id": a["rule_id"],
+                    "severity": a["severity"],
+                    "mitre_techniques": a["mitre_techniques"],
+                    "detected_at": a.get("detected_at"),
+                }
+                for a in generated_alerts
+            ]
+            merkle_root, leaf_hashes = compute_merkle_root(leaf_records)
+            proofs = {
+                leaf_records[idx]["alert_id"]: generate_merkle_proof(leaf_hashes, idx)
+                for idx in range(len(leaf_records))
+            }
+            anchor_entry = self._repo.append_audit_log(
+                tenant_id=tenant_id,
+                actor_sub=actor.sub,
+                actor_role=actor.role,
+                action="alert.batch_merkle_anchored",
+                resource_type="merkle_batch",
+                resource_id=merkle_root,
+                request_id=req_id,
+                metadata={
+                    "merkle_root": merkle_root,
+                    "leaf_count": len(leaf_records),
+                    "hash_algorithm": "sha256-rfc6962",
+                    "first_alert_id": leaf_records[0]["alert_id"],
+                    "last_alert_id": leaf_records[-1]["alert_id"],
+                },
+            )
+            merkle_anchor = {
+                "merkle_root": merkle_root,
+                "leaf_count": len(leaf_records),
+                "hash_algorithm": "sha256-rfc6962",
+                "audit_id": anchor_entry.get("id"),
+                "entry_hash": anchor_entry.get("entry_hash"),
+                "leaf_records": leaf_records,
+                "proofs": proofs,
+            }
+
+        result: dict[str, Any] = {
+            "accepted": len(raw_events),
+            "inserted": len(seen_new),
+            "duplicates": len(raw_events) - len(seen_new),
+            "alerts_generated": generated_alerts,
+            "cold_tier_written": cold_tier_written,
+        }
+        if merkle_anchor is not None:
+            result["merkle_anchor"] = merkle_anchor
+        return result
+
     def list_alerts(
         self,
         actor: ActorPrincipal,
         tenant_id: str,
         status_filter: str | None = None,
+        limit: int = 200,
+        offset: int = 0,
     ) -> list[dict[str, Any]]:
         authorize_action(actor, "alerts:read", target_tenant_id=tenant_id)
-        return self._repo.list_alerts(tenant_id, status_filter=status_filter)
+        return self._repo.list_alerts(
+            tenant_id,
+            status_filter=status_filter,
+            limit=limit,
+            offset=offset,
+        )
 
     def triage_alert(
         self,
@@ -177,21 +340,102 @@ class SovereignDefensePipeline:
         self,
         actor: ActorPrincipal,
         tenant_id: str,
+        limit: int = 200,
+        after_id: int = 0,
     ) -> list[dict[str, Any]]:
         authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
-        return self._repo.list_audit_logs(tenant_id)
+        return self._repo.list_audit_logs(tenant_id, limit=limit, after_id=after_id)
 
     def verify_tenant_audit_chain(
         self,
         actor: ActorPrincipal,
         tenant_id: str,
+        batch_size: int = 500,
     ) -> dict[str, Any]:
+        """
+        Verify WORM audit hash chain in bounded cursor batches (HIGH-04) so large
+        production audit tables never cause unbounded memory allocation / OOM.
+        """
         authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
-        entries = self._repo.list_audit_logs(tenant_id)
+        safe_batch = max(50, min(int(batch_size), 500))
+        after_id = 0
+        expected_prev = "GENESIS"
+        checked = 0
+        valid = True
+
+        while True:
+            chunk = self._repo.list_audit_logs(tenant_id, limit=safe_batch, after_id=after_id)
+            if not chunk:
+                break
+            for entry in chunk:
+                checked += 1
+                if entry.get("prev_hash") != expected_prev:
+                    valid = False
+                    break
+                expected_hash = compute_audit_entry_hash(
+                    prev_hash=str(entry.get("prev_hash", "")),
+                    tenant_id=str(entry.get("tenant_id", "")),
+                    actor_sub=str(entry.get("actor_sub", "")),
+                    action=str(entry.get("action", "")),
+                    resource_id=str(entry.get("resource_id", "")),
+                    created_at_iso=str(entry.get("created_at", "")),
+                    metadata=entry.get("metadata") if isinstance(entry.get("metadata"), dict) else {},
+                )
+                if entry.get("entry_hash") != expected_hash:
+                    valid = False
+                    break
+                expected_prev = str(entry.get("entry_hash", ""))
+                after_id = int(entry.get("id", after_id))
+            if not valid or len(chunk) < safe_batch:
+                break
+
         return {
             "tenant_id": tenant_id,
-            "checked_entries": len(entries),
-            "valid": verify_audit_chain(entries),
+            "checked_entries": checked,
+            "valid": valid,
+        }
+
+    def verify_merkle_inclusion(
+        self,
+        actor: ActorPrincipal,
+        tenant_id: str,
+        merkle_root: str,
+        leaf_record: dict[str, Any],
+        proof: list[dict[str, str]],
+        batch_size: int = 500,
+    ) -> dict[str, Any]:
+        """
+        Verify a cryptographic RFC 6962 Merkle inclusion proof AND confirm the claimed
+        root is anchored inside the requesting tenant's WORM audit_logs hash chain.
+        """
+        authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
+        proof_valid = verify_merkle_proof(leaf_record, proof, merkle_root)
+
+        anchor_audit_id: int | None = None
+        safe_batch = max(50, min(int(batch_size), 500))
+        after_id = 0
+        while True:
+            chunk = self._repo.list_audit_logs(tenant_id, limit=safe_batch, after_id=after_id)
+            if not chunk:
+                break
+            for entry in chunk:
+                after_id = int(entry.get("id", after_id))
+                if entry.get("action") == "alert.batch_merkle_anchored":
+                    meta = entry.get("metadata") if isinstance(entry.get("metadata"), dict) else {}
+                    if meta.get("merkle_root") == merkle_root:
+                        anchor_audit_id = int(entry.get("id", 0))
+                        break
+            if anchor_audit_id is not None or len(chunk) < safe_batch:
+                break
+
+        anchored = anchor_audit_id is not None
+        return {
+            "tenant_id": tenant_id,
+            "merkle_root": merkle_root,
+            "proof_valid": proof_valid,
+            "anchored_in_worm": anchored,
+            "anchor_audit_id": anchor_audit_id,
+            "verified": bool(proof_valid and anchored),
         }
 
     def generate_pilot_report(
@@ -247,7 +491,7 @@ class SovereignDefensePipeline:
         verification_key: str | None = None,
         request_id: str | None = None,
     ) -> dict[str, Any]:
-        authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
+        authorize_action(actor, "licensing:verify", target_tenant_id=tenant_id)
         resolved_key = (
             verification_key
             or self._license_verification_key

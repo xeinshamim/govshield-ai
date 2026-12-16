@@ -18,22 +18,28 @@ type FileChange struct {
 	DetectedAt string `json:"detected_at"`
 }
 
+type fileBaselineEntry struct {
+	sha256  string
+	size    int64
+	modNano int64
+}
+
 // FIMWatcher computes SHA-256 digests over monitored directories (e.g. /var/www, /etc)
-// to detect unauthorized webroot modifications or configuration tampering.
+// with a (size, mtime) metadata fast-path so unchanged files avoid re-hashing every cycle (MED-05).
 type FIMWatcher struct {
 	roots    []string
-	baseline map[string]string
+	baseline map[string]fileBaselineEntry
 }
 
 func NewFIMWatcher(roots []string) *FIMWatcher {
 	return &FIMWatcher{
 		roots:    append([]string(nil), roots...),
-		baseline: make(map[string]string),
+		baseline: make(map[string]fileBaselineEntry),
 	}
 }
 
 func (w *FIMWatcher) Scan() ([]FileChange, error) {
-	current := make(map[string]string)
+	current := make(map[string]fileBaselineEntry, len(w.baseline))
 
 	for _, root := range w.roots {
 		cleanRoot := filepath.Clean(root)
@@ -44,11 +50,28 @@ func (w *FIMWatcher) Scan() ([]FileChange, error) {
 			if d.IsDir() || d.Type()&os.ModeSymlink != 0 {
 				return nil
 			}
+			info, statErr := d.Info()
+			if statErr != nil {
+				return nil
+			}
+			size := info.Size()
+			modNano := info.ModTime().UnixNano()
+
+			// Metadata fast-path: skip re-hashing when size and nanosecond mtime match baseline
+			if prev, ok := w.baseline[path]; ok && prev.size == size && prev.modNano == modNano {
+				current[path] = prev
+				return nil
+			}
+
 			digest, hashErr := hashFileSHA256(path)
 			if hashErr != nil {
 				return nil
 			}
-			current[path] = digest
+			current[path] = fileBaselineEntry{
+				sha256:  digest,
+				size:    size,
+				modNano: modNano,
+			}
 			return nil
 		})
 		if err != nil {
@@ -65,32 +88,32 @@ func (w *FIMWatcher) Scan() ([]FileChange, error) {
 		return changes, nil
 	}
 
-	for path, newHash := range current {
-		prevHash, existed := w.baseline[path]
+	for path, cur := range current {
+		prev, existed := w.baseline[path]
 		if !existed {
 			changes = append(changes, FileChange{
 				Path:       path,
 				Action:     "created",
-				NewSHA256:  newHash,
+				NewSHA256:  cur.sha256,
 				DetectedAt: now,
 			})
-		} else if prevHash != newHash {
+		} else if prev.sha256 != cur.sha256 {
 			changes = append(changes, FileChange{
 				Path:       path,
 				Action:     "modified",
-				PrevSHA256: prevHash,
-				NewSHA256:  newHash,
+				PrevSHA256: prev.sha256,
+				NewSHA256:  cur.sha256,
 				DetectedAt: now,
 			})
 		}
 	}
 
-	for path, prevHash := range w.baseline {
+	for path, prev := range w.baseline {
 		if _, exists := current[path]; !exists {
 			changes = append(changes, FileChange{
 				Path:       path,
 				Action:     "deleted",
-				PrevSHA256: prevHash,
+				PrevSHA256: prev.sha256,
 				DetectedAt: now,
 			})
 		}

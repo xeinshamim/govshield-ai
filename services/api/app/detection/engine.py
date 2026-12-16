@@ -134,19 +134,87 @@ def _parse_iso_epoch(ts: str) -> float:
 class DetectionEngine:
     """
     Stateful per-tenant Sigma-compatible detection engine and time-window correlator.
-    Enforces strict tenant isolation on all correlation buckets and emits Alert Schema v0 records.
+    Enforces strict tenant isolation on all correlation buckets, bounds in-memory
+    state via periodic TTL pruning, and optionally uses Redis sorted sets for
+    multi-replica HA correlation.
     """
 
-    def __init__(self, rules: list[DetectionRule]) -> None:
+    def __init__(
+        self,
+        rules: list[DetectionRule],
+        *,
+        max_buckets: int = 10000,
+        redis_url: str | None = None,
+    ) -> None:
         self._rules = list(rules)
+        self._max_buckets = max(128, max_buckets)
+        self._max_window_seconds = max(
+            (r.correlation.window_seconds for r in self._rules),
+            default=60,
+        )
         # Keyed strictly by (tenant_id, rule_id, group_key_tuple) -> list[(epoch, event_id)]
         self._buckets: dict[tuple[str, str, tuple[str, ...]], list[tuple[float, str]]] = (
             defaultdict(list)
         )
+        self._redis_client: Any = None
+        if redis_url:
+            try:
+                import redis  # type: ignore
+
+                self._redis_client = redis.Redis.from_url(
+                    redis_url,
+                    socket_connect_timeout=2,
+                    socket_timeout=2,
+                    decode_responses=True,
+                )
+            except Exception:
+                self._redis_client = None
 
     @property
     def rules(self) -> list[DetectionRule]:
         return list(self._rules)
+
+    def _prune_stale_buckets(self, reference_epoch: float) -> None:
+        global_cutoff = reference_epoch - max(self._max_window_seconds, 60)
+        stale_keys = [
+            key
+            for key, entries in self._buckets.items()
+            if not entries or entries[-1][0] < global_cutoff
+        ]
+        for key in stale_keys:
+            self._buckets.pop(key, None)
+
+        while len(self._buckets) > self._max_buckets:
+            oldest_key = next(iter(self._buckets))
+            self._buckets.pop(oldest_key, None)
+
+    def _record_and_check_redis(
+        self,
+        tenant_id: str,
+        rule: DetectionRule,
+        group_values: tuple[str, ...],
+        occurred_epoch: float,
+        event_id: str,
+    ) -> list[str] | None:
+        if self._redis_client is None:
+            return None
+        try:
+            group_str = "|".join(group_values)
+            rkey = f"govshield:corr:{tenant_id}:{rule.rule_id}:{group_str}"
+            cutoff = occurred_epoch - rule.correlation.window_seconds
+            pipe = self._redis_client.pipeline()
+            pipe.zremrangebyscore(rkey, "-inf", cutoff)
+            pipe.zadd(rkey, {event_id: occurred_epoch})
+            pipe.expire(rkey, rule.correlation.window_seconds + 30)
+            pipe.zrange(rkey, -200, -1)
+            results = pipe.execute()
+            members: list[str] = list(results[3] or [])
+            if len(members) >= rule.correlation.threshold_count:
+                self._redis_client.delete(rkey)
+                return members
+            return []
+        except Exception:
+            return None
 
     def evaluate(self, event: dict[str, Any]) -> list[dict[str, Any]]:
         alerts: list[dict[str, Any]] = []
@@ -154,6 +222,9 @@ class DetectionEngine:
         tenant_id = str(event.get("tenant_id", ""))
         event_id = str(event.get("event_id", ""))
         occurred_epoch = _parse_iso_epoch(str(event["occurred_at"]))
+
+        if len(self._buckets) >= self._max_buckets:
+            self._prune_stale_buckets(occurred_epoch)
 
         for rule in self._rules:
             if not rule.enabled or rule.event_type != event_type:
@@ -169,19 +240,33 @@ class DetectionEngine:
                 str(_resolve_field(event, field_path) or "unknown")
                 for field_path in rule.correlation.group_by
             )
-            bucket_key = (tenant_id, rule.rule_id, group_values)
-            cutoff = occurred_epoch - rule.correlation.window_seconds
 
-            entries = [
-                (ts, eid) for (ts, eid) in self._buckets[bucket_key] if ts >= cutoff
-            ]
-            entries.append((occurred_epoch, event_id))
-            self._buckets[bucket_key] = entries
+            source_event_ids: list[str] | None = None
+            used_redis = False
+            if self._redis_client is not None:
+                redis_result = self._record_and_check_redis(
+                    tenant_id, rule, group_values, occurred_epoch, event_id
+                )
+                if redis_result is not None:
+                    used_redis = True
+                    source_event_ids = redis_result if redis_result else None
 
-            if len(entries) >= rule.correlation.threshold_count:
-                source_event_ids = [eid for (_, eid) in entries[-200:]]
-                # Reset correlation bucket after firing to prevent duplicate alert storms
-                self._buckets[bucket_key] = []
+            if not used_redis:
+                bucket_key = (tenant_id, rule.rule_id, group_values)
+                cutoff = occurred_epoch - rule.correlation.window_seconds
+
+                entries = [
+                    (ts, eid) for (ts, eid) in self._buckets[bucket_key] if ts >= cutoff
+                ]
+                entries.append((occurred_epoch, event_id))
+                self._buckets[bucket_key] = entries
+
+                if len(entries) >= rule.correlation.threshold_count:
+                    source_event_ids = [eid for (_, eid) in entries[-200:]]
+                    # Reset correlation bucket after firing to prevent duplicate alert storms
+                    self._buckets.pop(bucket_key, None)
+
+            if source_event_ids:
                 alerts.append(
                     {
                         "schema_version": EVENT_SCHEMA_VERSION,
@@ -201,3 +286,11 @@ class DetectionEngine:
                 )
 
         return alerts
+
+    def close(self) -> None:
+        if self._redis_client is not None:
+            try:
+                self._redis_client.close()
+            except Exception:
+                pass
+            self._redis_client = None

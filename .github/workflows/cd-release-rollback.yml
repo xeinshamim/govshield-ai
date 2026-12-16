@@ -28,12 +28,29 @@ on:
         description: "Target Sovereign deployment overlay"
         required: true
         type: choice
-        default: values.yaml
+        default: values-production.yaml
         options:
-          - values.yaml
+          - values-production.yaml
+          - values-multidc.yaml
           - values-airgapped.yaml
           - values-south-asia.yaml
           - values-gcc.yaml
+          - values.yaml
+      api_digest:
+        description: "Optional immutable sha256:... image digest for govshield-api (recommended for production)"
+        required: false
+        type: string
+        default: ""
+      ingest_digest:
+        description: "Optional immutable sha256:... image digest for govshield-ingest (recommended for production)"
+        required: false
+        type: string
+        default: ""
+      console_digest:
+        description: "Optional immutable sha256:... image digest for govshield-console (recommended for production)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -50,17 +67,33 @@ jobs:
         with:
           python-version: "3.11"
       - uses: azure/setup-helm@v4
+      - name: Run Sovereign Production Release Pre-Flight Verifier
+        env:
+          API_DIGEST: ${{ inputs.api_digest }}
+          INGEST_DIGEST: ${{ inputs.ingest_digest }}
+          CONSOLE_DIGEST: ${{ inputs.console_digest }}
+        run: |
+          bash infrastructure/scripts/verify-production-release.sh
       - name: Verify Core API Bytecode, Security & Approval Tests
         working-directory: services/api
+        env:
+          GOVSHIELD_TESTING: "1"
         run: |
-          python3 -m py_compile app/main.py app/core/config.py app/core/security.py app/core/oidc.py app/core/rate_limit.py app/approvals/workflow.py app/services/pipeline.py app/ai/providers.py app/pilots/reporting.py app/commercial/licensing.py app/commercial/iso27001.py
+          python3 -m compileall -q app
           python3 -m unittest discover -s tests -v
       - name: Verify Helm Chart & Sovereign Egress Rules
+        env:
+          HELM_VALUES: ${{ inputs.helm_values_file || 'values-production.yaml' }}
         run: |
           helm lint infrastructure/helm/govshield-platform
-          helm template govshield infrastructure/helm/govshield-platform \
-            -f infrastructure/helm/govshield-platform/values.yaml \
-            -f "infrastructure/helm/govshield-platform/${{ inputs.helm_values_file || 'values.yaml' }}" > /tmp/release-manifest.yaml
+          VALUES_ARGS=(-f infrastructure/helm/govshield-platform/values.yaml)
+          if [ "$HELM_VALUES" = "values-multidc.yaml" ]; then
+            VALUES_ARGS+=(-f infrastructure/helm/govshield-platform/values-production.yaml -f infrastructure/helm/govshield-platform/values-multidc.yaml)
+          elif [ "$HELM_VALUES" != "values.yaml" ]; then
+            VALUES_ARGS+=(-f "infrastructure/helm/govshield-platform/${HELM_VALUES}")
+          fi
+          helm template govshield infrastructure/helm/govshield-platform "${VALUES_ARGS[@]}" > /tmp/release-manifest.yaml
+          ! grep -q '0\.0\.0\.0/0' /tmp/release-manifest.yaml
           sha256sum /tmp/release-manifest.yaml > /tmp/release-manifest.sha256
       - uses: actions/upload-artifact@v4
         with:
@@ -82,7 +115,10 @@ jobs:
       - name: Validate Version Tag & Execute Atomic Helm Deploy
         env:
           TARGET_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.target_version || github.ref_name }}
-          HELM_VALUES: ${{ inputs.helm_values_file || 'values.yaml' }}
+          HELM_VALUES: ${{ inputs.helm_values_file || 'values-production.yaml' }}
+          API_DIGEST: ${{ inputs.api_digest }}
+          INGEST_DIGEST: ${{ inputs.ingest_digest }}
+          CONSOLE_DIGEST: ${{ inputs.console_digest }}
           KUBECONFIG_B64: ${{ secrets.PRODUCTION_KUBECONFIG_B64 }}
         run: |
           if ! [[ "$TARGET_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -96,13 +132,32 @@ jobs:
           mkdir -p ~/.kube
           printf '%s' "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
           chmod 600 ~/.kube/config
+          DIGEST_ARGS=()
+          if [ -n "${API_DIGEST:-}" ]; then DIGEST_ARGS+=(--set "api.image.digest=${API_DIGEST}"); fi
+          if [ -n "${INGEST_DIGEST:-}" ]; then DIGEST_ARGS+=(--set "ingest.image.digest=${INGEST_DIGEST}"); fi
+          if [ -n "${CONSOLE_DIGEST:-}" ]; then DIGEST_ARGS+=(--set "console.image.digest=${CONSOLE_DIGEST}"); fi
           helm history govshield -n govshield-system || true
+          VALUES_ARGS=(-f infrastructure/helm/govshield-platform/values.yaml)
+          if [ "$HELM_VALUES" = "values-multidc.yaml" ]; then
+            VALUES_ARGS+=(-f infrastructure/helm/govshield-platform/values-production.yaml -f infrastructure/helm/govshield-platform/values-multidc.yaml)
+          elif [ "$HELM_VALUES" != "values.yaml" ]; then
+            VALUES_ARGS+=(-f "infrastructure/helm/govshield-platform/${HELM_VALUES}")
+          fi
           helm upgrade --install govshield infrastructure/helm/govshield-platform \
             -n govshield-system --create-namespace \
-            -f infrastructure/helm/govshield-platform/values.yaml \
-            -f "infrastructure/helm/govshield-platform/${HELM_VALUES}" \
+            "${VALUES_ARGS[@]}" \
             --set "global.imageTag=${TARGET_VERSION}" \
+            --set "api.image.tag=${TARGET_VERSION}" \
+            --set "ingest.image.tag=${TARGET_VERSION}" \
+            --set "console.image.tag=${TARGET_VERSION}" \
+            "${DIGEST_ARGS[@]}" \
             --atomic --wait --timeout 10m
+          kubectl rollout status deployment/govshield-api -n govshield-system --timeout=3m
+          kubectl rollout status deployment/govshield-ingest -n govshield-system --timeout=3m
+          kubectl rollout status deployment/govshield-console -n govshield-system --timeout=3m
+          if kubectl get deployment govshield-correlator -n govshield-system >/dev/null 2>&1; then
+            kubectl rollout status deployment/govshield-correlator -n govshield-system --timeout=3m
+          fi
 
   rollback-production:
     name: Human-Approved Production Rollback

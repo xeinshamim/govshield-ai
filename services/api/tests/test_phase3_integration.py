@@ -78,12 +78,15 @@ class Phase3IntegrationTests(unittest.TestCase):
         )
 
     def test_bundled_sovereign_rules_load_cleanly(self) -> None:
-        self.assertEqual(len(self.rules), 4)
+        self.assertEqual(len(self.rules), 7)
         rule_ids = {r.rule_id for r in self.rules}
         self.assertIn("gs-fim-webroot-defacement-001", rule_ids)
         self.assertIn("gs-ransomware-backup-tamper-002", rule_ids)
         self.assertIn("gs-auth-bruteforce-corr-003", rule_ids)
         self.assertIn("gs-proc-reverse-shell-004", rule_ids)
+        self.assertIn("gs-win-powershell-encoded-005", rule_ids)
+        self.assertIn("gs-win-lsass-credential-dump-006", rule_ids)
+        self.assertIn("gs-win-suspicious-service-install-007", rule_ids)
 
     def test_end_to_end_fim_defacement_detection_suppression_triage_and_worm_chain(self) -> None:
         # 1. Approved CI deployment bot modification must be suppressed (zero false positive)

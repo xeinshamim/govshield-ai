@@ -27,8 +27,19 @@ CREATE TABLE IF NOT EXISTS detection_rules_registry (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Enable RLS and Force RLS
+-- Enable RLS and Force RLS with explicit tenant isolation policy
 ALTER TABLE detection_rules_registry ENABLE ROW LEVEL SECURITY;
 ALTER TABLE detection_rules_registry FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_detection_rules_reg_isolation ON detection_rules_registry;
+CREATE POLICY p_detection_rules_reg_isolation ON detection_rules_registry
+    FOR ALL
+    USING (
+        tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 COMMIT;

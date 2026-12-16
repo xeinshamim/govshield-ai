@@ -1,14 +1,14 @@
 import crypto from 'crypto';
 import {
-  CorrelateIocsRequest,
-  ExportStixBundleRequest,
-  IocType,
-  ParseStixBundleRequest,
-  ScoreVulnerabilityRequest,
-  TlpLevel,
-  VulnPriorityTier,
+  type CorrelateIocsRequest,
+  type ExportStixBundleRequest,
+  type IocType,
+  type ParseStixBundleRequest,
+  type ScoreVulnerabilityRequest,
+  type TlpLevel,
+  type VulnPriorityTier,
 } from '../shared/threatVulnSchema.ts';
-import { SiemSeverity } from '../shared/siemSchema.ts';
+import { type SiemSeverity } from '../shared/siemSchema.ts';
 
 function sha256Hex(value: string): string {
   return crypto.createHash('sha256').update(value, 'utf8').digest('hex');

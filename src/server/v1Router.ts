@@ -1,22 +1,23 @@
-import { Router, Response } from 'express';
+import { Router, type Response } from 'express';
 import crypto from 'crypto';
 import { z } from 'zod';
 import {
   attachCorrelationId,
-  AuthenticatedRequest,
+  type AuthenticatedRequest,
   authorizeTenantAccess,
+  requireAnyRole,
   requirePlatformAdmin,
   requirePrivilegedMfa,
   requireVerifiedAuth,
 } from './authMiddleware.ts';
 import { sendProblem } from './problemDetails.ts';
 import {
-  GovShieldRole,
+  type GovShieldRole,
   identityGovernance,
 } from './identityGovernanceService.ts';
 import {
   distributedRateLimiter,
-  RateLimitResult,
+  type RateLimitResult,
 } from './rateLimiter.ts';
 import {
   createBackupRequestSchema,
@@ -27,6 +28,7 @@ import {
   getRestrictedRunbooksForRoles,
   listMasterDocsCatalog,
   loadAllowlistedDocument,
+  loadRestrictedDocument,
 } from './docsService.ts';
 import {
   executeSovereignAiInference,
@@ -286,7 +288,92 @@ function formatZodErrors(err: z.ZodError): Record<string, string> {
   return fieldErrors;
 }
 
+const SOC_ANALYST_ROLES: readonly GovShieldRole[] = [
+  'PLATFORM_SUPER_ADMIN',
+  'ORG_ADMIN',
+  'SOC_MANAGER',
+  'SOC_ANALYST',
+  'FORENSIC_INVESTIGATOR',
+];
+
+const SOC_APPROVER_ROLES: readonly GovShieldRole[] = [
+  'PLATFORM_SUPER_ADMIN',
+  'ORG_ADMIN',
+  'SOC_MANAGER',
+];
+
+const AUDIT_ROLES: readonly GovShieldRole[] = [
+  'PLATFORM_SUPER_ADMIN',
+  'ORG_ADMIN',
+  'SOC_MANAGER',
+  'SOC_ANALYST',
+  'AUDITOR',
+];
+
 v1Router.use(attachCorrelationId);
+
+// Global tiered distributed rate limiter covering 100% of /api/v1/* routes (HIGH-03)
+v1Router.use(async (req: AuthenticatedRequest, res: Response, next) => {
+  const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+  const isMutation = req.method !== 'GET' && req.method !== 'HEAD';
+  const reqPath = req.path;
+
+  let routeClass = isMutation ? 'v1-mutation' : 'v1-read';
+  let maxRequests = isMutation ? 60 : 180;
+  const windowMs = 60_000;
+
+  if (reqPath.startsWith('/live/')) {
+    routeClass = 'v1-external-probe';
+    maxRequests = 20;
+  } else if (reqPath.startsWith('/admin/')) {
+    routeClass = 'v1-admin';
+    maxRequests = 30;
+  } else if (reqPath.includes('/ai') || reqPath.endsWith('/ai-draft') || reqPath.endsWith('/ai-synthesize')) {
+    routeClass = 'v1-ai-gate';
+    maxRequests = 15;
+  }
+
+  const tenantHint =
+    typeof req.query.tenantId === 'string'
+      ? req.query.tenantId
+      : typeof req.body?.tenantId === 'string'
+        ? req.body.tenantId
+        : 'global';
+
+  const result = await distributedRateLimiter.consume(
+    {
+      routeClass,
+      windowMs,
+      maxRequests,
+      failMode: isMutation ? 'fail-closed' : 'fail-open',
+    },
+    {
+      tenantId: tenantHint,
+      ip: req.ip || req.socket.remoteAddress || 'unknown',
+    },
+  );
+
+  res.setHeader('X-RateLimit-Limit', String(result.limit));
+  res.setHeader('X-RateLimit-Remaining', String(result.remaining));
+
+  if (!result.allowed) {
+    res.setHeader('Retry-After', String(result.retryAfterSec));
+    const isFailClosed = result.backend === 'FAIL_CLOSED_DENIED';
+    sendProblem(res, {
+      status: isFailClosed ? 503 : 429,
+      typeSlug: isFailClosed ? 'rate-limiter-unavailable' : 'rate-limit-exceeded',
+      title: isFailClosed ? 'Rate Limiter Unavailable' : 'Too Many Requests',
+      detail: isFailClosed
+        ? 'Distributed rate-limit store is unavailable in strict mode.'
+        : `Rate limit exceeded for ${routeClass}. Please retry after ${result.retryAfterSec}s.`,
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
+
+  next();
+});
 
 // ==========================================
 // 1. OPENAPI 3.0.3 CONTRACT (PHASES 1–8)
@@ -986,6 +1073,10 @@ v1Router.post('/audit/hash-entry', requireVerifiedAuth, (req: AuthenticatedReque
     return;
   }
 
+  if (!authorizeTenantAccess(req, res, parsed.data.tenantId, [...AUDIT_ROLES])) {
+    return;
+  }
+
   const actorUid = req.authIdentity!.uid;
   const eventCorrelationId = parsed.data.correlationId || correlationId;
   const entryHash = computeCanonicalAuditHash({
@@ -1028,6 +1119,9 @@ v1Router.post('/audit/verify-jobs', requireVerifiedAuth, (req: AuthenticatedRequ
   }
 
   const { tenantId, events } = parsed.data;
+  if (!authorizeTenantAccess(req, res, tenantId, [...AUDIT_ROLES])) {
+    return;
+  }
   const sorted = [...events].sort((a, b) => a.sequence - b.sequence);
   const brokenSequences: { sequence: number; reason: string }[] = [];
 
@@ -1099,7 +1193,11 @@ v1Router.post('/audit/verify-jobs', requireVerifiedAuth, (req: AuthenticatedRequ
 // ==========================================
 // 5. SOVEREIGN AI GATEWAY (/ai/analysis-requests)
 // ==========================================
-v1Router.post('/ai/analysis-requests', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/ai/analysis-requests',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const uid = req.authIdentity!.uid;
 
@@ -1212,7 +1310,11 @@ v1Router.get('/registry/taxonomy', requireVerifiedAuth, (req: AuthenticatedReque
   });
 });
 
-v1Router.post('/registry/stage-import', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/registry/stage-import',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_APPROVER_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = stageImportRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -1250,7 +1352,11 @@ v1Router.post('/registry/stage-import', requireVerifiedAuth, (req: Authenticated
   });
 });
 
-v1Router.post('/authorizations/evaluate', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/authorizations/evaluate',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = authorizationEvaluateRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2255,7 +2361,11 @@ v1Router.get('/detections/test-runs', requireVerifiedAuth, (req: AuthenticatedRe
   }
 });
 
-v1Router.post('/detections/validate', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/detections/validate',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = validateRuleRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2275,7 +2385,11 @@ v1Router.post('/detections/validate', requireVerifiedAuth, (req: AuthenticatedRe
   res.status(200).json({ ...result, correlationId });
 });
 
-v1Router.post('/detections/test-run', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/detections/test-run',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = testRuleRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2307,7 +2421,11 @@ v1Router.post('/detections/test-run', requireVerifiedAuth, (req: AuthenticatedRe
   res.status(200).json({ ...run.result, correlationId });
 });
 
-v1Router.post('/detections/ai-draft', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/detections/ai-draft',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const uid = req.authIdentity!.uid;
 
@@ -2388,7 +2506,12 @@ v1Router.post('/detections/ai-draft', requireVerifiedAuth, async (req: Authentic
   }
 });
 
-v1Router.post('/detections/sign-release', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/detections/sign-release',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_APPROVER_ROLES),
+  requirePrivilegedMfa,
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = signReleaseRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2915,7 +3038,11 @@ v1Router.get('/forensics/dossiers/:dossierId/verify', requireVerifiedAuth, (req:
   }
 });
 
-v1Router.post('/forensics/seal-manifest', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/forensics/seal-manifest',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = sealEvidenceRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2935,7 +3062,11 @@ v1Router.post('/forensics/seal-manifest', requireVerifiedAuth, (req: Authenticat
   res.status(200).json({ ...sealed, correlationId });
 });
 
-v1Router.post('/forensics/custody-hash', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/forensics/custody-hash',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = custodyHashRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2955,7 +3086,11 @@ v1Router.post('/forensics/custody-hash', requireVerifiedAuth, (req: Authenticate
   res.status(200).json({ ...hashed, correlationId });
 });
 
-v1Router.post('/forensics/verify-custody', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/forensics/verify-custody',
+  requireVerifiedAuth,
+  requireAnyRole(AUDIT_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = verifyCustodyChainRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2975,7 +3110,11 @@ v1Router.post('/forensics/verify-custody', requireVerifiedAuth, (req: Authentica
   res.status(200).json({ ...verification, correlationId });
 });
 
-v1Router.post('/forensics/ai-synthesize', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/forensics/ai-synthesize',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const uid = req.authIdentity!.uid;
 
@@ -3064,7 +3203,11 @@ v1Router.post('/forensics/ai-synthesize', requireVerifiedAuth, async (req: Authe
   }
 });
 
-v1Router.post('/forensics/export-package', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/forensics/export-package',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_APPROVER_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = buildExportPackageRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3104,7 +3247,11 @@ v1Router.post('/forensics/export-package', requireVerifiedAuth, (req: Authentica
 // ==========================================
 // 10. PHASE 6: THREAT INTELLIGENCE (STIX 2.1) & VULNERABILITY MANAGEMENT
 // ==========================================
-v1Router.post('/intel/parse-stix', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/intel/parse-stix',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = parseStixBundleRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3136,7 +3283,11 @@ v1Router.post('/intel/parse-stix', requireVerifiedAuth, (req: AuthenticatedReque
   res.status(200).json({ ...normalized.result, correlationId });
 });
 
-v1Router.post('/intel/correlate', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/intel/correlate',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = correlateIocsRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3156,7 +3307,11 @@ v1Router.post('/intel/correlate', requireVerifiedAuth, (req: AuthenticatedReques
   res.status(200).json({ ...correlated, correlationId });
 });
 
-v1Router.post('/intel/export-stix', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/intel/export-stix',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_APPROVER_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = exportStixBundleRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3188,7 +3343,11 @@ v1Router.post('/intel/export-stix', requireVerifiedAuth, (req: AuthenticatedRequ
   res.status(200).json(exported.result);
 });
 
-v1Router.post('/vulnerabilities/score-risk', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/vulnerabilities/score-risk',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = scoreVulnerabilityRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3223,7 +3382,11 @@ v1Router.post('/vulnerabilities/score-risk', requireVerifiedAuth, (req: Authenti
 // ==========================================
 // 11. PHASE 7: SOAR PLAYBOOKS & DUAL-CONTROL APPROVALS
 // ==========================================
-v1Router.post('/soar/validate-playbook', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/soar/validate-playbook',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = validatePlaybookRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3255,7 +3418,11 @@ v1Router.post('/soar/validate-playbook', requireVerifiedAuth, (req: Authenticate
   res.status(200).json({ ...validated.result, correlationId });
 });
 
-v1Router.post('/soar/dry-run', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/soar/dry-run',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = simulateDryRunRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3287,7 +3454,12 @@ v1Router.post('/soar/dry-run', requireVerifiedAuth, (req: AuthenticatedRequest, 
   res.status(200).json({ ...sim.result, correlationId });
 });
 
-v1Router.post('/soar/evaluate-execution', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/soar/evaluate-execution',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_APPROVER_ROLES),
+  requirePrivilegedMfa,
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = evaluateExecutionGateRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3323,7 +3495,11 @@ v1Router.post('/soar/evaluate-execution', requireVerifiedAuth, (req: Authenticat
   res.status(200).json({ ...evaluated.result, correlationId });
 });
 
-v1Router.post('/soar/rollback-plan', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/soar/rollback-plan',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_APPROVER_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = buildRollbackPlanRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3679,7 +3855,11 @@ v1Router.post('/sector/pqc-assets', requireVerifiedAuth, (req: AuthenticatedRequ
   }
 });
 
-v1Router.post('/sector/evaluate-compliance', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/sector/evaluate-compliance',
+  requireVerifiedAuth,
+  requireAnyRole(AUDIT_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = evaluateSectorComplianceRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3711,7 +3891,11 @@ v1Router.post('/sector/evaluate-compliance', requireVerifiedAuth, (req: Authenti
   res.status(200).json({ ...evaluated.result, correlationId });
 });
 
-v1Router.post('/sector/ot-passive-evaluate', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/sector/ot-passive-evaluate',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = ingestOtPassiveTelemetryRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3743,7 +3927,11 @@ v1Router.post('/sector/ot-passive-evaluate', requireVerifiedAuth, (req: Authenti
   res.status(200).json({ ...evaluated.result, correlationId });
 });
 
-v1Router.post('/sector/assess-pqc', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/sector/assess-pqc',
+  requireVerifiedAuth,
+  requireAnyRole(AUDIT_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = assessPqcReadinessRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3766,7 +3954,11 @@ v1Router.post('/sector/assess-pqc', requireVerifiedAuth, (req: AuthenticatedRequ
 // ==========================================
 // 13. LIVE SECURITY INSPECTORS & ATTESTATION (/live/*)
 // ==========================================
-v1Router.post('/live/inspect-surface', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/live/inspect-surface',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const uid = req.authIdentity!.uid;
 
@@ -3821,7 +4013,11 @@ v1Router.post('/live/inspect-surface', requireVerifiedAuth, async (req: Authenti
   res.status(200).json({ ...probed.result, correlationId });
 });
 
-v1Router.post('/live/inspect-asn', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/live/inspect-asn',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = inspectAsnRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3853,7 +4049,11 @@ v1Router.post('/live/inspect-asn', requireVerifiedAuth, async (req: Authenticate
   res.status(200).json({ ...asnResult.result, correlationId });
 });
 
-v1Router.post('/live/scan-sbom', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/live/scan-sbom',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = scanSbomRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3885,7 +4085,11 @@ v1Router.post('/live/scan-sbom', requireVerifiedAuth, async (req: AuthenticatedR
   res.status(200).json({ ...scanned.result, correlationId });
 });
 
-v1Router.post('/live/check-hibp-pwned', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/live/check-hibp-pwned',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = hibpCheckRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3917,7 +4121,11 @@ v1Router.post('/live/check-hibp-pwned', requireVerifiedAuth, async (req: Authent
   res.status(200).json({ ...checked.result, correlationId });
 });
 
-v1Router.post('/live/analyze-media', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/live/analyze-media',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const uid = req.authIdentity!.uid;
 
@@ -3986,7 +4194,11 @@ v1Router.post('/live/analyze-media', requireVerifiedAuth, async (req: Authentica
   }
 });
 
-v1Router.post('/live/compliance-attestation', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/live/compliance-attestation',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_APPROVER_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = liveAttestationRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -4006,7 +4218,11 @@ v1Router.post('/live/compliance-attestation', requireVerifiedAuth, (req: Authent
   res.status(200).json({ ...attested, correlationId });
 });
 
-v1Router.get('/live/runtime-stack', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.get(
+  '/live/runtime-stack',
+  requireVerifiedAuth,
+  requireAnyRole(AUDIT_ROLES),
+  async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const stack = await inspectRuntimeArchitectureStack();
   res.status(200).json({ ...stack, correlationId });
@@ -4406,25 +4622,30 @@ v1Router.get('/operations/bulletins', requireVerifiedAuth, (req: AuthenticatedRe
   });
 });
 
-v1Router.post('/operations/bulletins', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
-  const correlationId = req.correlationId!;
-  const parsed = createBulletinRequestSchema.safeParse(req.body);
-  if (!parsed.success) {
-    sendProblem(res, {
-      status: 400,
-      typeSlug: 'validation-error',
-      title: 'Validation Failed',
-      detail: 'Tactical bulletin payload failed validation.',
-      instance: req.originalUrl,
-      correlationId,
-      fieldErrors: formatZodErrors(parsed.error),
-    });
-    return;
-  }
+v1Router.post(
+  '/operations/bulletins',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_APPROVER_ROLES),
+  requirePrivilegedMfa,
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const parsed = createBulletinRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Tactical bulletin payload failed validation.',
+        instance: req.originalUrl,
+        correlationId,
+        fieldErrors: formatZodErrors(parsed.error),
+      });
+      return;
+    }
 
-  if (!authorizeTenantAccess(req, res, parsed.data.tenantId)) {
-    return;
-  }
+    if (!authorizeTenantAccess(req, res, parsed.data.tenantId, [...SOC_APPROVER_ROLES])) {
+      return;
+    }
 
   const bulletin = operationsVault.createBulletin({
     tenantId: parsed.data.tenantId,
@@ -4436,12 +4657,13 @@ v1Router.post('/operations/bulletins', requireVerifiedAuth, (req: AuthenticatedR
     department: parsed.data.department,
   });
 
-  res.status(201).json({
-    provenance: 'REAL',
-    correlationId,
-    bulletin,
-  });
-});
+    res.status(201).json({
+      provenance: 'REAL',
+      correlationId,
+      bulletin,
+    });
+  },
+);
 
 v1Router.post('/operations/bulletins/:id/ack', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
@@ -4551,33 +4773,81 @@ v1Router.get('/docs/restricted', requireVerifiedAuth, (req: AuthenticatedRequest
   });
 });
 
+v1Router.get(
+  '/docs/restricted-document',
+  requireVerifiedAuth,
+  requireAnyRole(AUDIT_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const docId = typeof req.query.docId === 'string' ? req.query.docId.trim() : '';
+    if (!/^[a-z0-9\-]{2,64}$/.test(docId)) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'invalid-doc-id',
+        title: 'Invalid Document Identifier',
+        detail: 'Document identifier failed strict allowlist format validation.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
+    const loaded = loadRestrictedDocument(docId);
+    if (!loaded) {
+      sendProblem(res, {
+        status: 404,
+        typeSlug: 'document-not-found',
+        title: 'Document Not Found',
+        detail: `Document '${docId}' is not in the catalog.`,
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
+    res.status(200).json({
+      provenance: 'REAL',
+      source: 'govshield-server-restricted-docs-reader',
+      environment: process.env.NODE_ENV === 'production' ? 'production' : 'sandbox-preview',
+      fetchedAtIso: new Date().toISOString(),
+      correlationId,
+      ...loaded,
+    });
+  },
+);
+
 // ==========================================
 // 14. SECURITY CASE MANAGEMENT & THREAT HUNTING
 // ==========================================
-v1Router.post('/cases/create', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
-  const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
-  const parsed = createCaseRequestSchema.safeParse(req.body);
-  if (!parsed.success) {
-    sendProblem(res, {
-      status: 400,
-      typeSlug: 'case-validation-failed',
-      title: 'Validation Failed',
-      detail: parsed.error.issues.map((i) => i.message).join('; '),
-      instance: req.originalUrl,
-      correlationId,
-    });
-    return;
-  }
-  const tenantId = parsed.data.tenantId;
-  if (!authorizeTenantAccess(req, res, tenantId)) return;
+v1Router.post(
+  '/cases/create',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+    const parsed = createCaseRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'case-validation-failed',
+        title: 'Validation Failed',
+        detail: parsed.error.issues.map((i) => i.message).join('; '),
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    const tenantId = parsed.data.tenantId;
+    if (!authorizeTenantAccess(req, res, tenantId, [...SOC_ANALYST_ROLES])) return;
 
-  const created = caseAsmService.createCase(parsed.data, req.authIdentity!.uid);
-  res.status(201).json({
-    provenance: 'REAL',
-    correlationId,
-    case: created,
-  });
-});
+    const created = caseAsmService.createCase(parsed.data, req.authIdentity!.uid);
+    res.status(201).json({
+      provenance: 'REAL',
+      correlationId,
+      case: created,
+    });
+  },
+);
 
 v1Router.get('/cases/list', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
@@ -4594,119 +4864,135 @@ v1Router.get('/cases/list', requireVerifiedAuth, (req: AuthenticatedRequest, res
   });
 });
 
-v1Router.post('/cases/transition', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
-  const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
-  const parsed = transitionCaseRequestSchema.safeParse(req.body);
-  if (!parsed.success) {
-    sendProblem(res, {
-      status: 400,
-      typeSlug: 'case-transition-validation-failed',
-      title: 'Validation Failed',
-      detail: parsed.error.issues.map((i) => i.message).join('; '),
-      instance: req.originalUrl,
+v1Router.post(
+  '/cases/transition',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+    const parsed = transitionCaseRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'case-transition-validation-failed',
+        title: 'Validation Failed',
+        detail: parsed.error.issues.map((i) => i.message).join('; '),
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    const tenantId = parsed.data.tenantId;
+    if (!authorizeTenantAccess(req, res, tenantId, [...SOC_ANALYST_ROLES])) return;
+
+    const result = caseAsmService.transitionCase(parsed.data, req.authIdentity!.uid);
+    if (!result.ok) {
+      sendProblem(res, {
+        status: result.statusCode,
+        typeSlug: 'case-transition-rejected',
+        title: 'Case Transition Rejected',
+        detail: result.error,
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
+    res.status(200).json({
+      provenance: 'REAL',
       correlationId,
+      case: result.result,
     });
-    return;
-  }
-  const tenantId = parsed.data.tenantId;
-  if (!authorizeTenantAccess(req, res, tenantId)) return;
+  },
+);
 
-  const result = caseAsmService.transitionCase(parsed.data, req.authIdentity!.uid);
-  if (!result.ok) {
-    sendProblem(res, {
-      status: result.statusCode,
-      typeSlug: 'case-transition-rejected',
-      title: 'Case Transition Rejected',
-      detail: result.error,
-      instance: req.originalUrl,
+v1Router.post(
+  '/cases/seal',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_APPROVER_ROLES),
+  requirePrivilegedMfa,
+  async (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+    const parsed = sealCaseDossierRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'case-seal-validation-failed',
+        title: 'Validation Failed',
+        detail: parsed.error.issues.map((i) => i.message).join('; '),
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    const tenantId = parsed.data.tenantId;
+    if (!authorizeTenantAccess(req, res, tenantId, [...SOC_APPROVER_ROLES])) return;
+
+    const result = await caseAsmService.sealCaseDossier(parsed.data, req.authIdentity!.uid);
+    if (!result.ok) {
+      sendProblem(res, {
+        status: result.statusCode,
+        typeSlug: 'case-seal-rejected',
+        title: 'Case Seal Rejected',
+        detail: result.error,
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
+    res.status(200).json({
+      provenance: 'REAL',
       correlationId,
+      case: result.result,
     });
-    return;
-  }
-
-  res.status(200).json({
-    provenance: 'REAL',
-    correlationId,
-    case: result.result,
-  });
-});
-
-v1Router.post('/cases/seal', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
-  const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
-  const parsed = sealCaseDossierRequestSchema.safeParse(req.body);
-  if (!parsed.success) {
-    sendProblem(res, {
-      status: 400,
-      typeSlug: 'case-seal-validation-failed',
-      title: 'Validation Failed',
-      detail: parsed.error.issues.map((i) => i.message).join('; '),
-      instance: req.originalUrl,
-      correlationId,
-    });
-    return;
-  }
-  const tenantId = parsed.data.tenantId;
-  if (!authorizeTenantAccess(req, res, tenantId)) return;
-
-  const result = await caseAsmService.sealCaseDossier(parsed.data, req.authIdentity!.uid);
-  if (!result.ok) {
-    sendProblem(res, {
-      status: result.statusCode,
-      typeSlug: 'case-seal-rejected',
-      title: 'Case Seal Rejected',
-      detail: result.error,
-      instance: req.originalUrl,
-      correlationId,
-    });
-    return;
-  }
-
-  res.status(200).json({
-    provenance: 'REAL',
-    correlationId,
-    case: result.result,
-  });
-});
+  },
+);
 
 // ==========================================
 // 15. ATTACK SURFACE MANAGEMENT (ASM) & ASSET DISCOVERY
 // ==========================================
-v1Router.post('/asm/scan-surface', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
-  const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
-  const parsed = scanSurfaceRequestSchema.safeParse(req.body);
-  if (!parsed.success) {
-    sendProblem(res, {
-      status: 400,
-      typeSlug: 'asm-validation-failed',
-      title: 'Validation Failed',
-      detail: parsed.error.issues.map((i) => i.message).join('; '),
-      instance: req.originalUrl,
-      correlationId,
-    });
-    return;
-  }
-  const tenantId = parsed.data.tenantId;
-  if (!authorizeTenantAccess(req, res, tenantId)) return;
+v1Router.post(
+  '/asm/scan-surface',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+    const parsed = scanSurfaceRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'asm-validation-failed',
+        title: 'Validation Failed',
+        detail: parsed.error.issues.map((i) => i.message).join('; '),
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    const tenantId = parsed.data.tenantId;
+    if (!authorizeTenantAccess(req, res, tenantId, [...SOC_ANALYST_ROLES])) return;
 
-  const result = caseAsmService.scanAttackSurface(parsed.data, req.authIdentity!.uid);
-  if (!result.ok) {
-    sendProblem(res, {
-      status: result.statusCode,
-      typeSlug: 'asm-authorization-gate-failed',
-      title: 'Authorization Gate Policy Violation',
-      detail: result.error,
-      instance: req.originalUrl,
-      correlationId,
-    });
-    return;
-  }
+    const result = caseAsmService.scanAttackSurface(parsed.data, req.authIdentity!.uid);
+    if (!result.ok) {
+      sendProblem(res, {
+        status: result.statusCode,
+        typeSlug: 'asm-authorization-gate-failed',
+        title: 'Authorization Gate Policy Violation',
+        detail: result.error,
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
 
-  res.status(200).json({
-    provenance: 'REAL',
-    correlationId,
-    finding: result.result,
-  });
-});
+    res.status(200).json({
+      provenance: 'REAL',
+      correlationId,
+      finding: result.result,
+    });
+  },
+);
 
 v1Router.get('/asm/findings', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
@@ -4726,42 +5012,47 @@ v1Router.get('/asm/findings', requireVerifiedAuth, (req: AuthenticatedRequest, r
 // ==========================================
 // 16. AI MODEL GOVERNANCE & PROMPT DEFENSE
 // ==========================================
-v1Router.post('/ai/governance/audit-inference', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
-  const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
-  const parsed = auditAiInferenceRequestSchema.safeParse(req.body);
-  if (!parsed.success) {
-    sendProblem(res, {
-      status: 400,
-      typeSlug: 'ai-gov-validation-failed',
-      title: 'Validation Failed',
-      detail: parsed.error.issues.map((i) => i.message).join('; '),
-      instance: req.originalUrl,
-      correlationId,
-    });
-    return;
-  }
-  const tenantId = parsed.data.tenantId;
-  if (!authorizeTenantAccess(req, res, tenantId)) return;
+v1Router.post(
+  '/ai/governance/audit-inference',
+  requireVerifiedAuth,
+  requireAnyRole(SOC_ANALYST_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+    const parsed = auditAiInferenceRequestSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'ai-gov-validation-failed',
+        title: 'Validation Failed',
+        detail: parsed.error.issues.map((i) => i.message).join('; '),
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    const tenantId = parsed.data.tenantId;
+    if (!authorizeTenantAccess(req, res, tenantId, [...SOC_ANALYST_ROLES])) return;
 
-  const result = caseAsmService.auditAiInference(parsed.data, req.authIdentity!.uid);
-  if (!result.ok) {
-    sendProblem(res, {
-      status: result.statusCode,
-      typeSlug: 'ai-gov-audit-rejected',
-      title: 'AI Governance Audit Rejected',
-      detail: result.error,
-      instance: req.originalUrl,
-      correlationId,
-    });
-    return;
-  }
+    const result = caseAsmService.auditAiInference(parsed.data, req.authIdentity!.uid);
+    if (!result.ok) {
+      sendProblem(res, {
+        status: result.statusCode,
+        typeSlug: 'ai-gov-audit-rejected',
+        title: 'AI Governance Audit Rejected',
+        detail: result.error,
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
 
-  res.status(200).json({
-    provenance: 'REAL',
-    correlationId,
-    audit: result.result,
-  });
-});
+    res.status(200).json({
+      provenance: 'REAL',
+      correlationId,
+      audit: result.result,
+    });
+  },
+);
 
 v1Router.get('/ai/governance/list-logs', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;

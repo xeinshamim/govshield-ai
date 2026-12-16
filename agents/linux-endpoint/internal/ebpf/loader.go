@@ -22,10 +22,11 @@ const (
 
 	CommLen = 16
 	PathLen = 128
+	ArgvLen = 128
 
 	// BinaryRecordSize matches struct govshield_ebpf_event in bpf/govshield_sensor.bpf.c:
-	// 8 + 4 + 4 + 4 + 4 + 2 + 2 + 4 + 16 + 128 = 176 bytes
-	BinaryRecordSize = 176
+	// 8 + 4 + 4 + 4 + 4 + 2 + 2 + 4 + 4 + 4 + 16 + 128 + 128 = 312 bytes
+	BinaryRecordSize = 312
 )
 
 type KernelCapabilities struct {
@@ -48,8 +49,10 @@ type TelemetryEvent struct {
 	DstPort     uint16 `json:"dst_port,omitempty"`
 	AddrFamily  uint16 `json:"addr_family,omitempty"`
 	Flags       uint32 `json:"flags,omitempty"`
+	DstIPv4     string `json:"dst_ipv4,omitempty"`
 	Comm        string `json:"comm"`
 	Path        string `json:"path,omitempty"`
+	Argv        string `json:"argv,omitempty"`
 }
 
 // DecodeRingRecord decodes a little-endian C struct govshield_ebpf_event from BPF_MAP_TYPE_RINGBUF.
@@ -66,8 +69,14 @@ func DecodeRingRecord(raw []byte) (TelemetryEvent, error) {
 	dstPort := binary.LittleEndian.Uint16(raw[24:26])
 	addrFamily := binary.LittleEndian.Uint16(raw[26:28])
 	syscallFlags := binary.LittleEndian.Uint32(raw[28:32])
-	comm := trimCString(raw[32 : 32+CommLen])
-	path := trimCString(raw[32+CommLen : 32+CommLen+PathLen])
+	dstIPv4 := ""
+	if addrFamily == 2 && (raw[32]|raw[33]|raw[34]|raw[35]) != 0 {
+		dstIPv4 = fmt.Sprintf("%d.%d.%d.%d", raw[32], raw[33], raw[34], raw[35])
+	}
+	// bytes 36..40 are reserved padding
+	comm := trimCString(raw[40 : 40+CommLen])
+	path := trimCString(raw[40+CommLen : 40+CommLen+PathLen])
+	argv := trimCString(raw[40+CommLen+PathLen : 40+CommLen+PathLen+ArgvLen])
 
 	var kind string
 	switch kindCode {
@@ -93,8 +102,10 @@ func DecodeRingRecord(raw []byte) (TelemetryEvent, error) {
 		DstPort:     dstPort,
 		AddrFamily:  addrFamily,
 		Flags:       syscallFlags,
+		DstIPv4:     dstIPv4,
 		Comm:        comm,
 		Path:        path,
+		Argv:        argv,
 	}, nil
 }
 

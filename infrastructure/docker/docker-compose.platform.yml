@@ -11,6 +11,7 @@ volumes:
   nats_data:
   minio_data:
   ollama_data:
+  vault_data:
 
 services:
   timescaledb:
@@ -38,7 +39,14 @@ services:
     image: redis:7.4-alpine
     container_name: govshield-redis
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+    command:
+      [
+        "sh",
+        "-c",
+        "exec redis-server --appendonly yes --save 60 1 --requirepass \"$$REDIS_PASSWORD\"",
+      ]
     networks:
       - govshield_internal
     volumes:
@@ -48,7 +56,7 @@ services:
     cap_drop:
       - ALL
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -57,6 +65,8 @@ services:
     image: nats:2.10.24-alpine
     container_name: govshield-nats
     restart: unless-stopped
+    environment:
+      GOVSHIELD_NATS_TOKEN: ${GOVSHIELD_NATS_TOKEN:?GOVSHIELD_NATS_TOKEN must be set}
     command: ["-c", "/etc/nats/nats-server.conf"]
     networks:
       - govshield_internal
@@ -97,10 +107,22 @@ services:
     image: quay.io/keycloak/keycloak:26.0.7
     container_name: govshield-keycloak
     restart: unless-stopped
-    command: ["start-dev", "--import-realm"]
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    # Production PostgreSQL-backed Keycloak mode (never ephemeral H2 start-dev)
+    command: ["start", "--optimized", "--import-realm"]
     networks:
       - govshield_internal
     environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://timescaledb:5432/${KC_POSTGRES_DB:-govshield}
+      KC_DB_USERNAME: ${POSTGRES_USER:-govshield_app}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      KC_DB_SCHEMA: ${KC_DB_SCHEMA:-keycloak}
+      KC_HOSTNAME: ${KC_HOSTNAME:-https://auth.govshield.local}
+      KC_PROXY_HEADERS: xforwarded
+      KC_HTTP_ENABLED: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-govshield_kc_admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?KC_BOOTSTRAP_ADMIN_PASSWORD must be set}
       KC_HEALTH_ENABLED: "true"
@@ -130,9 +152,13 @@ services:
       - "127.0.0.1:8081:8081"
     environment:
       GOVSHIELD_LISTEN_ADDR: ":8081"
+      GOVSHIELD_ADMIN_LISTEN_ADDR: ":9091"
       GOVSHIELD_NATS_URL: ${GOVSHIELD_NATS_URL:-nats://nats:4222}
+      GOVSHIELD_NATS_TOKEN: ${GOVSHIELD_NATS_TOKEN:?GOVSHIELD_NATS_TOKEN must be set}
+      GOVSHIELD_NATS_STREAM_REPLICAS: ${GOVSHIELD_NATS_STREAM_REPLICAS:-1}
       GOVSHIELD_DEPLOYMENT_PROFILE: ${GOVSHIELD_DEPLOYMENT_PROFILE:-connected}
       GOVSHIELD_INGEST_SHARED_TOKEN: ${GOVSHIELD_INGEST_SHARED_TOKEN:?GOVSHIELD_INGEST_SHARED_TOKEN must be set}
+      GOVSHIELD_METRICS_SCRAPE_TOKEN: ${GOVSHIELD_METRICS_SCRAPE_TOKEN:?GOVSHIELD_METRICS_SCRAPE_TOKEN must be set}
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -141,7 +167,7 @@ services:
     tmpfs:
       - /tmp
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8081/healthz"]
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:9091/readyz"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -150,7 +176,7 @@ services:
     build:
       context: ../../services/api
       dockerfile: Dockerfile
-    image: govshield/api:0.1.0
+    image: govshield/api:0.2.0
     container_name: govshield-api
     restart: unless-stopped
     depends_on:
@@ -165,14 +191,19 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     environment:
+      GOVSHIELD_TESTING: "0"
       GOVSHIELD_DEPLOYMENT_PROFILE: ${GOVSHIELD_DEPLOYMENT_PROFILE:-connected}
       GOVSHIELD_REGION: ${GOVSHIELD_REGION:-bd_primary}
       GOVSHIELD_DATABASE_URL: postgresql://${POSTGRES_USER:-govshield_app}:${POSTGRES_PASSWORD}@timescaledb:5432/${POSTGRES_DB:-govshield}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       GOVSHIELD_NATS_URL: ${GOVSHIELD_NATS_URL:-nats://nats:4222}
-      GOVSHIELD_OIDC_ISSUER: ${GOVSHIELD_OIDC_ISSUER:-http://keycloak:8080/realms/govshield}
+      GOVSHIELD_NATS_TOKEN: ${GOVSHIELD_NATS_TOKEN:?GOVSHIELD_NATS_TOKEN must be set}
+      GOVSHIELD_NATS_STREAM_REPLICAS: ${GOVSHIELD_NATS_STREAM_REPLICAS:-1}
+      GOVSHIELD_NATS_CONSUMER_CONCURRENCY: ${GOVSHIELD_NATS_CONSUMER_CONCURRENCY:-8}
+      GOVSHIELD_OIDC_ISSUER: ${GOVSHIELD_OIDC_ISSUER:-https://auth.govshield.local/realms/govshield}
       GOVSHIELD_OIDC_AUDIENCE: ${GOVSHIELD_OIDC_AUDIENCE:-govshield-api}
       GOVSHIELD_OIDC_JWKS_URL: ${GOVSHIELD_OIDC_JWKS_URL:-http://keycloak:8080/realms/govshield/protocol/openid-connect/certs}
+      GOVSHIELD_METRICS_SCRAPE_TOKEN: ${GOVSHIELD_METRICS_SCRAPE_TOKEN:-}
       GOVSHIELD_LICENSE_VERIFICATION_KEY: ${GOVSHIELD_LICENSE_VERIFICATION_KEY:-}
       GOVSHIELD_AI_PROVIDER: ${GOVSHIELD_AI_PROVIDER:-deterministic}
       GOVSHIELD_AI_BASE_URL: ${GOVSHIELD_AI_BASE_URL:-http://ollama:11434}
@@ -188,7 +219,7 @@ services:
     tmpfs:
       - /tmp
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/readyz')"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -211,7 +242,10 @@ services:
       GOVSHIELD_API_URL: http://govshield-api:8000
       GOVSHIELD_ALLOWED_UPSTREAM_HOSTS: govshield-api,127.0.0.1,localhost
       GOVSHIELD_DEPLOYMENT_PROFILE: ${GOVSHIELD_DEPLOYMENT_PROFILE:-connected}
-      NEXT_PUBLIC_KEYCLOAK_ISSUER: ${GOVSHIELD_OIDC_ISSUER:-http://keycloak:8080/realms/govshield}
+      GOVSHIELD_SESSION_SECRET: ${GOVSHIELD_SESSION_SECRET:?GOVSHIELD_SESSION_SECRET (min 32 chars) must be set}
+      GOVSHIELD_OIDC_INTERNAL_ISSUER: http://keycloak:8080/realms/govshield
+      GOVSHIELD_OIDC_REDIRECT_URI: ${GOVSHIELD_OIDC_REDIRECT_URI:-http://localhost:3001/api/auth/callback}
+      NEXT_PUBLIC_KEYCLOAK_ISSUER: ${GOVSHIELD_OIDC_ISSUER:-https://auth.govshield.local/realms/govshield}
       NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: govshield-console
     security_opt:
       - no-new-privileges:true
@@ -297,21 +331,23 @@ services:
     container_name: govshield-vault
     profiles: ["secrets"]
     restart: unless-stopped
+    # Sovereign persistent raft/file storage mode (operator initializes & unseals via `vault operator init`)
+    command: ["server", "-config=/vault/config/local.json"]
     networks:
       - govshield_internal
     ports:
       - "127.0.0.1:8200:8200"
     environment:
       VAULT_ADDR: "http://127.0.0.1:8200"
-      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_DEV_ROOT_TOKEN_ID:?VAULT_DEV_ROOT_TOKEN_ID must be set}
+      VAULT_LOCAL_CONFIG: '{"storage":{"file":{"path":"/vault/file"}},"listener":[{"tcp":{"address":"0.0.0.0:8200","tls_disable":1}}],"ui":false,"disable_mlock":false}'
+    volumes:
+      - vault_data:/vault/file
     cap_add:
       - IPC_LOCK
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD", "vault", "status"]
+      test: ["CMD-SHELL", "vault status >/dev/null 2>&1 || [ $$? -eq 2 ]"]
       interval: 15s
       timeout: 5s
       retries: 5
-
-

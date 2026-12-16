@@ -15,14 +15,15 @@ All contributions must preserve strict server-side authorization, tenant isolati
 ## 2. Package-Specific Commands (Clean Checkout Safe)
 
 ### 2.1 Root Workspace (`/`)
-Uses `package.json` (`bun.lock` / `npm`). Covers `server.ts`, `src/`, and Firestore security rules.
+Uses `package.json` (`npm` / Node 22+). Covers `server.ts`, `src/`, and Firestore security rules.
 
 ```bash
-npm install
+npm ci
 npm run lint                 # tsc --noEmit
 npx eslint firestore.rules   # Firebase security rule static analyzer
-npm test                     # securityRemediation.test.ts + corporate-web.test.ts
+npm test                     # 42 tests: security, audit remediation, portals & Console PKCE contracts
 npm run build                # Vite client bundle
+make smoke-boot              # Native Node 22 ESM production boot smoke check (node server.ts)
 npm run dev                  # Express + Vite middleware on http://localhost:3000
 ```
 
@@ -50,8 +51,8 @@ npm run build
 
 ### 2.4 Python API & Go/eBPF Services
 ```bash
-# Python Control Plane
-cd services/api && python3 -m unittest discover -s tests -v
+# Python Control Plane (43 unit tests)
+PYTHONPATH=services/api GOVSHIELD_TESTING=1 python3 -m unittest discover -s services/api/tests -v
 
 # Go Ingest & Linux Endpoint Agent
 cd services/ingest && go vet ./... && go test -race ./...

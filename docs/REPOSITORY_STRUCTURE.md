@@ -20,14 +20,20 @@ govshield-ai/
 │   └── contracts/            # Shared TypeScript DTOs, Zod schemas, and OCSF event models
 ├── infrastructure/
 │   ├── docker/               # Production container compositions (platform, air-gap, monitoring)
+│   ├── dr/                   # Encrypted sovereign DR backup & restore scripts (age / Encrypt-then-MAC)
 │   ├── airgap/               # Sovereign air-gap staging scripts, offline wheels, and checksums
-│   ├── helm/                 # 3-Node HA Kubernetes Helm charts & regional overlays
+│   ├── helm/                 # 3-Node HA Kubernetes Helm charts (Ingress, HPA, DR CronJob, Vault ExternalSecrets)
+│   ├── keycloak/             # Hardened Keycloak realm export (MFA TOTP, govshield-api audience)
+│   ├── monitoring/           # Prometheus ServiceMonitor/PrometheusRule, Grafana SLO dashboard, OTel Collector
+│   ├── nats/                 # Authenticated TLS NATS JetStream configuration
 │   └── pilots/               # Authorized pilot deployment configurations (Banking, GoB CIRT)
 ├── database/
-│   └── migrations/           # PostgreSQL + TimescaleDB SQL migrations & WORM Merkle ledger schemas
+│   ├── migrate.sh            # Idempotent checksum-tracked migration runner & RLS verifier
+│   └── migrations/           # Reconciled PostgreSQL + TimescaleDB SQL migrations (001–012)
 ├── docs/
-│   ├── adr/                  # Architecture Decision Records (ADR-001 through ADR-006, ADR-013)
+│   ├── adr/                  # Architecture Decision Records (ADR-001 through ADR-014)
 │   ├── architecture/         # System SRS, sequence diagrams, and physical baseline
+│   ├── audit/                # Full Production Readiness Audit & Post-Remediation Verification Report
 │   ├── production/           # Pre-flight audit checklists and release governance
 │   └── *.md                  # Runbooks, API specs, schemas, testing, and troubleshooting
 ├── security/
@@ -37,9 +43,10 @@ govshield-ai/
 ├── src/                      # Root Workspace Express + Vite React SPA Preview & Control Plane
 │   ├── components/           # Enterprise SOC Console, National Command Portal, Docs Portal
 │   ├── site/                 # Corporate bilingual web components, layouts, and page routes
-│   ├── server/               # Express v1Router, authMiddleware, identityGovernanceService, rateLimiter, operationsService
+│   ├── server/               # Express v1Router, authMiddleware, identityGovernanceService, rateLimiter, wormObjectStore
 │   └── localization/         # Bilingual dictionary (BN/EN), SEO routes, and site content
-├── server.ts                 # Root workspace Express server (dev & production entrypoint on Port 3000)
+├── Makefile                  # Unified lint, build, test, Python, Go, script, JSON, migration & smoke targets
+├── server.ts                 # Root workspace Express server (native Node 22 ESM entrypoint)
 ├── firestore.rules           # Firebase Firestore security rules (backed by /platformAdmins/{uid})
 ├── firebase-blueprint.json   # Firestore schema blueprint
 ├── ARCHITECTURE.md           # Master System Architecture, Sitemap & Trust Demarcation
@@ -54,10 +61,10 @@ govshield-ai/
 
 | Package | Lockfile | Excluded From Root `tsconfig.json`? | Notes |
 | :--- | :--- | :--- | :--- |
-| Root `/` | `bun.lock` (`package.json`) | No (`src/`, `server.ts`) | Serves `/api/*`, `/api/v1/*`, React preview shell (`npm run dev`, `npm test`, `npm run build`) |
+| Root `/` | `package-lock.json` (`package.json`) | No (`src/`, `server.ts`) | Serves `/api/*`, `/api/v1/*`, React preview shell (`npm run dev`, `npm test`, `npm run build`, `node server.ts`) |
 | `apps/corporate-web/` | `package-lock.json` | Yes | Requires `npm ci` inside `apps/corporate-web/` before `typecheck`/`test`/`build` |
 | `apps/console/` | `package-lock.json` | Yes | Requires `npm ci` inside `apps/console/` before `typecheck`/`test`/`build` |
-| `services/api/` | `Python 3.11` | N/A | Tested via `python3 -m unittest discover -s services/api/tests` |
+| `services/api/` | `requirements.txt` (Python 3.11) | N/A | Tested via `PYTHONPATH=services/api GOVSHIELD_TESTING=1 python3 -m unittest discover -s services/api/tests -v` |
 | `services/ingest/` & `agents/linux-endpoint/` | `go.mod` | N/A | Tested via `go test -race ./...`; compiled artifacts kept out of source control |
 
 ---

@@ -5,7 +5,7 @@ Authenticated, strictly decoupled Next.js 15 App Router SOC operations console b
 ## Architectural Boundaries
 
 - **Strict Decoupling**: Completely isolated from the public corporate website (`apps/corporate-web`) and root preview portal. Never indexed by search engines (`robots.ts` + `X-Robots-Tag: noindex, nofollow`).
-- **Zero-Persistence Token Policy**: OIDC Bearer JWTs are held strictly in React JavaScript memory and are never written to `localStorage`, `sessionStorage`, or client-accessible cookies.
+- **Encrypted HttpOnly BFF Session Policy**: OIDC PKCE tokens are sealed server-side in an AES-256-GCM encrypted `HttpOnly; SameSite=Lax; Secure` cookie (`govshield_console_session`) and are never written to `localStorage`, `sessionStorage`, or client-readable cookies. Signing out clears the BFF cookie immediately and terminates the session.
 - **Hardened Server-Side BFF Proxy (`/api/console/*`)**:
   - Reads `GOVSHIELD_API_URL` exclusively from server-side `process.env` and validates against `GOVSHIELD_ALLOWED_UPSTREAM_HOSTS` (preventing SSRF).
   - Enforces `X-GovShield-Console: 1` + same-origin host checks on triage mutations (`PATCH /api/console/alerts/[alertId]/triage`).

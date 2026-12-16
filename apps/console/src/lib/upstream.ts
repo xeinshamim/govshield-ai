@@ -1,11 +1,24 @@
 import { NextResponse } from "next/server";
+import { extractSessionFromRequest } from "./oidcSession.ts";
 import {
-  extractBearerHeader,
+  extractBearerHeader as extractExplicitBearerHeader,
   resolveSafeUpstreamBaseUrl,
   verifyConsoleMutationOrigin,
 } from "./upstreamPolicy.ts";
 
-export { extractBearerHeader, resolveSafeUpstreamBaseUrl, verifyConsoleMutationOrigin };
+export { resolveSafeUpstreamBaseUrl, verifyConsoleMutationOrigin };
+
+export function extractBearerHeader(request: Request): string | null {
+  const explicit = extractExplicitBearerHeader(request);
+  if (explicit) {
+    return explicit;
+  }
+  const session = extractSessionFromRequest(request);
+  if (session?.accessToken) {
+    return `Bearer ${session.accessToken}`;
+  }
+  return null;
+}
 
 const UPSTREAM_TIMEOUT_MS = 8000;
 

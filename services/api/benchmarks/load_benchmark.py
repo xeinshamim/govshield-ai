@@ -292,32 +292,46 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="GovShield Phase 6 Ingest & Detection Load Benchmark Harness"
     )
-    parser.add_argument("--events", type=int, default=2000, help="Total events to process.")
+    parser.add_argument("--events", type=int, default=2000, help="Total events per round.")
     parser.add_argument("--tenants", type=int, default=3, help="Number of isolated tenants.")
     parser.add_argument("--workers", type=int, default=8, help="HTTP worker concurrency.")
+    parser.add_argument(
+        "--duration-seconds",
+        type=int,
+        default=0,
+        help="Optional continuous soak duration in seconds (0 runs a single round).",
+    )
     parser.add_argument(
         "--http-target",
         type=str,
         default="",
-        help="Optional allowlisted local/on-prem HTTP endpoint (e.g., http://127.0.0.1:8081/v0/events).",
+        help="Optional allowlisted local/on-prem HTTP endpoint (e.g., http://127.0.0.1:8081/v0/ingest).",
     )
     parser.add_argument("--bearer-token", type=str, default="", help="Optional OIDC Bearer JWT.")
     args = parser.parse_args()
 
-    if args.http_target:
-        report = run_http_benchmark(
-            target_url=args.http_target,
-            total_events=args.events,
-            tenant_count=args.tenants,
-            workers=args.workers,
-            bearer_token=args.bearer_token or None,
-        )
-    else:
-        report = run_inprocess_benchmark(
-            total_events=args.events,
-            tenant_count=args.tenants,
-        )
-    print(json.dumps(report, indent=2))
+    deadline = time.monotonic() + max(0, args.duration_seconds)
+    rounds = 0
+    last_report: dict[str, Any] = {}
+    while True:
+        rounds += 1
+        if args.http_target:
+            last_report = run_http_benchmark(
+                target_url=args.http_target,
+                total_events=args.events,
+                tenant_count=args.tenants,
+                workers=args.workers,
+                bearer_token=args.bearer_token or None,
+            )
+        else:
+            last_report = run_inprocess_benchmark(
+                total_events=args.events,
+                tenant_count=args.tenants,
+            )
+        if args.duration_seconds <= 0 or time.monotonic() >= deadline:
+            break
+    last_report["rounds_completed"] = rounds
+    print(json.dumps(last_report, indent=2))
 
 
 if __name__ == "__main__":

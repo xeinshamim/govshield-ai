@@ -8,6 +8,7 @@ import {
   TriageRequestSchema,
   UuidSchema,
   VerifyLicenseRequestSchema,
+  VerifyMerkleProofRequestSchema,
   parseJwtDisplayClaims,
 } from "../src/lib/contracts.ts";
 import { CONSOLE_DICTIONARY } from "../src/lib/i18n.ts";
@@ -188,3 +189,191 @@ test("RBAC matrix, Phase 5 AI contracts, and bilingual BN/EN console dictionarie
     assert.equal(Object.keys(dict.roles).length, 6);
   }
 });
+
+test("OIDC PKCE S256 generation and AES-256-GCM encrypted HttpOnly session cookie round-trip & tamper rejection", async () => {
+  const {
+    SESSION_COOKIE_NAME,
+    extractSessionFromRequest,
+    generatePkcePair,
+    sealJsonCookie,
+    unsealJsonCookie,
+  } = await import("../src/lib/oidcSession.ts");
+  const crypto = await import("node:crypto");
+
+  const pkce = generatePkcePair();
+  assert.ok(pkce.codeVerifier.length >= 40);
+  const recomputedChallenge = crypto
+    .createHash("sha256")
+    .update(pkce.codeVerifier, "ascii")
+    .digest("base64url");
+  assert.equal(pkce.codeChallenge, recomputedChallenge);
+
+  const testSecret = "govshield-console-session-test-secret-32-bytes!";
+  const payload = {
+    accessToken: "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJsZWFkLTEifQ.sig1234567890",
+    expiresAtEpochSec: Math.floor(Date.now() / 1000) + 900,
+    sub: "lead-1",
+    role: "soc_lead",
+    tenantId: "11111111-1111-4111-8111-111111111111",
+    mfaVerified: true,
+  };
+
+  const sealed = sealJsonCookie(payload, testSecret);
+  assert.ok(sealed.startsWith("v1."));
+  const unsealed = unsealJsonCookie<typeof payload>(sealed, testSecret);
+  assert.deepEqual(unsealed, payload);
+
+  // Tampered ciphertext or wrong secret must fail authentication tag verification
+  const tampered = `${sealed.slice(0, -4)}AAAA`;
+  assert.equal(unsealJsonCookie(tampered, testSecret), null);
+  assert.equal(unsealJsonCookie(sealed, "wrong-secret-key-minimum-32-bytes-long!"), null);
+
+  // Request extraction succeeds for valid cookie and rejects expired cookie
+  const req = new Request("https://console.govshield.local/api/auth/session", {
+    headers: { Cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(sealed)}` },
+  });
+  const extracted = extractSessionFromRequest(req, testSecret);
+  assert.equal(extracted?.sub, "lead-1");
+
+  const expiredCookie = sealJsonCookie(
+    { ...payload, expiresAtEpochSec: Math.floor(Date.now() / 1000) - 10 },
+    testSecret
+  );
+  const expiredReq = new Request("https://console.govshield.local/api/auth/session", {
+    headers: { Cookie: `${SESSION_COOKIE_NAME}=${encodeURIComponent(expiredCookie)}` },
+  });
+  assert.equal(extractSessionFromRequest(expiredReq, testSecret), null);
+});
+
+test("MED-01: resolveOidcRuntimeConfig fails closed in production when GOVSHIELD_OIDC_REDIRECT_URI is omitted", async () => {
+  const { resolveOidcRuntimeConfig } = await import("../src/lib/oidcSession.ts");
+  const prevNodeEnv = process.env.NODE_ENV;
+  const prevRedirect = process.env.GOVSHIELD_OIDC_REDIRECT_URI;
+  try {
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
+    delete process.env.GOVSHIELD_OIDC_REDIRECT_URI;
+    assert.throws(
+      () =>
+        resolveOidcRuntimeConfig(
+          new Request("https://console.govshield.local/api/auth/login", {
+            headers: { "x-forwarded-host": "evil.attacker.invalid" },
+          })
+        ),
+      /GOVSHIELD_OIDC_REDIRECT_URI must be explicitly configured/
+    );
+
+    process.env.GOVSHIELD_OIDC_REDIRECT_URI = "https://console.govshield.local/api/auth/callback";
+    const resolved = resolveOidcRuntimeConfig();
+    assert.equal(resolved.redirectUri, "https://console.govshield.local/api/auth/callback");
+    assert.equal(resolved.secureCookie, true);
+  } finally {
+    if (prevNodeEnv === undefined) {
+      delete (process.env as Record<string, string | undefined>).NODE_ENV;
+    } else {
+      (process.env as Record<string, string | undefined>).NODE_ENV = prevNodeEnv;
+    }
+    if (prevRedirect === undefined) {
+      delete process.env.GOVSHIELD_OIDC_REDIRECT_URI;
+    } else {
+      process.env.GOVSHIELD_OIDC_REDIRECT_URI = prevRedirect;
+    }
+  }
+});
+
+test("MED-06 & MED-08: Console enforces per-request nonce CSP and accurate HttpOnly BFF cookie copy", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const middlewarePath = path.resolve(import.meta.dirname, "../src/middleware.ts");
+  const middlewareSrc = fs.readFileSync(middlewarePath, "utf8");
+  assert.ok(middlewareSrc.includes("script-src 'self' 'nonce-${nonce}' 'strict-dynamic'"));
+  assert.ok(middlewareSrc.includes("object-src 'none'"));
+  assert.equal(middlewareSrc.includes("script-src 'self' 'unsafe-inline'"), false);
+
+  assert.ok(CONSOLE_DICTIONARY.en.auth.memoryOnlyNotice.includes("HttpOnly"));
+  assert.ok(CONSOLE_DICTIONARY.bn.auth.memoryOnlyNotice.includes("HttpOnly"));
+});
+
+test("ADR-009 Phase 2C: VerifyMerkleProofRequestSchema, BN/EN merkle dictionary, and BFF verify route enforce strict contracts", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const validRoot = "a".repeat(64);
+  const validStepHash = "b".repeat(64);
+
+  const valid = VerifyMerkleProofRequestSchema.safeParse({
+    tenant_id: "11111111-1111-4111-8111-111111111111",
+    merkle_root: validRoot,
+    leaf_record: { alert_id: "al-001", rule_id: "gs-ransomware-backup-tamper-002" },
+    proof: [{ position: "left", hash: validStepHash }],
+  });
+  assert.equal(valid.success, true);
+
+  // Reject uppercase or short digests
+  assert.equal(
+    VerifyMerkleProofRequestSchema.safeParse({
+      merkle_root: "A".repeat(64),
+      leaf_record: { alert_id: "al-001" },
+      proof: [],
+    }).success,
+    false
+  );
+  assert.equal(
+    VerifyMerkleProofRequestSchema.safeParse({
+      merkle_root: "a".repeat(63),
+      leaf_record: { alert_id: "al-001" },
+      proof: [],
+    }).success,
+    false
+  );
+
+  // Reject invalid proof position, >64 proof steps, and unknown extra properties (.strict())
+  assert.equal(
+    VerifyMerkleProofRequestSchema.safeParse({
+      merkle_root: validRoot,
+      leaf_record: { alert_id: "al-001" },
+      proof: [{ position: "center", hash: validStepHash }],
+    }).success,
+    false
+  );
+  assert.equal(
+    VerifyMerkleProofRequestSchema.safeParse({
+      merkle_root: validRoot,
+      leaf_record: { alert_id: "al-001" },
+      proof: Array.from({ length: 65 }, () => ({ position: "left", hash: validStepHash })),
+    }).success,
+    false
+  );
+  assert.equal(
+    VerifyMerkleProofRequestSchema.safeParse({
+      merkle_root: validRoot,
+      leaf_record: { alert_id: "al-001" },
+      proof: [],
+      unexpected_field: true,
+    }).success,
+    false
+  );
+
+  // Bilingual BN/EN merkle dictionary keys must match and be non-empty
+  const enKeys = Object.keys(CONSOLE_DICTIONARY.en.audit.merkle).sort();
+  const bnKeys = Object.keys(CONSOLE_DICTIONARY.bn.audit.merkle).sort();
+  assert.deepEqual(enKeys, bnKeys);
+  assert.ok(enKeys.length >= 15);
+  for (const key of enKeys) {
+    const typedKey = key as keyof typeof CONSOLE_DICTIONARY.en.audit.merkle;
+    assert.ok(CONSOLE_DICTIONARY.en.audit.merkle[typedKey].trim().length > 0);
+    assert.ok(CONSOLE_DICTIONARY.bn.audit.merkle[typedKey].trim().length > 0);
+  }
+
+  // BFF route must enforce anti-CSRF, Bearer/session auth, Zod validation, and Control Plane path
+  const routePath = path.resolve(
+    import.meta.dirname,
+    "../src/app/api/console/audit/merkle/verify/route.ts"
+  );
+  const routeSrc = fs.readFileSync(routePath, "utf8");
+  assert.ok(routeSrc.includes("verifyConsoleMutationOrigin(request)"));
+  assert.ok(routeSrc.includes("extractBearerHeader(request)"));
+  assert.ok(routeSrc.includes("VerifyMerkleProofRequestSchema.safeParse"));
+  assert.ok(routeSrc.includes('fetchControlPlane("/api/v1/audit/merkle/verify"'));
+  assert.ok(routeSrc.includes("jsonNoStore("));
+});
+
+

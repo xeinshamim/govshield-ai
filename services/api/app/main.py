@@ -1,28 +1,60 @@
 from __future__ import annotations
 
+import hmac
+import logging
 import os
 import pathlib
 import uuid
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, status
-from fastapi.responses import JSONResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, PlainTextResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.ai.service import SovereignAiAdvisor
 from app.approvals.workflow import HumanApprovalRegistry, PostgresHumanApprovalRegistry
 from app.core.config import PlatformSettings, load_settings
-from app.core.oidc import TokenVerificationError, verify_oidc_jwt
-from app.core.rate_limit import SlidingWindowRateLimiter
+from app.core.oidc import (
+    TokenVerificationError,
+    configure_jti_revocation_redis,
+    revoke_jti,
+    revoke_sid,
+    verify_oidc_jwt,
+    verify_oidc_logout_token,
+)
+from app.core.rate_limit import SlidingWindowRateLimiter, extract_client_rate_limit_key
 from app.core.security import ActorPrincipal, AuthorizationError, authorize_action
 from app.detection.engine import DetectionEngine, load_rules_from_directory
 from app.repositories.storage import InMemorySovereignRepository, PostgresSovereignRepository
+from app.repositories.telemetry_tier import build_telemetry_cold_tier_sink
 from app.services.pipeline import EventValidationError, SovereignDefensePipeline
+from app.workers.nats_consumer import NATSTelemetryConsumer
+
+logger = logging.getLogger("govshield.api")
 
 settings: PlatformSettings = load_settings()
+IS_TESTING = os.environ.get("GOVSHIELD_TESTING", "").strip().lower() in {"1", "true", "yes"}
+REDIS_URL = os.environ.get("REDIS_URL", "").strip() or None
+MAX_REQUEST_BODY_BYTES = max(
+    16384, int(os.environ.get("GOVSHIELD_MAX_REQUEST_BODY_BYTES", str(256 * 1024)))
+)
+
+# CRIT-08: Fail closed at startup if GOVSHIELD_DATABASE_URL is omitted outside explicit tests
+if not settings.database_url and not IS_TESTING:
+    raise RuntimeError(
+        "GOVSHIELD_DATABASE_URL is required in production/runtime mode. "
+        "Refusing to fall back to ephemeral InMemorySovereignRepository "
+        "(set GOVSHIELD_TESTING=1 strictly for offline automated test suites)."
+    )
 
 RULES_DIR = pathlib.Path(__file__).resolve().parents[1] / "rules"
-detection_engine = DetectionEngine(load_rules_from_directory(RULES_DIR))
+detection_engine = DetectionEngine(
+    load_rules_from_directory(RULES_DIR),
+    redis_url=REDIS_URL,
+)
 repository = (
     PostgresSovereignRepository(settings.database_url)
     if settings.database_url
@@ -41,31 +73,213 @@ ai_advisor = SovereignAiAdvisor.from_settings(
     timeout_seconds=settings.ai_timeout_seconds,
     api_key=settings.ai_api_key,
 )
+cold_tier_sink = build_telemetry_cold_tier_sink()
 pipeline = SovereignDefensePipeline(
     repository=repository,
     engine=detection_engine,
     ai_advisor=ai_advisor,
     license_verification_key=settings.license_verification_key,
     approval_registry=approval_registry,
+    cold_tier_sink=cold_tier_sink,
 )
 rate_limiter = SlidingWindowRateLimiter(
     max_requests=max(10, int(os.environ.get("GOVSHIELD_API_RATE_LIMIT_RPM", "240"))),
     window_seconds=60,
+    redis_url=REDIS_URL,
 )
+configure_jti_revocation_redis(REDIS_URL)
+
+_TRUSTED_PROXIES = frozenset(
+    ip.strip()
+    for ip in os.environ.get("GOVSHIELD_TRUSTED_PROXIES", "").split(",")
+    if ip.strip()
+)
+
+nats_consumer: NATSTelemetryConsumer | None = None
+_NATS_CONSUMER_ENABLED = (
+    not IS_TESTING
+    and os.environ.get("GOVSHIELD_ENABLE_NATS_CONSUMER", "true").strip().lower()
+    not in {"0", "false", "no"}
+    and bool(settings.nats_url.strip())
+)
+
+_API_REQUEST_COUNT = 0
+_API_ERROR_COUNT = 0
+
+
+# ---------------------------------------------------------------------------
+# Strict Pydantic v2 Request Models (extra="forbid" blocks mass assignment)
+# ---------------------------------------------------------------------------
+class TriageAlertRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
+    status: str = Field(..., min_length=1, max_length=40)
+    note: str = Field(default="", max_length=500)
+
+
+class AnalyzeAlertRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
+
+
+class VerifyLicenseRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
+    license_token: str = Field(..., min_length=16, max_length=8192)
+    region: str | None = Field(default=None, min_length=2, max_length=40)
+
+
+class CreateApprovalRequestBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
+    category: str = Field(..., min_length=1, max_length=64)
+    action_name: str = Field(..., min_length=1, max_length=80)
+    target_resource: str = Field(..., min_length=1, max_length=160)
+    justification: str = Field(..., min_length=8, max_length=500)
+    ttl_minutes: int = Field(default=120, ge=5, le=1440)
+
+
+class DecideApprovalRequestBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
+    decision: str = Field(..., min_length=1, max_length=32)
+    note: str = Field(default="", max_length=500)
+
+
+class ExecuteApprovalRequestBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
+    expected_category: str = Field(..., min_length=1, max_length=64)
+
+
+class RevokeTokenRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    jti: str = Field(..., min_length=4, max_length=256)
+    ttl_seconds: int = Field(default=3600, ge=60, le=604800)
+
+
+class MerkleProofStep(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    position: Literal["left", "right"]
+    hash: str = Field(..., pattern=r"^[0-9a-f]{64}$")
+
+
+class VerifyMerkleProofRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
+    merkle_root: str = Field(..., pattern=r"^[0-9a-f]{64}$")
+    leaf_record: dict[str, Any]
+    proof: list[MerkleProofStep] = Field(default_factory=list, max_length=64)
+
+
+class _PayloadTooLargeError(Exception):
+    """Internal sentinel raised when a streamed/chunked body exceeds MAX_REQUEST_BODY_BYTES."""
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    global nats_consumer
+    if _NATS_CONSUMER_ENABLED:
+        nats_consumer = NATSTelemetryConsumer(
+            pipeline=pipeline,
+            nats_url=settings.nats_url,
+        )
+        try:
+            await nats_consumer.start()
+        except Exception as exc:
+            logger.error("Failed to start NATS JetStream consumer at boot: %s", exc)
+            if os.environ.get("GOVSHIELD_REQUIRE_NATS_AT_BOOT", "").strip().lower() in {"1", "true"}:
+                raise
+    try:
+        yield
+    finally:
+        if nats_consumer is not None:
+            await nats_consumer.stop()
+        detection_engine.close()
+        rate_limiter.close()
+        repository.close()
+        approval_registry.close()
+
 
 app = FastAPI(
     title="GovShield AI Core Control Plane API",
     version=settings.version,
     docs_url="/api/v1/docs" if not settings.is_airgapped else None,
     redoc_url=None,
+    lifespan=lifespan,
 )
+
+# Explicit CORS allowlist (never wildcard with credentials)
+_raw_cors = os.environ.get(
+    "GOVSHIELD_CORS_ORIGINS",
+    "https://console.govshield.local,http://localhost:3001",
+)
+_cors_origins = [origin.strip() for origin in _raw_cors.split(",") if origin.strip()]
+if _cors_origins:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=_cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-Id", "traceparent"],
+    )
+
+
+def _extract_rate_limit_key(
+    request: Request,
+    trusted_proxies: frozenset[str] | None = None,
+) -> str:
+    peer = request.client.host if request.client else "unknown"
+    allowed_proxies = _TRUSTED_PROXIES if trusted_proxies is None else trusted_proxies
+    return extract_client_rate_limit_key(
+        peer_host=peer,
+        x_forwarded_for=request.headers.get("x-forwarded-for", ""),
+        trusted_proxies=allowed_proxies,
+    )
+
+
+_EXEMPT_RATE_LIMIT_PATHS = frozenset({"/api/v1/health", "/api/v1/livez", "/api/v1/readyz"})
 
 
 @app.middleware("http")
 async def security_headers_and_rate_limit_middleware(request: Request, call_next: Any):
-    if request.url.path != "/api/v1/health":
-        client_host = request.client.host if request.client else "unknown"
-        decision = rate_limiter.check(client_host)
+    global _API_REQUEST_COUNT, _API_ERROR_COUNT
+    _API_REQUEST_COUNT += 1
+
+    # Enforce strict request body size ceiling (256 KiB default) for both Content-Length
+    # and Transfer-Encoding: chunked streaming bodies (HIGH-04).
+    content_length = request.headers.get("content-length")
+    if content_length is not None:
+        try:
+            if int(content_length) > MAX_REQUEST_BODY_BYTES:
+                return JSONResponse(
+                    status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                    content={"detail": f"Request body exceeds maximum size of {MAX_REQUEST_BODY_BYTES} bytes."},
+                )
+        except ValueError:
+            return JSONResponse(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                content={"detail": "Invalid Content-Length header."},
+            )
+
+    original_receive = request._receive
+    bytes_received = 0
+
+    async def _bounded_receive() -> dict[str, Any]:
+        nonlocal bytes_received
+        message = await original_receive()
+        if message.get("type") == "http.request":
+            chunk = message.get("body", b"") or b""
+            bytes_received += len(chunk)
+            if bytes_received > MAX_REQUEST_BODY_BYTES:
+                raise _PayloadTooLargeError()
+        return message
+
+    request._receive = _bounded_receive
+
+    if request.url.path not in _EXEMPT_RATE_LIMIT_PATHS:
+        rl_key = _extract_rate_limit_key(request)
+        decision = rate_limiter.check(rl_key)
         if not decision.allowed:
             return JSONResponse(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -75,6 +289,7 @@ async def security_headers_and_rate_limit_middleware(request: Request, call_next
                     "X-RateLimit-Limit": str(decision.limit),
                     "X-RateLimit-Remaining": "0",
                     "X-Content-Type-Options": "nosniff",
+                    "X-Frame-Options": "DENY",
                     "Referrer-Policy": "no-referrer",
                     "Cache-Control": "no-store",
                 },
@@ -82,8 +297,32 @@ async def security_headers_and_rate_limit_middleware(request: Request, call_next
     else:
         decision = None
 
-    response = await call_next(request)
+    incoming_tp = (request.headers.get("traceparent") or "").strip()
+    if len(incoming_tp) == 55 and incoming_tp.startswith("00-"):
+        traceparent = incoming_tp
+    else:
+        traceparent = f"00-{uuid.uuid4().hex}-{uuid.uuid4().hex[:16]}-01"
+    request_id = (request.headers.get("x-request-id") or "").strip() or str(uuid.uuid4())
+
+    try:
+        response = await call_next(request)
+    except _PayloadTooLargeError:
+        return JSONResponse(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            content={"detail": f"Request body exceeds maximum size of {MAX_REQUEST_BODY_BYTES} bytes."},
+            headers={
+                "X-Content-Type-Options": "nosniff",
+                "X-Frame-Options": "DENY",
+                "Referrer-Policy": "no-referrer",
+                "Cache-Control": "no-store",
+            },
+        )
+    if response.status_code >= 500:
+        _API_ERROR_COUNT += 1
+    response.headers["traceparent"] = traceparent
+    response.headers["X-Request-Id"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Cache-Control"] = "no-store"
     if decision is not None:
@@ -124,6 +363,7 @@ def require_authenticated_actor(
 
 
 @app.get("/api/v1/health")
+@app.get("/api/v1/livez")
 def health() -> dict[str, Any]:
     return {
         "status": "ok",
@@ -134,8 +374,90 @@ def health() -> dict[str, Any]:
         "rules_loaded": len(detection_engine.rules),
         "ai_provider": settings.ai_provider,
         "ai_model": settings.ai_model if settings.ai_provider != "deterministic" else "govshield-rule-playbook-v1",
+        "telemetry_tier_mode": cold_tier_sink.mode,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
+
+
+@app.get("/api/v1/readyz")
+def readiness() -> JSONResponse:
+    db_ok = repository.ping()
+    redis_status = rate_limiter.ping_redis()
+    cold_tier_status = cold_tier_sink.ping()
+    nats_ok = True if not _NATS_CONSUMER_ENABLED else bool(nats_consumer and nats_consumer.is_connected())
+
+    checks = {
+        "database": "ok" if db_ok else "unreachable",
+        "redis": "not_configured" if redis_status is None else ("ok" if redis_status else "degraded"),
+        "cold_tier": "disabled" if cold_tier_status is None else ("ok" if cold_tier_status else "degraded"),
+        "nats_consumer": "disabled" if not _NATS_CONSUMER_ENABLED else ("ok" if nats_ok else "disconnected"),
+    }
+    ready = db_ok and (redis_status is not False) and nats_ok
+    return JSONResponse(
+        status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={
+            "status": "ready" if ready else "not_ready",
+            "service": settings.service_name,
+            "checks": checks,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+
+
+@app.get("/api/v1/metrics", response_class=PlainTextResponse)
+def prometheus_metrics(authorization: str | None = Header(default=None)) -> Response:
+    scrape_token = os.environ.get("GOVSHIELD_METRICS_SCRAPE_TOKEN", "").strip()
+    authorized = False
+    if scrape_token and authorization and authorization.startswith("Bearer "):
+        provided = authorization.removeprefix("Bearer ").strip()
+        if hmac.compare_digest(provided, scrape_token):
+            authorized = True
+
+    if not authorized:
+        actor = require_authenticated_actor(authorization)
+        if actor.role != "platform_superadmin" or not actor.mfa_verified:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Metrics endpoint requires valid scrape token or MFA-verified platform_superadmin.",
+            )
+
+    cm = nats_consumer.metrics if nats_consumer is not None else None
+    lines = [
+        "# HELP govshield_api_requests_total Total HTTP requests handled by GovShield Core API",
+        "# TYPE govshield_api_requests_total counter",
+        f"govshield_api_requests_total {_API_REQUEST_COUNT}",
+        "# HELP govshield_api_errors_5xx_total Total 5xx responses emitted by GovShield Core API",
+        "# TYPE govshield_api_errors_5xx_total counter",
+        f"govshield_api_errors_5xx_total {_API_ERROR_COUNT}",
+        "# HELP govshield_api_rules_loaded Number of loaded Sigma detection rules",
+        "# TYPE govshield_api_rules_loaded gauge",
+        f"govshield_api_rules_loaded {len(detection_engine.rules)}",
+        "# HELP govshield_nats_consumer_connected Whether durable NATS JetStream consumer is connected",
+        "# TYPE govshield_nats_consumer_connected gauge",
+        f"govshield_nats_consumer_connected {1 if (nats_consumer and nats_consumer.is_connected()) else 0}",
+        "# HELP govshield_nats_consumer_processed_total Telemetry events processed from NATS JetStream",
+        "# TYPE govshield_nats_consumer_processed_total counter",
+        f"govshield_nats_consumer_processed_total {cm.processed_total if cm else 0}",
+        "# HELP govshield_nats_consumer_alerts_generated_total Alerts emitted from NATS JetStream telemetry",
+        "# TYPE govshield_nats_consumer_alerts_generated_total counter",
+        f"govshield_nats_consumer_alerts_generated_total {cm.alerts_generated_total if cm else 0}",
+        "# HELP govshield_nats_consumer_terminated_total Malformed/unauthorized telemetry messages terminated",
+        "# TYPE govshield_nats_consumer_terminated_total counter",
+        f"govshield_nats_consumer_terminated_total {cm.terminated_invalid_total if cm else 0}",
+        "# HELP govshield_nats_consumer_retried_total Transiently failed telemetry messages NAKed for retry",
+        "# TYPE govshield_nats_consumer_retried_total counter",
+        f"govshield_nats_consumer_retried_total {cm.retried_transient_total if cm else 0}",
+        "# HELP govshield_telemetry_cold_tier_written_total Total EventV0 records archived to ClickHouse cold tier",
+        "# TYPE govshield_telemetry_cold_tier_written_total counter",
+        f"govshield_telemetry_cold_tier_written_total {cold_tier_sink.metrics_snapshot()['written_total']}",
+        "# HELP govshield_telemetry_cold_tier_errors_total Total ClickHouse cold-tier archival errors",
+        "# TYPE govshield_telemetry_cold_tier_errors_total counter",
+        f"govshield_telemetry_cold_tier_errors_total {cold_tier_sink.metrics_snapshot()['errors_total']}",
+    ]
+    return PlainTextResponse(
+        content="\n".join(lines) + "\n",
+        media_type="text/plain; version=0.0.4; charset=utf-8",
+    )
 
 
 @app.get("/api/v1/rules")
@@ -191,11 +513,31 @@ def ingest_telemetry_event(
 def get_alerts(
     tenant_id: str = Query(...),
     status_filter: str | None = Query(default=None, alias="status"),
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
     try:
-        alerts = pipeline.list_alerts(actor, tenant_id=tenant_id, status_filter=status_filter)
-        return {"count": len(alerts), "alerts": alerts}
+        rows = pipeline.list_alerts(
+            actor,
+            tenant_id=tenant_id,
+            status_filter=status_filter,
+            limit=min(500, limit + 1) if limit < 500 else 500,
+            offset=offset,
+        )
+        if limit < 500:
+            has_more = len(rows) > limit
+            alerts = rows[:limit]
+        else:
+            has_more = len(rows) == 500
+            alerts = rows
+        return {
+            "count": len(alerts),
+            "limit": limit,
+            "offset": offset,
+            "has_more": has_more,
+            "alerts": alerts,
+        }
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
 
@@ -203,20 +545,18 @@ def get_alerts(
 @app.patch("/api/v1/alerts/{alert_id}/triage")
 def triage_alert(
     alert_id: str,
-    body: dict[str, Any],
+    body: TriageAlertRequest,
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = str(body.get("tenant_id") or actor.tenant_id or "")
-    new_status = str(body.get("status") or "")
-    note = str(body.get("note") or "")
+    tenant_id = body.tenant_id or actor.tenant_id or ""
     try:
         return pipeline.triage_alert(
             actor=actor,
             tenant_id=tenant_id,
             alert_id=alert_id,
-            new_status=new_status,
-            note=note,
+            new_status=body.status,
+            note=body.note,
             request_id=x_request_id or str(uuid.uuid4()),
         )
     except AuthorizationError as exc:
@@ -230,11 +570,11 @@ def triage_alert(
 @app.post("/api/v1/alerts/{alert_id}/analyze")
 def analyze_alert_forensics(
     alert_id: str,
-    body: dict[str, Any],
+    body: AnalyzeAlertRequest,
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = str(body.get("tenant_id") or actor.tenant_id or "")
+    tenant_id = body.tenant_id or actor.tenant_id or ""
     try:
         return pipeline.analyze_alert(
             actor=actor,
@@ -253,11 +593,32 @@ def analyze_alert_forensics(
 @app.get("/api/v1/audit/logs")
 def get_audit_logs(
     tenant_id: str = Query(...),
+    limit: int = Query(default=100, ge=1, le=500),
+    after_id: int = Query(default=0, ge=0),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
     try:
-        entries = pipeline.list_audit_logs(actor, tenant_id=tenant_id)
-        return {"count": len(entries), "entries": entries}
+        rows = pipeline.list_audit_logs(
+            actor,
+            tenant_id=tenant_id,
+            limit=min(500, limit + 1) if limit < 500 else 500,
+            after_id=after_id,
+        )
+        if limit < 500:
+            has_more = len(rows) > limit
+            entries = rows[:limit]
+        else:
+            has_more = len(rows) == 500
+            entries = rows
+        next_after_id = int(entries[-1]["id"]) if entries and "id" in entries[-1] else after_id
+        return {
+            "count": len(entries),
+            "limit": limit,
+            "after_id": after_id,
+            "next_after_id": next_after_id,
+            "has_more": has_more,
+            "entries": entries,
+        }
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
 
@@ -269,6 +630,24 @@ def verify_worm_audit_chain(
 ) -> dict[str, Any]:
     try:
         return pipeline.verify_tenant_audit_chain(actor, tenant_id=tenant_id)
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/audit/merkle/verify")
+def verify_worm_merkle_proof(
+    body: VerifyMerkleProofRequest,
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    tenant_id = body.tenant_id or actor.tenant_id or ""
+    try:
+        return pipeline.verify_merkle_inclusion(
+            actor=actor,
+            tenant_id=tenant_id,
+            merkle_root=body.merkle_root,
+            leaf_record=body.leaf_record,
+            proof=[step.model_dump() for step in body.proof],
+        )
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
 
@@ -319,18 +698,17 @@ def get_iso27001_evidence_pack(
 
 @app.post("/api/v1/licensing/verify")
 def verify_commercial_license(
-    body: dict[str, Any],
+    body: VerifyLicenseRequest,
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = str(body.get("tenant_id") or actor.tenant_id or "")
-    license_token = str(body.get("license_token") or "")
-    region = str(body.get("region") or settings.region)
+    tenant_id = body.tenant_id or actor.tenant_id or ""
+    region = body.region or settings.region
     try:
         return pipeline.verify_tenant_license(
             actor=actor,
             tenant_id=tenant_id,
-            license_token=license_token,
+            license_token=body.license_token,
             deployment_profile=settings.deployment_profile,
             region=region,
             request_id=x_request_id or str(uuid.uuid4()),
@@ -343,25 +721,20 @@ def verify_commercial_license(
 
 @app.post("/api/v1/approvals/requests")
 def create_human_approval_request(
-    body: dict[str, Any],
+    body: CreateApprovalRequestBody,
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = str(body.get("tenant_id") or actor.tenant_id or "")
-    category = str(body.get("category") or "")
-    action_name = str(body.get("action_name") or "")
-    target_resource = str(body.get("target_resource") or "")
-    justification = str(body.get("justification") or "")
+    tenant_id = body.tenant_id or actor.tenant_id or ""
     try:
-        ttl_minutes = int(body.get("ttl_minutes", 120))
         return pipeline.request_human_approval(
             actor=actor,
             tenant_id=tenant_id,
-            category=category,
-            action_name=action_name,
-            target_resource=target_resource,
-            justification=justification,
-            ttl_minutes=ttl_minutes,
+            category=body.category,
+            action_name=body.action_name,
+            target_resource=body.target_resource,
+            justification=body.justification,
+            ttl_minutes=body.ttl_minutes,
             request_id=x_request_id or str(uuid.uuid4()),
         )
     except AuthorizationError as exc:
@@ -373,20 +746,18 @@ def create_human_approval_request(
 @app.post("/api/v1/approvals/{approval_id}/decide")
 def decide_human_approval_request(
     approval_id: str,
-    body: dict[str, Any],
+    body: DecideApprovalRequestBody,
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = str(body.get("tenant_id") or actor.tenant_id or "")
-    decision = str(body.get("decision") or "")
-    note = str(body.get("note") or "")
+    tenant_id = body.tenant_id or actor.tenant_id or ""
     try:
         return pipeline.decide_human_approval(
             actor=actor,
             tenant_id=tenant_id,
             approval_id=approval_id,
-            decision=decision,
-            note=note,
+            decision=body.decision,
+            note=body.note,
             request_id=x_request_id or str(uuid.uuid4()),
         )
     except AuthorizationError as exc:
@@ -400,18 +771,17 @@ def decide_human_approval_request(
 @app.post("/api/v1/approvals/{approval_id}/execute")
 def execute_human_approved_action(
     approval_id: str,
-    body: dict[str, Any],
+    body: ExecuteApprovalRequestBody,
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = str(body.get("tenant_id") or actor.tenant_id or "")
-    expected_category = str(body.get("expected_category") or "")
+    tenant_id = body.tenant_id or actor.tenant_id or ""
     try:
         return pipeline.execute_approved_action(
             actor=actor,
             tenant_id=tenant_id,
             approval_id=approval_id,
-            expected_category=expected_category,
+            expected_category=body.expected_category,
             request_id=x_request_id or str(uuid.uuid4()),
         )
     except AuthorizationError as exc:
@@ -421,3 +791,130 @@ def execute_human_approved_action(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
+
+@app.post("/api/v1/auth/revoke")
+def revoke_access_token(
+    body: RevokeTokenRequest,
+    authorization: str | None = Header(default=None),
+    x_request_id: str | None = Header(default=None),
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    """
+    Revoke a JWT ID (jti) across all API replicas (Redis-backed when REDIS_URL is set)
+    (MED-01).
+    - MFA-verified platform_superadmin may revoke any JTI (incident containment / break-glass).
+    - Any authenticated principal may self-revoke the JTI of their own verified Bearer token.
+    """
+    is_superadmin = actor.role == "platform_superadmin" and actor.mfa_verified
+    is_self_revoke = False
+    if not is_superadmin and authorization and authorization.startswith("Bearer "):
+        import base64
+        import json as _json
+
+        token_parts = authorization.removeprefix("Bearer ").strip().split(".")
+        if len(token_parts) == 3:
+            try:
+                seg = token_parts[1]
+                payload = _json.loads(
+                    base64.urlsafe_b64decode(seg + "=" * (-len(seg) % 4)).decode("utf-8")
+                )
+                if isinstance(payload.get("jti"), str) and hmac.compare_digest(
+                    payload["jti"].strip(), body.jti.strip()
+                ):
+                    is_self_revoke = True
+            except Exception:
+                is_self_revoke = False
+
+    if not is_superadmin and not is_self_revoke:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Token revocation requires MFA-verified platform_superadmin or self-matching JTI.",
+        )
+
+    revoke_jti(body.jti, ttl_seconds=body.ttl_seconds)
+    audit_recorded = False
+    if actor.tenant_id:
+        try:
+            repository.append_audit_log(
+                tenant_id=actor.tenant_id,
+                actor_sub=actor.sub,
+                actor_role=actor.role,
+                action="auth.jti.revoked",
+                resource_type="oidc_token",
+                resource_id=body.jti,
+                request_id=x_request_id or str(uuid.uuid4()),
+                metadata={
+                    "ttl_seconds": body.ttl_seconds,
+                    "self_revoke": is_self_revoke,
+                },
+            )
+            audit_recorded = True
+        except Exception:
+            audit_recorded = False
+
+    return {
+        "revoked": True,
+        "jti": body.jti.strip(),
+        "ttl_seconds": body.ttl_seconds,
+        "audit_recorded": audit_recorded,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@app.post("/api/v1/auth/backchannel-logout")
+async def oidc_backchannel_logout(request: Request) -> JSONResponse:
+    """
+    OpenID Connect Back-Channel Logout 1.0 receiver (MED-01).
+    Accepts application/x-www-form-urlencoded `logout_token=<jwt>` signed by the
+    configured Keycloak OIDC issuer, verifies cryptographic signature and logout
+    claims, and revokes both `sid` and `jti` across all replicas via Redis.
+    """
+    from urllib.parse import parse_qs
+
+    raw_body = await request.body()
+    try:
+        form = parse_qs(raw_body.decode("utf-8"), keep_blank_values=False)
+    except UnicodeDecodeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid form encoding for logout_token.",
+        ) from exc
+
+    logout_tokens = form.get("logout_token") or []
+    if len(logout_tokens) != 1 or not logout_tokens[0].strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Exactly one non-empty logout_token form field is required.",
+        )
+
+    try:
+        verified = verify_oidc_logout_token(
+            logout_token=logout_tokens[0].strip(),
+            expected_issuer=settings.oidc_issuer,
+            expected_audience=settings.oidc_audience,
+            hs256_secret=settings.oidc_hs256_secret,
+            jwks_url=settings.oidc_jwks_url,
+        )
+    except TokenVerificationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
+    sid = verified.get("sid")
+    jti = verified.get("jti")
+    if sid:
+        revoke_sid(sid, ttl_seconds=86400)
+    if jti:
+        revoke_jti(jti, ttl_seconds=86400)
+
+    return JSONResponse(
+        status_code=status.HTTP_200_OK,
+        headers={"Cache-Control": "no-store"},
+        content={
+            "status": "revoked",
+            "sid_revoked": bool(sid),
+            "jti_revoked": bool(jti),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        },
+    )

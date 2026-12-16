@@ -1,5 +1,5 @@
 # Multi-stage build compiling CO-RE eBPF bytecode, libbpf C bridge, and Go endpoint agent binary
-FROM golang:1.23-bookworm AS builder
+FROM golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     clang \
@@ -30,7 +30,7 @@ RUN gcc -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -fstack-protector-strong \
 # 3. Build zero-dependency Go endpoint supervisor agent
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/govshield-agent ./cmd/agent
 
-FROM debian:bookworm-slim AS runtime
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libbpf1 \
     libelf1 \

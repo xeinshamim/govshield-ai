@@ -129,3 +129,31 @@ test('corporate copy contains no fabricated certification claims or lorem ipsum'
   assert.equal(serialized.includes('iso 27001 certified'), false);
   assert.equal(serialized.includes('soc 2 type ii certified'), false);
 });
+
+test('MED-07: /api/contact route fails closed with HTTP 503 in production when SMTP is unconfigured', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const routeSrc = fs.readFileSync(
+    path.resolve(import.meta.dirname, '../src/app/api/contact/route.ts'),
+    'utf8',
+  );
+  assert.ok(routeSrc.includes("process.env.ALLOW_CONTACT_LOG_ONLY === 'true'"));
+  assert.ok(routeSrc.includes("process.env.NODE_ENV === 'production' && !allowLogOnly"));
+  assert.ok(routeSrc.includes('{ status: 503 }'));
+});
+
+test('MED-06: Corporate Web enforces per-request nonce CSP without script-src unsafe-inline', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const middlewareSrc = fs.readFileSync(
+    path.resolve(import.meta.dirname, '../src/middleware.ts'),
+    'utf8',
+  );
+  const nextConfigSrc = fs.readFileSync(
+    path.resolve(import.meta.dirname, '../next.config.ts'),
+    'utf8',
+  );
+  assert.ok(middlewareSrc.includes("script-src 'self' 'nonce-${nonce}' 'strict-dynamic'"));
+  assert.ok(middlewareSrc.includes("object-src 'none'"));
+  assert.equal(nextConfigSrc.includes("script-src 'self' 'unsafe-inline'"), false);
+});

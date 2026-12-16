@@ -12,7 +12,7 @@ import {
   ForensicStudioStoreService,
 } from '../forensicStoreService.ts';
 import {
-  ForensicSynthesisResult,
+  type ForensicSynthesisResult,
   verifyCustodyChain,
 } from '../forensicService.ts';
 import { processSiemIngestionBatch } from '../siemService.ts';

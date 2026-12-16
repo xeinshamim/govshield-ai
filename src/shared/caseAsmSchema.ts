@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { SIEM_SEVERITY_VALUES, SiemSeverity } from './siemSchema.ts';
-import { ASSET_CRITICALITY_VALUES, VulnAssetCriticality } from './threatVulnSchema.ts';
+import { SIEM_SEVERITY_VALUES, type SiemSeverity } from './siemSchema.ts';
+import { ASSET_CRITICALITY_VALUES, type VulnAssetCriticality } from './threatVulnSchema.ts';
 
 // ============================================================================
 // 1. SECURITY CASE MANAGEMENT SCHEMAS

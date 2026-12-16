@@ -46,14 +46,47 @@ CREATE TABLE IF NOT EXISTS soar_playbooks (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Enable RLS and Force RLS
+-- Enable RLS and Force RLS with explicit tenant isolation policies
 ALTER TABLE evidence_vault_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE evidence_vault_records FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_evidence_vault_isolation ON evidence_vault_records;
+CREATE POLICY p_evidence_vault_isolation ON evidence_vault_records
+    FOR ALL
+    USING (
+        tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 ALTER TABLE threat_intel_indicators ENABLE ROW LEVEL SECURITY;
 ALTER TABLE threat_intel_indicators FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_threat_intel_isolation ON threat_intel_indicators;
+CREATE POLICY p_threat_intel_isolation ON threat_intel_indicators
+    FOR ALL
+    USING (
+        tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 ALTER TABLE soar_playbooks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE soar_playbooks FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS p_soar_playbooks_isolation ON soar_playbooks;
+CREATE POLICY p_soar_playbooks_isolation ON soar_playbooks
+    FOR ALL
+    USING (
+        tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        tenant_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
 
 COMMIT;

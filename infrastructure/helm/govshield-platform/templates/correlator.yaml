@@ -1,0 +1,353 @@
+{{- if and .Values.correlator .Values.correlator.enabled }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: govshield-correlator
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+    app.kubernetes.io/name: govshield-correlator
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: govshield-correlator
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+    app.kubernetes.io/name: govshield-correlator
+    app.kubernetes.io/component: correlator
+spec:
+  replicas: {{ .Values.correlator.replicaCount | default 3 }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: govshield-correlator
+  template:
+    metadata:
+      labels:
+        {{- include "govshield.labels" . | nindent 8 }}
+        app.kubernetes.io/name: govshield-correlator
+        app.kubernetes.io/component: correlator
+    spec:
+      serviceAccountName: govshield-correlator
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if .Values.highAvailability.enabled }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: {{ .Values.highAvailability.topologyKey }}
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-correlator
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: {{ .Values.highAvailability.topologyKey }}
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: govshield-correlator
+      {{- end }}
+      containers:
+        - name: govshield-correlator
+          image: {{ include "govshield.image" (dict "global" .Values.global "image" .Values.api.image) }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          command:
+            - python
+            - -m
+            - app.workers.correlator_main
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: admin
+              containerPort: {{ .Values.correlator.service.adminPort | default 9092 }}
+              protocol: TCP
+          env:
+            - name: GOVSHIELD_DEPLOYMENT_PROFILE
+              value: {{ .Values.deploymentProfile | quote }}
+            - name: GOVSHIELD_TESTING
+              value: "0"
+            - name: GOVSHIELD_CORRELATOR_ADMIN_ADDR
+              value: {{ printf ":%v" (.Values.correlator.service.adminPort | default 9092) | quote }}
+            - name: GOVSHIELD_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.global.existingSecretName }}
+                  key: database-url
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.global.existingSecretName }}
+                  key: redis-url
+                  optional: true
+            - name: GOVSHIELD_NATS_URL
+              value: {{ (.Values.correlator.env.natsUrl | default .Values.api.env.natsUrl) | quote }}
+            - name: GOVSHIELD_NATS_STREAM_REPLICAS
+              value: {{ (.Values.nats.streamReplicas | default 3) | quote }}
+            - name: GOVSHIELD_NATS_CONSUMER_CONCURRENCY
+              value: {{ (.Values.correlator.env.consumerConcurrency | default 16) | quote }}
+            - name: GOVSHIELD_NATS_BATCH_SIZE
+              value: {{ (.Values.correlator.env.batchSize | default 128) | quote }}
+            - name: GOVSHIELD_NATS_DURABLE_NAME
+              value: {{ (.Values.correlator.env.durableName | default "govshield-api-correlator") | quote }}
+            {{- if and .Values.nats .Values.nats.tls .Values.nats.tls.enabled }}
+            - name: GOVSHIELD_NATS_TLS_CA_FILE
+              value: {{ printf "%s/ca.crt" .Values.nats.tls.mountPath | quote }}
+            - name: GOVSHIELD_NATS_TLS_CERT_FILE
+              value: {{ printf "%s/tls.crt" .Values.nats.tls.mountPath | quote }}
+            - name: GOVSHIELD_NATS_TLS_KEY_FILE
+              value: {{ printf "%s/tls.key" .Values.nats.tls.mountPath | quote }}
+            {{- end }}
+            - name: GOVSHIELD_NATS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.global.existingSecretName }}
+                  key: nats-token
+                  optional: true
+            - name: GOVSHIELD_METRICS_SCRAPE_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.global.existingSecretName }}
+                  key: metrics-scrape-token
+                  optional: true
+            - name: GOVSHIELD_REGION
+              value: {{ .Values.region | default "bd_primary" | quote }}
+            {{- if and .Values.clickhouse .Values.clickhouse.enabled }}
+            - name: GOVSHIELD_TELEMETRY_TIER_MODE
+              value: {{ .Values.clickhouse.mode | default "dual_write" | quote }}
+            - name: GOVSHIELD_CLICKHOUSE_URL
+              value: {{ .Values.clickhouse.url | quote }}
+            - name: GOVSHIELD_CLICKHOUSE_DATABASE
+              value: {{ .Values.clickhouse.database | default "govshield_telemetry" | quote }}
+            - name: GOVSHIELD_CLICKHOUSE_TABLE
+              value: {{ .Values.clickhouse.table | default "events_raw" | quote }}
+            - name: GOVSHIELD_CLICKHOUSE_ALLOWED_HOSTS
+              value: {{ .Values.clickhouse.allowedHosts | default "govshield-clickhouse" | quote }}
+            - name: GOVSHIELD_CLICKHOUSE_REQUIRE_TLS
+              value: "true"
+            - name: GOVSHIELD_CLICKHOUSE_STRICT
+              value: {{ (.Values.clickhouse.strict | default false) | quote }}
+            {{- end }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if and .Values.nats .Values.nats.tls .Values.nats.tls.enabled }}
+            - name: nats-tls
+              mountPath: {{ .Values.nats.tls.mountPath }}
+              readOnly: true
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: admin
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: admin
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.correlator.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi
+        {{- if and .Values.nats .Values.nats.tls .Values.nats.tls.enabled }}
+        - name: nats-tls
+          secret:
+            secretName: {{ .Values.nats.tls.secretName }}
+            optional: false
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: govshield-correlator
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+    app.kubernetes.io/name: govshield-correlator
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: govshield-correlator
+  ports:
+    - name: admin
+      port: {{ .Values.correlator.service.adminPort | default 9092 }}
+      targetPort: admin
+      protocol: TCP
+{{- if .Values.highAvailability.podDisruptionBudget.enabled }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: govshield-correlator-pdb
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+    app.kubernetes.io/name: govshield-correlator
+spec:
+  minAvailable: {{ .Values.highAvailability.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: govshield-correlator
+{{- end }}
+{{- if .Values.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: govshield-correlator
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+    app.kubernetes.io/name: govshield-correlator
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: govshield-correlator
+  minReplicas: {{ .Values.correlator.autoscaling.minReplicas | default 3 }}
+  maxReplicas: {{ .Values.correlator.autoscaling.maxReplicas | default 24 }}
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 25
+          periodSeconds: 60
+    scaleUp:
+      stabilizationWindowSeconds: 30
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 30
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.correlator.autoscaling.targetCPUUtilizationPercentage | default 65 }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.correlator.autoscaling.targetMemoryUtilizationPercentage | default 75 }}
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: govshield-correlator-netpol
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: govshield-correlator
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    {{- if .Values.networkPolicy.monitoringNamespace }}
+    # Strictly allow Prometheus scraping on internal admin port 9092; ZERO public/console ingress
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.monitoringNamespace }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.correlator.service.adminPort | default 9092 }}
+    {{- end }}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-timescaledb
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-pgbouncer
+      ports:
+        - protocol: TCP
+          port: 6432
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-nats
+      ports:
+        - protocol: TCP
+          port: 4222
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-redis
+      ports:
+        - protocol: TCP
+          port: 6379
+    {{- if .Values.networkPolicy.vaultEnabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-vault
+      ports:
+        - protocol: TCP
+          port: 8200
+    {{- end }}
+    {{- if .Values.networkPolicy.otelEnabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: otel-collector
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+    {{- end }}
+    {{- if .Values.networkPolicy.clickhouseEnabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-clickhouse
+      ports:
+        - protocol: TCP
+          port: 8443
+        - protocol: TCP
+          port: 8123
+    {{- end }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.clusterDnsNamespace }}
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+{{- end }}
+{{- end }}

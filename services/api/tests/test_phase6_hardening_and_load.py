@@ -29,8 +29,8 @@ class Phase6HardeningAndLoadTests(unittest.TestCase):
         self.assertIn("apiVersion: v2", chart_yaml)
         self.assertIn("name: govshield-platform", chart_yaml)
 
-        # 3-Node HA invariants
-        self.assertEqual(values_yaml.count("replicaCount: 3"), 3)
+        # 3-Node HA invariants (api, ingest, console, correlator)
+        self.assertEqual(values_yaml.count("replicaCount: 3"), 4)
         self.assertIn("minAvailable: 2", values_yaml)
         self.assertIn("topologySpreadConstraints:", deployments)
         self.assertIn("kind: PodDisruptionBudget", pdb)

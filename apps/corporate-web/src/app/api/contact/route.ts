@@ -187,7 +187,26 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // Non-SMTP validated intake acknowledgement (non-PII structured log)
+  // MED-07: Fail closed in production when SMTP is unconfigured unless explicitly opted in
+  const allowLogOnly = process.env.ALLOW_CONTACT_LOG_ONLY === 'true';
+  if (process.env.NODE_ENV === 'production' && !allowLogOnly) {
+    console.error(
+      JSON.stringify({
+        event: 'contact_smtp_unconfigured_production',
+        referenceId,
+        timestamp: new Date().toISOString(),
+      }),
+    );
+    return NextResponse.json(
+      {
+        ok: false,
+        error: 'Contact intake mail relay is not configured for production delivery.',
+      },
+      { status: 503 },
+    );
+  }
+
+  // Non-SMTP validated intake acknowledgement (dev/preview or explicit opt-in; non-PII structured log)
   console.info(
     JSON.stringify({
       event: 'contact_inquiry_validated',

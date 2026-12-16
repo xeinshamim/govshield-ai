@@ -70,7 +70,7 @@ CREATE TRIGGER trg_evidence_records_worm_guard
 
 CREATE OR REPLACE FUNCTION verify_audit_worm_chain(p_limit INT DEFAULT 1000)
 RETURNS TABLE (
-    log_id UUID,
+    log_id BIGINT,
     is_valid BOOLEAN,
     expected_hash TEXT,
     stored_hash TEXT
@@ -78,29 +78,29 @@ RETURNS TABLE (
 BEGIN
     RETURN QUERY
     WITH chain AS (
-        SELECT 
-            id,
-            previous_hash,
-            entry_hash,
+        SELECT
+            a.id,
+            a.prev_hash,
+            a.entry_hash,
             encode(digest(
-                coalesce(previous_hash, 'GENESIS_BLOCK_BANGLADESH_CYBER_DEFENSE') || 
-                user_id::text || 
-                action || 
-                entity_type || 
-                entity_id || 
-                details::text || 
-                created_at::text, 
+                coalesce(a.prev_hash, 'GENESIS_BLOCK_BANGLADESH_CYBER_DEFENSE') ||
+                a.actor_sub ||
+                a.action ||
+                a.resource_type ||
+                a.resource_id ||
+                a.metadata::text ||
+                a.created_at::text,
                 'sha256'
             ), 'hex') AS computed_hash
-        FROM audit_logs
-        ORDER BY created_at ASC
+        FROM audit_logs a
+        ORDER BY a.id ASC
         LIMIT p_limit
     )
-    SELECT 
-        id,
-        (computed_hash = entry_hash) AS is_valid,
-        computed_hash AS expected_hash,
-        entry_hash AS stored_hash
+    SELECT
+        chain.id,
+        (chain.computed_hash = chain.entry_hash) AS is_valid,
+        chain.computed_hash AS expected_hash,
+        chain.entry_hash AS stored_hash
     FROM chain;
 END;
 $$ LANGUAGE plpgsql;
@@ -108,6 +108,21 @@ $$ LANGUAGE plpgsql;
 -- -----------------------------------------------------------------------------
 -- 4. ROW LEVEL SECURITY (RLS) WITH FORCE ROW LEVEL SECURITY
 -- -----------------------------------------------------------------------------
+
+-- Unified tenant/org UUID resolver for RLS across 001 + 003 tables
+CREATE OR REPLACE FUNCTION govshield_active_tenant_uuid()
+RETURNS UUID AS $$
+BEGIN
+    RETURN NULLIF(
+        COALESCE(
+            NULLIF(current_setting('app.current_tenant_id', true), ''),
+            NULLIF(current_setting('app.current_org_id', true), ''),
+            NULLIF(current_setting('app.tenant_id', true), '')
+        ),
+        ''
+    )::uuid;
+END;
+$$ LANGUAGE plpgsql STABLE;
 
 -- Organizations
 ALTER TABLE organizations ENABLE ROW LEVEL SECURITY;
@@ -117,7 +132,11 @@ DROP POLICY IF EXISTS p_org_isolation ON organizations;
 CREATE POLICY p_org_isolation ON organizations
     FOR ALL
     USING (
-        id = NULLIF(current_setting('app.current_org_id', true), '')::uuid
+        id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        id = govshield_active_tenant_uuid()
         OR current_setting('app.is_cirt_command', true) = 'true'
     );
 
@@ -129,7 +148,11 @@ DROP POLICY IF EXISTS p_user_isolation ON users;
 CREATE POLICY p_user_isolation ON users
     FOR ALL
     USING (
-        organization_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid
+        organization_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        organization_id = govshield_active_tenant_uuid()
         OR current_setting('app.is_cirt_command', true) = 'true'
     );
 
@@ -141,11 +164,15 @@ DROP POLICY IF EXISTS p_asset_isolation ON assets;
 CREATE POLICY p_asset_isolation ON assets
     FOR ALL
     USING (
-        organization_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid
+        organization_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        organization_id = govshield_active_tenant_uuid()
         OR current_setting('app.is_cirt_command', true) = 'true'
     );
 
--- Security Events
+-- Security Events (supports both 001 tenant_id and 003 organization_id)
 ALTER TABLE security_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE security_events FORCE ROW LEVEL SECURITY;
 
@@ -153,7 +180,13 @@ DROP POLICY IF EXISTS p_events_isolation ON security_events;
 CREATE POLICY p_events_isolation ON security_events
     FOR ALL
     USING (
-        organization_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid
+        tenant_id = govshield_active_tenant_uuid()
+        OR organization_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        tenant_id = govshield_active_tenant_uuid()
+        OR organization_id = govshield_active_tenant_uuid()
         OR current_setting('app.is_cirt_command', true) = 'true'
     );
 
@@ -165,7 +198,11 @@ DROP POLICY IF EXISTS p_alerts_isolation ON alerts;
 CREATE POLICY p_alerts_isolation ON alerts
     FOR ALL
     USING (
-        organization_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid
+        organization_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        organization_id = govshield_active_tenant_uuid()
         OR current_setting('app.is_cirt_command', true) = 'true'
     );
 
@@ -177,11 +214,17 @@ DROP POLICY IF EXISTS p_incidents_isolation ON incidents;
 CREATE POLICY p_incidents_isolation ON incidents
     FOR ALL
     USING (
-        organization_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid
+        organization_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        organization_id = govshield_active_tenant_uuid()
         OR current_setting('app.is_cirt_command', true) = 'true'
     );
 
--- Evidence Records
+-- Evidence Records (ensure organization_id exists for legacy deployments)
+ALTER TABLE evidence_records
+    ADD COLUMN IF NOT EXISTS organization_id UUID REFERENCES organizations(id) ON DELETE RESTRICT;
 ALTER TABLE evidence_records ENABLE ROW LEVEL SECURITY;
 ALTER TABLE evidence_records FORCE ROW LEVEL SECURITY;
 
@@ -189,7 +232,16 @@ DROP POLICY IF EXISTS p_evidence_isolation ON evidence_records;
 CREATE POLICY p_evidence_isolation ON evidence_records
     FOR ALL
     USING (
-        organization_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid
+        organization_id = govshield_active_tenant_uuid()
+        OR EXISTS (
+            SELECT 1 FROM incidents i
+            WHERE i.id = evidence_records.incident_id
+              AND i.organization_id = govshield_active_tenant_uuid()
+        )
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        organization_id = govshield_active_tenant_uuid()
         OR current_setting('app.is_cirt_command', true) = 'true'
     );
 
@@ -201,11 +253,15 @@ DROP POLICY IF EXISTS p_approvals_isolation ON approval_requests;
 CREATE POLICY p_approvals_isolation ON approval_requests
     FOR ALL
     USING (
-        organization_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid
+        organization_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    )
+    WITH CHECK (
+        organization_id = govshield_active_tenant_uuid()
         OR current_setting('app.is_cirt_command', true) = 'true'
     );
 
--- Audit Logs (Multi-tenant read, CIRT command global read)
+-- Audit Logs (Multi-tenant append-only: explicit SELECT + INSERT policies; UPDATE/DELETE blocked by trigger)
 ALTER TABLE audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE audit_logs FORCE ROW LEVEL SECURITY;
 
@@ -213,7 +269,17 @@ DROP POLICY IF EXISTS p_audit_isolation ON audit_logs;
 CREATE POLICY p_audit_isolation ON audit_logs
     FOR SELECT
     USING (
-        organization_id = NULLIF(current_setting('app.current_org_id', true), '')::uuid
+        tenant_id = govshield_active_tenant_uuid()
+        OR organization_id = govshield_active_tenant_uuid()
+        OR current_setting('app.is_cirt_command', true) = 'true'
+    );
+
+DROP POLICY IF EXISTS p_audit_insert_isolation ON audit_logs;
+CREATE POLICY p_audit_insert_isolation ON audit_logs
+    FOR INSERT
+    WITH CHECK (
+        tenant_id = govshield_active_tenant_uuid()
+        OR organization_id = govshield_active_tenant_uuid()
         OR current_setting('app.is_cirt_command', true) = 'true'
     );
 

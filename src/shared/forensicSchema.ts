@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SIEM_PROVENANCE_VALUES, SIEM_SEVERITY_VALUES } from './siemSchema';
+import { SIEM_PROVENANCE_VALUES, SIEM_SEVERITY_VALUES } from './siemSchema.ts';
 
 // ============================================================================
 // GovShield AI — Phase 5: AI Forensic Studio & Evidence Custody Contracts

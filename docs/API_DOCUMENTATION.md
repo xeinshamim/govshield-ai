@@ -1,84 +1,78 @@
 # GovShield AI — API Documentation & Contract Reference
 
-This document specifies the HTTP REST API endpoints, authentication/MFA step-up contracts, distributed rate limiting behavior, provenance guarantees, and OCSF 1.1 event models across GovShield AI.
+This document specifies the authoritative HTTP REST API endpoints, authentication/MFA contracts, distributed tracing (`traceparent`), rate limiting, and health/observability endpoints across Track A (canonical sovereign production) and Track B (dev/reference portal) as defined in `ADR-008`.
 
 ---
 
-## 1. Authentication, MFA Step-Up & Security Headers
+## 1. Cross-Service Headers, Tracing & Auth Contracts
 
-All requests to privileged endpoints (`/api/v1/*`, `/api/console/*`) must present a verified Bearer token:
+All authenticated requests across Track A (`services/api`, `apps/console`) and Track B (`server.ts`) enforce:
 
 ```http
 Authorization: Bearer <verified_oidc_or_firebase_jwt>
-X-Correlation-Id: <uuid-v4>
-X-Tenant-Id: <target-tenant-id>
+X-Request-Id: <uuid-v4>
+traceparent: 00-<32-hex-trace-id>-<16-hex-span-id>-01
 ```
 
-Privileged governance and backup endpoints (`/api/v1/admin/*`, `POST /api/v1/operations/backups*`) additionally invoke `requirePrivilegedMfa`:
-- **`oidc_claim` mode:** Requires `amr` (`mfa`/`otp`/`hwk`/`webauthn`) or verified `mfa_verified` claim inside the Bearer token.
-- **`hmac_stepup` mode:** Requires valid `X-GovShield-MFA-Assertion` and `X-GovShield-MFA-Timestamp` signed with `GOVSHIELD_MFA_STEPUP_SECRET`.
-
-When distributed Redis rate limiting operates in `closed` fail policy and Redis is unreachable, protected AI/SIEM/Ops endpoints return **HTTP `503`** (`rate-limiter-unavailable`) with `Retry-After` rather than failing open.
+- **Distributed Tracing (`MED-07`)**: Go Ingest (`services/ingest`) and FastAPI (`services/api`) validate or generate W3C `traceparent` headers, echo `traceparent` + `X-Request-Id` on responses, and propagate `traceparent` over NATS JetStream message headers into stored telemetry payloads.
+- **Metrics Authentication (`HIGH-01`)**: Prometheus `/metrics` (Express, Go Ingest) and `/api/v1/metrics` (Express, FastAPI) fail closed with `401` unless presented with `Authorization: Bearer <GOVSHIELD_METRICS_SCRAPE_TOKEN>` (or MFA-verified `platform_superadmin` JWT on FastAPI).
+- **Error Format**: Express v1 APIs emit RFC 9457 / 7807 `application/problem+json` responses; FastAPI emits structured JSON errors (`400`, `401`, `403`, `413`, `422`, `429`, `503`).
 
 ---
 
-## 2. Public Endpoints (`server.ts` / `apps/corporate-web`)
+## 2. Track A — Go mTLS Telemetry Ingest Gateway (`services/ingest`, `:8081` mTLS / `:9091` Internal Admin)
 
-### 2.1 Health Check
-- **Endpoint:** `GET /api/health`
-- **Response (`200 OK`):** Includes service status plus live `rateLimiter` telemetry (`mode`: `redis` | `local-memory`, `redisConnected`, `failPolicy`, `readyForMultiReplica`).
-
-### 2.2 Enterprise Contact Inquiry
-- **Endpoint:** `POST /api/contact`
-- **Rate Limit:** Distributed (`public-contact`, 5 req / IP / hour). Returns `429` when exceeded or `503` under strict Redis outage.
-
----
-
-## 3. Identity Governance & Emergency Break-Glass (`/api/v1/admin/*`)
-
-Requires `requireVerifiedAuth`, `requirePlatformAdmin`, and `requirePrivilegedMfa` (except `GET /admin/roles` read-only view requires `requirePlatformAdmin`):
-
-| Method & Path | Purpose | Security & Governance Invariants |
+| Method & Path | Port & Auth | Purpose |
 | :--- | :--- | :--- |
-| `GET /api/v1/admin/roles` | Retrieve active role bindings, break-glass grants, and SHA-256 governance audit log | `PLATFORM_SUPER_ADMIN` only |
-| `POST /api/v1/admin/roles/grant` | Grant tenant-scoped role(s) (`targetUid`, `tenantId`, `roles`, `reason`) | Emits hash-chained audit entry; rejects unknown roles |
-| `POST /api/v1/admin/roles/revoke` | Revoke an existing binding (`bindingId`, `reason`) | Immediate server-side revocation |
-| `POST /api/v1/admin/break-glass` | Issue temporary emergency elevation (`ttlMinutes`: `15–240`, `incidentTicketRef`) | Time-bounded auto-expiration + mandatory independent review |
-| `POST /api/v1/admin/break-glass/:id/revoke` | Manually revoke active break-glass grant | Immediately drops elevated roles |
-| `POST /api/v1/admin/break-glass/:id/review` | Record post-incident review (`reviewNotes`) | Separation of duties: issuer UID cannot self-review |
+| `POST /v0/ingest` | `:8081` — TLS 1.3 mTLS (SPIFFE/OU/CN tenant+agent binding; Bearer disabled when mTLS active) | Validates strict `EventV0` (`0.1.0`), enforces cert-to-tenant/agent match (`403` on spoof) and per-client rate limiting (`429`), publishes synchronously to NATS JetStream `GOVSHIELD_TELEMETRY` (`202` on `PubAck`, `503` on broker error), and records bounded O(1) LRU dedup strictly **after** `PubAck`. |
+| `POST /v0/ingest/batch` | `:8081` — Same as above (`Content-Encoding: gzip` supported, max 100 events / 4 MiB) | Validates full batch + mTLS bindings before publishing every event durably to JetStream with post-ack deduplication. |
+| `GET /healthz` | `:9091` (internal admin) | Process liveness probe (isolated from `:8081` mTLS intake). |
+| `GET /readyz` | `:9091` (internal admin) | Readiness probe (`200` when NATS JetStream connected, `503` otherwise). |
+| `GET /metrics` | `:9091` — Bearer `GOVSHIELD_METRICS_SCRAPE_TOKEN` (fail-closed `401` if unset) | Prometheus metrics (`govshield_ingest_events_accepted_total`, `govshield_ingest_broker_errors_total`, `govshield_ingest_rejected_auth_total`, `govshield_ingest_nats_ready`, etc.). |
 
 ---
 
-## 4. Authoritative Operations Vault & Tactical Bulletins (`/api/v1/operations/*`)
+## 3. Track A — Sovereign FastAPI Control Plane (`services/api`, `:8000`)
 
-All responses include mandatory provenance metadata (`provenance: 'REAL'`, `source`, `environment`, `fetchedAtIso`). Client-supplied `status`, `sha256Checksum`, or `verifiedAtIso` fields are **strictly rejected (`400 Validation Failed`)**.
+Strict Pydantic v2 (`extra="forbid"`) schemas, 256 KiB body cap (`413`), Redis Lua sliding-window rate limiting, cached Keycloak JWKS + JTI revocation, and durable NATS pull consumer (`govshield-api-correlator`).
 
-| Method & Path | Purpose | Tenant & Lifecycle Controls |
+| Method & Path | Auth / Permission | Purpose |
 | :--- | :--- | :--- |
-| `GET /api/v1/operations/backups?tenantId=...` | List server backup artifacts & restore drill evidence | `authorizeTenantAccess(req, res, tenantId)` |
-| `POST /api/v1/operations/backups` | Create encrypted snapshot & verify SHA-256 read-back | Requires MFA + `PLATFORM_SUPER_ADMIN`/`ORG_ADMIN`/`SOC_MANAGER`; transitions `REQUESTED → RUNNING → STORED → CHECKSUM_VERIFIED \| FAILED` |
-| `POST /api/v1/operations/backups/:id/drill` | Execute isolated disposable restore drill on snapshot | Verifies archive presence, byte count, SHA-256 checksum, schema & tenant isolation; updates artifact to `RESTORE_TESTED` or `FAILED` with measured RPO/RTO |
-| `GET /api/v1/operations/bulletins?tenantId=...` | List tenant-scoped tactical command bulletins | Server-persisted per tenant |
-| `POST /api/v1/operations/bulletins` | Publish tenant-scoped bulletin (`priority`, `title`, `message`, `department`) | Author UID derived from verified token |
-| `POST /api/v1/operations/bulletins/:id/ack` | Acknowledge bulletin receipt | Idempotent per verified UID |
+| `GET /api/v1/health`, `GET /api/v1/livez` | Public (internal) | Liveness probe with loaded Sigma rule count, AI provider mode, and `telemetry_tier_mode` (`postgres_only`, `dual_write`, `clickhouse_cold`). |
+| `GET /api/v1/readyz` | Public (internal) | Readiness probe verifying PostgreSQL `ConnectionPool.ping()`, Redis ping, optional ClickHouse `cold_tier` ping, and NATS consumer connection (`503` if degraded). |
+| `GET /api/v1/metrics` | Scrape Bearer token or MFA `platform_superadmin` | Prometheus metrics (`govshield_api_requests_total`, `govshield_api_errors_5xx_total`, `govshield_nats_consumer_*`, `govshield_telemetry_cold_tier_written_total`, `govshield_telemetry_cold_tier_errors_total` — also exposed on `govshield-correlator` internal `:9092/metrics`). |
+| `GET /api/v1/rules` | `alerts:read` | List loaded Sigma detection rules. |
+| `POST /api/v1/events/ingest` | `events:ingest` | Direct authenticated telemetry ingestion + correlation. |
+| `GET /api/v1/alerts`, `PATCH /api/v1/alerts/{id}/triage` | `alerts:read` / `alerts:triage` | Tenant-isolated paginated alert listing (`limit <= 500`, `offset`) and triage workflow. |
+| `GET /api/v1/audit/logs`, `GET /api/v1/audit/verify-chain` | `audit_logs:read` | Bounded cursor-paginated WORM audit logs (`limit <= 500`, `after_id`) and chunked hash-chain verifier (`batch_size=500`). |
+| `POST /api/v1/audit/merkle/verify` | `audit_logs:read` + MFA | Verifies RFC 6962 domain-separated SHA-256 Merkle inclusion proofs against tenant-scoped WORM batch anchors (`ADR-009` Phase 2C Part 1). |
+| `POST /api/v1/alerts/{id}/ai-brief` | `ai:analyze` | Sovereign local AI brief with prompt-injection sanitization & deterministic fallback. |
+| `POST /api/v1/approvals/requests`, `/{id}/decide`, `/{id}/execute` | Four-eyes RBAC + MFA | Dual-control human approval lifecycle for high-impact actions. |
+| `POST /api/v1/auth/revoke` | MFA `platform_superadmin` or self-matching JTI | Distributed Redis-backed JWT `jti` revocation across all API replicas (`MED-01`). |
+| `POST /api/v1/auth/backchannel-logout` | Signed Keycloak OIDC `logout_token` (`application/x-www-form-urlencoded`) | OpenID Connect Back-Channel Logout 1.0 receiver revoking `sid` and `jti` across all replicas while rejecting `nonce` replay (`MED-01`). |
+| `POST /api/v1/licensing/verify` | `licensing:verify` (`tenant_admin` / `platform_superadmin`) | Offline cryptographic license verification. |
 
 ---
 
-## 5. Telemetry & Ingestion Endpoints (OCSF 1.1)
+## 4. Track A — Enterprise Console OIDC PKCE BFF (`apps/console`, `:3001`)
 
-- `POST /api/v1/telemetry/ingest` (or Go Ingestion Gateway `:8080`): mTLS 1.3 + Agent Key, OCSF 1.1 Event Schema v0, tenant-scoped TTL deduplication, NATS JetStream persistence.
-- `GET /api/v1/platform/readiness`: Live readiness status + `rateLimiterHealth` + honest phase status taxonomy (`IMPLEMENTED` / `UNIT_TESTED`).
+| Method & Path | Purpose |
+| :--- | :--- |
+| `GET /api/auth/login` | Initiates OIDC Authorization Code + PKCE (`S256`) flow with encrypted state/verifier `HttpOnly` cookie and redirects to Keycloak. |
+| `GET /api/auth/callback` | Exchanges authorization code + PKCE verifier at Keycloak, seals tokens in AES-256-GCM `HttpOnly; SameSite=Lax` cookie, redirects to Console. |
+| `GET /api/auth/session` | Returns non-sensitive authenticated session profile derived from encrypted cookie (never exposes raw refresh token to JS). |
+| `POST /api/auth/refresh` | Refreshes access token server-side via Keycloak token endpoint and re-seals cookie. |
+| `POST /api/auth/logout` | Clears encrypted session cookie and returns Keycloak RP-initiated end-session URL. |
+| `POST /api/console/audit/merkle/verify` | Anti-CSRF (`X-GovShield-Console: 1` + same-origin), Zod-validated (`VerifyMerkleProofRequestSchema`), `HttpOnly`/Bearer BFF proxy forwarding RFC 6962 Merkle inclusion proof verification requests to FastAPI `POST /api/v1/audit/merkle/verify` (`Cache-Control: no-store`). |
+| `GET /api/health` | Console liveness/readiness endpoint. |
 
 ---
 
-## 6. Error Responses (RFC 7807 Problem Details)
+## 5. Track B — Root Express Hybrid API (`server.ts`, `:3000`)
 
-```json
-{
-  "type": "https://govshield.ai/errors/rate-limiter-unavailable",
-  "title": "Rate Limiter Unavailable",
-  "status": 503,
-  "detail": "Distributed rate-limit store is unavailable in strict mode.",
-  "correlation_id": "4b5ef912-..."
-}
-```
+All `/api/v1/*` operational routes run behind global `distributedRateLimiter`, revocation-checked `requireVerifiedAuth`, explicit `requireAnyRole(...)`, tenant isolation (`authorizeTenantAccess`), and `requirePrivilegedMfa` on admin/backup/SOAR/approval mutations.
+
+- **Public / Operational Health**: `GET /api/health` (truthfully reports DB, rate limiter, and WORM Object Lock readiness), `POST /api/contact` (rate-limited).
+- **Documentation Gate (`HIGH-03`)**: `GET /api/v1/docs/document?docId=<public-id>` serves public allowlisted docs only (`404` for restricted internal docs); `GET /api/v1/docs/restricted-document?docId=<id>` requires authenticated operator/admin role for `security`, `runbooks`, `db-schema`, `migrations`, and `env-vars`.
+- **Identity & Break-Glass (`/api/v1/admin/*`)**: Role bindings grant/revoke and time-bounded break-glass elevation + independent post-incident review (MFA + `PLATFORM_SUPER_ADMIN`).
+- **Domain Portals**: `/api/v1/siem/*`, `/api/v1/forensics/*`, `/api/v1/detections/*`, `/api/v1/governance/*`, `/api/v1/sector/*`, `/api/v1/soar/*`, `/api/v1/intel/*`, `/api/v1/vulnerabilities/*`, `/api/v1/cases/*`, `/api/v1/asm/*`, `/api/v1/operations/*`, `/api/v1/audit/*` (tenant-authorized).

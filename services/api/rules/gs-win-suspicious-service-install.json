@@ -1,0 +1,28 @@
+{
+  "rule_id": "gs-win-suspicious-service-install-007",
+  "version": "1.0.0",
+  "title_bn": "উইন্ডোজ সন্দেহজনক সার্ভিস ইনস্টলেশন বা প্রোগ্রামডাটা বাইনারি নির্বাহ",
+  "title_en": "Windows Suspicious Service Binary or Public Path Execution",
+  "description": "Detects Windows service installation (Event ID 7045) or process execution launching binaries or command interpreters from high-risk writable paths such as Users\\Public or ProgramData.",
+  "severity": "high",
+  "event_type": "process_exec",
+  "mitre_techniques": ["T1543.003", "T1569.002"],
+  "selection": {
+    "host.os": ["windows"],
+    "payload.cmdline__contains_any": [
+      "cmd.exe /c powershell",
+      "\\users\\public\\",
+      "\\programdata\\",
+      "rundll32.exe javascript:",
+      "powershell.exe -nop -w hidden"
+    ]
+  },
+  "exclude": {
+    "payload.signer": ["GovShield Signed Installer"]
+  },
+  "correlation": {
+    "threshold_count": 1,
+    "window_seconds": 60,
+    "group_by": ["host.hostname"]
+  }
+}

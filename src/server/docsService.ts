@@ -59,7 +59,7 @@ const MASTER_DOCS_CATALOG: readonly DocCatalogEntry[] = [
     titleBn: 'জিরো-ট্রাস্ট আইএএম পলিসি ও নিরাপত্তা নীতিমালা',
     category: 'security',
     trustZone: 'All-Zones',
-    restricted: false,
+    restricted: true,
   },
   {
     docId: 'deployment',
@@ -77,7 +77,7 @@ const MASTER_DOCS_CATALOG: readonly DocCatalogEntry[] = [
     titleBn: 'প্রমাণ-ভিত্তিক স্ট্যাটাস ও গেট ভেরিফিকেশন লেজার',
     category: 'verification',
     trustZone: 'All-Zones',
-    restricted: false,
+    restricted: true,
   },
   {
     docId: 'walkthrough',
@@ -86,7 +86,7 @@ const MASTER_DOCS_CATALOG: readonly DocCatalogEntry[] = [
     titleBn: 'নিরাপত্তা অডিট সংশোধন ও পিওসি যাচাইকরণ',
     category: 'verification',
     trustZone: 'All-Zones',
-    restricted: false,
+    restricted: true,
   },
   {
     docId: 'repo-structure',
@@ -104,7 +104,7 @@ const MASTER_DOCS_CATALOG: readonly DocCatalogEntry[] = [
     titleBn: 'এনভায়রনমেন্ট ভেরিয়েবল ও সিক্রেট রেফারেন্স',
     category: 'operations',
     trustZone: 'All-Zones',
-    restricted: false,
+    restricted: true,
   },
   {
     docId: 'installation',
@@ -140,7 +140,7 @@ const MASTER_DOCS_CATALOG: readonly DocCatalogEntry[] = [
     titleBn: 'ডাটাবেজ স্কিমা, RLS ও WORM লেজার মডেল',
     category: 'database',
     trustZone: 'Z2-SOC',
-    restricted: false,
+    restricted: true,
   },
   {
     docId: 'migrations',
@@ -149,7 +149,7 @@ const MASTER_DOCS_CATALOG: readonly DocCatalogEntry[] = [
     titleBn: 'ডাটাবেজ মাইগ্রেশন ও রোলব্যাক গাইড',
     category: 'database',
     trustZone: 'Z4-Command',
-    restricted: false,
+    restricted: true,
   },
   {
     docId: 'testing',
@@ -167,7 +167,7 @@ const MASTER_DOCS_CATALOG: readonly DocCatalogEntry[] = [
     titleBn: 'এসওসি অপারেশনাল রানবুক ও এসওপি',
     category: 'operations',
     trustZone: 'Z2-SOC',
-    restricted: false,
+    restricted: true,
   },
   {
     docId: 'troubleshooting',
@@ -176,7 +176,7 @@ const MASTER_DOCS_CATALOG: readonly DocCatalogEntry[] = [
     titleBn: 'ট্রাবলশুটিং ও ডায়াগনস্টিক গাইড',
     category: 'operations',
     trustZone: 'All-Zones',
-    restricted: false,
+    restricted: true,
   },
   {
     docId: 'adr-001',
@@ -291,8 +291,19 @@ export function listMasterDocsCatalog(): readonly DocCatalogEntry[] {
 }
 
 export function loadAllowlistedDocument(docId: string): LoadedDocumentResult | null {
+  return loadCatalogDocumentInternal(docId, false);
+}
+
+export function loadRestrictedDocument(docId: string): LoadedDocumentResult | null {
+  return loadCatalogDocumentInternal(docId, true);
+}
+
+function loadCatalogDocumentInternal(
+  docId: string,
+  includeRestricted: boolean,
+): LoadedDocumentResult | null {
   const entry = DOCS_BY_ID.get(docId);
-  if (!entry || entry.restricted) {
+  if (!entry || (!includeRestricted && entry.restricted)) {
     return null;
   }
 

@@ -20,6 +20,7 @@ export interface DistributedCounterBackend {
   readonly kind: 'redis' | 'memory';
   incrementWindow(key: string, windowMs: number): Promise<{ count: number; ttlMs: number }>;
   ping(): Promise<boolean>;
+  close?(): Promise<void>;
 }
 
 export class InMemoryRateBackend implements DistributedCounterBackend {
@@ -47,6 +48,10 @@ export class InMemoryRateBackend implements DistributedCounterBackend {
 
   public async ping(): Promise<boolean> {
     return true;
+  }
+
+  public async close(): Promise<void> {
+    this.store.clear();
   }
 }
 
@@ -96,6 +101,14 @@ export class RedisRateBackend implements DistributedCounterBackend {
       return pong === 'PONG';
     } catch {
       return false;
+    }
+  }
+
+  public async close(): Promise<void> {
+    if (this.client.status !== 'end') {
+      await this.client.quit().catch(() => {
+        this.client.disconnect();
+      });
     }
   }
 }
@@ -217,6 +230,12 @@ export class RateLimiterService {
       healthy: pingOk && this.lastHealthOk,
       lastError: this.lastHealthError,
     };
+  }
+
+  public async close(): Promise<void> {
+    if (this.backend.close) {
+      await this.backend.close();
+    }
   }
 }
 

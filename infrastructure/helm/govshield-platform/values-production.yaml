@@ -1,0 +1,100 @@
+# GovShield AI Platform — Production-Hardened Sovereign Override (MED-07)
+# Apply alongside values.yaml:
+#   helm upgrade --install govshield infrastructure/helm/govshield-platform \
+#     -f infrastructure/helm/govshield-platform/values.yaml \
+#     -f infrastructure/helm/govshield-platform/values-production.yaml \
+#     --set global.imageRegistry=registry.govshield.local:5000 \
+#     --set api.image.digest=sha256:<verified-api-digest> \
+#     --set ingest.image.digest=sha256:<verified-ingest-digest> \
+#     --set console.image.digest=sha256:<verified-console-digest>
+
+deploymentProfile: connected
+region: bd_primary
+
+global:
+  imagePullPolicy: IfNotPresent
+
+secretsManagement:
+  provider: vault-external-secrets
+  externalSecrets:
+    enabled: true
+    refreshInterval: "15m"
+  vault:
+    address: "https://govshield-vault:8200"
+    kvMount: "secret"
+    k8sAuthMount: "kubernetes"
+    role: "govshield-api"
+    secretPath: "govshield/platform/core"
+
+nats:
+  streamReplicas: 3
+  tls:
+    enabled: true
+    secretName: govshield-nats-tls
+    mountPath: /etc/govshield/nats-tls
+
+networkPolicy:
+  enabled: true
+  zeroEgress: true
+  monitoringNamespace: monitoring
+  ingressNamespace: ingress-nginx
+  vaultEnabled: true
+  otelEnabled: true
+
+api:
+  replicaCount: 3
+  env:
+    natsUrl: "tls://govshield-nats:4222"
+    oidcIssuer: "https://auth.govshield.local/realms/govshield"
+    oidcJwksUrl: "https://govshield-keycloak:8443/realms/govshield/protocol/openid-connect/certs"
+    oidcAudience: "govshield-api"
+
+ingest:
+  replicaCount: 3
+  mtls:
+    enabled: true
+    optional: false
+    secretName: govshield-ingest-mtls
+    mountPath: /etc/govshield/mtls
+  env:
+    listenAddr: ":8081"
+    adminListenAddr: ":9091"
+    natsUrl: "tls://govshield-nats:4222"
+
+console:
+  replicaCount: 3
+  env:
+    allowedUpstreamHosts: "govshield-api"
+    keycloakIssuer: "https://auth.govshield.local/realms/govshield"
+    keycloakInternalIssuer: "https://govshield-keycloak:8443/realms/govshield"
+    keycloakClientId: "govshield-console"
+    oidcRedirectUri: "https://console.govshield.local/api/auth/callback"
+
+ingress:
+  enabled: true
+  className: nginx
+  tlsSecretName: govshield-platform-tls
+
+drBackup:
+  enabled: true
+  schedule: "0 */6 * * *"
+  encryptionMode: "age"
+  minioAliasUrl: "https://govshield-minio:9000"
+  keycloakUrl: "https://govshield-keycloak:8443"
+  natsUrl: "tls://govshield-nats:4222"
+
+pgbouncer:
+  enabled: true
+  replicaCount: 2
+  poolMode: transaction
+  maxClientConn: 1000
+  defaultPoolSize: 40
+  reservePoolSize: 10
+
+correlator:
+  enabled: true
+  replicaCount: 3
+  env:
+    natsUrl: "tls://govshield-nats:4222"
+    consumerConcurrency: 16
+    batchSize: 128

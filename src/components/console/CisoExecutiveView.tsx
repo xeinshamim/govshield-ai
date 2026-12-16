@@ -348,7 +348,10 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
               </h3>
             </div>
             <span className="font-mono text-[11px] text-slate-400">
-              Computed: {new Date(serverSummary.calculatedAtIso).toLocaleTimeString()}
+              Computed:{' '}
+              {serverSummary.generatedAt
+                ? new Date(serverSummary.generatedAt).toLocaleTimeString()
+                : '—'}
             </span>
           </div>
 
@@ -356,34 +359,40 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
             <div className="p-3 rounded bg-[#0A0F1E] border border-slate-800/80">
               <div className="text-[11px] text-slate-400">SOC Telemetry</div>
               <div className="text-base font-bold text-slate-200 mt-1 font-mono">
-                {serverSummary.soc.activeConnectors} Taps · {serverSummary.soc.triagedAlerts}/{serverSummary.soc.totalAlerts} Triaged
+                {serverSummary.soc?.activeConnectors ?? 0} Taps · {serverSummary.soc?.openAlerts ?? 0} Open Alerts
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">{serverSummary.soc.activeIncidents} Active Incidents</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">
+                {serverSummary.soc?.openIncidents ?? 0} Active Incidents · {serverSummary.soc?.ingestedEvents ?? 0} Events
+              </div>
             </div>
 
             <div className="p-3 rounded bg-[#0A0F1E] border border-slate-800/80">
               <div className="text-[11px] text-slate-400">Digital Forensics</div>
               <div className="text-base font-bold text-slate-200 mt-1 font-mono">
-                {serverSummary.forensics.sealedDossiers} Sealed · {serverSummary.forensics.totalCases} Cases
+                {serverSummary.forensics?.sealedCases ?? 0} Sealed · {serverSummary.forensics?.totalCases ?? 0} Cases
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">WORM Custody Verified</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">
+                {serverSummary.forensics?.totalEvidenceArtifacts ?? 0} WORM Custody Artifacts
+              </div>
             </div>
 
             <div className="p-3 rounded bg-[#0A0F1E] border border-slate-800/80">
               <div className="text-[11px] text-slate-400">Detection Engineering</div>
               <div className="text-base font-bold text-slate-200 mt-1 font-mono">
-                {serverSummary.detection.deployedRules} Deployed · {serverSummary.detection.totalRules} Rules
+                {serverSummary.detections?.deployedSignedRules ?? 0} Deployed · {serverSummary.detections?.totalRules ?? 0} Rules
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">{serverSummary.detection.testedRules} Verified with Tests</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">
+                {serverSummary.detections?.passingTestRuns ?? 0} Passing Test Runs
+              </div>
             </div>
 
             <div className="p-3 rounded bg-[#0A0F1E] border border-slate-800/80">
               <div className="text-[11px] text-slate-400">Sovereign Resilience</div>
               <div className="text-base font-bold text-emerald-400 mt-1 font-mono">
-                {serverSummary.resilience.verifiedBackups} Backups Verified
+                {serverSummary.resilience?.verifiedBackups ?? 0} Backups Verified
               </div>
               <div className="text-[10px] text-emerald-500 mt-0.5">
-                {serverSummary.resilience.auditLogIntact ? 'WORM Audit Intact' : 'Audit Check Pending'}
+                {serverSummary.soc?.auditChainStatus === 'VERIFIED' ? 'WORM Audit Intact' : 'Audit Check Pending'}
               </div>
             </div>
           </div>
@@ -432,8 +441,9 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                   <option value="ISO_27001_2022">ISO 27001:2022</option>
                   <option value="BB_ICT_GUIDELINE_2023">Bangladesh Bank ICT Guideline (2023)</option>
                   <option value="DSA_CII_DIRECTIVE">National DSA Critical Info Infrastructure (CII)</option>
-                  <option value="NIST_CSF_2_0">NIST Cybersecurity Framework 2.0</option>
-                  <option value="SOC2_TYPE_II">SOC 2 Type II Sovereign Criteria</option>
+                  <option value="SWIFT_CSP_2025">SWIFT Customer Security Programme (CSP 2025)</option>
+                  <option value="PCI_DSS_V4">PCI DSS v4.0</option>
+                  <option value="NIST_SP800_82">NIST SP 800-82 (OT/ICS Security)</option>
                 </select>
               </div>
               <div>

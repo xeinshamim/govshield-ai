@@ -34,11 +34,16 @@ spec:
         - ipBlock:
             cidr: {{ . }}
         {{- end }}
+        {{- if .Values.networkPolicy.ingressNamespace }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressNamespace }}
+        {{- end }}
       ports:
         - protocol: TCP
           port: {{ .Values.console.service.port }}
   egress:
-    # Strictly allow Console BFF -> Control Plane API only
+    # Strictly allow Console BFF -> Control Plane API and Keycloak OIDC token exchange
     - to:
         - podSelector:
             matchLabels:
@@ -46,6 +51,15 @@ spec:
       ports:
         - protocol: TCP
           port: {{ .Values.api.service.port }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-keycloak
+      ports:
+        - protocol: TCP
+          port: 8080
+        - protocol: TCP
+          port: 8443
     # Cluster-internal DNS resolution only
     - to:
         - namespaceSelector:
@@ -80,9 +94,24 @@ spec:
         - ipBlock:
             cidr: {{ . }}
         {{- end }}
+        {{- if .Values.networkPolicy.ingressNamespace }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.ingressNamespace }}
+        {{- end }}
       ports:
         - protocol: TCP
           port: {{ .Values.ingest.service.port }}
+    {{- if .Values.networkPolicy.monitoringNamespace }}
+    # Prometheus Operator scrape on internal admin port (CRIT-01 / HIGH-07)
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.monitoringNamespace }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.ingest.service.adminPort | default 9091 }}
+    {{- end }}
   egress:
     - to:
         - podSelector:
@@ -91,6 +120,17 @@ spec:
       ports:
         - protocol: TCP
           port: 4222
+    {{- if .Values.networkPolicy.otelEnabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: otel-collector
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+    {{- end }}
     - to:
         - namespaceSelector:
             matchLabels:
@@ -126,6 +166,14 @@ spec:
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: govshield-ingest
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-keycloak
+        {{- if .Values.networkPolicy.monitoringNamespace }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicy.monitoringNamespace }}
+        {{- end }}
       ports:
         - protocol: TCP
           port: {{ .Values.api.service.port }}
@@ -138,6 +186,24 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+    {{- if .Values.pgbouncer.enabled }}
+    # PgBouncer transaction pooler (MED-03)
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-pgbouncer
+      ports:
+        - protocol: TCP
+          port: {{ .Values.pgbouncer.service.port }}
+    {{- end }}
+    # Redis distributed rate-limiting and multi-replica correlation cache
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-redis
+      ports:
+        - protocol: TCP
+          port: 6379
     # NATS JetStream event backbone
     - to:
         - podSelector:
@@ -146,7 +212,7 @@ spec:
       ports:
         - protocol: TCP
           port: 4222
-    # Keycloak OIDC JWKS verification
+    # Keycloak OIDC JWKS verification (HTTP dev / HTTPS prod)
     - to:
         - podSelector:
             matchLabels:
@@ -154,6 +220,8 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+        - protocol: TCP
+          port: 8443
     # Sovereign Local AI inference (Ollama / vLLM pods inside same namespace)
     - to:
         - podSelector:
@@ -169,6 +237,53 @@ spec:
       ports:
         - protocol: TCP
           port: 8000
+    {{- if .Values.networkPolicy.vaultEnabled }}
+    # HashiCorp Vault secret sync / transit KMS
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-vault
+      ports:
+        - protocol: TCP
+          port: 8200
+    {{- end }}
+    {{- if .Values.networkPolicy.otelEnabled }}
+    # OpenTelemetry Collector (gRPC + HTTP)
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: otel-collector
+      ports:
+        - protocol: TCP
+          port: 4317
+        - protocol: TCP
+          port: 4318
+    {{- end }}
+    {{- if .Values.networkPolicy.clickhouseEnabled }}
+    # ClickHouse Warm/Cold Telemetry Tier (ADR-009 Phase 2C Part 2)
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-clickhouse
+      ports:
+        - protocol: TCP
+          port: 8443
+        - protocol: TCP
+          port: 8123
+    {{- end }}
+    {{- if and .Values.networkPolicy.natsSuperclusterEnabled .Values.multiDc .Values.multiDc.peerNatsGatewayCidrs }}
+    # Sovereign Peer-DC NATS Supercluster Gateway & LeafNode Federation
+    - to:
+        {{- range .Values.multiDc.peerNatsGatewayCidrs }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      ports:
+        - protocol: TCP
+          port: 7522
+        - protocol: TCP
+          port: 7422
+    {{- end }}
     # Cluster-internal DNS resolution only (wildcard internet egress prohibited)
     - to:
         - namespaceSelector:

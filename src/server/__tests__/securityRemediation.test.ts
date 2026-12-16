@@ -12,7 +12,7 @@ import {
   OperationsVaultService,
 } from '../operationsService.ts';
 import {
-  DistributedCounterBackend,
+  type DistributedCounterBackend,
   InMemoryRateBackend,
   RateLimiterService,
 } from '../rateLimiter.ts';
@@ -291,4 +291,164 @@ test('DP-01 & DP-06: docs catalog enforces strict allowlist and role-gated restr
   const analystRunbooks = getRestrictedRunbooksForRoles(['SOC_ANALYST']);
   assert.ok(analystRunbooks.length >= 3);
 });
+
+test('HIGH-01: Express mutation routes enforce role-level RBAC and MFA step-up against AUDITOR/VIEWER and non-approvers', async () => {
+  const { v1Router } = await import('../v1Router.ts');
+
+  type RouteLayer = {
+    route?: {
+      path: string;
+      methods: Record<string, boolean>;
+      stack: Array<{ name: string; handle: (...args: unknown[]) => unknown }>;
+    };
+  };
+
+  const stack = (v1Router as unknown as { stack: RouteLayer[] }).stack;
+  const findPostLayer = (routePath: string) =>
+    stack.find((l) => l.route?.path === routePath && l.route.methods.post)?.route;
+
+  const invokeMiddleware = (
+    fn: (...args: unknown[]) => unknown,
+    identity: Record<string, unknown>,
+    headers: Record<string, string> = {},
+  ): { nextCalled: boolean; status: number | null; body: unknown } => {
+    let nextCalled = false;
+    let status: number | null = null;
+    let body: unknown = null;
+    const req = {
+      originalUrl: '/api/v1/test',
+      correlationId: 'GS-test-rbac-001',
+      headers,
+      authIdentity: identity,
+    };
+    const res = {
+      status(code: number) {
+        status = code;
+        return this;
+      },
+      type() {
+        return this;
+      },
+      json(payload: unknown) {
+        body = payload;
+        return this;
+      },
+    };
+    fn(req, res, () => {
+      nextCalled = true;
+    });
+    return { nextCalled, status, body };
+  };
+
+  const analystRoutes = [
+    '/cases/create',
+    '/cases/transition',
+    '/asm/scan-surface',
+    '/ai/governance/audit-inference',
+  ];
+  const approverMfaRoutes = ['/operations/bulletins', '/cases/seal'];
+
+  const auditorIdentity = {
+    uid: 'uid-auditor-readonly',
+    email: 'auditor@gov.bd',
+    emailVerified: true,
+    displayName: 'Auditor',
+    isPlatformAdmin: false,
+    roles: ['AUDITOR'],
+    tenantRoles: { 'tenant-bd-alpha': ['AUDITOR'] },
+    roleSource: 'SERVER_GOVERNANCE_STORE',
+    mfaVerified: true,
+    mfaMethod: 'webauthn',
+    issuedAt: 1,
+    expiresAt: 9999999999,
+  };
+
+  const analystIdentity = {
+    ...auditorIdentity,
+    uid: 'uid-soc-analyst',
+    roles: ['SOC_ANALYST'],
+    tenantRoles: { 'tenant-bd-alpha': ['SOC_ANALYST'] },
+  };
+
+  const unMfaManagerIdentity = {
+    ...auditorIdentity,
+    uid: 'uid-soc-manager-nomfa',
+    roles: ['SOC_MANAGER'],
+    tenantRoles: { 'tenant-bd-alpha': ['SOC_MANAGER'] },
+    mfaVerified: false,
+  };
+
+  // 1. All 4 SOC analyst mutation routes MUST have requireVerifiedAuth + requireAnyRole and reject AUDITOR with 403
+  for (const routePath of analystRoutes) {
+    const route = findPostLayer(routePath);
+    assert.ok(route, `Expected POST ${routePath} to exist on v1Router`);
+    assert.equal(route.stack[0].name, 'requireVerifiedAuth', `${routePath} must verify auth first`);
+    assert.ok(route.stack.length >= 3, `${routePath} must include requireAnyRole middleware before handler`);
+
+    const roleGate = route.stack[1].handle;
+    const auditorRes = invokeMiddleware(roleGate, auditorIdentity);
+    assert.equal(auditorRes.nextCalled, false, `AUDITOR must be blocked on ${routePath}`);
+    assert.equal(auditorRes.status, 403, `AUDITOR must receive 403 on ${routePath}`);
+
+    const analystRes = invokeMiddleware(roleGate, analystIdentity);
+    assert.equal(analystRes.nextCalled, true, `SOC_ANALYST should pass role gate on ${routePath}`);
+  }
+
+  // 2. High-impact routes (/operations/bulletins, /cases/seal) MUST require SOC_APPROVER_ROLES + requirePrivilegedMfa
+  for (const routePath of approverMfaRoutes) {
+    const route = findPostLayer(routePath);
+    assert.ok(route, `Expected POST ${routePath} to exist on v1Router`);
+    assert.equal(route.stack[0].name, 'requireVerifiedAuth');
+    assert.ok(route.stack.length >= 4, `${routePath} must include requireAnyRole + requirePrivilegedMfa`);
+
+    const roleGate = route.stack[1].handle;
+    const mfaGate = route.stack[2].handle;
+    assert.equal(route.stack[2].name, 'requirePrivilegedMfa');
+
+    // Both AUDITOR and SOC_ANALYST must be denied 403
+    assert.equal(invokeMiddleware(roleGate, auditorIdentity).status, 403);
+    assert.equal(invokeMiddleware(roleGate, analystIdentity).status, 403);
+
+    // SOC_MANAGER passes role gate, but fails MFA gate when strict MFA header/mode active
+    assert.equal(invokeMiddleware(roleGate, unMfaManagerIdentity).nextCalled, true);
+    const mfaRes = invokeMiddleware(mfaGate, unMfaManagerIdentity, { 'x-govshield-enforce-mfa': 'true' });
+    assert.equal(mfaRes.nextCalled, false);
+    assert.equal(mfaRes.status, 403);
+  }
+});
+
+test('HIGH-03: additive Migration 013 restores WITH CHECK on all 7 Migration 010 RLS policies and safe UUID GUC helper', () => {
+  const migPath = path.resolve(process.cwd(), 'database/migrations/013_fix_migration_010_rls_and_guc.sql');
+  assert.ok(fs.existsSync(migPath), 'Migration 013 file must exist');
+  const sql = fs.readFileSync(migPath, 'utf8');
+
+  const expectedPolicies = [
+    'tenant_isolation_soc_connectors',
+    'tenant_isolation_soc_incidents',
+    'tenant_isolation_soc_triage',
+    'tenant_isolation_detection_runs',
+    'tenant_isolation_forensic_timelines',
+    'tenant_isolation_forensic_dossiers',
+    'tenant_isolation_gov_attestations',
+  ];
+
+  for (const policyName of expectedPolicies) {
+    assert.ok(sql.includes(`CREATE POLICY ${policyName}`), `Missing policy recreation for ${policyName}`);
+  }
+
+  const nonCommentSql = sql
+    .split('\n')
+    .filter((line) => !line.trimStart().startsWith('--'))
+    .join('\n');
+  const withCheckMatches = nonCommentSql.match(/WITH CHECK\s*\(/g) ?? [];
+  assert.equal(withCheckMatches.length, 7, 'All 7 Migration 010 policies must define explicit WITH CHECK clauses');
+  assert.ok(sql.includes('soc.set_request_tenant_context_v2'), 'Must define v2 atomic UUID+tenant_key GUC helper');
+  assert.ok(sql.includes('CREATE OR REPLACE FUNCTION govshield_active_tenant_uuid()'), 'Must harden govshield_active_tenant_uuid()');
+  assert.equal(
+    sql.includes("NULLIF(current_setting('app.current_tenant_id', true), '')::uuid"),
+    false,
+    'Must not use unsafe raw ::uuid cast in RLS policies',
+  );
+});
+
 

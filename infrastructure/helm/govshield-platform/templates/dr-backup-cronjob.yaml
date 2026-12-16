@@ -1,0 +1,88 @@
+{{- if .Values.drBackup.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: govshield-sovereign-dr-backup
+  labels:
+    {{- include "govshield.labels" . | nindent 4 }}
+    app.kubernetes.io/component: disaster-recovery
+spec:
+  schedule: {{ .Values.drBackup.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: {{ .Values.drBackup.successfulJobsHistoryLimit }}
+  failedJobsHistoryLimit: {{ .Values.drBackup.failedJobsHistoryLimit }}
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            {{- include "govshield.labels" . | nindent 12 }}
+            app.kubernetes.io/name: govshield-sovereign-dr-backup
+            app.kubernetes.io/component: disaster-recovery
+        spec:
+          restartPolicy: Never
+          serviceAccountName: govshield-api
+          automountServiceAccountToken: false
+          securityContext:
+            {{- toYaml .Values.podSecurityContext | nindent 12 }}
+          containers:
+            - name: dr-backup
+              image: {{ include "govshield.image" (dict "global" .Values.global "image" .Values.drBackup.image) }}
+              imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+              securityContext:
+                {{- toYaml .Values.containerSecurityContext | nindent 16 }}
+              command:
+                - /bin/bash
+                - -c
+                - |
+                  set -euo pipefail
+                  /opt/govshield/dr/backup-sovereign-state.sh /var/backups/govshield
+                  psql "${GOVSHIELD_DATABASE_URL}" -v ON_ERROR_STOP=1 -c "SELECT * FROM verify_audit_worm_chain();"
+              env:
+                - name: GOVSHIELD_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.global.existingSecretName }}
+                      key: database-url
+                - name: GOVSHIELD_BACKUP_ENCRYPTION_MODE
+                  value: {{ .Values.drBackup.encryptionMode | quote }}
+                - name: GOVSHIELD_BACKUP_AGE_RECIPIENT
+                  value: {{ .Values.drBackup.ageRecipient | quote }}
+                - name: GOVSHIELD_BACKUP_PASSPHRASE
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ .Values.global.existingSecretName }}
+                      key: dr-backup-passphrase
+                      optional: true
+                - name: GOVSHIELD_DR_RETENTION_DAYS
+                  value: {{ .Values.drBackup.retentionDays | quote }}
+                - name: GOVSHIELD_MINIO_URL
+                  value: {{ .Values.drBackup.minioAliasUrl | quote }}
+                - name: GOVSHIELD_WORM_BUCKET
+                  value: {{ .Values.drBackup.wormBucket | quote }}
+                - name: GOVSHIELD_KEYCLOAK_URL
+                  value: {{ .Values.drBackup.keycloakUrl | quote }}
+                - name: GOVSHIELD_NATS_URL
+                  value: {{ .Values.drBackup.natsUrl | quote }}
+              volumeMounts:
+                - name: backup-vault
+                  mountPath: /var/backups/govshield
+                - name: tmp
+                  mountPath: /tmp
+              resources:
+                requests:
+                  cpu: 250m
+                  memory: 512Mi
+                limits:
+                  cpu: 1000m
+                  memory: 2Gi
+          volumes:
+            - name: backup-vault
+              persistentVolumeClaim:
+                claimName: {{ .Values.drBackup.pvcName | quote }}
+            - name: tmp
+              emptyDir:
+                sizeLimit: 512Mi
+{{- end }}

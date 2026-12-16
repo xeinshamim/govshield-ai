@@ -1,118 +1,109 @@
 # ==============================================================================
 # GovShield AI Technologies — Sovereign Dev & Local Testing Environment
-# Complete Stack: PostgreSQL 16 + TimescaleDB, Redis 7, NATS, MinIO, Keycloak, App
+# Complete Stack: PostgreSQL 16 + TimescaleDB, Redis 7, NATS, MinIO, Keycloak
+# NOTE: Development-only compose file. Use infrastructure/docker/docker-compose.platform.yml
+# or infrastructure/helm/govshield-platform for production deployments.
 # ==============================================================================
-version: '3.8'
 
 services:
-  # 1. Sovereign Application Engine (Web + Console + Express REST APIs)
-  govshield-app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: govshield-app-dev
-    restart: unless-stopped
-    ports:
-      - "3000:3000"
-    environment:
-      - NODE_ENV=development
-      - PORT=3000
-      - DATABASE_URL=postgres://govshield_app:sovereign_dev_password@timescaledb:5432/govshield_db
-      - REDIS_URL=redis://redis:6379/0
-      - NATS_URL=nats://nats:4222
-      - KEYCLOAK_ISSUER=http://keycloak:8080/realms/govshield
-      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-    depends_on:
-      timescaledb:
-        condition: service_healthy
-      redis:
-        condition: service_started
-      nats:
-        condition: service_started
-    networks:
-      - govshield-internal
-
-  # 2. Database Layer: PostgreSQL 16 with TimescaleDB & pgcrypto
+  # 1. Database Layer: PostgreSQL 16 with TimescaleDB & pgcrypto
   timescaledb:
-    image: timescale/timescaledb:latest-pg16
-    container_name: govshield-timescaledb
+    image: timescale/timescaledb:2.17.2-pg16
+    container_name: govshield-timescaledb-dev
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
-      - POSTGRES_USER=govshield_app
-      - POSTGRES_PASSWORD=sovereign_dev_password
-      - POSTGRES_DB=govshield_db
+      - POSTGRES_USER=${POSTGRES_USER:-govshield_app}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      - POSTGRES_DB=${POSTGRES_DB:-govshield_db}
     volumes:
       - timescaledb_data:/var/lib/postgresql/data
       - ./database/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U govshield_app -d govshield_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-govshield_app} -d ${POSTGRES_DB:-govshield_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
       - govshield-internal
 
-  # 3. Cache & Deduplication Layer: Redis 7
+  # 2. Cache & Deduplication Layer: Redis 7 (authenticated)
   redis:
-    image: redis:7-alpine
-    container_name: govshield-redis
+    image: redis:7.4-alpine
+    container_name: govshield-redis-dev
     restart: unless-stopped
     ports:
-      - "6379:6379"
-    command: redis-server --appendonly yes --requirepass sovereign_redis_password
+      - "127.0.0.1:6379:6379"
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    command:
+      [
+        "sh",
+        "-c",
+        "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\"",
+      ]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     volumes:
       - redis_data:/data
     networks:
       - govshield-internal
 
-  # 4. High-Performance Event Bus: NATS JetStream
+  # 3. High-Performance Event Bus: NATS JetStream (token authenticated)
   nats:
-    image: nats:2.10-alpine
-    container_name: govshield-nats
+    image: nats:2.10.24-alpine
+    container_name: govshield-nats-dev
     restart: unless-stopped
     ports:
-      - "4222:4222"
-      - "8222:8222" # Monitoring
-    command: ["-js", "-m", "8222"]
+      - "127.0.0.1:4222:4222"
+      - "127.0.0.1:8222:8222"
+    environment:
+      - GOVSHIELD_NATS_TOKEN=${GOVSHIELD_NATS_TOKEN:?Set GOVSHIELD_NATS_TOKEN in .env}
+    command: ["-c", "/etc/nats/nats-server.conf"]
     volumes:
-      - nats_data:/data
+      - ./infrastructure/nats/nats-server.conf:/etc/nats/nats-server.conf:ro
+      - nats_data:/data/jetstream
     networks:
       - govshield-internal
 
-  # 5. S3-Compatible Object Store for Immutable PCAP & Evidence: MinIO
+  # 4. S3-Compatible Object Store for Immutable PCAP & Evidence: MinIO
   minio:
-    image: minio/minio:RELEASE.2024-05-10T01-41-38Z
-    container_name: govshield-minio
+    image: minio/minio:RELEASE.2024-11-07T00-52-20Z
+    container_name: govshield-minio-dev
     restart: unless-stopped
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     environment:
-      - MINIO_ROOT_USER=govshield_minio_admin
-      - MINIO_ROOT_PASSWORD=sovereign_minio_secret_password
+      - MINIO_ROOT_USER=${MINIO_ROOT_USER:-govshield_minio_admin}
+      - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
     command: server /data --console-address ":9001"
     volumes:
       - minio_data:/data
     networks:
       - govshield-internal
 
-  # 6. Sovereign Identity & Access Management: Keycloak OIDC
+  # 5. Sovereign Identity & Access Management: Keycloak OIDC
   keycloak:
-    image: quay.io/keycloak/keycloak:24.0.4
-    container_name: govshield-keycloak
+    image: quay.io/keycloak/keycloak:26.0.7
+    container_name: govshield-keycloak-dev
     restart: unless-stopped
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
-      - KEYCLOAK_ADMIN=admin
-      - KEYCLOAK_ADMIN_PASSWORD=sovereign_admin_password
+      - KC_BOOTSTRAP_ADMIN_USERNAME=${KC_BOOTSTRAP_ADMIN_USERNAME:-govshield_kc_admin}
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=${KC_BOOTSTRAP_ADMIN_PASSWORD:?Set KC_BOOTSTRAP_ADMIN_PASSWORD in .env}
       - KC_DB=postgres
-      - KC_DB_URL=jdbc:postgresql://timescaledb:5432/govshield_db
-      - KC_DB_USERNAME=govshield_app
-      - KC_DB_PASSWORD=sovereign_dev_password
-    command: start-dev
+      - KC_DB_URL=jdbc:postgresql://timescaledb:5432/${POSTGRES_DB:-govshield_db}
+      - KC_DB_USERNAME=${POSTGRES_USER:-govshield_app}
+      - KC_DB_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    command: ["start-dev", "--import-realm"]
+    volumes:
+      - ./infrastructure/keycloak/govshield-realm.json:/opt/keycloak/data/import/govshield-realm.json:ro
     depends_on:
       timescaledb:
         condition: service_healthy

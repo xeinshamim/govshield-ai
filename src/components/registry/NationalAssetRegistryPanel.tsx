@@ -14,6 +14,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
   Upload,
   XCircle,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ import {
   AuthorizationGrantRecord,
   commitStagedImportBatch,
   createCandidateAsset,
+  deleteDigitalAsset,
   DigitalAssetRecord,
   evaluateAuthorizationGateLive,
   getCategoryLabel,
@@ -148,6 +150,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
 
   // Verification workflow modal/drawer state
   const [selectedAssetForReview, setSelectedAssetForReview] = useState<DigitalAssetRecord | null>(null);
+  const [confirmDeleteAssetId, setConfirmDeleteAssetId] = useState<string | null>(null);
   const [targetNextStatus, setTargetNextStatus] = useState<VerificationStatus>('CANDIDATE');
   const [evidenceType, setEvidenceType] = useState<VerificationEvidenceType>('OFFICIAL_INSTITUTIONAL_CONFIRMATION');
   const [evidenceRef, setEvidenceRef] = useState('');
@@ -368,6 +371,33 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
       await loadTenantCollections(activeTenantId);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Verification state transition rejected.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteAsset = async (asset: DigitalAssetRecord) => {
+    setBusy(true);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      await deleteDigitalAsset({
+        tenantId: activeTenantId,
+        asset,
+        actorRole,
+      });
+      setConfirmDeleteAssetId(null);
+      if (selectedAssetForReview?.id === asset.id) {
+        setSelectedAssetForReview(null);
+      }
+      setNoticeMsg(
+        bn
+          ? `${asset.canonicalIdentifier} (${asset.id}) রেজিস্ট্রি থেকে স্থায়ীভাবে মুছে ফেলা হয়েছে।`
+          : `Deleted ${asset.canonicalIdentifier} (${asset.id}) from the registry.`,
+      );
+      await loadTenantCollections(activeTenantId);
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to delete digital asset.');
     } finally {
       setBusy(false);
     }
@@ -1189,13 +1219,46 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                             </div>
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => openVerificationReview(asset)}
-                              className="rounded border border-slate-700 bg-[#162033] px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:border-cyan-500/50 cursor-pointer"
-                            >
-                              {bn ? 'অবস্থা পরিবর্তন' : 'Transition'}
-                            </button>
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openVerificationReview(asset)}
+                                className="rounded border border-slate-700 bg-[#162033] px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:border-cyan-500/50 cursor-pointer"
+                              >
+                                {bn ? 'অবস্থা পরিবর্তন' : 'Transition'}
+                              </button>
+                              {confirmDeleteAssetId === asset.id ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => void handleDeleteAsset(asset)}
+                                    className="rounded border border-rose-500/60 bg-rose-600/25 px-2 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-600/40 disabled:opacity-50 cursor-pointer"
+                                  >
+                                    {bn ? 'নিশ্চিত করুন' : 'Confirm'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => setConfirmDeleteAssetId(null)}
+                                    className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-300 hover:border-slate-500 disabled:opacity-50 cursor-pointer"
+                                  >
+                                    {bn ? 'বাতিল' : 'Cancel'}
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => setConfirmDeleteAssetId(asset.id)}
+                                  title={bn ? 'অ্যাসেট মুছুন' : 'Delete asset'}
+                                  className="inline-flex items-center gap-1 rounded border border-rose-800/60 bg-rose-950/40 px-2 py-1 text-[11px] font-medium text-rose-300 hover:border-rose-500/60 hover:bg-rose-900/40 disabled:opacity-50 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>{bn ? 'মুছুন' : 'Delete'}</span>
+                                </button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       );
