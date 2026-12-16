@@ -1,6 +1,61 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import Redis from 'ioredis';
+
+export class IdentityServiceUnavailableError extends Error {
+  public readonly code = 'identity/revocation-store-unavailable';
+  constructor(message: string) {
+    super(message);
+    this.name = 'IdentityServiceUnavailableError';
+  }
+}
+
+export interface DistributedSessionRevocationBackend {
+  readonly kind: 'redis' | 'shared-memory';
+  setRevokedAfter(uid: string, epochSec: number, ttlSec: number): Promise<void>;
+  getRevokedAfter(uid: string): Promise<number | null>;
+  close?(): Promise<void>;
+}
+
+export class RedisSessionRevocationBackend implements DistributedSessionRevocationBackend {
+  public readonly kind = 'redis' as const;
+  private readonly client: Redis;
+
+  constructor(redisUrl: string) {
+    this.client = new Redis(redisUrl, {
+      maxRetriesPerRequest: 1,
+      enableOfflineQueue: false,
+      connectTimeout: 2000,
+      lazyConnect: true,
+    });
+  }
+
+  public async setRevokedAfter(uid: string, epochSec: number, ttlSec: number): Promise<void> {
+    if (this.client.status === 'wait') {
+      await this.client.connect();
+    }
+    await this.client.set(`gs:sess_revoked:${uid}`, String(epochSec), 'EX', Math.max(60, ttlSec));
+  }
+
+  public async getRevokedAfter(uid: string): Promise<number | null> {
+    if (this.client.status === 'wait') {
+      await this.client.connect();
+    }
+    const val = await this.client.get(`gs:sess_revoked:${uid}`);
+    if (!val) return null;
+    const parsed = Number(val);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  public async close(): Promise<void> {
+    if (this.client.status !== 'end') {
+      await this.client.quit().catch(() => {
+        this.client.disconnect();
+      });
+    }
+  }
+}
 
 export type GovShieldRole =
   | 'PLATFORM_SUPER_ADMIN'
@@ -57,7 +112,8 @@ export interface IdentityAuditRecord {
     | 'BREAK_GLASS_EXPIRED'
     | 'BREAK_GLASS_REVIEWED'
     | 'MFA_STEP_UP_DENIED'
-    | 'TENANT_ACCESS_DENIED';
+    | 'TENANT_ACCESS_DENIED'
+    | 'SESSION_REVOKED';
   actorUid: string;
   targetUid: string;
   tenantId: string;
@@ -66,11 +122,20 @@ export interface IdentityAuditRecord {
   entryHash: string;
 }
 
+export interface SessionRevocationRecord {
+  uid: string;
+  revokedAfterEpochSec: number;
+  revokedByUid: string;
+  revokedAtIso: string;
+  reason: string;
+}
+
 interface GovernanceStoreData {
   version: number;
   roleBindings: RoleBindingRecord[];
   breakGlassGrants: BreakGlassGrantRecord[];
   auditLog: IdentityAuditRecord[];
+  sessionRevocations: Record<string, SessionRevocationRecord>;
 }
 
 export interface ResolvedIdentityGovernance {
@@ -111,8 +176,16 @@ export function normalizeRoles(input: unknown): GovShieldRole[] {
 export class IdentityGovernanceService {
   private readonly storePath: string;
   private data: GovernanceStoreData;
+  private readonly distributedRevocation: DistributedSessionRevocationBackend | null;
+  private readonly requireDistributedRevocation: boolean;
 
-  constructor(dataDir?: string) {
+  constructor(
+    dataDir?: string,
+    opts?: {
+      distributedRevocation?: DistributedSessionRevocationBackend | null;
+      requireDistributedRevocation?: boolean;
+    },
+  ) {
     const resolvedDir =
       dataDir ||
       process.env.GOVSHIELD_DATA_DIR?.trim() ||
@@ -120,6 +193,16 @@ export class IdentityGovernanceService {
     fs.mkdirSync(resolvedDir, { recursive: true });
     this.storePath = path.join(resolvedDir, 'identity-governance.json');
     this.data = this.loadStore();
+
+    if (opts && 'distributedRevocation' in opts) {
+      this.distributedRevocation = opts.distributedRevocation ?? null;
+    } else {
+      const redisUrl = process.env.REDIS_URL?.trim();
+      this.distributedRevocation = redisUrl ? new RedisSessionRevocationBackend(redisUrl) : null;
+    }
+    this.requireDistributedRevocation =
+      opts?.requireDistributedRevocation ??
+      process.env.GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION === 'true';
   }
 
   private loadStore(): GovernanceStoreData {
@@ -132,6 +215,10 @@ export class IdentityGovernanceService {
           roleBindings: Array.isArray(parsed.roleBindings) ? parsed.roleBindings : [],
           breakGlassGrants: Array.isArray(parsed.breakGlassGrants) ? parsed.breakGlassGrants : [],
           auditLog: Array.isArray(parsed.auditLog) ? parsed.auditLog : [],
+          sessionRevocations:
+            parsed.sessionRevocations && typeof parsed.sessionRevocations === 'object'
+              ? parsed.sessionRevocations
+              : {},
         };
       }
     } catch {
@@ -142,6 +229,7 @@ export class IdentityGovernanceService {
       roleBindings: [],
       breakGlassGrants: [],
       auditLog: [],
+      sessionRevocations: {},
     };
     this.persistStore(empty);
     return empty;
@@ -553,16 +641,114 @@ export class IdentityGovernanceService {
     this.persistStore();
   }
 
+  public revokeUserSessions(params: {
+    targetUid: string;
+    revokedByUid: string;
+    reason: string;
+    revokedAfterEpochSec?: number;
+  }): SessionRevocationRecord {
+    const uid = params.targetUid.trim();
+    if (!uid) {
+      throw new Error('targetUid is required to revoke operator sessions.');
+    }
+    const revokedAfterEpochSec =
+      typeof params.revokedAfterEpochSec === 'number' && Number.isFinite(params.revokedAfterEpochSec)
+        ? Math.floor(params.revokedAfterEpochSec)
+        : Math.floor(Date.now() / 1000);
+    const record: SessionRevocationRecord = {
+      uid,
+      revokedAfterEpochSec,
+      revokedByUid: params.revokedByUid,
+      revokedAtIso: new Date().toISOString(),
+      reason: params.reason.trim() || 'Administrative session revocation',
+    };
+    this.data.sessionRevocations[uid] = record;
+    this.appendAudit({
+      eventType: 'SESSION_REVOKED',
+      actorUid: params.revokedByUid,
+      targetUid: uid,
+      tenantId: '*',
+      detail: `Revoked tokens issued at or before ${revokedAfterEpochSec}: ${record.reason}`,
+    });
+    this.persistStore();
+    return record;
+  }
+
+  public async revokeUserSessionsAsync(params: {
+    targetUid: string;
+    revokedByUid: string;
+    reason: string;
+    revokedAfterEpochSec?: number;
+    ttlSec?: number;
+  }): Promise<SessionRevocationRecord> {
+    const record = this.revokeUserSessions(params);
+    if (this.distributedRevocation) {
+      try {
+        await this.distributedRevocation.setRevokedAfter(
+          record.uid,
+          record.revokedAfterEpochSec,
+          params.ttlSec ?? 7 * 24 * 3600,
+        );
+      } catch (err) {
+        if (this.requireDistributedRevocation) {
+          throw new IdentityServiceUnavailableError(
+            `Distributed session revocation propagation failed: ${err instanceof Error ? err.message : 'store error'}`,
+          );
+        }
+      }
+    } else if (this.requireDistributedRevocation) {
+      throw new IdentityServiceUnavailableError(
+        'Distributed session revocation backend (REDIS_URL) is required when GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION=true.',
+      );
+    }
+    return record;
+  }
+
+  public isSessionRevoked(uid: string, tokenIssuedAtSec: number): boolean {
+    const record = this.data.sessionRevocations[uid];
+    if (!record) {
+      return false;
+    }
+    return tokenIssuedAtSec <= record.revokedAfterEpochSec;
+  }
+
+  public async isSessionRevokedAsync(uid: string, tokenIssuedAtSec: number): Promise<boolean> {
+    if (this.isSessionRevoked(uid, tokenIssuedAtSec)) {
+      return true;
+    }
+    if (this.distributedRevocation) {
+      try {
+        const remoteCutoff = await this.distributedRevocation.getRevokedAfter(uid);
+        if (remoteCutoff !== null && tokenIssuedAtSec <= remoteCutoff) {
+          return true;
+        }
+      } catch (err) {
+        if (this.requireDistributedRevocation) {
+          throw new IdentityServiceUnavailableError(
+            `Distributed session revocation check unavailable: ${err instanceof Error ? err.message : 'store error'}`,
+          );
+        }
+      }
+    } else if (this.requireDistributedRevocation) {
+      throw new IdentityServiceUnavailableError(
+        'Distributed session revocation store is unconfigured in strict mode.',
+      );
+    }
+    return false;
+  }
+
   public getGovernanceSnapshot(): {
     roleBindings: RoleBindingRecord[];
     breakGlassGrants: BreakGlassGrantRecord[];
     recentAuditEvents: IdentityAuditRecord[];
+    sessionRevocations: SessionRevocationRecord[];
   } {
     this.expireStaleBreakGlass();
     return {
       roleBindings: [...this.data.roleBindings].reverse(),
       breakGlassGrants: [...this.data.breakGlassGrants].reverse(),
       recentAuditEvents: this.data.auditLog.slice(-50).reverse(),
+      sessionRevocations: Object.values(this.data.sessionRevocations),
     };
   }
 }

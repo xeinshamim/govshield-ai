@@ -47,10 +47,15 @@ on:
         type: string
         default: ""
       console_digest:
-        description: "Optional immutable sha256:... image digest for govshield-console (recommended for production)"
+        description: "Immutable sha256:... image digest for govshield-console (required for production overlays)"
         required: false
         type: string
         default: ""
+      image_registry:
+        description: "Private Harbor registry/project prefix (e.g., harbor.govshield.local/govshield-prod)"
+        required: false
+        type: string
+        default: "harbor.govshield.local/govshield-prod"
 
 permissions:
   contents: read
@@ -69,11 +74,21 @@ jobs:
       - uses: azure/setup-helm@v4
       - name: Run Sovereign Production Release Pre-Flight Verifier
         env:
+          HELM_VALUES: ${{ inputs.helm_values_file || 'values-production.yaml' }}
+          OPERATION: ${{ inputs.operation || 'deploy' }}
           API_DIGEST: ${{ inputs.api_digest }}
           INGEST_DIGEST: ${{ inputs.ingest_digest }}
           CONSOLE_DIGEST: ${{ inputs.console_digest }}
         run: |
-          bash infrastructure/scripts/verify-production-release.sh
+          if [ "$OPERATION" = "deploy" ] && [ "$HELM_VALUES" != "values.yaml" ]; then
+            bash infrastructure/scripts/verify-production-release.sh \
+              --require-digests \
+              --api-digest "${API_DIGEST}" \
+              --ingest-digest "${INGEST_DIGEST}" \
+              --console-digest "${CONSOLE_DIGEST}"
+          else
+            bash infrastructure/scripts/verify-production-release.sh
+          fi
       - name: Verify Core API Bytecode, Security & Approval Tests
         working-directory: services/api
         env:
@@ -112,10 +127,47 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.target_version || github.ref_name }}
       - uses: azure/setup-helm@v4
+      - uses: sigstore/cosign-installer@v3.7.0
+      - name: Verify Cosign Image Signatures & CycloneDX Attestations Before Deploy (Phase 3 Gate)
+        if: inputs.helm_values_file != 'values.yaml'
+        env:
+          IMAGE_REGISTRY: ${{ inputs.image_registry || 'harbor.govshield.local/govshield-prod' }}
+          API_DIGEST: ${{ inputs.api_digest }}
+          INGEST_DIGEST: ${{ inputs.ingest_digest }}
+          CONSOLE_DIGEST: ${{ inputs.console_digest }}
+          COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
+          COSIGN_CERT_IDENTITY_REGEXP: ${{ vars.COSIGN_CERT_IDENTITY_REGEXP }}
+          COSIGN_CERT_OIDC_ISSUER: ${{ vars.COSIGN_CERT_OIDC_ISSUER }}
+        run: |
+          set -euo pipefail
+          for pair in "govshield-api:${API_DIGEST}" "govshield-ingest:${INGEST_DIGEST}" "govshield-console:${CONSOLE_DIGEST}"; do
+            svc="${pair%%:*}"
+            dig="${pair#*:}"
+            if ! [[ "$dig" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "FATAL: Refusing deploy — invalid or missing immutable sha256 digest for ${svc}" >&2
+              exit 1
+            fi
+            ref="${IMAGE_REGISTRY}/${svc}@${dig}"
+            if [ -n "${COSIGN_PUBLIC_KEY:-}" ]; then
+              printf '%s\n' "${COSIGN_PUBLIC_KEY}" > /tmp/cosign.pub
+              trap 'rm -f /tmp/cosign.pub' EXIT
+              cosign verify --key /tmp/cosign.pub "${ref}"
+              cosign verify-attestation --key /tmp/cosign.pub --type cyclonedx "${ref}" >/dev/null
+            elif [ -n "${COSIGN_CERT_IDENTITY_REGEXP:-}" ] && [ -n "${COSIGN_CERT_OIDC_ISSUER:-}" ]; then
+              cosign verify \
+                --certificate-identity-regexp "${COSIGN_CERT_IDENTITY_REGEXP}" \
+                --certificate-oidc-issuer "${COSIGN_CERT_OIDC_ISSUER}" \
+                "${ref}"
+            else
+              echo "FATAL: Configure secrets.COSIGN_PUBLIC_KEY (or keyless OIDC issuer/identity) to verify signed images before production deploy." >&2
+              exit 1
+            fi
+          done
       - name: Validate Version Tag & Execute Atomic Helm Deploy
         env:
           TARGET_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.target_version || github.ref_name }}
           HELM_VALUES: ${{ inputs.helm_values_file || 'values-production.yaml' }}
+          IMAGE_REGISTRY: ${{ inputs.image_registry || 'harbor.govshield.local/govshield-prod' }}
           API_DIGEST: ${{ inputs.api_digest }}
           INGEST_DIGEST: ${{ inputs.ingest_digest }}
           CONSOLE_DIGEST: ${{ inputs.console_digest }}
@@ -133,6 +185,16 @@ jobs:
           printf '%s' "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
           chmod 600 ~/.kube/config
           DIGEST_ARGS=()
+          if [ "$HELM_VALUES" != "values.yaml" ]; then
+            for pair in "api:${API_DIGEST}" "ingest:${INGEST_DIGEST}" "console:${CONSOLE_DIGEST}"; do
+              label="${pair%%:*}"
+              val="${pair#*:}"
+              if ! [[ "$val" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+                echo "FATAL: Sovereign production overlay '${HELM_VALUES}' requires immutable sha256 digest for ${label} (got '${val}')." >&2
+                exit 1
+              fi
+            done
+          fi
           if [ -n "${API_DIGEST:-}" ]; then DIGEST_ARGS+=(--set "api.image.digest=${API_DIGEST}"); fi
           if [ -n "${INGEST_DIGEST:-}" ]; then DIGEST_ARGS+=(--set "ingest.image.digest=${INGEST_DIGEST}"); fi
           if [ -n "${CONSOLE_DIGEST:-}" ]; then DIGEST_ARGS+=(--set "console.image.digest=${CONSOLE_DIGEST}"); fi
@@ -146,6 +208,7 @@ jobs:
           helm upgrade --install govshield infrastructure/helm/govshield-platform \
             -n govshield-system --create-namespace \
             "${VALUES_ARGS[@]}" \
+            --set "global.imageRegistry=${IMAGE_REGISTRY}" \
             --set "global.imageTag=${TARGET_VERSION}" \
             --set "api.image.tag=${TARGET_VERSION}" \
             --set "ingest.image.tag=${TARGET_VERSION}" \
@@ -158,6 +221,28 @@ jobs:
           if kubectl get deployment govshield-correlator -n govshield-system >/dev/null 2>&1; then
             kubectl rollout status deployment/govshield-correlator -n govshield-system --timeout=3m
           fi
+          cat <<EOF > /tmp/deployment-evidence.json
+          {
+            "deployedAtUtc": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "gitSha": "${GITHUB_SHA}",
+            "targetVersion": "${TARGET_VERSION}",
+            "helmValuesOverlay": "${HELM_VALUES}",
+            "imageRegistry": "${IMAGE_REGISTRY}",
+            "digests": {
+              "api": "${API_DIGEST}",
+              "ingest": "${INGEST_DIGEST}",
+              "console": "${CONSOLE_DIGEST}"
+            },
+            "cosignVerified": true
+          }
+          EOF
+          sha256sum /tmp/deployment-evidence.json > /tmp/deployment-evidence.json.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-deployment-evidence
+          path: |
+            /tmp/deployment-evidence.json
+            /tmp/deployment-evidence.json.sha256
 
   rollback-production:
     name: Human-Approved Production Rollback

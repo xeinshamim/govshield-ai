@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ClipboardCheck,
   FileCheck2,
@@ -9,9 +9,11 @@ import {
   Link2,
   LogOut,
   Menu,
+  Moon,
   RefreshCw,
   Shield,
   ShieldAlert,
+  Sun,
   UserCheck,
   X,
 } from "lucide-react";
@@ -34,6 +36,34 @@ export function ConsoleShell({
 }: ConsoleShellProps) {
   const { locale, dict, toggleLocale, principal, activeTenantId, signOut } = useConsoleSession();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("govshield_console_theme");
+      if (saved === "light") {
+        setTheme("light");
+        document.documentElement.dataset.theme = "light";
+      } else {
+        document.documentElement.dataset.theme = "dark";
+      }
+    } catch {
+      document.documentElement.dataset.theme = "dark";
+    }
+  }, []);
+
+  function toggleTheme() {
+    setTheme((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      try {
+        window.localStorage.setItem("govshield_console_theme", next);
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  }
 
   const navItems: Array<{
     id: ConsoleSection;
@@ -57,7 +87,8 @@ export function ConsoleShell({
 
   return (
     <div
-      className={`min-h-screen bg-[#0A0F1E] text-slate-100 flex ${
+      data-theme={theme}
+      className={`gs-console-shell min-h-screen bg-[#0A0F1E] text-slate-100 flex ${
         locale === "bn" ? "font-bn" : ""
       }`}
     >
@@ -186,6 +217,22 @@ export function ConsoleShell({
 
             <button
               type="button"
+              onClick={toggleTheme}
+              aria-pressed={theme === "light"}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/60 hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+              ) : (
+                <Moon className="h-3.5 w-3.5 text-cyan-500" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">
+                {theme === "dark" ? dict.nav.themeToLight : dict.nav.themeToDark}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={toggleLocale}
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/60 hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
             >
@@ -203,6 +250,37 @@ export function ConsoleShell({
             </button>
           </div>
         </header>
+
+        <nav
+          aria-label="Connected Console Portals"
+          className="flex flex-wrap items-center gap-2 border-b border-slate-800 bg-[#0D1426] px-4 py-2 text-xs sm:px-6"
+        >
+          {(
+            [
+              { id: "alerts", labelBn: "১. SOC অ্যানালিস্ট", labelEn: "1. SOC Console" },
+              { id: "audit", labelBn: "২. AI ফরেনসিক ও অডিট", labelEn: "2. Forensic & Audit" },
+              { id: "rules", labelBn: "৩. AI রুল বিল্ডার", labelEn: "3. AI Rule Builder" },
+              { id: "compliance", labelBn: "৪. CISO ও গভর্নেন্স", labelEn: "4. CISO & Governance" },
+            ] as const
+          ).map((portal) => (
+            <button
+              key={portal.id}
+              type="button"
+              onClick={() => handleNavClick(portal.id)}
+              aria-pressed={activeSection === portal.id}
+              className={`rounded-md border px-2.5 py-1 font-medium transition-colors ${
+                activeSection === portal.id
+                  ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-300"
+                  : "border-slate-800 bg-[#111827] text-slate-300 hover:border-cyan-500/40"
+              }`}
+            >
+              {locale === "bn" ? portal.labelBn : portal.labelEn}
+            </button>
+          ))}
+          <span className="sr-only" aria-live="polite">
+            {currentNavLabel}
+          </span>
+        </nav>
 
         <main id="console-main" className="flex-1 p-4 sm:p-6">
           {children}

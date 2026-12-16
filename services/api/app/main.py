@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import hmac
+import json
 import logging
 import os
 import pathlib
@@ -11,12 +13,13 @@ from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.ai.service import SovereignAiAdvisor
 from app.approvals.workflow import HumanApprovalRegistry, PostgresHumanApprovalRegistry
 from app.core.config import PlatformSettings, load_settings
+from app.core.idempotency import IdempotencyConflictError, IdempotencyStore
 from app.core.oidc import (
     TokenVerificationError,
     configure_jti_revocation_redis,
@@ -87,6 +90,7 @@ rate_limiter = SlidingWindowRateLimiter(
     window_seconds=60,
     redis_url=REDIS_URL,
 )
+idempotency_store = IdempotencyStore(redis_url=REDIS_URL)
 configure_jti_revocation_redis(REDIS_URL)
 
 _TRUSTED_PROXIES = frozenset(
@@ -197,6 +201,7 @@ async def lifespan(_app: FastAPI):
             await nats_consumer.stop()
         detection_engine.close()
         rate_limiter.close()
+        idempotency_store.close()
         repository.close()
         approval_registry.close()
 
@@ -221,7 +226,13 @@ if _cors_origins:
         allow_origins=_cors_origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
-        allow_headers=["Authorization", "Content-Type", "X-Request-Id", "traceparent"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Request-Id",
+            "Idempotency-Key",
+            "traceparent",
+        ],
     )
 
 
@@ -546,12 +557,27 @@ def get_alerts(
 def triage_alert(
     alert_id: str,
     body: TriageAlertRequest,
+    response: Response,
     x_request_id: str | None = Header(default=None),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
     tenant_id = body.tenant_id or actor.tenant_id or ""
+    payload_obj = {"alert_id": alert_id, **body.model_dump()}
+    path = f"/api/v1/alerts/{alert_id}/triage"
     try:
-        return pipeline.triage_alert(
+        cached = idempotency_store.lookup(
+            tenant_id=tenant_id,
+            actor_sub=actor.sub,
+            method="PATCH",
+            path=path,
+            idempotency_key=idempotency_key,
+            payload=payload_obj,
+        )
+        if cached is not None:
+            response.headers["X-Idempotency-Replay"] = "true"
+            return cached.body
+        result = pipeline.triage_alert(
             actor=actor,
             tenant_id=tenant_id,
             alert_id=alert_id,
@@ -559,12 +585,75 @@ def triage_alert(
             note=body.note,
             request_id=x_request_id or str(uuid.uuid4()),
         )
+        idempotency_store.record(
+            tenant_id=tenant_id,
+            actor_sub=actor.sub,
+            method="PATCH",
+            path=path,
+            idempotency_key=idempotency_key,
+            payload=payload_obj,
+            status_code=status.HTTP_200_OK,
+            body=result,
+        )
+        return result
+    except IdempotencyConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except KeyError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@app.get("/api/v1/events/stream")
+async def stream_tenant_security_events(
+    tenant_id: str = Query(...),
+    max_events: int = Query(default=0, ge=0, le=50),
+    poll_interval_ms: int = Query(default=5000, ge=50, le=30000),
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> StreamingResponse:
+    """
+    Authenticated, tenant-isolated Server-Sent Events (SSE) stream for live SOC alerts (Phase 3).
+    Authorization is verified strictly up-front; cross-tenant subscriptions are denied with HTTP 403.
+    """
+    try:
+        authorize_action(actor, "alerts:read", target_tenant_id=tenant_id)
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+
+    async def event_generator():
+        emitted = 0
+        while True:
+            alerts = pipeline.list_alerts(actor, tenant_id=tenant_id, limit=20, offset=0)
+            payload = json.dumps(
+                {
+                    "tenant_id": tenant_id,
+                    "alert_count": len(alerts),
+                    "open_alerts": [a for a in alerts if a.get("status") == "open"][:10],
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                },
+                default=str,
+            )
+            yield f"event: snapshot\ndata: {payload}\n\n"
+            emitted += 1
+            if max_events > 0 and emitted >= max_events:
+                break
+            await asyncio.sleep(poll_interval_ms / 1000.0)
+            heartbeat = json.dumps({"timestamp": datetime.now(timezone.utc).isoformat()})
+            yield f"event: heartbeat\ndata: {heartbeat}\n\n"
+            emitted += 1
+            if max_events > 0 and emitted >= max_events:
+                break
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @app.post("/api/v1/alerts/{alert_id}/analyze")
@@ -722,12 +811,26 @@ def verify_commercial_license(
 @app.post("/api/v1/approvals/requests")
 def create_human_approval_request(
     body: CreateApprovalRequestBody,
+    response: Response,
     x_request_id: str | None = Header(default=None),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
     tenant_id = body.tenant_id or actor.tenant_id or ""
+    payload_obj = body.model_dump()
     try:
-        return pipeline.request_human_approval(
+        cached = idempotency_store.lookup(
+            tenant_id=tenant_id,
+            actor_sub=actor.sub,
+            method="POST",
+            path="/api/v1/approvals/requests",
+            idempotency_key=idempotency_key,
+            payload=payload_obj,
+        )
+        if cached is not None:
+            response.headers["X-Idempotency-Replay"] = "true"
+            return cached.body
+        result = pipeline.request_human_approval(
             actor=actor,
             tenant_id=tenant_id,
             category=body.category,
@@ -737,6 +840,19 @@ def create_human_approval_request(
             ttl_minutes=body.ttl_minutes,
             request_id=x_request_id or str(uuid.uuid4()),
         )
+        idempotency_store.record(
+            tenant_id=tenant_id,
+            actor_sub=actor.sub,
+            method="POST",
+            path="/api/v1/approvals/requests",
+            idempotency_key=idempotency_key,
+            payload=payload_obj,
+            status_code=status.HTTP_200_OK,
+            body=result,
+        )
+        return result
+    except IdempotencyConflictError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except (ValueError, TypeError) as exc:

@@ -376,4 +376,29 @@ test("ADR-009 Phase 2C: VerifyMerkleProofRequestSchema, BN/EN merkle dictionary,
   assert.ok(routeSrc.includes("jsonNoStore("));
 });
 
+test("Phase 2: Console supports bilingual Light/Dark theme switching and 4-portal navigation without inline CSP violations", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+
+  assert.ok(CONSOLE_DICTIONARY.bn.nav.themeToLight.length > 0);
+  assert.ok(CONSOLE_DICTIONARY.bn.nav.themeToDark.length > 0);
+  assert.ok(CONSOLE_DICTIONARY.en.nav.themeToLight.length > 0);
+  assert.ok(CONSOLE_DICTIONARY.en.nav.themeToDark.length > 0);
+
+  const globalsCss = fs.readFileSync(
+    path.resolve(import.meta.dirname, "../src/app/globals.css"),
+    "utf8"
+  );
+  assert.ok(globalsCss.includes('[data-theme="light"] .gs-console-shell'));
+
+  const shellSrc = fs.readFileSync(
+    path.resolve(import.meta.dirname, "../src/components/ConsoleShell.tsx"),
+    "utf8"
+  );
+  assert.ok(shellSrc.includes("govshield_console_theme"));
+  assert.ok(shellSrc.includes('aria-label="Connected Console Portals"'));
+  assert.ok(shellSrc.includes('aria-live="polite"'));
+});
+
+
 

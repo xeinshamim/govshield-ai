@@ -26,7 +26,11 @@ import {
   Activity,
   Banknote,
   BookOpen,
+  Sun,
+  Moon,
+  Bell,
 } from 'lucide-react';
+import { authFetch } from '../lib/firebase';
 import { WorkspaceProvider, useWorkspace } from '../context/WorkspaceContext';
 import { OverviewView } from './OverviewView';
 import { PhasesView } from './PhasesView';
@@ -105,6 +109,66 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
   const [activePhaseId, setActivePhaseId] = useState<string>('P0');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moduleFilter, setModuleFilter] = useState('');
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      const saved = window.localStorage.getItem('govshield_theme_mode');
+      return saved === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+  const [sseState, setSseState] = useState<{ status: 'idle' | 'live' | 'offline'; eventCount: number; lastEventAt: string | null }>({
+    status: 'idle',
+    eventCount: 0,
+    lastEventAt: null,
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem('govshield_theme_mode', theme);
+    } catch {
+      // Ignore storage quota/privacy restrictions
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const pollSseSnapshot = async () => {
+      try {
+        const res = await authFetch('/api/v1/events/stream?once=true', {
+          headers: { Accept: 'text/event-stream' },
+        });
+        if (!active) return;
+        if (res.ok) {
+          const text = await res.text();
+          const count = text
+            .split('\n')
+            .filter((line) => line.startsWith('data:')).length;
+          setSseState((prev) => ({
+            status: 'live',
+            eventCount: prev.eventCount + Math.max(count, 1),
+            lastEventAt: new Date().toISOString().slice(11, 19),
+          }));
+        } else {
+          setSseState((prev) => ({ ...prev, status: 'offline' }));
+        }
+      } catch {
+        if (active) {
+          setSseState((prev) => ({ ...prev, status: 'offline' }));
+        }
+      }
+    };
+    void pollSseSnapshot();
+    const timer = window.setInterval(() => {
+      void pollSseSnapshot();
+    }, 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [user]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -230,7 +294,16 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
   );
 
   return (
-    <div className="min-h-screen bg-[#0B1120] text-slate-100 flex">
+    <div
+      data-theme={theme}
+      className="gs-portal-shell min-h-screen bg-[#0B1120] text-slate-100 flex"
+    >
+      <a
+        href="#command-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-cyan-500 focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-slate-950"
+      >
+        {bn ? 'মূল কন্টেন্টে যান' : 'Skip to main content'}
+      </a>
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0F172A] border-r border-slate-800">
         <div className="h-16 px-5 flex items-center gap-2.5 border-b border-slate-800">
@@ -423,6 +496,51 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            {/* Live SSE Real-Time Event Feed Indicator */}
+            <div
+              className={`hidden md:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-mono ${
+                sseState.status === 'live'
+                  ? 'border-emerald-600/40 bg-emerald-950/30 text-emerald-300'
+                  : 'border-slate-800 bg-[#111827] text-slate-400'
+              }`}
+              title={sseState.lastEventAt ? `Last SSE sync ${sseState.lastEventAt} UTC` : 'SSE Event Stream'}
+            >
+              <Bell className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
+              <span>
+                {sseState.status === 'live'
+                  ? `SSE Live (${sseState.eventCount})`
+                  : bn
+                    ? 'SSE সংযুক্ত হচ্ছে'
+                    : 'SSE Ready'}
+              </span>
+            </div>
+
+            {/* WCAG 2.2 AA Light / Dark Theme Toggle */}
+            <button
+              type="button"
+              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+              aria-pressed={theme === 'light'}
+              aria-label={
+                theme === 'dark'
+                  ? bn
+                    ? 'লাইট থিমে পরিবর্তন করুন'
+                    : 'Switch to light theme'
+                  : bn
+                    ? 'ডার্ক থিমে পরিবর্তন করুন'
+                    : 'Switch to dark theme'
+              }
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-800 bg-[#111827] px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors cursor-pointer"
+            >
+              {theme === 'dark' ? (
+                <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
+              ) : (
+                <Moon className="w-3.5 h-3.5 text-cyan-500" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">
+                {theme === 'dark' ? (bn ? 'লাইট' : 'Light') : bn ? 'ডার্ক' : 'Dark'}
+              </span>
+            </button>
+
             {/* Cross-Link: Direct Enterprise SOC Console Access */}
             <a
               href="/console"
@@ -509,7 +627,56 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
           </div>
         </div>
 
-        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-8 py-6 sm:py-8">
+        {/* 4 Connected Enterprise Portals Quick-Switcher */}
+        <nav
+          aria-label={bn ? 'সংযুক্ত ৪টি এন্টারপ্রাইজ পোর্টাল' : 'Four Connected Enterprise Portals'}
+          className="gs-surface-bar border-b border-slate-800 bg-[#0F172A]/80 px-4 sm:px-8 py-2.5 flex flex-wrap items-center gap-2"
+        >
+          <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mr-1">
+            {bn ? '৪টি সংযুক্ত পোর্টাল:' : 'Connected Portals:'}
+          </span>
+          {[
+            {
+              key: 'siem' as TabKey,
+              labelBn: '১. SOC অ্যানালিস্ট কনসোল',
+              labelEn: '1. SOC Analyst Console',
+            },
+            {
+              key: 'forensic_custody' as TabKey,
+              labelBn: '২. AI ফরেনসিক স্টুডিও',
+              labelEn: '2. AI Forensic Studio',
+            },
+            {
+              key: 'detections' as TabKey,
+              labelBn: '৩. AI রুল বিল্ডার (Sigma)',
+              labelEn: '3. AI Rule Builder (Sigma)',
+            },
+            {
+              key: 'sector_modules' as TabKey,
+              labelBn: '৪. এক্সিকিউটিভ CISO ও গভর্নেন্স',
+              labelEn: '4. Executive CISO & Governance',
+            },
+          ].map((portal) => {
+            const isCurrent = activeTab === portal.key;
+            return (
+              <button
+                key={portal.key}
+                type="button"
+                aria-pressed={isCurrent}
+                onClick={() => handleNavClick(portal.key)}
+                className={`min-h-[36px] px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+                  isCurrent
+                    ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-200'
+                    : 'bg-[#111827] border-slate-800 text-slate-300 hover:border-cyan-500/40 hover:text-cyan-300'
+                }`}
+              >
+                {bn ? portal.labelBn : portal.labelEn}
+              </button>
+            );
+          })}
+        </nav>
+
+        <main id="command-main" tabIndex={-1} className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-8 py-6 sm:py-8">
           {activeTab === 'foundation' && <PlatformFoundationPanel locale={language} />}
           {activeTab === 'registry' && <NationalAssetRegistryPanel locale={language} />}
           {activeTab === 'siem' && <SocCoreSiemPanel locale={language} />}
@@ -544,6 +711,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
       {toast && (
         <div
           role="status"
+          aria-live="polite"
           className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-md border text-xs font-medium shadow-lg ${
             toast.tone === 'error'
               ? 'bg-red-950/95 border-red-700 text-red-200'

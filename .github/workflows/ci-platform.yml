@@ -76,6 +76,8 @@ jobs:
           psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM v_rls_policy_audit WHERE policy_count = 0) THEN RAISE EXCEPTION 'Found RLS-enabled table(s) with zero policies'; END IF; END \$\$;"
           psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND cmd IN ('ALL', 'INSERT', 'UPDATE') AND with_check IS NULL) THEN RAISE EXCEPTION 'Found mutating RLS policy with NULL WITH CHECK clause (HIGH-03)'; END IF; END \$\$;"
           psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM verify_audit_worm_chain() WHERE NOT is_valid) THEN RAISE EXCEPTION 'WORM audit hash chain verification failed'; END IF; END \$\$;"
+          bash -n database/tests/run_postgres_rls_tests.sh
+          bash database/tests/run_postgres_rls_tests.sh
 
   corporate-web:
     name: Corporate Website (Next.js 15)
@@ -173,7 +175,9 @@ jobs:
           bash -n infrastructure/dr/restore-sovereign-state.sh
           bash -n infrastructure/pilots/onboard-pilot-tenant.sh
           bash -n infrastructure/scripts/verify-production-release.sh
+          bash -n infrastructure/harbor/harbor-build-sign-push.sh
           bash infrastructure/scripts/verify-production-release.sh
+          DRY_RUN=1 bash infrastructure/harbor/harbor-build-sign-push.sh
           DRY_RUN=1 bash infrastructure/airgap/build-airgap-bundle.sh /tmp/dry-run-bundle
           DRY_RUN=1 bash infrastructure/dr/backup-sovereign-state.sh /tmp/dry-run-dr
           DRY_RUN=1 bash infrastructure/pilots/onboard-pilot-tenant.sh --tenant-id 11111111-1111-4111-8111-111111111111 --tenant-name "CI Pilot Check" --track bank_revenue_track

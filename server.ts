@@ -378,7 +378,28 @@ async function startServer() {
       }
     }
 
-    // Verified non-SMTP fallback (validates and acknowledges without retaining PII in logs)
+    // Fail closed in production when SMTP relay is unconfigured so inquiries are never silently dropped (F-AUD-003)
+    if (
+      process.env.NODE_ENV === 'production' &&
+      process.env.GOVSHIELD_ALLOW_CONTACT_DEV_FALLBACK !== 'true'
+    ) {
+      console.error(
+        JSON.stringify({
+          event: 'contact_smtp_unconfigured_fail_closed',
+          referenceId,
+          engagementTrack: data.engagementTrack,
+          locale: data.locale,
+          timestamp: new Date().toISOString(),
+        }),
+      );
+      res.status(503).json({
+        error:
+          'Contact delivery service is temporarily unavailable in production (SMTP relay unconfigured). Please contact security operations directly.',
+      });
+      return;
+    }
+
+    // Non-production / explicit dev fallback (validates and acknowledges without retaining PII in logs)
     console.log(
       JSON.stringify({
         event: 'contact_inquiry_validated',

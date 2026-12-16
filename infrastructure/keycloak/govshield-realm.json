@@ -12,6 +12,8 @@
   "waitIncrementSeconds": 60,
   "maxFailureWaitSeconds": 900,
   "accessTokenLifespan": 900,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 28800,
   "requiredActions": [

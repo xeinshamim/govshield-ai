@@ -375,6 +375,100 @@ v1Router.use(async (req: AuthenticatedRequest, res: Response, next) => {
   next();
 });
 
+interface CachedExpressIdempotentResponse {
+  statusCode: number;
+  body: unknown;
+  payloadSha256: string;
+  expiresAtMs: number;
+}
+
+const expressIdempotencyCache = new Map<string, CachedExpressIdempotentResponse>();
+
+export function expressIdempotencyMiddleware(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: () => void,
+): void {
+  const method = req.method.toUpperCase();
+  if (method !== 'POST' && method !== 'PATCH' && method !== 'PUT') {
+    next();
+    return;
+  }
+  const rawKey = req.headers['idempotency-key'];
+  const idempotencyKey = typeof rawKey === 'string' ? rawKey.trim() : '';
+  if (!idempotencyKey) {
+    next();
+    return;
+  }
+
+  const now = Date.now();
+  for (const [k, entry] of expressIdempotencyCache.entries()) {
+    if (entry.expiresAtMs <= now) {
+      expressIdempotencyCache.delete(k);
+    }
+  }
+
+  const authHeader =
+    typeof req.headers.authorization === 'string' ? req.headers.authorization.trim() : '';
+  const actorScope =
+    req.authIdentity?.uid ||
+    (authHeader
+      ? `tok:${crypto.createHash('sha256').update(authHeader).digest('hex').slice(0, 24)}`
+      : 'unauthenticated');
+  const bodyTenant =
+    typeof (req.body as { tenantId?: unknown } | undefined)?.tenantId === 'string'
+      ? String((req.body as { tenantId?: unknown }).tenantId)
+      : String(req.query?.tenantId || '');
+  const scopedCacheKey = crypto
+    .createHash('sha256')
+    .update(`${actorScope}|${bodyTenant}|${method}|${req.path}|${idempotencyKey}`)
+    .digest('hex');
+
+  const payloadSha256 = crypto
+    .createHash('sha256')
+    .update(JSON.stringify(req.body ?? {}))
+    .digest('hex');
+
+  const existing = expressIdempotencyCache.get(scopedCacheKey);
+  if (existing && existing.expiresAtMs > now) {
+    if (existing.payloadSha256 !== payloadSha256) {
+      sendProblem(res, {
+        status: 409,
+        typeSlug: 'idempotency-conflict',
+        title: 'Conflict',
+        detail: 'Idempotency-Key was already used with a different request payload.',
+        instance: req.originalUrl,
+        correlationId: req.correlationId ?? `GS-${crypto.randomUUID()}`,
+      });
+      return;
+    }
+    res.setHeader('X-Idempotency-Replay', 'true');
+    res.status(existing.statusCode).json(existing.body);
+    return;
+  }
+
+  const origJson = res.json.bind(res);
+  res.json = ((body: unknown) => {
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      if (expressIdempotencyCache.size >= 5000) {
+        const firstKey = expressIdempotencyCache.keys().next().value;
+        if (firstKey) expressIdempotencyCache.delete(firstKey);
+      }
+      expressIdempotencyCache.set(scopedCacheKey, {
+        statusCode: res.statusCode,
+        body,
+        payloadSha256,
+        expiresAtMs: Date.now() + 15 * 60 * 1000,
+      });
+    }
+    return origJson(body);
+  }) as typeof res.json;
+
+  next();
+}
+
+v1Router.use(expressIdempotencyMiddleware);
+
 // ==========================================
 // 1. OPENAPI 3.0.3 CONTRACT (PHASES 1–8)
 // ==========================================
@@ -427,6 +521,12 @@ v1Router.get('/openapi.json', requireVerifiedAuth, (_req: AuthenticatedRequest, 
       '/session': {
         get: {
           summary: 'Alias for /me returning verified session context and expiry',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/events/stream': {
+        get: {
+          summary: 'Authenticated tenant-scoped Server-Sent Events (SSE) real-time SOC alert stream',
           security: [{ bearerAuth: [] }],
         },
       },
@@ -4462,6 +4562,56 @@ v1Router.post(
   },
 );
 
+const revokeSessionSchema = z.object({
+  targetUid: z.string().trim().min(3).max(128),
+  reason: z.string().trim().min(8).max(500),
+});
+
+v1Router.post(
+  '/admin/sessions/revoke',
+  requireVerifiedAuth,
+  requirePlatformAdmin,
+  requirePrivilegedMfa,
+  async (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const parsed = revokeSessionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'targetUid (3-128 chars) and reason (8-500 chars) are required to revoke operator sessions.',
+        instance: req.originalUrl,
+        correlationId,
+        fieldErrors: formatZodErrors(parsed.error),
+      });
+      return;
+    }
+    try {
+      const revocation = await identityGovernance.revokeUserSessionsAsync({
+        targetUid: parsed.data.targetUid,
+        revokedByUid: req.authIdentity!.uid,
+        reason: parsed.data.reason,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, revocation });
+    } catch (err) {
+      const isUnavailable =
+        typeof err === 'object' &&
+        err !== null &&
+        'code' in err &&
+        (err as { code?: string }).code === 'identity/revocation-store-unavailable';
+      sendProblem(res, {
+        status: isUnavailable ? 503 : 400,
+        typeSlug: isUnavailable ? 'identity-revocation-service-unavailable' : 'session-revocation-failed',
+        title: isUnavailable ? 'Identity Service Unavailable' : 'Session Revocation Failed',
+        detail: err instanceof Error ? err.message : 'Unable to revoke operator session.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
 // ==========================================
 // 13C. AUTHORITATIVE OPERATIONS VAULT & BULLETINS (F-02, F-03, F-05, F-10)
 // ==========================================
@@ -5068,6 +5218,54 @@ v1Router.get('/ai/governance/list-logs', requireVerifiedAuth, (req: Authenticate
     logs,
   });
 });
+
+// ==========================================
+// 16b. REAL-TIME SSE TELEMETRY & ALERT STREAM (PHASE 3)
+// ==========================================
+export function handleEventsStream(req: AuthenticatedRequest, res: Response): void {
+  const tenantId =
+    typeof req.query?.tenantId === 'string' && req.query.tenantId.trim()
+      ? req.query.tenantId.trim()
+      : 'tenant-bd-sovereign-pilot';
+  if (!authorizeTenantAccess(req, res, tenantId)) return;
+
+  const once = String(req.query?.once || '').trim().toLowerCase() === 'true';
+
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  const emitSnapshot = () => {
+    const alerts = socStoreService.listAlerts({ tenantId });
+    const snapshot = {
+      tenantId,
+      alertCount: alerts.length,
+      openAlerts: alerts.filter((a) => a.status === 'OPEN' || a.status === 'TRIAGED').slice(0, 10),
+      timestamp: new Date().toISOString(),
+    };
+    res.write(`event: snapshot\ndata: ${JSON.stringify(snapshot)}\n\n`);
+  };
+
+  emitSnapshot();
+  if (once) {
+    res.end();
+    return;
+  }
+
+  const heartbeatTimer = setInterval(() => {
+    emitSnapshot();
+    res.write(`event: heartbeat\ndata: ${JSON.stringify({ timestamp: new Date().toISOString() })}\n\n`);
+  }, 15_000);
+
+  req.on('close', () => {
+    clearInterval(heartbeatTimer);
+    res.end();
+  });
+}
+
+v1Router.get('/events/stream', requireVerifiedAuth, handleEventsStream);
 
 // ==========================================
 // 17. FAIL-CLOSED CATCH-ALL FOR UNIMPLEMENTED ROUTES

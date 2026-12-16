@@ -24,6 +24,11 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  :focus-visible {
+    outline: 2px solid #0284c7;
+    outline-offset: 2px;
+  }
+
   .font-bn {
     font-family: var(--font-bn);
   }
@@ -32,6 +37,46 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+}
+
+html[data-theme="light"],
+html[data-theme="light"] body,
+[data-theme="light"] .gs-console-shell {
+  background-color: #f8fafc;
+  color: #0f172a;
+  color-scheme: light;
+}
+
+[data-theme="light"] .gs-console-shell aside,
+[data-theme="light"] .gs-console-shell header {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+[data-theme="light"] .gs-console-shell [class*="bg-[#0A0F1E]"],
+[data-theme="light"] .gs-console-shell [class*="bg-[#0D1426]"],
+[data-theme="light"] .gs-console-shell [class*="bg-[#111827]"],
+[data-theme="light"] .gs-console-shell [class*="bg-[#162033]"] {
+  background-color: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+[data-theme="light"] .gs-console-shell [class*="text-slate-100"],
+[data-theme="light"] .gs-console-shell [class*="text-slate-200"] {
+  color: #0f172a;
+}
+
+[data-theme="light"] .gs-console-shell [class*="text-slate-300"],
+[data-theme="light"] .gs-console-shell [class*="text-slate-400"],
+[data-theme="light"] .gs-console-shell [class*="text-slate-500"] {
+  color: #334155;
+}
+
+[data-theme="light"] .gs-console-shell [class*="border-slate-800"],
+[data-theme="light"] .gs-console-shell [class*="border-slate-700"] {
+  border-color: #cbd5e1;
 }
 
 @media (prefers-reduced-motion: reduce) {

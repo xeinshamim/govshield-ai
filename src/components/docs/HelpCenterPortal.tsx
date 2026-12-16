@@ -33,7 +33,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { SiteLocale } from '../../localization/siteContent';
-import { auth, signInWithGoogle } from '../../lib/firebase';
+import { auth, authFetch, signInWithGoogle } from '../../lib/firebase';
 import { MasterDocsReader } from './MasterDocsReader';
 
 const PUBLIC_DOC_CATEGORIES = new Set<GuideCategory>(['windows', 'docker', 'websites_50k', 'system_docs']);
@@ -147,10 +147,7 @@ export const HelpCenterPortal: React.FC<HelpCenterPortalProps> = ({
 
     (async () => {
       try {
-        const token = await signedInUser.getIdToken();
-        const res = await fetch('/api/v1/docs/restricted', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
+        const res = await authFetch('/api/v1/docs/restricted');
         const data = await res.json();
         if (!active) return;
         if (!res.ok) {

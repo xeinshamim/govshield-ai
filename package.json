@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "npx tsx --test src/server/__tests__/securityRemediation.test.ts src/server/__tests__/auditRemediation.test.ts src/server/__tests__/socPortalBackend.test.ts src/server/__tests__/forensicPortalBackend.test.ts src/server/__tests__/detectionPortalBackend.test.ts src/server/__tests__/governancePortalBackend.test.ts src/server/__tests__/soarThreatVulnBackend.test.ts src/server/__tests__/metricsEndpoint.test.ts src/server/__tests__/caseAsmBackend.test.ts src/server/__tests__/productionStartup.test.ts apps/corporate-web/tests/corporate-web.test.ts apps/console/tests/console-contracts.test.ts"
+    "test": "npx tsx --test src/server/__tests__/authPhase2.test.ts src/server/__tests__/securityRemediation.test.ts src/server/__tests__/auditRemediation.test.ts src/server/__tests__/socPortalBackend.test.ts src/server/__tests__/forensicPortalBackend.test.ts src/server/__tests__/detectionPortalBackend.test.ts src/server/__tests__/governancePortalBackend.test.ts src/server/__tests__/soarThreatVulnBackend.test.ts src/server/__tests__/metricsEndpoint.test.ts src/server/__tests__/caseAsmBackend.test.ts src/server/__tests__/productionStartup.test.ts apps/corporate-web/tests/corporate-web.test.ts apps/console/tests/console-contracts.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1190.0",

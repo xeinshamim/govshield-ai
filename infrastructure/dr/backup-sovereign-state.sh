@@ -55,7 +55,11 @@ else
     pg_dump --format=custom --no-owner --no-privileges --dbname="${GOVSHIELD_KEYCLOAK_DATABASE_URL}" \
       --file="${WORK_DIR}/db/keycloak.dump"
   fi
-  if [[ -d "${GOVSHIELD_MINIO_DATA_DIR:-/var/lib/govshield/minio}" ]]; then
+  if [[ -n "${GOVSHIELD_MINIO_ALIAS:-}" && -n "${GOVSHIELD_MINIO_BUCKET:-}" ]]; then
+    command -v mc >/dev/null 2>&1 || { echo "ERROR: MinIO mc CLI is required when GOVSHIELD_MINIO_ALIAS/GOVSHIELD_MINIO_BUCKET are set." >&2; exit 1; }
+    mkdir -p "${WORK_DIR}/minio/mirror"
+    mc mirror --overwrite "${GOVSHIELD_MINIO_ALIAS}/${GOVSHIELD_MINIO_BUCKET}" "${WORK_DIR}/minio/mirror"
+  elif [[ -d "${GOVSHIELD_MINIO_DATA_DIR:-/var/lib/govshield/minio}" ]]; then
     tar -cf "${WORK_DIR}/minio/minio-data.tar" -C "${GOVSHIELD_MINIO_DATA_DIR:-/var/lib/govshield/minio}" .
   fi
   if [[ -d "${GOVSHIELD_NATS_DATA_DIR:-/var/lib/govshield/jetstream}" ]]; then

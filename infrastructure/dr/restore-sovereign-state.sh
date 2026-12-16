@@ -26,6 +26,8 @@ fi
 command -v tar >/dev/null 2>&1 || { echo "ERROR: tar is required" >&2; exit 1; }
 command -v sha256sum >/dev/null 2>&1 || { echo "ERROR: sha256sum is required" >&2; exit 1; }
 
+START_EPOCH="$(date +%s)"
+
 if [[ -f "${ENC_ARCHIVE}.sha256" ]]; then
   sha256sum -c "${ENC_ARCHIVE}.sha256"
 fi
@@ -75,11 +77,19 @@ if [[ -n "${GOVSHIELD_RESTORE_DATABASE_URL:-}" ]]; then
     --dbname="${GOVSHIELD_RESTORE_DATABASE_URL}" "${RESTORE_TARGET}/db/govshield.dump"
 
   if command -v psql >/dev/null 2>&1; then
-    BROKEN_CHAINS="$(psql "${GOVSHIELD_RESTORE_DATABASE_URL}" -tAc "SELECT count(*) FROM verify_audit_worm_chain() WHERE is_valid = FALSE;" 2>/dev/null || echo "SKIP")"
-    if [[ "${BROKEN_CHAINS}" != "0" && "${BROKEN_CHAINS}" != "SKIP" ]]; then
+    BROKEN_CHAINS="$(psql "${GOVSHIELD_RESTORE_DATABASE_URL}" -tAc "SELECT count(*) FROM verify_audit_worm_chain() WHERE is_valid = FALSE;" 2>/dev/null || echo "ERROR")"
+    if [[ "${BROKEN_CHAINS}" == "ERROR" ]]; then
+      if [[ "${GOVSHIELD_REQUIRE_WORM_VERIFY:-1}" == "1" ]]; then
+        echo "ERROR: Post-restore verify_audit_worm_chain() query failed." >&2
+        exit 1
+      fi
+    elif [[ "${BROKEN_CHAINS}" != "0" ]]; then
       echo "ERROR: Post-restore WORM audit chain integrity verification FAILED (${BROKEN_CHAINS} broken links)." >&2
       exit 1
     fi
+  elif [[ "${GOVSHIELD_REQUIRE_WORM_VERIFY:-1}" == "1" ]]; then
+    echo "ERROR: psql is required for mandatory post-restore WORM audit chain verification." >&2
+    exit 1
   fi
 fi
 
@@ -89,4 +99,12 @@ if [[ -n "${GOVSHIELD_RESTORE_KEYCLOAK_DATABASE_URL:-}" && -f "${RESTORE_TARGET}
     --dbname="${GOVSHIELD_RESTORE_KEYCLOAK_DATABASE_URL}" "${RESTORE_TARGET}/db/keycloak.dump"
 fi
 
+if [[ -n "${GOVSHIELD_RESTORE_MINIO_ALIAS:-}" && -n "${GOVSHIELD_RESTORE_MINIO_BUCKET:-}" && -d "${RESTORE_TARGET}/minio/mirror" ]]; then
+  command -v mc >/dev/null 2>&1 || { echo "ERROR: MinIO mc CLI is required when GOVSHIELD_RESTORE_MINIO_ALIAS/GOVSHIELD_RESTORE_MINIO_BUCKET are set." >&2; exit 1; }
+  mc mirror --overwrite "${RESTORE_TARGET}/minio/mirror" "${GOVSHIELD_RESTORE_MINIO_ALIAS}/${GOVSHIELD_RESTORE_MINIO_BUCKET}"
+fi
+
+END_EPOCH="$(date +%s)"
+RTO_SECONDS=$((END_EPOCH - START_EPOCH))
+echo "RTO_SECONDS=${RTO_SECONDS}"
 echo "RESTORE_VERIFIED:${RESTORE_TARGET}"

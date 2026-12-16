@@ -100,16 +100,32 @@ export async function authFetch(input: string, init: RequestInit = {}): Promise<
   if (!currentUser) {
     throw new Error('Authentication required. Please sign in with a verified institutional account.');
   }
-  const idToken = await currentUser.getIdToken();
-  const headers = new Headers(init.headers || {});
-  headers.set('Authorization', `Bearer ${idToken}`);
-  if (init.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
+
+  const performRequest = async (forceRefresh: boolean): Promise<Response> => {
+    const idToken = await currentUser.getIdToken(forceRefresh);
+    const headers = new Headers(init.headers || {});
+    headers.set('Authorization', `Bearer ${idToken}`);
+    if (init.body && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+    return fetch(input, {
+      ...init,
+      headers,
+    });
+  };
+
+  const firstResponse = await performRequest(false);
+  if (firstResponse.status !== 401) {
+    return firstResponse;
   }
-  return fetch(input, {
-    ...init,
-    headers,
-  });
+
+  const wwwAuth = firstResponse.headers.get('www-authenticate') ?? '';
+  if (wwwAuth.includes('token_revoked')) {
+    return firstResponse;
+  }
+
+  // Retry exactly once with a freshly rotated Firebase ID token to eliminate transient expiry/rotation 401s
+  return performRequest(true);
 }
 
 async function testConnection() {

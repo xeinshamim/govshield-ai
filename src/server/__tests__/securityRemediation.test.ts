@@ -451,4 +451,287 @@ test('HIGH-03: additive Migration 013 restores WITH CHECK on all 7 Migration 010
   );
 });
 
+test('PHASE 3/10: Express Idempotency-Key caches replays, blocks 409 conflicts, and SSE stream enforces tenant isolation', async () => {
+  const { expressIdempotencyMiddleware, handleEventsStream } = await import('../v1Router.ts');
+
+  const runIdemRequest = (opts: {
+    uid: string;
+    tenantId: string;
+    key: string;
+    body: Record<string, unknown>;
+    responseBody?: Record<string, unknown>;
+  }) => {
+    const headersOut: Record<string, string> = {};
+    let statusCode = 200;
+    let jsonPayload: unknown = null;
+    let nextCalled = false;
+
+    const req = {
+      method: 'POST',
+      path: '/siem/alerts/triage',
+      originalUrl: '/api/v1/siem/alerts/triage',
+      correlationId: 'GS-idem-test',
+      headers: { 'idempotency-key': opts.key },
+      query: {},
+      body: { tenantId: opts.tenantId, ...opts.body },
+      authIdentity: { uid: opts.uid },
+    } as unknown as Parameters<typeof expressIdempotencyMiddleware>[0];
+
+    const resObj = {
+      statusCode: 200,
+      setHeader(name: string, val: string) {
+        headersOut[name.toLowerCase()] = val;
+      },
+      status(code: number) {
+        statusCode = code;
+        resObj.statusCode = code;
+        return resObj;
+      },
+      type() {
+        return resObj;
+      },
+      json(payload: unknown) {
+        jsonPayload = payload;
+        return resObj;
+      },
+    };
+    const res = resObj as unknown as Parameters<typeof expressIdempotencyMiddleware>[1];
+
+    expressIdempotencyMiddleware(req, res, () => {
+      nextCalled = true;
+      res.status(201).json(opts.responseBody ?? { ok: true, nonce: Math.random() });
+    });
+
+    return { nextCalled, statusCode, jsonPayload, headersOut };
+  };
+
+  const first = runIdemRequest({
+    uid: 'uid-analyst-1',
+    tenantId: 'tenant-bd-alpha',
+    key: 'phase10-idem-key-1',
+    body: { alertId: 'al-1', status: 'TRIAGED' },
+    responseBody: { ok: true, seq: 1 },
+  });
+  assert.equal(first.nextCalled, true);
+  assert.equal(first.statusCode, 201);
+  assert.deepEqual(first.jsonPayload, { ok: true, seq: 1 });
+
+  // Exact replay skips handler execution and sets X-Idempotency-Replay: true
+  const replay = runIdemRequest({
+    uid: 'uid-analyst-1',
+    tenantId: 'tenant-bd-alpha',
+    key: 'phase10-idem-key-1',
+    body: { alertId: 'al-1', status: 'TRIAGED' },
+    responseBody: { ok: true, seq: 999 },
+  });
+  assert.equal(replay.nextCalled, false);
+  assert.equal(replay.statusCode, 201);
+  assert.equal(replay.headersOut['x-idempotency-replay'], 'true');
+  assert.deepEqual(replay.jsonPayload, { ok: true, seq: 1 });
+
+  // Altered payload with same key returns HTTP 409 Conflict
+  const conflict = runIdemRequest({
+    uid: 'uid-analyst-1',
+    tenantId: 'tenant-bd-alpha',
+    key: 'phase10-idem-key-1',
+    body: { alertId: 'al-1', status: 'RESOLVED' },
+  });
+  assert.equal(conflict.nextCalled, false);
+  assert.equal(conflict.statusCode, 409);
+
+  // Different tenant is cleanly isolated from tenant-bd-alpha's cached key
+  const otherTenant = runIdemRequest({
+    uid: 'uid-analyst-1',
+    tenantId: 'tenant-bd-beta',
+    key: 'phase10-idem-key-1',
+    body: { alertId: 'al-1', status: 'TRIAGED' },
+    responseBody: { ok: true, seq: 2 },
+  });
+  assert.equal(otherTenant.nextCalled, true);
+  assert.deepEqual(otherTenant.jsonPayload, { ok: true, seq: 2 });
+
+  // SSE stream enforces tenant boundary (403) and emits snapshot for authorized tenant
+  const makeSseRes = () => {
+    const hdrs: Record<string, string> = {};
+    const chunks: string[] = [];
+    let statusCode = 200;
+    let ended = false;
+    let jsonBody: unknown = null;
+    const resObj = {
+      setHeader(name: string, val: string) {
+        hdrs[name.toLowerCase()] = val;
+      },
+      flushHeaders() {},
+      write(chunk: string) {
+        chunks.push(chunk);
+        return true;
+      },
+      end() {
+        ended = true;
+      },
+      status(code: number) {
+        statusCode = code;
+        return this;
+      },
+      type() {
+        return this;
+      },
+      json(body: unknown) {
+        jsonBody = body;
+        return this;
+      },
+    };
+    return { resObj, hdrs, chunks, getStatus: () => statusCode, getEnded: () => ended, getJson: () => jsonBody };
+  };
+
+  const scopedIdentity = {
+    uid: 'uid-analyst-sse',
+    email: 'analyst@gov.bd',
+    emailVerified: true,
+    displayName: 'SSE Analyst',
+    isPlatformAdmin: false,
+    roles: ['SOC_ANALYST'],
+    tenantRoles: { 'tenant-bd-alpha': ['SOC_ANALYST'] },
+    roleSource: 'SERVER_GOVERNANCE_STORE',
+    mfaVerified: true,
+    issuedAt: 1,
+    expiresAt: 9999999999,
+  };
+
+  const denied = makeSseRes();
+  handleEventsStream(
+    {
+      originalUrl: '/api/v1/events/stream?tenantId=tenant-bd-beta',
+      correlationId: 'GS-sse-deny',
+      query: { tenantId: 'tenant-bd-beta', once: 'true' },
+      authIdentity: scopedIdentity,
+      on() {},
+    } as unknown as Parameters<typeof handleEventsStream>[0],
+    denied.resObj as unknown as Parameters<typeof handleEventsStream>[1],
+  );
+  assert.equal(denied.getStatus(), 403);
+
+  const allowed = makeSseRes();
+  handleEventsStream(
+    {
+      originalUrl: '/api/v1/events/stream?tenantId=tenant-bd-alpha&once=true',
+      correlationId: 'GS-sse-ok',
+      query: { tenantId: 'tenant-bd-alpha', once: 'true' },
+      authIdentity: scopedIdentity,
+      on() {},
+    } as unknown as Parameters<typeof handleEventsStream>[0],
+    allowed.resObj as unknown as Parameters<typeof handleEventsStream>[1],
+  );
+  assert.equal(allowed.hdrs['content-type'], 'text/event-stream; charset=utf-8');
+  assert.equal(allowed.getEnded(), true);
+  assert.ok(allowed.chunks.join('').includes('event: snapshot'));
+});
+
+test('PHASE 5/10: authMiddleware discriminates token-expired vs token-revoked with RFC 6750 WWW-Authenticate and client auto-refresh exists', () => {
+  const authMwSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/server/authMiddleware.ts'), 'utf8');
+  assert.ok(authMwSrc.includes("errCode === 'auth/id-token-expired'"));
+  assert.ok(authMwSrc.includes("typeSlug: 'token-expired'"));
+  assert.ok(authMwSrc.includes('error_description="token_expired"'));
+  assert.ok(authMwSrc.includes("errCode === 'auth/id-token-revoked'"));
+  assert.ok(authMwSrc.includes("typeSlug: 'token-revoked'"));
+
+  const fbSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/lib/firebase.ts'), 'utf8');
+  assert.ok(fbSrc.includes('getIdToken(forceRefresh)'));
+  assert.ok(fbSrc.includes('performRequest(true)'));
+  assert.ok(fbSrc.includes("wwwAuth.includes('token_revoked')"));
+});
+
+test('F-AUD-001: zero-IAM checkRevoked defaults safely, maps IAM errors to 503, and enforces local session revocation ledger', async () => {
+  const { shouldCheckFirebaseRevocation, classifyAuthVerifyError } = await import('../authMiddleware.ts');
+
+  // 1. Default zero-IAM environment MUST NOT invoke Identity Toolkit Admin REST API (prevents false 401 auth/internal-error)
+  assert.equal(shouldCheckFirebaseRevocation({}), false);
+  assert.equal(shouldCheckFirebaseRevocation({ GOVSHIELD_CHECK_TOKEN_REVOKED: 'false' }), false);
+  assert.equal(shouldCheckFirebaseRevocation({ GOVSHIELD_CHECK_TOKEN_REVOKED: 'true' }), true);
+  assert.equal(
+    shouldCheckFirebaseRevocation({ GOOGLE_APPLICATION_CREDENTIALS: '/run/secrets/sa.json' }),
+    true,
+  );
+  assert.equal(
+    shouldCheckFirebaseRevocation({
+      GOOGLE_APPLICATION_CREDENTIALS: '/run/secrets/sa.json',
+      GOVSHIELD_CHECK_TOKEN_REVOKED: 'false',
+    }),
+    false,
+  );
+
+  // 2. Upstream Firebase Admin IAM errors MUST classify as 503 (never masked as 401 signature failure)
+  const iamErr = classifyAuthVerifyError({ code: 'auth/internal-error', message: 'IAM disabled' });
+  assert.equal(iamErr.status, 503);
+  assert.equal(iamErr.typeSlug, 'identity-revocation-service-unavailable');
+  assert.equal(iamErr.isUpstreamIamError, true);
+
+  const expiredErr = classifyAuthVerifyError({ code: 'auth/id-token-expired' });
+  assert.equal(expiredErr.status, 401);
+  assert.equal(expiredErr.typeSlug, 'token-expired');
+
+  const revokedErr = classifyAuthVerifyError({ code: 'auth/id-token-revoked' });
+  assert.equal(revokedErr.status, 401);
+  assert.equal(revokedErr.typeSlug, 'token-revoked');
+
+  const badSigErr = classifyAuthVerifyError({ code: 'auth/argument-error' });
+  assert.equal(badSigErr.status, 401);
+  assert.equal(badSigErr.typeSlug, 'token-verification-failed');
+
+  // 3. Server-authoritative local session revocation ledger blocks prior tokens & records WORM audit event
+  const tmpDir = makeTempDir('gs-sess-revoke-');
+  try {
+    const svc = new IdentityGovernanceService(tmpDir);
+    assert.equal(svc.isSessionRevoked('uid-operator-7', 1700000000), false);
+
+    const rec = svc.revokeUserSessions({
+      targetUid: 'uid-operator-7',
+      revokedByUid: 'uid-admin-1',
+      reason: 'Compromised laptop reported by SOC',
+      revokedAfterEpochSec: 1700000500,
+    });
+    assert.equal(rec.uid, 'uid-operator-7');
+    assert.equal(svc.isSessionRevoked('uid-operator-7', 1700000499), true);
+    assert.equal(svc.isSessionRevoked('uid-operator-7', 1700000500), true);
+    assert.equal(svc.isSessionRevoked('uid-operator-7', 1700000501), false);
+
+    const snapshot = svc.getGovernanceSnapshot();
+    assert.ok(snapshot.recentAuditEvents.some((e) => e.eventType === 'SESSION_REVOKED'));
+    assert.equal(snapshot.sessionRevocations.length, 1);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('F-AUD-002 / F-AUD-003 / F-AUD-004: root Dockerfile runtime assets, contact fail-closed guard, and Harbor/CD digest enforcement', () => {
+  const dockerfile = fs.readFileSync(path.resolve(process.cwd(), 'Dockerfile'), 'utf8');
+  assert.ok(dockerfile.includes('firebase-applet-config.json'));
+  assert.ok(dockerfile.includes('/app/docs'));
+  assert.ok(dockerfile.includes('/app/walkthrough.md'));
+
+  const serverSrc = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
+  assert.ok(serverSrc.includes('contact_smtp_unconfigured_fail_closed'));
+  assert.ok(serverSrc.includes("GOVSHIELD_ALLOW_CONTACT_DEV_FALLBACK !== 'true'"));
+
+  const harborScript = fs.readFileSync(
+    path.resolve(process.cwd(), 'infrastructure/harbor/harbor-build-sign-push.sh'),
+    'utf8',
+  );
+  assert.ok(harborScript.includes('--password-stdin'));
+  assert.ok(harborScript.includes('docker buildx build'));
+  assert.ok(harborScript.includes('trivy image'));
+  assert.ok(harborScript.includes('syft'));
+  assert.ok(harborScript.includes('cosign sign'));
+  assert.ok(harborScript.includes('DRY_RUN'));
+
+  const cdWorkflow = fs.readFileSync(
+    path.resolve(process.cwd(), '.github/workflows/cd-release-rollback.yml'),
+    'utf8',
+  );
+  assert.ok(cdWorkflow.includes('--require-digests'));
+  assert.ok(cdWorkflow.includes('requires immutable sha256 digest'));
+});
+
+
+
 

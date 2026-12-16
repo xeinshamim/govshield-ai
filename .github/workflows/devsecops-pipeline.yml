@@ -61,6 +61,12 @@ jobs:
       - name: Root & Corporate Web Test Suite
         run: npm test
 
+      - name: Runtime Dependency CVE Audit (High/Critical Block)
+        run: npm audit --audit-level=high --omit=dev
+
+      - name: Sovereign Release Pre-Flight Invariants
+        run: bash infrastructure/scripts/verify-production-release.sh
+
       - name: Production Vite Build
         run: npm run build
 

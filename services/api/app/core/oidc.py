@@ -4,6 +4,7 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import threading
 import time
 from typing import Any, Callable
@@ -225,6 +226,17 @@ def _extract_mfa_verified(claims: dict[str, Any]) -> bool:
     return bool(claims.get("mfa_verified") is True)
 
 
+def _resolve_jwt_leeway_seconds(explicit_leeway: int | None = None) -> int:
+    if explicit_leeway is not None:
+        return max(0, min(int(explicit_leeway), 60))
+    raw = os.environ.get("GOVSHIELD_JWT_LEEWAY_SECONDS", "0").strip()
+    try:
+        parsed = int(raw)
+    except ValueError:
+        parsed = 0
+    return max(0, min(parsed, 60))
+
+
 def verify_oidc_jwt(
     token: str,
     expected_issuer: str,
@@ -233,6 +245,7 @@ def verify_oidc_jwt(
     jwks_url: str | None = None,
     now_epoch: float | None = None,
     revocation_checker: Callable[[str], bool] | None = None,
+    leeway_seconds: int | None = None,
 ) -> ActorPrincipal:
     """
     Verify an OIDC Bearer JWT and extract a typed ActorPrincipal.
@@ -254,6 +267,8 @@ def verify_oidc_jwt(
     alg = str(header.get("alg", "")).upper()
     if alg in ("", "NONE"):
         raise TokenVerificationError("Unsigned JWTs (alg=none) are forbidden.")
+
+    leeway = _resolve_jwt_leeway_seconds(leeway_seconds)
 
     if alg == "HS256":
         if not hs256_secret:
@@ -280,6 +295,7 @@ def verify_oidc_jwt(
                 algorithms=[alg],
                 audience=expected_audience,
                 issuer=expected_issuer,
+                leeway=leeway,
                 options={"require": ["exp", "iss", "aud", "sub"]},
             )
         except Exception as exc:
@@ -299,11 +315,11 @@ def verify_oidc_jwt(
         raise TokenVerificationError("JWT audience mismatch.")
 
     exp = claims.get("exp")
-    if not isinstance(exp, (int, float)) or current >= float(exp):
+    if not isinstance(exp, (int, float)) or current >= float(exp) + leeway:
         raise TokenVerificationError("JWT has expired.")
 
     nbf = claims.get("nbf")
-    if isinstance(nbf, (int, float)) and current < float(nbf):
+    if isinstance(nbf, (int, float)) and current + leeway < float(nbf):
         raise TokenVerificationError("JWT is not yet valid.")
 
     jti = claims.get("jti")

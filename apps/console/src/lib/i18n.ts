@@ -19,6 +19,8 @@ export interface ConsoleDictionary {
     signOut: string;
     refresh: string;
     languageSwitch: string;
+    themeToLight: string;
+    themeToDark: string;
   };
   auth: {
     title: string;
@@ -241,6 +243,8 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
       signOut: "সাইন আউট",
       refresh: "রিফ্রেশ",
       languageSwitch: "English",
+      themeToLight: "লাইট",
+      themeToDark: "ডার্ক",
     },
     auth: {
       title: "অনুমোদিত অপারেটর প্রমাণীকরণ",
@@ -495,6 +499,8 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
       signOut: "Sign Out",
       refresh: "Refresh",
       languageSwitch: "বাংলা",
+      themeToLight: "Light",
+      themeToDark: "Dark",
     },
     auth: {
       title: "Authorized Operator Authentication",

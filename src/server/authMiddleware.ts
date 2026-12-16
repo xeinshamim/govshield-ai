@@ -4,8 +4,10 @@ import { adminAuth } from './firebaseAdmin.ts';
 import { sendProblem } from './problemDetails.ts';
 import {
   type GovShieldRole,
+  type IdentityGovernanceService,
   identityGovernance,
 } from './identityGovernanceService.ts';
+import { resolvedFirebaseProjectId } from './firebaseAdmin.ts';
 
 export interface VerifiedServerIdentity {
   uid: string;
@@ -43,99 +45,263 @@ export function attachCorrelationId(
   next();
 }
 
-export async function requireVerifiedAuth(
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
-  const authHeader = req.headers.authorization;
+const UPSTREAM_IAM_ERROR_CODES = new Set([
+  'auth/internal-error',
+  'auth/insufficient-permission',
+  'auth/project-not-found',
+  'app/invalid-credential',
+  'app/network-error',
+  'identity/revocation-store-unavailable',
+]);
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    sendProblem(res, {
+/**
+ * Determines whether firebase-admin should invoke the Identity Toolkit Admin REST API
+ * (`verifyIdToken(token, true)`). Calling with checkRevoked=true requires GCP IAM credentials
+ * (`GOOGLE_APPLICATION_CREDENTIALS` or explicit opt-in via `GOVSHIELD_CHECK_TOKEN_REVOKED=true`).
+ * In zero-IAM / public-cert-only runtimes, verifyIdToken(token, false) still performs full RS256
+ * cryptographic signature, iss, aud, exp, and iat verification against Google's public x509 certs,
+ * complemented by local/distributed server-authoritative session revocation in IdentityGovernanceService.
+ */
+export function shouldCheckFirebaseRevocation(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  const explicit = env.GOVSHIELD_CHECK_TOKEN_REVOKED?.trim().toLowerCase();
+  if (explicit === 'true') return true;
+  if (explicit === 'false') return false;
+  return Boolean(env.GOOGLE_APPLICATION_CREDENTIALS?.trim());
+}
+
+export function classifyAuthVerifyError(err: unknown): {
+  status: number;
+  typeSlug: string;
+  title: string;
+  detail: string;
+  wwwAuthenticate?: string;
+  isUpstreamIamError: boolean;
+  errCode: string;
+} {
+  const errCode =
+    typeof err === 'object' && err !== null && 'code' in err
+      ? String((err as { code?: unknown }).code ?? '')
+      : '';
+
+  if (errCode === 'auth/id-token-expired') {
+    return {
       status: 401,
-      typeSlug: 'unauthorized',
+      typeSlug: 'token-expired',
       title: 'Unauthorized',
-      detail: 'A valid Bearer identity token is required to access this endpoint.',
-      instance: req.originalUrl,
-      correlationId,
-    });
-    return;
+      detail: 'Identity token has expired. Refresh your session token and retry.',
+      wwwAuthenticate:
+        'Bearer realm="govshield", error="invalid_token", error_description="token_expired"',
+      isUpstreamIamError: false,
+      errCode,
+    };
   }
-
-  const token = authHeader.slice('Bearer '.length).trim();
-  if (!token || token.length < 32) {
-    sendProblem(res, {
+  if (errCode === 'auth/id-token-revoked') {
+    return {
       status: 401,
-      typeSlug: 'invalid-token',
+      typeSlug: 'token-revoked',
       title: 'Unauthorized',
-      detail: 'The supplied Bearer token is malformed or empty.',
-      instance: req.originalUrl,
-      correlationId,
-    });
-    return;
+      detail: 'Identity token has been revoked. Please sign in again.',
+      wwwAuthenticate:
+        'Bearer realm="govshield", error="invalid_token", error_description="token_revoked"',
+      isUpstreamIamError: false,
+      errCode,
+    };
   }
+  if (UPSTREAM_IAM_ERROR_CODES.has(errCode)) {
+    return {
+      status: 503,
+      typeSlug: 'identity-revocation-service-unavailable',
+      title: 'Identity Service Unavailable',
+      detail:
+        'Upstream identity verification or revocation service is temporarily unavailable. Authentication failed closed.',
+      isUpstreamIamError: true,
+      errCode,
+    };
+  }
+  return {
+    status: 401,
+    typeSlug: 'token-verification-failed',
+    title: 'Unauthorized',
+    detail: 'Identity token signature verification failed or token has expired.',
+    wwwAuthenticate: 'Bearer realm="govshield", error="invalid_token"',
+    isUpstreamIamError: false,
+    errCode,
+  };
+}
 
-  try {
-    const checkRevoked = process.env.GOVSHIELD_CHECK_TOKEN_REVOKED !== 'false';
-    const decoded = await adminAuth.verifyIdToken(token, checkRevoked);
-    const email = typeof decoded.email === 'string' ? decoded.email.toLowerCase() : '';
-    const emailVerified = decoded.email_verified === true;
+export interface AuthVerifierLike {
+  verifyIdToken(
+    idToken: string,
+    checkRevoked?: boolean,
+  ): Promise<{
+    uid: string;
+    email?: string;
+    email_verified?: boolean;
+    name?: string;
+    iss?: string;
+    aud?: string;
+    iat: number;
+    exp: number;
+    [key: string]: unknown;
+  }>;
+}
 
-    if (!emailVerified) {
+export function createRequireVerifiedAuth(deps?: {
+  verifier?: AuthVerifierLike;
+  governance?: IdentityGovernanceService;
+  expectedProjectId?: string;
+  nowEpochSec?: () => number;
+  env?: NodeJS.ProcessEnv;
+}) {
+  const verifier = deps?.verifier ?? adminAuth;
+  const governance = deps?.governance ?? identityGovernance;
+  const expectedProjectId = deps?.expectedProjectId ?? resolvedFirebaseProjectId;
+  const nowEpochSec = deps?.nowEpochSec ?? (() => Math.floor(Date.now() / 1000));
+
+  return async function requireVerifiedAuth(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
       sendProblem(res, {
-        status: 403,
-        typeSlug: 'email-not-verified',
-        title: 'Forbidden',
-        detail: 'A verified institutional email address is required for authenticated operations.',
+        status: 401,
+        typeSlug: 'unauthorized',
+        title: 'Unauthorized',
+        detail: 'A valid Bearer identity token is required to access this endpoint.',
         instance: req.originalUrl,
         correlationId,
       });
       return;
     }
 
-    const mfaAssertionHeader =
-      typeof req.headers['x-govshield-mfa-assertion'] === 'string'
-        ? req.headers['x-govshield-mfa-assertion']
-        : undefined;
+    const token = authHeader.slice('Bearer '.length).trim();
+    if (!token || token.length < 32) {
+      sendProblem(res, {
+        status: 401,
+        typeSlug: 'invalid-token',
+        title: 'Unauthorized',
+        detail: 'The supplied Bearer token is malformed or empty.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
 
-    const resolved = identityGovernance.resolveIdentity({
-      uid: decoded.uid,
-      tokenClaims: decoded as Record<string, unknown>,
-      mfaAssertionHeader,
-    });
+    try {
+      const env = deps?.env ?? process.env;
+      const checkRevoked = shouldCheckFirebaseRevocation(env);
+      const decoded = await verifier.verifyIdToken(token, checkRevoked);
 
-    req.authIdentity = {
-      uid: decoded.uid,
-      email,
-      emailVerified,
-      displayName:
-        typeof decoded.name === 'string' && decoded.name.trim()
-          ? decoded.name.trim()
-          : email.split('@')[0] || 'Operator',
-      isPlatformAdmin: resolved.isPlatformAdmin,
-      roles: resolved.roles,
-      tenantRoles: resolved.tenantRoles,
-      roleSource: resolved.roleSource,
-      activeBreakGlassId: resolved.activeBreakGlassId,
-      mfaVerified: resolved.mfaVerified,
-      mfaMethod: resolved.mfaMethod,
-      issuedAt: decoded.iat,
-      expiresAt: decoded.exp,
-    };
+      // Defense-in-depth issuer, audience, and expiry validation
+      const expectedIssuer = `https://securetoken.google.com/${expectedProjectId}`;
+      if (typeof decoded.iss === 'string' && decoded.iss !== expectedIssuer) {
+        throw Object.assign(new Error('Token issuer mismatch'), { code: 'auth/argument-error' });
+      }
+      if (typeof decoded.aud === 'string' && decoded.aud !== expectedProjectId) {
+        throw Object.assign(new Error('Token audience mismatch'), { code: 'auth/argument-error' });
+      }
+      if (typeof decoded.exp !== 'number' || decoded.exp <= nowEpochSec()) {
+        throw Object.assign(new Error('Token expired'), { code: 'auth/id-token-expired' });
+      }
 
-    next();
-  } catch {
-    sendProblem(res, {
-      status: 401,
-      typeSlug: 'token-verification-failed',
-      title: 'Unauthorized',
-      detail: 'Identity token signature verification failed or token has expired.',
-      instance: req.originalUrl,
-      correlationId,
-    });
-  }
+      // Server-authoritative local + multi-instance distributed session revocation check
+      if (await governance.isSessionRevokedAsync(decoded.uid, decoded.iat)) {
+        res.setHeader(
+          'WWW-Authenticate',
+          'Bearer realm="govshield", error="invalid_token", error_description="token_revoked"',
+        );
+        sendProblem(res, {
+          status: 401,
+          typeSlug: 'token-revoked',
+          title: 'Unauthorized',
+          detail: 'Operator session has been revoked by security governance. Please sign in again.',
+          instance: req.originalUrl,
+          correlationId,
+        });
+        return;
+      }
+
+      const email = typeof decoded.email === 'string' ? decoded.email.toLowerCase() : '';
+      const emailVerified = decoded.email_verified === true;
+
+      if (!emailVerified) {
+        sendProblem(res, {
+          status: 403,
+          typeSlug: 'email-not-verified',
+          title: 'Forbidden',
+          detail: 'A verified institutional email address is required for authenticated operations.',
+          instance: req.originalUrl,
+          correlationId,
+        });
+        return;
+      }
+
+      const mfaAssertionHeader =
+        typeof req.headers['x-govshield-mfa-assertion'] === 'string'
+          ? req.headers['x-govshield-mfa-assertion']
+          : undefined;
+
+      const resolved = governance.resolveIdentity({
+        uid: decoded.uid,
+        tokenClaims: decoded as Record<string, unknown>,
+        mfaAssertionHeader,
+      });
+
+      req.authIdentity = {
+        uid: decoded.uid,
+        email,
+        emailVerified,
+        displayName:
+          typeof decoded.name === 'string' && decoded.name.trim()
+            ? decoded.name.trim()
+            : email.split('@')[0] || 'Operator',
+        isPlatformAdmin: resolved.isPlatformAdmin,
+        roles: resolved.roles,
+        tenantRoles: resolved.tenantRoles,
+        roleSource: resolved.roleSource,
+        activeBreakGlassId: resolved.activeBreakGlassId,
+        mfaVerified: resolved.mfaVerified,
+        mfaMethod: resolved.mfaMethod,
+        issuedAt: decoded.iat,
+        expiresAt: decoded.exp,
+      };
+
+      next();
+    } catch (err: unknown) {
+      const classified = classifyAuthVerifyError(err);
+      if (classified.isUpstreamIamError) {
+        // Strictly log non-secret structured metadata (never log Authorization header or raw token)
+        console.error(
+          JSON.stringify({
+            event: 'identity_revocation_lookup_failed',
+            correlationId,
+            code: classified.errCode,
+            checkRevoked: shouldCheckFirebaseRevocation(deps?.env ?? process.env),
+          }),
+        );
+      }
+      if (classified.wwwAuthenticate) {
+        res.setHeader('WWW-Authenticate', classified.wwwAuthenticate);
+      }
+      sendProblem(res, {
+        status: classified.status,
+        typeSlug: classified.typeSlug,
+        title: classified.title,
+        detail: classified.detail,
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  };
 }
+
+export const requireVerifiedAuth = createRequireVerifiedAuth();
 
 export function requirePlatformAdmin(
   req: AuthenticatedRequest,

@@ -1,22 +1,39 @@
 @import "tailwindcss";
 
-:root {
+:root,
+[data-theme="dark"] {
   --bg-canvas: #0b1120;
   --bg-surface: #111827;
   --bg-elevated: #162033;
   --border-hairline: #1e293b;
+  --text-primary: #f1f5f9;
+  --text-muted: #94a3b8;
   --accent-cyan: #06b6d4;
   --accent-emerald: #10b981;
   --status-amber: #f59e0b;
   --status-crimson: #ef4444;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-canvas: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --border-hairline: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-muted: #475569;
+  --accent-cyan: #0284c7;
+  --accent-emerald: #059669;
+  --status-amber: #d97706;
+  --status-crimson: #dc2626;
+  color-scheme: light;
 }
 
 @layer base {
   html {
     font-family: "Hind Siliguri", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     background-color: var(--bg-canvas);
-    color: #f1f5f9;
-    color-scheme: dark;
+    color: var(--text-primary);
     scroll-behavior: smooth;
   }
 
@@ -39,9 +56,57 @@
   }
 
   :focus-visible {
-    outline: 2px solid #22d3ee;
+    outline: 2px solid #0284c7;
     outline-offset: 2px;
   }
+}
+
+[data-theme="light"] .gs-portal-shell {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+[data-theme="light"] .gs-portal-shell aside,
+[data-theme="light"] .gs-portal-shell header {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+[data-theme="light"] .gs-portal-shell .gs-surface-bar {
+  background-color: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+[data-theme="light"] .gs-portal-shell [class*="bg-[#0B1120]"],
+[data-theme="light"] .gs-portal-shell [class*="bg-[#0F172A]"],
+[data-theme="light"] .gs-portal-shell [class*="bg-[#090D1A]"] {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+[data-theme="light"] .gs-portal-shell [class*="bg-[#111827]"],
+[data-theme="light"] .gs-portal-shell [class*="bg-[#162033]"],
+[data-theme="light"] .gs-portal-shell [class*="bg-slate-900"] {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+[data-theme="light"] .gs-portal-shell [class*="text-slate-100"],
+[data-theme="light"] .gs-portal-shell [class*="text-slate-200"] {
+  color: #0f172a;
+}
+
+[data-theme="light"] .gs-portal-shell [class*="text-slate-300"],
+[data-theme="light"] .gs-portal-shell [class*="text-slate-400"] {
+  color: #334155;
+}
+
+[data-theme="light"] .gs-portal-shell [class*="border-slate-800"],
+[data-theme="light"] .gs-portal-shell [class*="border-slate-700"] {
+  border-color: #cbd5e1;
 }
 
 .tabular-nums {

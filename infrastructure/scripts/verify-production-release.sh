@@ -58,7 +58,7 @@ echo "=== GovShield AI Sovereign Production Release Pre-Flight ==="
 PROD_VALUES="${ROOT_DIR}/infrastructure/helm/govshield-platform/values-production.yaml"
 if [[ -f "${PROD_VALUES}" ]]; then
   grep -q 'enabled: true' "${PROD_VALUES}" && pass "values-production.yaml exists" || fail "values-production.yaml empty"
-  if grep -Eq 'http://' "${PROD_VALUES}"; then
+  if grep -Ev '^[[:space:]]*#' "${PROD_VALUES}" | grep -Eq 'http://'; then
     fail "values-production.yaml contains plaintext http:// internal service URLs"
   else
     pass "values-production.yaml contains zero plaintext http:// URLs"
@@ -147,7 +147,7 @@ if [[ -f "${AIRGAP_VALUES}" ]]; then
     && grep -q 'correlator:' "${AIRGAP_VALUES}" \
     && grep -q 'tls://govshield-nats:4222' "${AIRGAP_VALUES}" \
     && grep -q 'drBackup:' "${AIRGAP_VALUES}" \
-    && ! grep -Eq 'http://' "${AIRGAP_VALUES}"; then
+    && ! (grep -Ev '^[[:space:]]*#' "${AIRGAP_VALUES}" | grep -Eq 'http://'); then
     pass "values-airgapped.yaml enables PgBouncer, Correlator, NATS TLS, DR backup, and zero plaintext http:// URLs"
   else
     fail "values-airgapped.yaml missing PgBouncer/Correlator/NATS TLS/DR backup or contains plaintext http:// URLs"
@@ -180,7 +180,7 @@ MULTIDC_VALUES="${ROOT_DIR}/infrastructure/helm/govshield-platform/values-multid
 if [[ -f "${ROOT_DIR}/database/clickhouse/001_telemetry_events.sql" ]] \
   && [[ -f "${ROOT_DIR}/infrastructure/nats/nats-supercluster.conf" ]] \
   && [[ -f "${MULTIDC_VALUES}" ]] \
-  && ! grep -Eq 'http://' "${MULTIDC_VALUES}"; then
+  && ! (grep -Ev '^[[:space:]]*#' "${MULTIDC_VALUES}" | grep -Eq 'http://'); then
   pass "ADR-009 Phase 2C Part 2 ClickHouse DDL, NATS Supercluster conf, and zero-plaintext Multi-DC values verified"
 else
   fail "Missing or invalid ADR-009 Phase 2C Part 2 Multi-DC / ClickHouse assets"
@@ -258,6 +258,43 @@ for lock_path in "apps/console/package-lock.json" "apps/corporate-web/package-lo
 done
 if [[ "${POSTCSS_REGRESSION}" -eq 0 ]]; then
   pass "Next.js sub-app lockfiles resolve clean postcss override without nested 8.4.x"
+fi
+
+# 8d. Root Dockerfile runtime asset & Sovereign Harbor release automation checks (F-AUD-002 / F-AUD-004)
+if grep -q 'firebase-applet-config.json' "${ROOT_DIR}/Dockerfile" && grep -q '/app/docs' "${ROOT_DIR}/Dockerfile"; then
+  pass "Root Dockerfile includes firebase-applet-config.json and allowlisted docs in runner stage"
+else
+  fail "Root Dockerfile missing firebase-applet-config.json or /app/docs in runner stage"
+fi
+
+if [[ -f "${ROOT_DIR}/infrastructure/harbor/harbor-build-sign-push.sh" ]] \
+  && bash -n "${ROOT_DIR}/infrastructure/harbor/harbor-build-sign-push.sh"; then
+  pass "Harbor on-premises Buildx/Trivy/Syft/Cosign script present and syntax-valid"
+else
+  fail "Missing or invalid infrastructure/harbor/harbor-build-sign-push.sh"
+fi
+
+# 8e. Phase 4-7 Pilot-Readiness Gates (Real PostgreSQL RLS suite, Keycloak refresh rotation, Endurance harness)
+if [[ -f "${ROOT_DIR}/database/tests/verify_postgres_rls_isolation.sql" ]] \
+  && [[ -f "${ROOT_DIR}/database/tests/run_postgres_rls_tests.sh" ]] \
+  && bash -n "${ROOT_DIR}/database/tests/run_postgres_rls_tests.sh"; then
+  pass "Phase 4 real PostgreSQL NOBYPASSRLS isolation suite present and syntax-valid"
+else
+  fail "Missing or invalid Phase 4 PostgreSQL RLS isolation suite under database/tests/"
+fi
+
+if grep -q '"revokeRefreshToken": true' "${ROOT_DIR}/infrastructure/keycloak/govshield-realm.json" \
+  && grep -q '"refreshTokenMaxReuse": 0' "${ROOT_DIR}/infrastructure/keycloak/govshield-realm.json"; then
+  pass "Phase 5 Keycloak realm enforces refresh token rotation (revokeRefreshToken=true, maxReuse=0)"
+else
+  fail "Keycloak realm govshield-realm.json missing refresh token rotation settings"
+fi
+
+if [[ -f "${ROOT_DIR}/infrastructure/benchmarks/staging_endurance_test.py" ]] \
+  && python3 -m py_compile "${ROOT_DIR}/infrastructure/benchmarks/staging_endurance_test.py"; then
+  pass "Phase 7 repeatable staging load & endurance benchmark harness present and syntax-valid"
+else
+  fail "Missing or invalid infrastructure/benchmarks/staging_endurance_test.py"
 fi
 
 if [[ "${FAILURES}" -gt 0 ]]; then
