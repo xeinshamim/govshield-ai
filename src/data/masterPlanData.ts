@@ -105,8 +105,8 @@ export interface AttackScenarioPreset {
 export const PLAN_META = {
   company: 'GovShield AI Technologies',
   tagline: {
-    bn: 'ক্রিটিক্যাল ইনফ্রাস্ট্রাকচারের জন্য সার্বভৌম, স্বয়ংক্রিয় সাইবার প্রতিরক্ষা',
-    en: 'Sovereign, Autonomous Cyber Defense for Critical Infrastructure',
+    bn: 'ক্রিটিক্যাল ইনফ্রাস্ট্রাকচারের জন্য সার্বভৌম, মানব-অনুমোদিত সাইবার প্রতিরক্ষা',
+    en: 'Sovereign, Human-Authorized Cyber Defense for Critical Infrastructure',
   },
   version: { bn: 'সংস্করণ ১.০ · ১২ ডিসেম্বর ২০২৬', en: 'Version 1.0 · 12 December 2026' },
   scope: { bn: 'ধাপ ০ → ধাপ ৮ (২৪ মাস)', en: 'Phase 0 → Phase 8 (24 Months)' },
@@ -146,8 +146,8 @@ export const SNAPSHOT_ROWS: SnapshotRow[] = [
     id: 'website',
     topic: { bn: 'ওয়েবসাইট', en: 'Corporate Site' },
     decision: {
-      bn: 'বাইলিঙ্গুয়াল (/bn ডিফল্ট, /en), ডার্ক সিকিউরিটি থিম, self-host',
-      en: 'Bilingual (/bn default, /en), dark security theme, self-hosted',
+      bn: 'বাইলিঙ্গুয়াল (/bn ডিফল্ট, /en), লাইট ও ডার্ক সার্বভৌম থিম, self-host',
+      en: 'Bilingual (/bn default, /en), dual light/dark sovereign theme, self-hosted',
     },
   },
   {
@@ -183,8 +183,8 @@ export const ADRS: AdrItem[] = [
       en: 'Go (agent/ingest) + Python (API/rule engine/AI)',
     },
     rationale: {
-      bn: 'Go-তে কম মেমোরি ও eBPF দক্ষতা (<২% CPU, <১০০MB RAM); Python-এ দ্রুত Sigma রুল ও লোকাল LLM ইন্টিগ্রেশন।',
-      en: 'Go delivers low-footprint eBPF & high-EPS ingestion (<2% CPU, <100MB RAM); Python accelerates Sigma rule evaluation and local LLM integration.',
+      bn: 'Go-তে কম মেমোরি ও eBPF দক্ষতা (টার্গেট: <২% CPU, <১০০MB RAM); Python-এ দ্রুত Sigma রুল ও লোকাল LLM ইন্টিগ্রেশন।',
+      en: 'Go delivers low-footprint eBPF & high-EPS ingestion (<2% CPU, <100MB RAM target); Python accelerates Sigma rule evaluation and local LLM integration.',
     },
   },
   {

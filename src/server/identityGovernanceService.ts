@@ -2,6 +2,10 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import Redis from 'ioredis';
+import {
+  DomainStateRepository,
+  WriteThroughPersistenceAdapter,
+} from './db/repositories/index.ts';
 
 export class IdentityServiceUnavailableError extends Error {
   public readonly code = 'identity/revocation-store-unavailable';
@@ -101,12 +105,32 @@ export interface BreakGlassGrantRecord {
   reviewNotes?: string;
 }
 
+export interface RoleRequestRecord {
+  id: string;
+  targetUid: string;
+  tenantId: string; // '*' for platform-wide scope or explicit tenantId
+  roles: GovShieldRole[];
+  justification: string;
+  mfaRequired: boolean;
+  requestedByUid: string;
+  requestedByDisplayLabel?: string;
+  requestedAtIso: string;
+  status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+  decidedByUid?: string;
+  decidedAtIso?: string;
+  reviewNotes?: string;
+  resultingBindingId?: string;
+}
+
 export interface IdentityAuditRecord {
   id: string;
   timestampIso: string;
   eventType:
     | 'ROLE_GRANTED'
     | 'ROLE_REVOKED'
+    | 'ROLE_REQUEST_SUBMITTED'
+    | 'ROLE_REQUEST_APPROVED'
+    | 'ROLE_REQUEST_REJECTED'
     | 'BREAK_GLASS_ISSUED'
     | 'BREAK_GLASS_REVOKED'
     | 'BREAK_GLASS_EXPIRED'
@@ -133,8 +157,10 @@ export interface SessionRevocationRecord {
 interface GovernanceStoreData {
   version: number;
   roleBindings: RoleBindingRecord[];
+  roleRequests: RoleRequestRecord[];
   breakGlassGrants: BreakGlassGrantRecord[];
   auditLog: IdentityAuditRecord[];
+  auditAnchorPrevHash?: string;
   sessionRevocations: Record<string, SessionRevocationRecord>;
 }
 
@@ -175,6 +201,7 @@ export function normalizeRoles(input: unknown): GovShieldRole[] {
 
 export class IdentityGovernanceService {
   private readonly storePath: string;
+  private readonly persistence: WriteThroughPersistenceAdapter<GovernanceStoreData>;
   private data: GovernanceStoreData;
   private readonly distributedRevocation: DistributedSessionRevocationBackend | null;
   private readonly requireDistributedRevocation: boolean;
@@ -184,6 +211,8 @@ export class IdentityGovernanceService {
     opts?: {
       distributedRevocation?: DistributedSessionRevocationBackend | null;
       requireDistributedRevocation?: boolean;
+      repository?: DomainStateRepository;
+      isLocalFallbackAllowed?: () => boolean;
     },
   ) {
     const resolvedDir =
@@ -192,6 +221,13 @@ export class IdentityGovernanceService {
       path.resolve(process.cwd(), '.govshield-data');
     fs.mkdirSync(resolvedDir, { recursive: true });
     this.storePath = path.join(resolvedDir, 'identity-governance.json');
+    this.persistence = new WriteThroughPersistenceAdapter<GovernanceStoreData>({
+      domainName: 'identity_governance',
+      tenantKey: 'platform_global',
+      localFilePath: this.storePath,
+      repository: opts?.repository,
+      isLocalFallbackAllowed: opts?.isLocalFallbackAllowed,
+    });
     this.data = this.loadStore();
 
     if (opts && 'distributedRevocation' in opts) {
@@ -213,6 +249,7 @@ export class IdentityGovernanceService {
         return {
           version: 1,
           roleBindings: Array.isArray(parsed.roleBindings) ? parsed.roleBindings : [],
+          roleRequests: Array.isArray(parsed.roleRequests) ? parsed.roleRequests : [],
           breakGlassGrants: Array.isArray(parsed.breakGlassGrants) ? parsed.breakGlassGrants : [],
           auditLog: Array.isArray(parsed.auditLog) ? parsed.auditLog : [],
           sessionRevocations:
@@ -227,18 +264,45 @@ export class IdentityGovernanceService {
     const empty: GovernanceStoreData = {
       version: 1,
       roleBindings: [],
+      roleRequests: [],
       breakGlassGrants: [],
       auditLog: [],
       sessionRevocations: {},
     };
-    this.persistStore(empty);
+    this.persistence.seedLocalIfAllowed(empty);
     return empty;
   }
 
-  private persistStore(nextData: GovernanceStoreData = this.data): void {
-    const tmpPath = `${this.storePath}.tmp-${process.pid}`;
-    fs.writeFileSync(tmpPath, JSON.stringify(nextData, null, 2), { encoding: 'utf8', mode: 0o600 });
-    fs.renameSync(tmpPath, this.storePath);
+  private persistStore(
+    nextData: GovernanceStoreData = this.data,
+    updatedByUid = 'identity-governance-service',
+  ): void {
+    this.persistence.persist(nextData, updatedByUid);
+  }
+
+  public async hydrateFromPostgres(): Promise<boolean> {
+    const remote = await this.persistence.hydrateFromPostgres();
+    if (!remote) return false;
+    this.data = {
+      version: 1,
+      roleBindings: Array.isArray(remote.roleBindings) ? remote.roleBindings : [],
+      roleRequests: Array.isArray(remote.roleRequests) ? remote.roleRequests : [],
+      breakGlassGrants: Array.isArray(remote.breakGlassGrants) ? remote.breakGlassGrants : [],
+      auditLog: Array.isArray(remote.auditLog) ? remote.auditLog : [],
+      sessionRevocations:
+        remote.sessionRevocations && typeof remote.sessionRevocations === 'object'
+          ? remote.sessionRevocations
+          : {},
+    };
+    return true;
+  }
+
+  public async flushPostgresWrites(): Promise<void> {
+    await this.persistence.flushPendingWrites();
+  }
+
+  public getPersistenceStats() {
+    return this.persistence.getStats();
   }
 
   private appendAudit(params: {
@@ -275,10 +339,47 @@ export class IdentityGovernanceService {
       entryHash,
     };
     this.data.auditLog.push(record);
-    if (this.data.auditLog.length > 2000) {
-      this.data.auditLog = this.data.auditLog.slice(-2000);
+    if (this.data.auditLog.length > 5000) {
+      const overflowCount = this.data.auditLog.length - 4000;
+      const archived = this.data.auditLog.splice(0, overflowCount);
+      const lastArchived = archived[archived.length - 1];
+      if (lastArchived) {
+        this.data.auditAnchorPrevHash = lastArchived.entryHash;
+        try {
+          const archivePath = path.join(path.dirname(this.storePath), 'identity-audit-archive.ndjson');
+          const lines = `${archived.map((e) => JSON.stringify(e)).join('\n')}\n`;
+          fs.appendFileSync(archivePath, lines, { encoding: 'utf8', mode: 0o600 });
+        } catch {
+          // Archive write failure must not corrupt active hash chain anchor
+        }
+      }
     }
     return record;
+  }
+
+  public verifyAuditChain(): { valid: boolean; totalEvents: number; brokenAtId?: string } {
+    let expectedPrev = this.data.auditAnchorPrevHash || '0'.repeat(64);
+    for (const entry of this.data.auditLog) {
+      if (entry.prevHash !== expectedPrev) {
+        return { valid: false, totalEvents: this.data.auditLog.length, brokenAtId: entry.id };
+      }
+      const canonical = JSON.stringify({
+        id: entry.id,
+        timestampIso: entry.timestampIso,
+        eventType: entry.eventType,
+        actorUid: entry.actorUid,
+        targetUid: entry.targetUid,
+        tenantId: entry.tenantId,
+        detail: entry.detail,
+        prevHash: entry.prevHash,
+      });
+      const computed = crypto.createHash('sha256').update(canonical, 'utf8').digest('hex');
+      if (computed !== entry.entryHash) {
+        return { valid: false, totalEvents: this.data.auditLog.length, brokenAtId: entry.id };
+      }
+      expectedPrev = entry.entryHash;
+    }
+    return { valid: true, totalEvents: this.data.auditLog.length };
   }
 
   private expireStaleBreakGlass(nowMs: number = Date.now()): void {
@@ -419,34 +520,81 @@ export class IdentityGovernanceService {
     };
   }
 
-  public verifyStepUpAssertion(uid: string, headerValue?: string, nowMs: number = Date.now()): boolean {
+  private readonly consumedStepUpJtis = new Map<string, number>();
+
+  private pruneConsumedStepUpJtis(nowMs: number): void {
+    for (const [jti, exp] of this.consumedStepUpJtis.entries()) {
+      if (exp <= nowMs) {
+        this.consumedStepUpJtis.delete(jti);
+      }
+    }
+  }
+
+  public verifyStepUpAssertion(
+    uid: string,
+    headerValue?: string,
+    nowMs: number = Date.now(),
+    options?: { requiredAction?: string; consumeSingleUse?: boolean },
+  ): boolean {
     if (!headerValue || typeof headerValue !== 'string') return false;
     const secret = process.env.GOVSHIELD_MFA_STEPUP_SECRET?.trim();
     if (!secret || secret.length < 16) return false;
-    // Expected format: "<expMs>.<hmacHex>"
+
+    this.pruneConsumedStepUpJtis(nowMs);
     const parts = headerValue.trim().split('.');
-    if (parts.length !== 2) return false;
-    const expMs = Number(parts[0]);
-    const sigHex = parts[1];
-    if (!Number.isFinite(expMs) || expMs <= nowMs || expMs > nowMs + 60 * 60 * 1000) return false;
-    if (!/^[0-9a-f]{64}$/i.test(sigHex)) return false;
 
-    const expected = crypto
-      .createHmac('sha256', secret)
-      .update(`${uid}:${expMs}`, 'utf8')
-      .digest('hex');
+    // Hardened 4-part format: "<expMs>.<jti>.<actionScope>.<hmacHex>"
+    if (parts.length === 4) {
+      const [expRaw, jti, actionScope, sigHex] = parts;
+      const expMs = Number(expRaw);
+      if (!Number.isFinite(expMs) || expMs <= nowMs || expMs > nowMs + 60 * 60 * 1000) return false;
+      if (!/^[a-zA-Z0-9_\-]{12,64}$/.test(jti)) return false;
+      if (!/^[A-Z0-9_:\-]{2,64}$/.test(actionScope)) return false;
+      if (!/^[0-9a-f]{64}$/i.test(sigHex)) return false;
 
-    return crypto.timingSafeEqual(Buffer.from(sigHex.toLowerCase(), 'utf8'), Buffer.from(expected, 'utf8'));
+      if (
+        options?.requiredAction &&
+        actionScope !== 'PRIVILEGED' &&
+        actionScope !== options.requiredAction
+      ) {
+        return false;
+      }
+
+      if (this.consumedStepUpJtis.has(jti)) {
+        return false; // Replay blocked
+      }
+
+      const expected = crypto
+        .createHmac('sha256', secret)
+        .update(`${uid}:${expMs}:${jti}:${actionScope}`, 'utf8')
+        .digest('hex');
+
+      const valid = crypto.timingSafeEqual(
+        Buffer.from(sigHex.toLowerCase(), 'utf8'),
+        Buffer.from(expected, 'utf8'),
+      );
+      if (valid && options?.consumeSingleUse !== false) {
+        this.consumedStepUpJtis.set(jti, expMs);
+      }
+      return valid;
+    }
+
+    return false;
   }
 
-  public createStepUpAssertion(uid: string, ttlSec = 900): string {
+  public createStepUpAssertion(uid: string, ttlSec = 900, actionScope = 'PRIVILEGED'): string {
     const secret = process.env.GOVSHIELD_MFA_STEPUP_SECRET?.trim();
     if (!secret || secret.length < 16) {
       throw new Error('GOVSHIELD_MFA_STEPUP_SECRET (16+ chars) must be configured to mint step-up assertions.');
     }
+    const safeScope = actionScope.trim().toUpperCase().replace(/[^A-Z0-9_:\-]/g, '_').slice(0, 64) || 'PRIVILEGED';
     const expMs = Date.now() + Math.min(Math.max(ttlSec, 60), 3600) * 1000;
-    const sig = crypto.createHmac('sha256', secret).update(`${uid}:${expMs}`, 'utf8').digest('hex');
-    return `${expMs}.${sig}`;
+    const jti = crypto.randomBytes(16).toString('hex');
+    const sig = crypto
+      .createHmac('sha256', secret)
+      .update(`${uid}:${expMs}:${jti}:${safeScope}`, 'utf8')
+      .digest('hex');
+    return `${expMs}.${jti}.${safeScope}.${sig}`;
   }
 
   public isTenantAuthorized(
@@ -531,6 +679,149 @@ export class IdentityGovernanceService {
     });
     this.persistStore();
     return binding;
+  }
+
+  public submitRoleRequest(params: {
+    targetUid: string;
+    tenantId: string;
+    roles: GovShieldRole[];
+    justification: string;
+    requestedByUid: string;
+    requestedByDisplayLabel?: string;
+    mfaRequired?: boolean;
+  }): RoleRequestRecord {
+    const roles = normalizeRoles(params.roles).filter((r) => r !== 'AUTHENTICATED_OPERATOR');
+    if (roles.length === 0) {
+      throw new Error('At least one elevated GovShield role is required in a role request.');
+    }
+    const justification = params.justification.trim();
+    if (justification.length < 6) {
+      throw new Error('Role request justification must be at least 6 characters.');
+    }
+
+    const roleSignature = [...roles].sort().join(',');
+    const duplicatePending = this.data.roleRequests.find(
+      (req) =>
+        req.status === 'PENDING_APPROVAL' &&
+        req.targetUid === params.targetUid &&
+        req.tenantId === params.tenantId &&
+        [...req.roles].sort().join(',') === roleSignature,
+    );
+    if (duplicatePending) {
+      throw new Error(
+        `A pending role request (${duplicatePending.id}) already exists for this operator and role scope.`,
+      );
+    }
+
+    const record: RoleRequestRecord = {
+      id: `rr-${crypto.randomUUID().slice(0, 12)}`,
+      targetUid: params.targetUid,
+      tenantId: params.tenantId,
+      roles,
+      justification,
+      mfaRequired: params.mfaRequired !== false,
+      requestedByUid: params.requestedByUid,
+      requestedByDisplayLabel: params.requestedByDisplayLabel?.trim().slice(0, 120) || undefined,
+      requestedAtIso: new Date().toISOString(),
+      status: 'PENDING_APPROVAL',
+    };
+
+    this.data.roleRequests.push(record);
+    this.appendAudit({
+      eventType: 'ROLE_REQUEST_SUBMITTED',
+      actorUid: params.requestedByUid,
+      targetUid: params.targetUid,
+      tenantId: params.tenantId,
+      detail: `Submitted role request ${record.id} for [${roles.join(', ')}]: ${justification}`,
+    });
+    this.persistStore();
+    return record;
+  }
+
+  public listRoleRequests(params: {
+    callerUid: string;
+    isPlatformAdmin: boolean;
+  }): RoleRequestRecord[] {
+    const ordered = [...this.data.roleRequests].reverse();
+    if (params.isPlatformAdmin) {
+      return ordered;
+    }
+    return ordered.filter(
+      (req) => req.requestedByUid === params.callerUid || req.targetUid === params.callerUid,
+    );
+  }
+
+  public decideRoleRequest(params: {
+    requestId: string;
+    decidedByUid: string;
+    decision: 'APPROVE' | 'REJECT';
+    reviewNotes: string;
+  }): { request: RoleRequestRecord; binding?: RoleBindingRecord } {
+    const request = this.data.roleRequests.find((r) => r.id === params.requestId);
+    if (!request) {
+      throw new Error(`Role request '${params.requestId}' not found.`);
+    }
+    if (request.status !== 'PENDING_APPROVAL') {
+      throw new Error(
+        `Role request '${params.requestId}' has already been decided (${request.status}).`,
+      );
+    }
+    if (params.decidedByUid === request.requestedByUid) {
+      throw new Error(
+        'Separation-of-duties violation: requester cannot approve or reject their own role request.',
+      );
+    }
+    if (params.decidedByUid === request.targetUid) {
+      throw new Error(
+        'Separation-of-duties violation: target beneficiary cannot approve or reject their own role request.',
+      );
+    }
+
+    const reviewNotes = params.reviewNotes.trim();
+    if (reviewNotes.length < 6) {
+      throw new Error('Review notes must be at least 6 characters.');
+    }
+
+    const decidedAtIso = new Date().toISOString();
+    if (params.decision === 'REJECT') {
+      request.status = 'REJECTED';
+      request.decidedByUid = params.decidedByUid;
+      request.decidedAtIso = decidedAtIso;
+      request.reviewNotes = reviewNotes;
+      this.appendAudit({
+        eventType: 'ROLE_REQUEST_REJECTED',
+        actorUid: params.decidedByUid,
+        targetUid: request.targetUid,
+        tenantId: request.tenantId,
+        detail: `Rejected role request ${request.id} ([${request.roles.join(', ')}]): ${reviewNotes}`,
+      });
+      this.persistStore();
+      return { request };
+    }
+
+    const binding = this.grantRole({
+      targetUid: request.targetUid,
+      tenantId: request.tenantId,
+      roles: request.roles,
+      grantedByUid: params.decidedByUid,
+      reason: `Approved role request ${request.id}: ${reviewNotes}`,
+      mfaRequired: request.mfaRequired,
+    });
+
+    request.status = 'APPROVED';
+    request.decidedByUid = params.decidedByUid;
+    request.decidedAtIso = decidedAtIso;
+    request.reviewNotes = reviewNotes;
+    request.resultingBindingId = binding.id;
+    this.appendAudit({
+      eventType: 'ROLE_REQUEST_APPROVED',
+      actorUid: params.decidedByUid,
+      targetUid: request.targetUid,
+      tenantId: request.tenantId,
+      detail: `Approved role request ${request.id} -> binding ${binding.id}: ${reviewNotes}`,
+    });
+    this.persistStore();
+    return { request, binding };
   }
 
   public issueBreakGlassGrant(params: {
@@ -739,6 +1030,7 @@ export class IdentityGovernanceService {
 
   public getGovernanceSnapshot(): {
     roleBindings: RoleBindingRecord[];
+    roleRequests: RoleRequestRecord[];
     breakGlassGrants: BreakGlassGrantRecord[];
     recentAuditEvents: IdentityAuditRecord[];
     sessionRevocations: SessionRevocationRecord[];
@@ -746,6 +1038,7 @@ export class IdentityGovernanceService {
     this.expireStaleBreakGlass();
     return {
       roleBindings: [...this.data.roleBindings].reverse(),
+      roleRequests: [...this.data.roleRequests].reverse(),
       breakGlassGrants: [...this.data.breakGlassGrants].reverse(),
       recentAuditEvents: this.data.auditLog.slice(-50).reverse(),
       sessionRevocations: Object.values(this.data.sessionRevocations),

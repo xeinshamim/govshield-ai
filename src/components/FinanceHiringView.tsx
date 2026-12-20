@@ -11,16 +11,10 @@ import {
 import { Users, Banknote, Save } from 'lucide-react';
 import { BUDGET_LINES, HIRING_STAGES, HiringStatus } from '../data/masterPlanData';
 import { useWorkspace } from '../context/WorkspaceContext';
+import { useChartTheme } from './ui/PlatformPrimitives';
 
 const CHART_MARGIN = { top: 8, right: 12, left: 0, bottom: 0 };
 const BAR_RADIUS: [number, number, number, number] = [3, 3, 0, 0];
-const TOOLTIP_CONTENT_STYLE = {
-  backgroundColor: '#0F172A',
-  borderColor: '#334155',
-  borderRadius: '6px',
-  fontSize: '12px',
-  color: '#F1F5F9',
-};
 
 export const FinanceHiringView: React.FC = () => {
   const {
@@ -31,6 +25,17 @@ export const FinanceHiringView: React.FC = () => {
     setHiringStatus,
   } = useWorkspace();
   const bn = language === 'bn';
+  const chartTheme = useChartTheme();
+  const tooltipStyle = useMemo(
+    () => ({
+      backgroundColor: chartTheme.tooltipBg,
+      borderColor: chartTheme.tooltipBorder,
+      borderRadius: '6px',
+      fontSize: '12px',
+      color: chartTheme.tooltipText,
+    }),
+    [chartTheme],
+  );
 
   const [draftInputs, setDraftInputs] = useState<Record<string, string>>({});
 
@@ -157,13 +162,13 @@ export const FinanceHiringView: React.FC = () => {
         <div className="h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={CHART_MARGIN}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1E293B" vertical={false} />
-              <XAxis dataKey="name" stroke="#94A3B8" fontSize={12} tickLine={false} />
-              <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} />
-              <Tooltip contentStyle={TOOLTIP_CONTENT_STYLE} />
-              <Bar dataKey="year1Mid" name={bn ? 'বছর ১ (লাখ ৳)' : 'Year 1 Mid (Lakh)'} fill="#06B6D4" radius={BAR_RADIUS} />
-              <Bar dataKey="year2Mid" name={bn ? 'বছর ২ (লাখ ৳)' : 'Year 2 Mid (Lakh)'} fill="#475569" radius={BAR_RADIUS} />
-              <Bar dataKey="actual" name={bn ? 'প্রকৃত (লাখ ৳)' : 'Actual (Lakh)'} fill="#10B981" radius={BAR_RADIUS} />
+              <CartesianGrid strokeDasharray="3 3" stroke={chartTheme.grid} vertical={false} />
+              <XAxis dataKey="name" stroke={chartTheme.axis} fontSize={12} tickLine={false} />
+              <YAxis stroke={chartTheme.axis} fontSize={12} tickLine={false} />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Bar dataKey="year1Mid" name={bn ? 'বছর ১ (লাখ ৳)' : 'Year 1 Mid (Lakh)'} fill={chartTheme.series.info} radius={BAR_RADIUS} />
+              <Bar dataKey="year2Mid" name={bn ? 'বছর ২ (লাখ ৳)' : 'Year 2 Mid (Lakh)'} fill={chartTheme.axis} radius={BAR_RADIUS} />
+              <Bar dataKey="actual" name={bn ? 'প্রকৃত (লাখ ৳)' : 'Actual (Lakh)'} fill={chartTheme.series.success} radius={BAR_RADIUS} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -181,10 +186,10 @@ export const FinanceHiringView: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-800 text-xs text-slate-400 bg-[#0F172A]/60">
-                <th className="py-3 px-6 font-semibold">{bn ? 'খাত' : 'Category'}</th>
-                <th className="py-3 px-4 font-semibold text-right">{bn ? 'বছর ১' : 'Year 1'}</th>
-                <th className="py-3 px-4 font-semibold text-right">{bn ? 'বছর ২' : 'Year 2'}</th>
-                <th className="py-3 px-6 font-semibold text-right">
+                <th scope="col" className="py-3 px-6 font-semibold">{bn ? 'খাত' : 'Category'}</th>
+                <th scope="col" className="py-3 px-4 font-semibold text-right">{bn ? 'বছর ১' : 'Year 1'}</th>
+                <th scope="col" className="py-3 px-4 font-semibold text-right">{bn ? 'বছর ২' : 'Year 2'}</th>
+                <th scope="col" className="py-3 px-6 font-semibold text-right">
                   {bn ? 'প্রকৃত ব্যয় (লাখ ৳)' : 'Actual (Lakh BDT)'}
                 </th>
               </tr>
@@ -263,10 +268,10 @@ export const FinanceHiringView: React.FC = () => {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-800 text-xs text-slate-400 bg-[#0F172A]/60">
-                <th className="py-3 px-6 font-semibold w-32">{bn ? 'সময়' : 'Window'}</th>
-                <th className="py-3 px-4 font-semibold">{bn ? 'ভূমিকা' : 'Role'}</th>
-                <th className="py-3 px-4 font-semibold text-right w-24">{bn ? 'সংখ্যা' : 'Count'}</th>
-                <th className="py-3 px-6 font-semibold text-right">{bn ? 'নিয়োগ স্ট্যাটাস' : 'Status'}</th>
+                <th scope="col" className="py-3 px-6 font-semibold w-32">{bn ? 'সময়' : 'Window'}</th>
+                <th scope="col" className="py-3 px-4 font-semibold">{bn ? 'ভূমিকা' : 'Role'}</th>
+                <th scope="col" className="py-3 px-4 font-semibold text-right w-24">{bn ? 'সংখ্যা' : 'Count'}</th>
+                <th scope="col" className="py-3 px-6 font-semibold text-right">{bn ? 'নিয়োগ স্ট্যাটাস' : 'Status'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800 text-sm">

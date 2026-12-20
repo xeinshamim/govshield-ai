@@ -16,6 +16,7 @@
   "refreshTokenMaxReuse": 0,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 28800,
+  "passwordPolicy": "length(14) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and notUsername",
   "requiredActions": [
     {
       "alias": "CONFIGURE_TOTP",
@@ -49,15 +50,16 @@
       "clientId": "govshield-console",
       "name": "GovShield Enterprise Security Console",
       "protocol": "openid-connect",
-      "publicClient": true,
+      "publicClient": false,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "backchannel.logout.url": "https://console.govshield.local/api/auth/backchannel-logout",
+        "backchannel.logout.session.required": "true"
       },
       "redirectUris": [
-        "https://console.govshield.local/api/auth/callback",
-        "https://console.govshield.local/*"
+        "https://console.govshield.local/api/auth/callback"
       ],
       "webOrigins": ["https://console.govshield.local"],
       "protocolMappers": [
@@ -116,6 +118,52 @@
       "bearerOnly": true,
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "govshield-desktop",
+      "name": "GovShield Sovereign Desktop Client (Windows / macOS / Linux)",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "redirectUris": [
+        "http://127.0.0.1:49152/callback",
+        "govshield-desktop://auth/callback"
+      ],
+      "webOrigins": []
+    },
+    {
+      "clientId": "govshield-android",
+      "name": "GovShield Sovereign Mobile Client (Android)",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "redirectUris": [
+        "ai.govshield.mobile://auth/callback"
+      ],
+      "webOrigins": []
+    },
+    {
+      "clientId": "govshield-ios",
+      "name": "GovShield Sovereign Mobile Client (iOS / iPadOS)",
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "redirectUris": [
+        "ai.govshield.mobile://auth/callback"
+      ],
+      "webOrigins": []
     }
   ]
 }

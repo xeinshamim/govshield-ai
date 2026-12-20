@@ -219,12 +219,12 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-100">
+          <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
             {bn ? 'অ্যালার্ট ট্রায়াজ ওয়ার্কবেঞ্চ (লাইভ)' : 'Security Alerts Workbench (Live)'}
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
             {bn
               ? 'ফায়ারস্টোর securityAlerts থেকে লাইভ অ্যালার্ট, Gemini AI বিশ্লেষণ ও WORM অডিট ট্রায়াজ।'
               : 'Live Firestore securityAlerts queue, Sovereign Gemini AI advisory, and WORM-chained triage.'}
@@ -235,7 +235,8 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded border border-slate-700 bg-[#111827] px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500"
+            aria-label={bn ? 'অ্যালার্ট স্ট্যাটাস ফিল্টার' : 'Filter alert status'}
+            className="rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)]"
           >
             <option value="ALL">{bn ? 'সকল অবস্থা' : 'All Statuses'}</option>
             <option value="OPEN">OPEN</option>
@@ -249,7 +250,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             onClick={() => void refreshAlerts(tenantId)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -258,23 +259,23 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
       </div>
 
       {errorMsg && (
-        <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">
+        <div role="alert" className="rounded-lg border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 text-xs text-[var(--status-danger)]">
           {errorMsg}
         </div>
       )}
       {actionMsg && (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs text-emerald-200">
+        <div role="status" className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-3 text-xs text-[var(--status-success)]">
           {actionMsg}
         </div>
       )}
 
       {alerts.length === 0 && !loading ? (
-        <div className="rounded-xl border border-slate-800 bg-[#111827] p-8 text-center space-y-3">
-          <ShieldAlert className="w-8 h-8 text-cyan-400 mx-auto" />
-          <p className="text-sm font-semibold text-slate-200">
+        <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-8 text-center space-y-3">
+          <ShieldAlert className="w-8 h-8 text-[var(--accent-primary)] mx-auto" />
+          <p className="text-sm font-semibold text-[var(--text-primary)]">
             {bn ? 'এই টেন্যান্টে কোনো সিকিউরিটি অ্যালার্ট নেই' : 'No securityAlerts persisted for this tenant yet'}
           </p>
-          <p className="text-xs text-slate-400 max-w-lg mx-auto">
+          <p className="text-xs text-[var(--text-secondary)] max-w-lg mx-auto">
             {bn
               ? 'SOC ও SIEM পাইপলাইন (Phase 3) থেকে একটি লাইভ OCSF-1.1 ইভেন্ট ব্যাচ ইনজেস্ট করলে এখানে রিয়েল অ্যালার্ট তৈরি হবে।'
               : 'Ingest real telemetry events in SOC Core SIEM (Phase 3) or Threat Radar to correlate live alerts here.'}
@@ -282,7 +283,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('soc_siem')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-semibold cursor-pointer"
           >
             <span>{bn ? 'SIEM ইনজেশন খুলুন' : 'Open SOC Core SIEM'}</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
@@ -294,50 +295,51 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
             {filteredAlerts.map((alert) => {
               const isSelected = selectedAlert?.id === alert.id;
               return (
-                <div
+                <button
                   key={alert.id}
+                  type="button"
                   onClick={() => setSelectedAlertId(alert.id)}
-                  className={`p-3.5 rounded-lg border cursor-pointer transition-all ${
+                  className={`w-full text-left p-3.5 rounded-lg border cursor-pointer transition-all ${
                     isSelected
-                      ? 'border-cyan-500/70 bg-cyan-950/20'
-                      : 'border-slate-800 bg-[#111827] hover:border-slate-700'
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-primary-subtle)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--surface)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border ${
                         alert.severity === 'CRITICAL'
-                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                          ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
                           : alert.severity === 'HIGH'
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                            : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                            ? 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]'
+                            : 'bg-[var(--accent-primary-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35'
                       }`}
                     >
                       {alert.severity}
                     </span>
-                    <span className="text-[11px] font-mono text-slate-400">{alert.status}</span>
+                    <span className="text-[11px] font-mono text-[var(--text-muted)]">{alert.status}</span>
                   </div>
-                  <div className="mt-2 text-xs font-semibold text-slate-100 line-clamp-1">
+                  <div className="mt-2 text-xs font-semibold text-[var(--text-primary)] line-clamp-1">
                     {bn && alert.titleBn ? alert.titleBn : alert.titleEn}
                   </div>
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-                    <span className="font-mono text-cyan-400">{alert.mitreTechnique}</span>
+                  <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                    <span className="font-mono text-[var(--accent-primary)]">{alert.mitreTechnique}</span>
                     <span className="font-mono truncate max-w-[140px]">{alert.targetAsset}</span>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
 
           <div className="lg:col-span-7">
             {selectedAlert ? (
-              <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-5">
-                <div className="border-b border-slate-800 pb-3 flex items-start justify-between gap-3">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-5">
+                <div className="border-b border-[var(--border-subtle)] pb-3 flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-[11px] font-mono text-cyan-400">
+                    <div className="text-[11px] font-mono text-[var(--accent-primary)]">
                       Rule: {selectedAlert.ruleId} v{selectedAlert.ruleVersion} · Confidence {selectedAlert.confidence}%
                     </div>
-                    <h2 className="mt-1 text-base font-semibold text-slate-100">
+                    <h2 className="mt-1 text-base font-semibold text-[var(--text-primary)]">
                       {bn && selectedAlert.titleBn ? selectedAlert.titleBn : selectedAlert.titleEn}
                     </h2>
                   </div>
@@ -346,40 +348,40 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                       type="button"
                       onClick={() => void handleEscalateIncident()}
                       disabled={isUpdating}
-                      className="px-2.5 py-1.5 rounded bg-rose-600/80 hover:bg-rose-500 text-white text-[11px] font-semibold shrink-0 cursor-pointer"
+                      className="px-2.5 py-1.5 rounded bg-[var(--status-danger)] hover:opacity-90 text-white text-[11px] font-semibold shrink-0 cursor-pointer disabled:opacity-50"
                     >
                       {bn ? 'ইনসিডেন্টে উন্নীত করুন' : 'Escalate Incident'}
                     </button>
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 text-xs bg-[#0A0F1E] p-3 rounded border border-slate-800/80">
+                <div className="grid grid-cols-2 gap-3 text-xs bg-[var(--surface-secondary)] p-3 rounded border border-[var(--border-subtle)]">
                   <div>
-                    <span className="text-slate-500 block">Target Asset:</span>
-                    <span className="font-mono text-slate-200">{selectedAlert.targetAsset}</span>
+                    <span className="text-[var(--text-muted)] block">{bn ? 'লক্ষ্য অ্যাসেট:' : 'Target Asset:'}</span>
+                    <span className="font-mono text-[var(--text-primary)]">{selectedAlert.targetAsset}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">MITRE ATT&CK:</span>
-                    <span className="font-mono text-cyan-400 font-semibold">{selectedAlert.mitreTechnique}</span>
+                    <span className="text-[var(--text-muted)] block">MITRE ATT&CK:</span>
+                    <span className="font-mono text-[var(--accent-primary)] font-semibold">{selectedAlert.mitreTechnique}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Linked Events:</span>
-                    <span className="font-mono text-slate-300">{selectedAlert.eventIds.length} event(s)</span>
+                    <span className="text-[var(--text-muted)] block">{bn ? 'সংযুক্ত ইভেন্ট:' : 'Linked Events:'}</span>
+                    <span className="font-mono text-[var(--text-secondary)]">{selectedAlert.eventIds.length} event(s)</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Updated At:</span>
-                    <span className="font-mono text-slate-300">
+                    <span className="text-[var(--text-muted)] block">{bn ? 'হালনাগাদ সময়:' : 'Updated At:'}</span>
+                    <span className="font-mono text-[var(--text-secondary)]">
                       {new Date(selectedAlert.updatedAtMs).toISOString().replace('T', ' ').slice(0, 19)}
                     </span>
                   </div>
                 </div>
 
                 {/* Live Sovereign AI Gateway */}
-                <div className="rounded-lg border border-cyan-500/30 bg-cyan-950/20 p-4 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
+                <div className="rounded-lg border border-[var(--accent-primary)]/35 bg-[var(--accent-primary-subtle)] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-cyan-400" />
-                      <span className="text-xs font-semibold text-cyan-300">
+                      <Sparkles className="h-4 w-4 text-[var(--accent-primary)]" />
+                      <span className="text-xs font-semibold text-[var(--accent-primary)]">
                         {bn ? 'Sovereign AI ফরেনসিক বিশ্লেষণ (লাইভ)' : 'Sovereign AI Forensic Brief (Live)'}
                       </span>
                     </div>
@@ -387,7 +389,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                       type="button"
                       onClick={() => void handleGenerateAiBrief(selectedAlert)}
                       disabled={isAnalyzingAi}
-                      className="inline-flex items-center gap-1 rounded bg-cyan-500 px-2.5 py-1 text-[11px] font-semibold text-slate-950 hover:bg-cyan-400 cursor-pointer disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
                     >
                       {isAnalyzingAi ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
                       <span>{bn ? 'Gemini বিশ্লেষণ চালান' : 'Run Live AI Brief'}</span>
@@ -396,18 +398,18 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
 
                   {aiBriefsByAlert[selectedAlert.id] ? (
                     <div className="space-y-2 text-xs">
-                      <p className="text-slate-200 leading-relaxed">{aiBriefsByAlert[selectedAlert.id].summary}</p>
-                      <div className="text-[10px] font-mono text-emerald-300">
+                      <p className="text-[var(--text-primary)] leading-relaxed">{aiBriefsByAlert[selectedAlert.id].summary}</p>
+                      <div className="text-[10px] font-mono text-[var(--status-success)]">
                         Model: {aiBriefsByAlert[selectedAlert.id].modelId} · Redacted PII: {aiBriefsByAlert[selectedAlert.id].redactedCount} · SHA256: {aiBriefsByAlert[selectedAlert.id].outputSha256.slice(0, 14)}
                       </div>
-                      <ul className="list-disc list-inside space-y-1 text-slate-300 text-[11px] pt-1 border-t border-cyan-500/20">
+                      <ul className="list-disc list-inside space-y-1 text-[var(--text-secondary)] text-[11px] pt-1 border-t border-[var(--border-subtle)]">
                         {aiBriefsByAlert[selectedAlert.id].recommendedActions.map((rec, i) => (
                           <li key={i}>{rec}</li>
                         ))}
                       </ul>
                     </div>
                   ) : (
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-[var(--text-secondary)]">
                       {bn
                         ? 'সার্ভার-সাইড Sovereign AI Gateway (Gemini) কল করে রিয়েল ফরেনসিক ব্রিফ পেতে উপরে ক্লিক করুন।'
                         : 'Invoke the server-side Sovereign AI Gateway (Gemini) to generate a PII-redacted forensic brief logged to Firestore.'}
@@ -415,18 +417,18 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                   )}
                 </div>
 
-                <form onSubmit={(e) => void handleCommitTriage(e)} className="space-y-3 pt-2 border-t border-slate-800">
+                <form onSubmit={(e) => void handleCommitTriage(e)} className="space-y-3 pt-2 border-t border-[var(--border-subtle)]">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-200">
+                    <span className="font-semibold text-[var(--text-primary)]">
                       {bn ? 'অ্যালার্ট ট্রায়াজ ও WORM অডিট' : 'Live Alert State Transition & WORM Audit'}
                     </span>
-                    <span className="text-[11px] font-mono text-slate-400">
+                    <span className="text-[11px] font-mono text-[var(--text-muted)]">
                       Current: {selectedAlert.status}
                     </span>
                   </div>
 
                   {allowedTransitions.length === 0 ? (
-                    <div className="text-xs text-slate-400 bg-[#0A0F1E] p-3 rounded border border-slate-800">
+                    <div className="text-xs text-[var(--text-secondary)] bg-[var(--surface-secondary)] p-3 rounded border border-[var(--border-subtle)]">
                       {bn
                         ? `এই অ্যালার্টটি চূড়ান্ত অবস্থায় (${selectedAlert.status}) রয়েছে।`
                         : `Alert is in terminal status (${selectedAlert.status}).`}
@@ -438,7 +440,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                         <select
                           value={nextStatus}
                           onChange={(e) => setNextStatus(e.target.value as AlertStatus)}
-                          className="rounded border border-slate-700 bg-[#0A0F1E] px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-cyan-500"
+                          className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)]"
                         >
                           {allowedTransitions.map((st) => (
                             <option key={st} value={st}>
@@ -449,7 +451,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                         <button
                           type="submit"
                           disabled={isUpdating}
-                          className="inline-flex items-center justify-center gap-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center justify-center gap-1.5 rounded bg-[var(--status-success)] hover:opacity-90 text-white text-xs font-semibold px-4 py-1.5 transition-opacity cursor-pointer disabled:opacity-50"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>{bn ? 'WORM লেজারে সেভ করুন' : 'Commit Triage to WORM'}</span>
@@ -460,7 +462,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                         value={triageNotes}
                         onChange={(e) => setTriageNotes(e.target.value)}
                         placeholder={bn ? 'ট্রায়াজ নোট লিখুন...' : 'Enter analyst triage justification...'}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-600 focus:outline-none focus:border-cyan-500"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
                       />
                     </>
                   )}

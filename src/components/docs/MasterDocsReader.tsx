@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { SiteLocale } from '../../localization/siteContent';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 export interface DocCatalogEntryDto {
   docId: string;
@@ -71,7 +72,7 @@ function renderInlineMarkdown(rawText: string, keyPrefix = 'inline'): React.Reac
       nodes.push(
         <code
           key={`${keyPrefix}-c-${idx++}`}
-          className="rounded bg-[#111827] border border-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300"
+          className="rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--accent-primary)]"
         >
           {match[1]}
         </code>,
@@ -79,7 +80,7 @@ function renderInlineMarkdown(rawText: string, keyPrefix = 'inline'): React.Reac
     } else if (match[2] !== undefined || match[3] !== undefined) {
       const inner = (match[2] ?? match[3]) || '';
       nodes.push(
-        <strong key={`${keyPrefix}-b-${idx++}`} className="font-semibold text-slate-100">
+        <strong key={`${keyPrefix}-b-${idx++}`} className="font-semibold text-[var(--text-primary)]">
           {renderInlineMarkdown(inner, `${keyPrefix}-b-${idx}`)}
         </strong>,
       );
@@ -96,7 +97,7 @@ function renderInlineMarkdown(rawText: string, keyPrefix = 'inline'): React.Reac
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-cyan-300 underline decoration-cyan-500/40 underline-offset-2 hover:text-cyan-200"
+            className="text-[var(--accent-primary)] underline decoration-[var(--accent-primary)]/40 underline-offset-2 hover:text-[var(--accent-primary-hover)]"
           >
             {label.replace(/\*\*/g, '')}
           </a>,
@@ -106,21 +107,21 @@ function renderInlineMarkdown(rawText: string, keyPrefix = 'inline'): React.Reac
           <a
             key={`${keyPrefix}-a-${idx++}`}
             href={href}
-            className="text-cyan-300 underline decoration-cyan-500/40 underline-offset-2 hover:text-cyan-200"
+            className="text-[var(--accent-primary)] underline decoration-[var(--accent-primary)]/40 underline-offset-2 hover:text-[var(--accent-primary-hover)]"
           >
             {label.replace(/\*\*/g, '')}
           </a>,
         );
       } else {
         nodes.push(
-          <span key={`${keyPrefix}-s-${idx++}`} className="font-medium text-slate-200">
+          <span key={`${keyPrefix}-s-${idx++}`} className="font-medium text-[var(--text-primary)]">
             {label.replace(/\*\*/g, '')}
           </span>,
         );
       }
     } else if (match[6] !== undefined) {
       nodes.push(
-        <em key={`${keyPrefix}-em-${idx++}`} className="italic text-slate-200">
+        <em key={`${keyPrefix}-em-${idx++}`} className="italic text-[var(--text-secondary)]">
           {match[6]}
         </em>,
       );
@@ -153,13 +154,13 @@ function renderSafeMarkdownBlocks(markdown: string): React.ReactNode[] {
         i += 1;
       }
       nodes.push(
-        <div key={`code-${i}`} className="my-3 rounded-md border border-slate-800 bg-[#070B14] overflow-hidden">
+        <div key={`code-${i}`} className="gs-dark-terminal my-3 rounded-md border border-[var(--border-subtle)] bg-[var(--code-bg)] overflow-hidden">
           {lang && (
-            <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-400 border-b border-slate-800 bg-[#0D1426]">
+            <div className="px-3 py-1 text-[10px] font-mono uppercase tracking-wider text-[var(--text-secondary)] border-b border-[var(--border-subtle)] bg-[var(--code-header-bg)]">
               {lang}
             </div>
           )}
-          <pre className="p-3 text-xs font-mono text-cyan-300 overflow-x-auto leading-relaxed">
+          <pre className="p-3 text-xs font-mono text-[var(--code-text)] overflow-x-auto leading-relaxed">
             <code>{codeLines.join('\n')}</code>
           </pre>
         </div>,
@@ -175,25 +176,25 @@ function renderSafeMarkdownBlocks(markdown: string): React.ReactNode[] {
       const text = headingMatch[2];
       if (level === 1) {
         nodes.push(
-          <h2 key={`h1-${i}`} className="text-lg font-bold text-slate-100 mt-5 mb-2 border-b border-slate-800 pb-2">
+          <h2 key={`h1-${i}`} className="text-lg font-bold text-[var(--text-primary)] mt-5 mb-2 border-b border-[var(--border-subtle)] pb-2">
             {renderInlineMarkdown(text, `h1-${i}`)}
           </h2>,
         );
       } else if (level === 2) {
         nodes.push(
-          <h3 key={`h2-${i}`} className="text-sm font-bold text-cyan-300 mt-5 mb-2">
+          <h3 key={`h2-${i}`} className="text-sm font-bold text-[var(--accent-primary)] mt-5 mb-2">
             {renderInlineMarkdown(text, `h2-${i}`)}
           </h3>,
         );
       } else if (level === 3) {
         nodes.push(
-          <h4 key={`h3-${i}`} className="text-xs font-semibold text-slate-100 mt-3.5 mb-1.5">
+          <h4 key={`h3-${i}`} className="text-xs font-semibold text-[var(--text-primary)] mt-3.5 mb-1.5">
             {renderInlineMarkdown(text, `h3-${i}`)}
           </h4>,
         );
       } else {
         nodes.push(
-          <h5 key={`h4-${i}`} className="text-xs font-semibold text-slate-300 mt-2.5 mb-1">
+          <h5 key={`h4-${i}`} className="text-xs font-semibold text-[var(--text-secondary)] mt-2.5 mb-1">
             {renderInlineMarkdown(text, `h4-${i}`)}
           </h5>,
         );
@@ -204,7 +205,7 @@ function renderSafeMarkdownBlocks(markdown: string): React.ReactNode[] {
 
     // Horizontal rule
     if (line.trim() === '---') {
-      nodes.push(<hr key={`hr-${i}`} className="my-4 border-slate-800" />);
+      nodes.push(<hr key={`hr-${i}`} className="my-4 border-[var(--border-subtle)]" />);
       i += 1;
       continue;
     }
@@ -228,20 +229,20 @@ function renderSafeMarkdownBlocks(markdown: string): React.ReactNode[] {
       if (rows.length > 0) {
         const [header, ...body] = rows;
         nodes.push(
-          <div key={`tbl-${i}`} className="my-3 overflow-x-auto rounded border border-slate-800">
+          <div key={`tbl-${i}`} className="my-3 overflow-x-auto rounded border border-[var(--border-subtle)] bg-[var(--surface)]">
             <table className="w-full text-left text-[11px]">
-              <thead className="bg-[#0D1426] text-slate-200 font-mono">
+              <thead className="bg-[var(--surface-secondary)] text-[var(--text-primary)] font-mono">
                 <tr>
                   {header.map((cell, cIdx) => (
-                    <th key={cIdx} className="px-2.5 py-2 border-b border-slate-800 whitespace-nowrap">
+                    <th key={cIdx} scope="col" className="px-2.5 py-2 border-b border-[var(--border-subtle)] whitespace-nowrap">
                       {renderInlineMarkdown(cell, `th-${i}-${cIdx}`)}
                     </th>
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/80 text-slate-300">
+              <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-secondary)]">
                 {body.map((r, rIdx) => (
-                  <tr key={rIdx} className="hover:bg-slate-900/40">
+                  <tr key={rIdx} className="hover:bg-[var(--surface-secondary)]/60">
                     {r.map((cell, cIdx) => (
                       <td key={cIdx} className="px-2.5 py-2 align-top">
                         {renderInlineMarkdown(cell, `td-${i}-${rIdx}-${cIdx}`)}
@@ -264,9 +265,9 @@ function renderSafeMarkdownBlocks(markdown: string): React.ReactNode[] {
       nodes.push(
         <div
           key={`oli-${i}`}
-          className={`flex items-start gap-2 text-xs text-slate-300 leading-relaxed py-0.5 ${isNested ? 'pl-6' : 'pl-2'}`}
+          className={`flex items-start gap-2 text-xs text-[var(--text-secondary)] leading-relaxed py-0.5 ${isNested ? 'pl-6' : 'pl-2'}`}
         >
-          <span className="font-mono text-cyan-400/90 shrink-0">{orderedMatch[2]}</span>
+          <span className="font-mono text-[var(--accent-primary)] shrink-0">{orderedMatch[2]}</span>
           <span>{renderInlineMarkdown(orderedMatch[3], `oli-${i}`)}</span>
         </div>,
       );
@@ -281,9 +282,9 @@ function renderSafeMarkdownBlocks(markdown: string): React.ReactNode[] {
       nodes.push(
         <div
           key={`uli-${i}`}
-          className={`flex items-start gap-2 text-xs text-slate-300 leading-relaxed py-0.5 ${isNested ? 'pl-6' : 'pl-2'}`}
+          className={`flex items-start gap-2 text-xs text-[var(--text-secondary)] leading-relaxed py-0.5 ${isNested ? 'pl-6' : 'pl-2'}`}
         >
-          <span className="text-cyan-400 shrink-0">•</span>
+          <span className="text-[var(--accent-primary)] shrink-0">•</span>
           <span>{renderInlineMarkdown(unorderedMatch[2], `uli-${i}`)}</span>
         </div>,
       );
@@ -297,7 +298,7 @@ function renderSafeMarkdownBlocks(markdown: string): React.ReactNode[] {
       nodes.push(
         <div
           key={`bq-${i}`}
-          className="my-2 border-l-2 border-cyan-500/60 bg-cyan-950/20 px-3 py-2 text-xs text-cyan-200 rounded-r"
+          className="my-2 rounded-md border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-3.5 py-2.5 text-xs text-[var(--text-primary)]"
         >
           {renderInlineMarkdown(quoteText, `bq-${i}`)}
         </div>,
@@ -312,7 +313,7 @@ function renderSafeMarkdownBlocks(markdown: string): React.ReactNode[] {
     }
 
     nodes.push(
-      <p key={`p-${i}`} className="text-xs text-slate-300 leading-relaxed my-1.5">
+      <p key={`p-${i}`} className="text-xs text-[var(--text-secondary)] leading-relaxed my-1.5">
         {renderInlineMarkdown(line, `p-${i}`)}
       </p>,
     );
@@ -351,7 +352,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
       setCatalogStatus('REAL');
     } catch (err) {
       setCatalogStatus('UNVERIFIED');
-      setCatalogError(err instanceof Error ? err.message : 'Unable to reach /api/v1/docs/catalog');
+      setCatalogError(err instanceof Error ? err.message : 'Unable to load documentation catalog');
     }
   }, []);
 
@@ -390,11 +391,14 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
     }
   }, [externalSelectedDocId, openDocument]);
 
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setActiveDoc(null);
     setDocError(null);
     onClearExternalSelection?.();
-  };
+  }, [onClearExternalSelection]);
+
+  const isViewerOpen = Boolean(activeDoc || docLoading || docError);
+  const viewerDialogRef = useFocusTrap<HTMLDivElement>(isViewerOpen, closeModal);
 
   const copyMarkdown = async () => {
     if (!activeDoc) return;
@@ -415,14 +419,14 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
   return (
     <div className="space-y-4">
       {/* Catalog Provenance Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-800 bg-[#0D1426] px-3.5 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3.5 py-2.5 text-xs">
         <div className="flex items-center gap-2">
           {catalogStatus === 'REAL' ? (
-            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+            <ShieldCheck className="h-4 w-4 text-[var(--status-success)] shrink-0" />
           ) : (
-            <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
+            <AlertTriangle className="h-4 w-4 text-[var(--status-warning)] shrink-0" />
           )}
-          <span className="font-mono text-[11px] text-slate-200">
+          <span className="font-mono text-[11px] text-[var(--text-primary)]">
             {catalogStatus === 'REAL'
               ? `PROVENANCE: REAL · ${catalog.length} ${bn ? 'টি ভেরিফায়েড রিপোজিটরি ডকুমেন্ট' : 'Verified Repository Documents'}`
               : catalogStatus === 'LOADING'
@@ -438,7 +442,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
             value={filterCategory}
             onChange={(e) => setFilterCategory(e.target.value)}
             aria-label={bn ? 'ডকুমেন্ট ধরন ফিল্টার' : 'Filter document category'}
-            className="rounded border border-slate-700 bg-[#111827] px-2 py-1 text-[11px] font-mono text-slate-200 focus:border-cyan-500 focus:outline-hidden cursor-pointer"
+            className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-[11px] font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-hidden cursor-pointer"
           >
             <option value="ALL">{bn ? 'সব ডকুমেন্ট' : 'All Docs'}</option>
             <option value="architecture">Architecture</option>
@@ -451,7 +455,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
           <button
             type="button"
             onClick={() => void loadCatalog()}
-            className="inline-flex items-center gap-1 rounded border border-slate-700 bg-[#111827] px-2 py-1 text-[11px] text-slate-300 hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <RefreshCw className="h-3 w-3" />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -466,18 +470,18 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
             key={doc.docId}
             type="button"
             onClick={() => void openDocument(doc.docId)}
-            className="text-left rounded-md border border-slate-800 bg-[#0D1426] p-3.5 hover:border-cyan-500/60 hover:bg-[#111C33] transition-colors cursor-pointer space-y-1.5"
+            className="text-left rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5 hover:border-[var(--accent-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer space-y-1.5"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-cyan-400/90">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--accent-primary)]">
                 <FileCode className="h-3.5 w-3.5 shrink-0" />
                 <span>{doc.category}</span>
               </span>
-              <span className="rounded bg-slate-800/90 px-1.5 py-0.5 text-[10px] font-mono text-slate-300">
+              <span className="rounded bg-[var(--surface)] border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-secondary)]">
                 {doc.trustZone}
               </span>
             </div>
-            <div className="text-xs font-semibold text-slate-100 leading-snug">
+            <div className="text-xs font-semibold text-[var(--text-primary)] leading-snug">
               {bn ? doc.titleBn : doc.titleEn}
             </div>
           </button>
@@ -496,12 +500,19 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
                 : activeDoc.entry.titleEn
               : 'Master Document Viewer'
           }
-          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeModal();
+          }}
+          className="fixed inset-0 z-[var(--z-modal)] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
         >
-          <div className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-lg border border-slate-700 bg-[#0B1120] shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-800 bg-[#0F172A]">
+          <div
+            ref={viewerDialogRef}
+            tabIndex={-1}
+            className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] gs-card-elevated shadow-2xl overflow-hidden text-[var(--text-primary)] focus:outline-none"
+          >
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)]">
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300 truncate">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-primary)] truncate">
                   <FileText className="h-4 w-4 shrink-0" />
                   <span>
                     {activeDoc
@@ -514,7 +525,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
                   </span>
                 </div>
                 {activeDoc && (
-                  <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                  <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
                     PROVENANCE: REAL · {activeDoc.lineCount} lines · {activeDoc.byteLength} bytes ·{' '}
                     {activeDoc.entry.trustZone}
                   </div>
@@ -526,16 +537,16 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
                   <button
                     type="button"
                     onClick={() => void copyMarkdown()}
-                    className="inline-flex items-center gap-1 rounded border border-slate-700 bg-[#111827] px-2.5 py-1.5 text-xs text-slate-200 hover:border-cyan-500 cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
                   >
                     {copiedDoc ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
+                        <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
                         <span>{bn ? 'কপি হয়েছে' : 'Copied'}</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3.5 w-3.5 text-slate-400" />
+                        <Copy className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                         <span>{bn ? 'কপি করুন' : 'Copy'}</span>
                       </>
                     )}
@@ -545,7 +556,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
                   type="button"
                   onClick={closeModal}
                   aria-label={bn ? 'বন্ধ করুন' : 'Close viewer'}
-                  className="rounded border border-slate-700 bg-[#111827] p-1.5 text-slate-300 hover:text-white cursor-pointer"
+                  className="rounded border border-[var(--border-strong)] bg-[var(--surface)] p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -554,11 +565,11 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
 
             <div className="flex-1 overflow-y-auto p-4 sm:p-6">
               {docLoading ? (
-                <div className="py-12 text-center text-xs font-mono text-slate-400">
+                <div className="py-12 text-center text-xs font-mono text-[var(--text-muted)]">
                   {bn ? 'রিপোজিটরি ডকুমেন্ট লোড হচ্ছে...' : 'Loading repository document...'}
                 </div>
               ) : docError ? (
-                <div className="rounded border border-rose-500/40 bg-rose-950/30 p-4 text-xs font-mono text-rose-200">
+                <div className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-4 text-xs font-mono text-[var(--status-danger)]">
                   PROVENANCE: UNVERIFIED — {docError}
                 </div>
               ) : activeDoc ? (

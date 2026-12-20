@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 import {
   contactSubmissionSchema,
@@ -134,24 +135,24 @@ export function ContactForm({ locale, initialTrack = 'general' }: ContactFormPro
       <div
         role="status"
         aria-live="polite"
-        className="bg-[#111827] border border-emerald-500/40 rounded-lg p-6 sm:p-8 space-y-4"
+        className="bg-[var(--surface)] gs-card-elevated border border-[var(--accent-primary)]/45 rounded-xl p-6 sm:p-8 space-y-4"
       >
-        <div className="flex items-center gap-3 text-emerald-400">
+        <div className="flex items-center gap-3 text-[var(--accent-primary)]">
           <CheckCircle2 className="w-6 h-6 shrink-0" aria-hidden="true" />
-          <h3 className="text-lg font-bold text-slate-100">
+          <h3 className="text-lg font-semibold text-[var(--text-primary)]">
             {bn ? 'আপনার অনুসন্ধান গৃহীত হয়েছে' : 'Inquiry Received & Validated'}
           </h3>
         </div>
-        <p className="text-sm text-slate-300 leading-relaxed">
+        <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
           {bn
             ? 'GovShield AI Technologies টিমের সঙ্গে যোগাযোগ করার জন্য ধন্যবাদ। আপনার অনুরোধের রেফারেন্স নম্বর নিচে সংরক্ষিত হয়েছে।'
             : 'Thank you for contacting GovShield AI Technologies. Please retain your reference identifier below for follow-up.'}
         </p>
-        <div className="bg-[#0A0F1E] border border-slate-800 rounded-md px-4 py-3 text-xs font-mono text-cyan-300 flex flex-wrap items-center justify-between gap-2">
+        <div className="bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded-md px-4 py-3 text-xs font-mono text-[var(--accent-primary)] flex flex-wrap items-center justify-between gap-2 tabular-nums">
           <span>
             {bn ? 'রেফারেন্স আইডি:' : 'Reference ID:'} <strong>{receipt.referenceId}</strong>
           </span>
-          <span className="text-slate-400">
+          <span className="text-[var(--text-muted)]">
             {receipt.deliveryMode === 'smtp'
               ? bn
                 ? 'SMTP ডেলিভারি সম্পন্ন'
@@ -164,7 +165,7 @@ export function ContactForm({ locale, initialTrack = 'general' }: ContactFormPro
         <button
           type="button"
           onClick={() => setReceipt(null)}
-          className="px-4 py-2 text-xs font-semibold rounded-md bg-[#162033] border border-slate-700 text-slate-200 hover:border-cyan-500 hover:text-cyan-300 transition-colors cursor-pointer"
+          className="px-4 py-2 text-xs font-semibold rounded-md bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
         >
           {bn ? 'আরেকটি অনুসন্ধান পাঠান' : 'Submit Another Inquiry'}
         </button>
@@ -172,14 +173,17 @@ export function ContactForm({ locale, initialTrack = 'general' }: ContactFormPro
     );
   }
 
+  const inputClass =
+    'w-full min-h-[44px] rounded-md bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-3.5 py-2.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none transition-colors';
+
   return (
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="bg-[#111827] border border-slate-800 rounded-lg p-6 sm:p-8 space-y-5"
+      className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 sm:p-8 space-y-5"
     >
       {/* Hidden Honeypot Trap */}
-      <div className="hidden" aria-hidden="true">
+      <div className="sr-only" aria-hidden="true">
         <label htmlFor="companyWebsite">Company Website</label>
         <input
           id="companyWebsite"
@@ -187,13 +191,16 @@ export function ContactForm({ locale, initialTrack = 'general' }: ContactFormPro
           type="text"
           tabIndex={-1}
           autoComplete="off"
+          data-lpignore="true"
+          data-1p-ignore="true"
+          data-gramm="false"
           value={companyWebsite}
           onChange={(e) => setCompanyWebsite(e.target.value)}
         />
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="engagementTrack" className="block text-xs font-semibold text-slate-300">
+        <label htmlFor="engagementTrack" className="block text-xs font-semibold text-[var(--text-secondary)]">
           {bn ? 'এনগেজমেন্ট বিভাগ' : 'Engagement Track'}
         </label>
         <select
@@ -201,7 +208,7 @@ export function ContactForm({ locale, initialTrack = 'general' }: ContactFormPro
           name="engagementTrack"
           value={engagementTrack}
           onChange={(e) => setEngagementTrack(e.target.value as EngagementTrack)}
-          className="w-full min-h-[44px] rounded-md bg-[#0A0F1E] border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 focus:border-cyan-400"
+          className={inputClass}
         >
           {(Object.keys(TRACK_LABELS) as EngagementTrack[]).map((key) => (
             <option key={key} value={key}>
@@ -213,7 +220,7 @@ export function ContactForm({ locale, initialTrack = 'general' }: ContactFormPro
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label htmlFor="fullName" className="block text-xs font-semibold text-slate-300">
+          <label htmlFor="fullName" className="block text-xs font-semibold text-[var(--text-secondary)]">
             {bn ? 'পূর্ণ নাম *' : 'Full Name *'}
           </label>
           <input
@@ -225,16 +232,19 @@ export function ContactForm({ locale, initialTrack = 'general' }: ContactFormPro
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             aria-invalid={Boolean(fieldErrors.fullName)}
+            aria-describedby={fieldErrors.fullName ? 'fullName-error' : undefined}
             placeholder={bn ? 'যেমন: ড. তানভীর আহমেদ' : 'e.g. Dr. Tanvir Ahmed'}
-            className="w-full min-h-[44px] rounded-md bg-[#0A0F1E] border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400"
+            className={inputClass}
           />
           {fieldErrors.fullName ? (
-            <p className="text-xs text-rose-400">{fieldErrors.fullName}</p>
+            <p id="fullName-error" role="alert" className="text-xs text-rose-500 dark:text-rose-400">
+              {fieldErrors.fullName}
+            </p>
           ) : null}
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="organization" className="block text-xs font-semibold text-slate-300">
+          <label htmlFor="organization" className="block text-xs font-semibold text-[var(--text-secondary)]">
             {bn ? 'প্রতিষ্ঠানের নাম *' : 'Organization *'}
           </label>
           <input
@@ -246,18 +256,21 @@ export function ContactForm({ locale, initialTrack = 'general' }: ContactFormPro
             value={organization}
             onChange={(e) => setOrganization(e.target.value)}
             aria-invalid={Boolean(fieldErrors.organization)}
+            aria-describedby={fieldErrors.organization ? 'organization-error' : undefined}
             placeholder={bn ? 'ব্যাংক, মন্ত্রণালয় বা প্রতিষ্ঠান' : 'Bank, Ministry, or Enterprise'}
-            className="w-full min-h-[44px] rounded-md bg-[#0A0F1E] border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400"
+            className={inputClass}
           />
           {fieldErrors.organization ? (
-            <p className="text-xs text-rose-400">{fieldErrors.organization}</p>
+            <p id="organization-error" role="alert" className="text-xs text-rose-500 dark:text-rose-400">
+              {fieldErrors.organization}
+            </p>
           ) : null}
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label htmlFor="email" className="block text-xs font-semibold text-slate-300">
+          <label htmlFor="email" className="block text-xs font-semibold text-[var(--text-secondary)]">
             {bn ? 'কর্পোরেট বা প্রাতিষ্ঠানিক ইমেইল *' : 'Corporate Email *'}
           </label>
           <input
@@ -269,14 +282,19 @@ export function ContactForm({ locale, initialTrack = 'general' }: ContactFormPro
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? 'email-error' : undefined}
             placeholder="name@institution.gov.bd"
-            className="w-full min-h-[44px] rounded-md bg-[#0A0F1E] border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400"
+            className={inputClass}
           />
-          {fieldErrors.email ? <p className="text-xs text-rose-400">{fieldErrors.email}</p> : null}
+          {fieldErrors.email ? (
+            <p id="email-error" role="alert" className="text-xs text-rose-500 dark:text-rose-400">
+              {fieldErrors.email}
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="subject" className="block text-xs font-semibold text-slate-300">
+          <label htmlFor="subject" className="block text-xs font-semibold text-[var(--text-secondary)]">
             {bn ? 'বিষয় *' : 'Subject *'}
           </label>
           <input
@@ -287,19 +305,22 @@ export function ContactForm({ locale, initialTrack = 'general' }: ContactFormPro
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             aria-invalid={Boolean(fieldErrors.subject)}
+            aria-describedby={fieldErrors.subject ? 'subject-error' : undefined}
             placeholder={
               bn ? 'অন-প্রেমিস পাইলট / আর্কিটেকচার ব্রিফিং' : 'On-Premises Pilot / Architecture Briefing'
             }
-            className="w-full min-h-[44px] rounded-md bg-[#0A0F1E] border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400"
+            className={inputClass}
           />
           {fieldErrors.subject ? (
-            <p className="text-xs text-rose-400">{fieldErrors.subject}</p>
+            <p id="subject-error" role="alert" className="text-xs text-rose-500 dark:text-rose-400">
+              {fieldErrors.subject}
+            </p>
           ) : null}
         </div>
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="message" className="block text-xs font-semibold text-slate-300">
+        <label htmlFor="message" className="block text-xs font-semibold text-[var(--text-secondary)]">
           {bn ? 'বিস্তারিত বার্তা *' : 'Message *'}
         </label>
         <textarea
@@ -310,22 +331,25 @@ export function ContactForm({ locale, initialTrack = 'general' }: ContactFormPro
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           aria-invalid={Boolean(fieldErrors.message)}
+          aria-describedby={fieldErrors.message ? 'message-error' : undefined}
           placeholder={
             bn
               ? 'আপনার নেটওয়ার্ক প্রোফাইল (কানেক্টেড অন-প্রেমিস বা এয়ার-গ্যাপড), নোড সংখ্যা এবং কাঙ্ক্ষিত সময়সীমা উল্লেখ করুন।'
               : 'Describe your environment profile (connected on-premises or air-gapped), approximate node count, and desired review scope.'
           }
-          className="w-full rounded-md bg-[#0A0F1E] border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 resize-y"
+          className={`${inputClass} resize-y`}
         />
         {fieldErrors.message ? (
-          <p className="text-xs text-rose-400">{fieldErrors.message}</p>
+          <p id="message-error" role="alert" className="text-xs text-rose-500 dark:text-rose-400">
+            {fieldErrors.message}
+          </p>
         ) : null}
       </div>
 
       {formError ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-md bg-rose-500/10 border border-rose-500/35 px-4 py-3 text-xs text-rose-300"
+          className="flex items-start gap-2.5 rounded-md bg-rose-500/10 border border-rose-500/35 px-4 py-3 text-xs text-rose-600 dark:text-rose-300"
         >
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{formError}</span>
@@ -333,15 +357,21 @@ export function ContactForm({ locale, initialTrack = 'general' }: ContactFormPro
       ) : null}
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-[var(--text-muted)]">
           {bn
-            ? 'ডেটা মিনিমাইজেশন নীতি প্রযোজ্য · কোনো থার্ড-পার্টি ট্র্যাকার নেই'
-            : 'Strict data minimization · Zero third-party tracking'}
+            ? 'ডেটা মিনিমাইজেশন নীতি প্রযোজ্য · কোনো থার্ড-পার্টি ট্র্যাকার নেই · '
+            : 'Strict data minimization · Zero third-party tracking · '}
+          <Link
+            href={`/${locale}/privacy`}
+            className="text-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)] underline underline-offset-2"
+          >
+            {bn ? 'প্রাইভেসি পলিসি' : 'Privacy Policy'}
+          </Link>
         </p>
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 text-sm font-semibold rounded-md bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
         >
           {submitting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null}
           {submitting

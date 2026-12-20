@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import {
+  Building2,
   ClipboardCheck,
   FileCheck2,
   FileCode2,
@@ -9,7 +10,9 @@ import {
   Link2,
   LogOut,
   Menu,
+  Monitor,
   Moon,
+  OctagonAlert,
   RefreshCw,
   Shield,
   ShieldAlert,
@@ -36,33 +39,38 @@ export function ConsoleShell({
 }: ConsoleShellProps) {
   const { locale, dict, toggleLocale, principal, activeTenantId, signOut } = useConsoleSession();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [themePref, setThemePref] = useState<"dark" | "light" | "system">("dark");
+  const [systemTheme, setSystemTheme] = useState<"dark" | "light">("dark");
+  const theme: "dark" | "light" = themePref === "system" ? systemTheme : themePref;
 
   useEffect(() => {
     try {
+      const media = window.matchMedia("(prefers-color-scheme: dark)");
+      setSystemTheme(media.matches ? "dark" : "light");
       const saved = window.localStorage.getItem("govshield_console_theme");
-      if (saved === "light") {
-        setTheme("light");
-        document.documentElement.dataset.theme = "light";
-      } else {
-        document.documentElement.dataset.theme = "dark";
+      if (saved === "light" || saved === "dark" || saved === "system") {
+        setThemePref(saved);
       }
+      const onChange = (e: MediaQueryListEvent) => setSystemTheme(e.matches ? "dark" : "light");
+      media.addEventListener("change", onChange);
+      return () => media.removeEventListener("change", onChange);
     } catch {
-      document.documentElement.dataset.theme = "dark";
+      return undefined;
     }
   }, []);
 
-  function toggleTheme() {
-    setTheme((prev) => {
-      const next = prev === "dark" ? "light" : "dark";
-      document.documentElement.dataset.theme = next;
-      try {
-        window.localStorage.setItem("govshield_console_theme", next);
-      } catch {
-        // Ignore storage restrictions
-      }
-      return next;
-    });
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    try {
+      window.localStorage.setItem("govshield_console_theme", themePref);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [theme, themePref]);
+
+  function selectTheme(next: "dark" | "light" | "system") {
+    setThemePref(next);
   }
 
   const navItems: Array<{
@@ -75,6 +83,8 @@ export function ConsoleShell({
     { id: "audit", label: dict.nav.audit, icon: Link2 },
     { id: "pilots", label: dict.nav.pilots, icon: ClipboardCheck },
     { id: "compliance", label: dict.nav.compliance, icon: FileCheck2 },
+    { id: "agency", label: dict.nav.agency, icon: Building2 },
+    { id: "admin", label: dict.nav.admin, icon: OctagonAlert },
     { id: "session", label: dict.nav.session, icon: UserCheck },
   ];
 
@@ -215,21 +225,39 @@ export function ConsoleShell({
               <span className="hidden sm:inline">{dict.nav.refresh}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-pressed={theme === "light"}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/60 hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+            <div
+              role="group"
+              aria-label={locale === "bn" ? "থিম নির্বাচন করুন" : "Select theme mode"}
+              className="inline-flex items-center rounded-md border border-slate-700 bg-[#111827] p-0.5"
             >
-              {theme === "dark" ? (
-                <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
-              ) : (
-                <Moon className="h-3.5 w-3.5 text-cyan-500" aria-hidden="true" />
-              )}
-              <span className="hidden sm:inline">
-                {theme === "dark" ? dict.nav.themeToLight : dict.nav.themeToDark}
-              </span>
-            </button>
+              {(
+                [
+                  { id: "light", label: dict.nav.themeToLight, icon: Sun },
+                  { id: "dark", label: dict.nav.themeToDark, icon: Moon },
+                  { id: "system", label: locale === "bn" ? "সিস্টেম" : "System", icon: Monitor },
+                ] as const
+              ).map((opt) => {
+                const Icon = opt.icon;
+                const active = themePref === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => selectTheme(opt.id)}
+                    aria-pressed={active}
+                    title={opt.label}
+                    aria-label={opt.label}
+                    className={`inline-flex items-center justify-center rounded px-2 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? "bg-cyan-500/20 text-cyan-300"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
 
             <button
               type="button"
@@ -261,6 +289,8 @@ export function ConsoleShell({
               { id: "audit", labelBn: "২. AI ফরেনসিক ও অডিট", labelEn: "2. Forensic & Audit" },
               { id: "rules", labelBn: "৩. AI রুল বিল্ডার", labelEn: "3. AI Rule Builder" },
               { id: "compliance", labelBn: "৪. CISO ও গভর্নেন্স", labelEn: "4. CISO & Governance" },
+              { id: "agency", labelBn: "৫. এজেন্সি পোর্টাল", labelEn: "5. Agency Portal" },
+              { id: "admin", labelBn: "৬. প্ল্যাটফর্ম অ্যাডমিন", labelEn: "6. Platform Admin" },
             ] as const
           ).map((portal) => (
             <button

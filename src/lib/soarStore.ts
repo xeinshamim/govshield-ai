@@ -540,26 +540,34 @@ export async function runSoarDryRunSimulation(input: {
       stepOutcomes: StepExecutionOutcomeRecord[];
     };
 
+    const sanitizedOutcomes = evaluated.stepOutcomes.slice(0, 8).map((s) => ({
+      stepOrder: Math.trunc(s.stepOrder),
+      actionType: String(s.actionType).trim().slice(0, 32),
+      title: String(s.title).trim().slice(0, 140),
+      outcome: s.outcome === 'EXECUTED_CONTROLLED' ? 'EXECUTED_CONTROLLED' : 'DRY_RUN_SIMULATED',
+      rollbackAction: String(s.rollbackAction).trim().slice(0, 160),
+    }));
+
     executionId = `exec_${Date.now()}_${makeShortHex()}`;
     const path = `tenants/${input.tenantId}/playbookExecutions/${executionId}`;
     try {
       await setDoc(doc(db, 'tenants', input.tenantId, 'playbookExecutions', executionId), {
         tenantId: input.tenantId,
         playbookId: input.playbook.id,
-        playbookTitle: input.playbook.titleEn,
+        playbookTitle: input.playbook.titleEn.trim().slice(0, 180),
         riskTier: input.playbook.riskTier,
         executionMode: 'DRY_RUN',
         triggerSource: input.triggerSource,
         targetAssetId: input.targetAssetId,
-        targetAssetIdentifier: input.targetAssetIdentifier,
-        incidentId: input.incidentId || '',
+        targetAssetIdentifier: input.targetAssetIdentifier.trim().slice(0, 255),
+        incidentId: (input.incidentId || '').trim().slice(0, 128),
         authorizationGrantId: '',
         approvalRequestId: '',
         dryRunDigestSha256: simulation.dryRunDigestSha256,
         executionPlanDigestSha256: evaluated.executionPlanDigestSha256,
         idempotencyKeySha256: evaluated.idempotencyKeySha256,
         status: 'DRY_RUN_PASSED',
-        stepOutcomes: evaluated.stepOutcomes,
+        stepOutcomes: sanitizedOutcomes,
         rollbackRecordId: '',
         executedByUid: user.uid,
         provenance: 'REAL',
@@ -756,6 +764,14 @@ export async function executeSoarPlaybookLive(input: {
     );
   }
 
+  const sanitizedOutcomes = evaluated.stepOutcomes.slice(0, 8).map((s) => ({
+    stepOrder: Math.trunc(s.stepOrder),
+    actionType: String(s.actionType).trim().slice(0, 32),
+    title: String(s.title).trim().slice(0, 140),
+    outcome: s.outcome === 'DRY_RUN_SIMULATED' ? 'DRY_RUN_SIMULATED' : 'EXECUTED_CONTROLLED',
+    rollbackAction: String(s.rollbackAction).trim().slice(0, 160),
+  }));
+
   const executionId = `exec_${Date.now()}_${makeShortHex()}`;
   const path = `tenants/${input.tenantId}/playbookExecutions/${executionId}`;
 
@@ -763,20 +779,20 @@ export async function executeSoarPlaybookLive(input: {
     await setDoc(doc(db, 'tenants', input.tenantId, 'playbookExecutions', executionId), {
       tenantId: input.tenantId,
       playbookId: input.playbook.id,
-      playbookTitle: input.playbook.titleEn,
+      playbookTitle: input.playbook.titleEn.trim().slice(0, 180),
       riskTier: input.playbook.riskTier,
       executionMode: 'LIVE_EXECUTE',
       triggerSource: input.triggerSource,
       targetAssetId: input.targetAssetId,
-      targetAssetIdentifier: input.targetAssetIdentifier,
+      targetAssetIdentifier: input.targetAssetIdentifier.trim().slice(0, 255),
       incidentId: (input.incidentId || '').trim().slice(0, 128),
-      authorizationGrantId: evaluated.authorizationGrantId,
-      approvalRequestId: evaluated.approvalRequestId,
+      authorizationGrantId: evaluated.authorizationGrantId.trim().slice(0, 128),
+      approvalRequestId: evaluated.approvalRequestId.trim().slice(0, 128),
       dryRunDigestSha256: evaluated.dryRunDigestSha256,
       executionPlanDigestSha256: evaluated.executionPlanDigestSha256,
       idempotencyKeySha256: evaluated.idempotencyKeySha256,
       status: 'EXECUTED',
-      stepOutcomes: evaluated.stepOutcomes,
+      stepOutcomes: sanitizedOutcomes,
       rollbackRecordId: '',
       executedByUid: user.uid,
       provenance: 'REAL',

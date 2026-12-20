@@ -1,98 +1,165 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
+  Archive,
+  ArrowLeft,
+  Banknote,
+  Bell,
+  BookOpen,
+  CheckSquare,
+  Cloud,
+  CloudOff,
+  Database,
+  Eye,
+  EyeOff,
+  FileCode2,
+  Gauge,
   LayoutDashboard,
   Layers,
-  CheckSquare,
-  Wallet,
-  ShieldAlert,
-  Sparkles,
   LogIn,
   LogOut,
   Menu,
-  X,
-  Cloud,
-  CloudOff,
-  Shield,
-  ArrowLeft,
-  Database,
-  Server,
-  FileCode2,
-  Scale,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Printer,
   Radio,
-  Zap,
-  Gauge,
+  RefreshCw,
+  Scale,
   Search,
-  Archive,
-  Activity,
-  Banknote,
-  BookOpen,
-  Sun,
-  Moon,
-  Bell,
+  Server,
+  Shield,
+  ShieldAlert,
+  Sparkles,
+  Wallet,
+  X,
+  Zap,
 } from 'lucide-react';
-import { authFetch } from '../lib/firebase';
+import { auth, authFetch, requireVerifiedAuthUid } from '../lib/firebase';
+import {
+  DEFAULT_PILOT_TENANT_ID,
+  fetchVerifiedSession,
+  listAccessibleTenants,
+  TenantRecord,
+  VerifiedSessionResponse,
+} from '../lib/foundationStore';
+import { ExecutivePlatformSummary, fetchExecutiveSummary } from '../lib/sectorStore';
 import { WorkspaceProvider, useWorkspace } from '../context/WorkspaceContext';
+import {
+  COMMAND_NAV_GROUPS,
+  COMMAND_PORTAL_MODULES,
+  COMMAND_THEME_STORAGE_KEY,
+  CommandTabKey,
+  resolveCommandInitialTab,
+} from '../localization/commandPortalCatalog';
+import { ConfirmationDialog, ThemeModeSegmentedControl } from './ui/PlatformPrimitives';
+import { GovShieldMark } from './ui/GovShieldMark';
+import type { ThemePreference } from '../context/ThemeContext';
+import { CommandExecutiveHeader } from './operations/CommandExecutiveHeader';
 import { OverviewView } from './OverviewView';
 import { PhasesView } from './PhasesView';
 import { GatesChecklistView } from './GatesChecklistView';
-import { FinanceHiringView } from './FinanceHiringView';
+const FinanceHiringView = lazy(() =>
+  import('./FinanceHiringView').then((m) => ({ default: m.FinanceHiringView })),
+);
 import { RisksView } from './RisksView';
 import { ForensicStudioView } from './ForensicStudioView';
 import { SovereignAuthGate } from './foundation/SovereignAuthGate';
-import { PlatformFoundationPanel } from './foundation/PlatformFoundationPanel';
-import { NationalAssetRegistryPanel } from './registry/NationalAssetRegistryPanel';
-import { SocCoreSiemPanel } from './siem/SocCoreSiemPanel';
-import { DetectionEngineeringPanel } from './detections/DetectionEngineeringPanel';
-import { ForensicCustodyPanel } from './forensics/ForensicCustodyPanel';
-import { ThreatIntelVulnPanel } from './intel/ThreatIntelVulnPanel';
-import { SoarApprovalsPanel } from './soar/SoarApprovalsPanel';
-import { SectorModulesPanel } from './sector/SectorModulesPanel';
-import { SovereignBackupPanel } from './operations/SovereignBackupPanel';
-import { UnifiedPlatformLogsPanel } from './operations/UnifiedPlatformLogsPanel';
-import { FinOpsCostPanel } from './operations/FinOpsCostPanel';
-import { SecureTeamCommsPanel } from './operations/SecureTeamCommsPanel';
-import { RoadmapGovernanceView } from './operations/RoadmapGovernanceView';
+const PlatformFoundationPanel = lazy(() =>
+  import('./foundation/PlatformFoundationPanel').then((m) => ({ default: m.PlatformFoundationPanel })),
+);
+const NationalAssetRegistryPanel = lazy(() =>
+  import('./registry/NationalAssetRegistryPanel').then((m) => ({ default: m.NationalAssetRegistryPanel })),
+);
+const SocCoreSiemPanel = lazy(() =>
+  import('./siem/SocCoreSiemPanel').then((m) => ({ default: m.SocCoreSiemPanel })),
+);
+const DetectionEngineeringPanel = lazy(() =>
+  import('./detections/DetectionEngineeringPanel').then((m) => ({ default: m.DetectionEngineeringPanel })),
+);
+const ForensicCustodyPanel = lazy(() =>
+  import('./forensics/ForensicCustodyPanel').then((m) => ({ default: m.ForensicCustodyPanel })),
+);
+const ThreatIntelVulnPanel = lazy(() =>
+  import('./intel/ThreatIntelVulnPanel').then((m) => ({ default: m.ThreatIntelVulnPanel })),
+);
+const SoarApprovalsPanel = lazy(() =>
+  import('./soar/SoarApprovalsPanel').then((m) => ({ default: m.SoarApprovalsPanel })),
+);
+const SectorModulesPanel = lazy(() =>
+  import('./sector/SectorModulesPanel').then((m) => ({ default: m.SectorModulesPanel })),
+);
+const SovereignBackupPanel = lazy(() =>
+  import('./operations/SovereignBackupPanel').then((m) => ({ default: m.SovereignBackupPanel })),
+);
+const UnifiedPlatformLogsPanel = lazy(() =>
+  import('./operations/UnifiedPlatformLogsPanel').then((m) => ({ default: m.UnifiedPlatformLogsPanel })),
+);
+const FinOpsCostPanel = lazy(() =>
+  import('./operations/FinOpsCostPanel').then((m) => ({ default: m.FinOpsCostPanel })),
+);
+const SecureTeamCommsPanel = lazy(() =>
+  import('./operations/SecureTeamCommsPanel').then((m) => ({ default: m.SecureTeamCommsPanel })),
+);
+const RoadmapGovernanceView = lazy(() =>
+  import('./operations/RoadmapGovernanceView').then((m) => ({ default: m.RoadmapGovernanceView })),
+);
 
-type TabKey =
-  | 'foundation'
-  | 'registry'
-  | 'siem'
-  | 'detections'
-  | 'forensic_custody'
-  | 'intel_vuln'
-  | 'soar_approvals'
-  | 'sector_modules'
-  | 'backup'
-  | 'logs'
-  | 'finops'
-  | 'comms'
-  | 'roadmap'
-  | 'phases'
-  | 'risks'
-  | 'overview'
-  | 'gates'
-  | 'finance'
-  | 'forensics';
+export type TabKey = CommandTabKey;
 
 interface CommandPortalProps {
   onReturnToWebsite: (path: string) => void;
+  initialSubpath?: string;
 }
 
-interface NavItem {
-  key: TabKey;
-  code: string;
-  labelBn: string;
-  labelEn: string;
-  icon: React.FC<{ className?: string }>;
+const COMMAND_ICONS: Record<TabKey, React.FC<{ className?: string }>> = {
+  overview: LayoutDashboard,
+  soar_approvals: Zap,
+  risks: ShieldAlert,
+  gates: CheckSquare,
+  finance: Wallet,
+  backup: Archive,
+  logs: Activity,
+  finops: Banknote,
+  comms: Radio,
+  roadmap: LayoutDashboard,
+  phases: Layers,
+  forensics: Sparkles,
+  foundation: Shield,
+  registry: Database,
+  siem: Server,
+  detections: FileCode2,
+  forensic_custody: Scale,
+  intel_vuln: Radio,
+  sector_modules: Gauge,
+};
+
+function readSystemCommandTheme(): 'dark' | 'light' {
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return 'dark';
+    }
+    return 'light';
+  } catch {
+    return 'dark';
+  }
 }
 
-interface NavGroup {
-  categoryBn: string;
-  categoryEn: string;
-  items: NavItem[];
+function readCommandTheme(): ThemePreference {
+  try {
+    const dedicated = window.localStorage.getItem(COMMAND_THEME_STORAGE_KEY);
+    if (dedicated === 'light' || dedicated === 'dark' || dedicated === 'system') return dedicated;
+    const fallback = window.localStorage.getItem('govshield_theme_mode');
+    if (fallback === 'light' || fallback === 'dark' || fallback === 'system') return fallback;
+    return 'dark';
+  } catch {
+    return 'dark';
+  }
 }
 
-const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
+const CommandShell: React.FC<CommandPortalProps> = ({
+  onReturnToWebsite,
+  initialSubpath,
+}) => {
   const {
     user,
     authReady,
@@ -105,70 +172,218 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
   } = useWorkspace();
 
   const bn = language === 'bn';
-  const [activeTab, setActiveTab] = useState<TabKey>('foundation');
+  const [activeTab, setActiveTab] = useState<TabKey>(() =>
+    resolveCommandInitialTab(initialSubpath),
+  );
   const [activePhaseId, setActivePhaseId] = useState<string>('P0');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moduleFilter, setModuleFilter] = useState('');
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
-    try {
-      const saved = window.localStorage.getItem('govshield_theme_mode');
-      return saved === 'light' ? 'light' : 'dark';
-    } catch {
-      return 'dark';
-    }
-  });
-  const [sseState, setSseState] = useState<{ status: 'idle' | 'live' | 'offline'; eventCount: number; lastEventAt: string | null }>({
+  const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
+  const [privacyMode, setPrivacyMode] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.dataset.privacyMode = privacyMode ? 'true' : 'false';
+    return () => {
+      document.documentElement.dataset.privacyMode = 'false';
+    };
+  }, [privacyMode]);
+
+  // Command Portal preserves its own dedicated persisted theme preference (Light / Dark / System)
+  const [commandThemePref, setCommandThemePref] = useState<ThemePreference>(readCommandTheme);
+  const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>(readSystemCommandTheme);
+  const commandTheme: 'dark' | 'light' =
+    commandThemePref === 'system' ? systemTheme : commandThemePref;
+
+  // Server-verified Z4 session, accessible agencies, and real executive summary telemetry
+  const [verifiedSession, setVerifiedSession] = useState<VerifiedSessionResponse | null>(null);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const [tenants, setTenants] = useState<TenantRecord[]>([]);
+  const [selectedTenantId, setSelectedTenantId] = useState<string>('');
+  const [loadingTenants, setLoadingTenants] = useState(false);
+  const [executiveSummary, setExecutiveSummary] = useState<ExecutivePlatformSummary | null>(null);
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+
+  const [sseState, setSseState] = useState<{
+    status: 'idle' | 'live' | 'offline';
+    healthStatus: 'checking' | 'online' | 'degraded' | 'offline';
+    eventCount: number;
+    lastEventAt: string | null;
+  }>({
     status: 'idle',
+    healthStatus: 'checking',
     eventCount: 0,
     lastEventAt: null,
   });
 
+  const authEpochRef = useRef(0);
+
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
+    if (initialSubpath) {
+      setActiveTab(resolveCommandInitialTab(initialSubpath));
+    }
+  }, [initialSubpath]);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onMediaChange = (e: MediaQueryListEvent) => setSystemTheme(e.matches ? 'dark' : 'light');
+    media.addEventListener('change', onMediaChange);
+    return () => media.removeEventListener('change', onMediaChange);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = commandTheme;
+    root.classList.toggle('dark', commandTheme === 'dark');
     try {
-      window.localStorage.setItem('govshield_theme_mode', theme);
+      window.localStorage.setItem(COMMAND_THEME_STORAGE_KEY, commandThemePref);
     } catch {
       // Ignore storage quota/privacy restrictions
     }
-  }, [theme]);
+  }, [commandTheme, commandThemePref]);
 
+  const loadTenants = useCallback(async (isAdmin: boolean, expectedEpoch?: number) => {
+    const uid = await requireVerifiedAuthUid();
+    if (!uid) {
+      setTenants([]);
+      setSelectedTenantId('');
+      setLoadingTenants(false);
+      return;
+    }
+    setLoadingTenants(true);
+    try {
+      const list = await listAccessibleTenants(isAdmin);
+      if (expectedEpoch !== undefined && expectedEpoch !== authEpochRef.current) return;
+      if (!auth.currentUser?.uid) return;
+      setTenants(list);
+      setSelectedTenantId((prev) => {
+        if (prev && list.some((t) => t.tenantId === prev)) return prev;
+        const pilot = list.find((t) => t.tenantId === DEFAULT_PILOT_TENANT_ID);
+        return pilot ? pilot.tenantId : list[0]?.tenantId || '';
+      });
+    } catch {
+      if (expectedEpoch === undefined || expectedEpoch === authEpochRef.current) {
+        setTenants([]);
+      }
+    } finally {
+      if (expectedEpoch === undefined || expectedEpoch === authEpochRef.current) {
+        setLoadingTenants(false);
+      }
+    }
+  }, []);
+
+  // Verify Z4 session server-side via /api/v1/me whenever Firebase user changes
+  useEffect(() => {
+    let active = true;
+    const epoch = ++authEpochRef.current;
+
+    if (!user || !user.emailVerified) {
+      setVerifiedSession(null);
+      setSessionError(null);
+      setTenants([]);
+      setSelectedTenantId('');
+      setExecutiveSummary(null);
+      return;
+    }
+
+    void fetchVerifiedSession()
+      .then((sess) => {
+        if (!active || epoch !== authEpochRef.current) return;
+        setVerifiedSession(sess);
+        setSessionError(null);
+        void loadTenants(Boolean(sess.identity.isPlatformAdmin), epoch);
+      })
+      .catch((err) => {
+        if (!active || epoch !== authEpochRef.current) return;
+        setVerifiedSession(null);
+        setSessionError(err instanceof Error ? err.message : 'Session verification failed');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user, loadTenants]);
+
+  // Real backend health + SSE snapshot probe
   useEffect(() => {
     if (!user) return;
     let active = true;
-    const pollSseSnapshot = async () => {
+    const pollHealthAndSse = async () => {
       try {
-        const res = await authFetch('/api/v1/events/stream?once=true', {
-          headers: { Accept: 'text/event-stream' },
-        });
+        const [healthRes, sseRes] = await Promise.all([
+          fetch('/api/health', { headers: { Accept: 'application/json' } }).catch(() => null),
+          authFetch('/api/v1/events/stream?once=true', {
+            headers: { Accept: 'text/event-stream' },
+          }).catch(() => null),
+        ]);
         if (!active) return;
-        if (res.ok) {
-          const text = await res.text();
-          const count = text
-            .split('\n')
-            .filter((line) => line.startsWith('data:')).length;
+
+        let nextHealth: 'online' | 'degraded' | 'offline' = 'offline';
+        if (healthRes && healthRes.ok) {
+          const body = (await healthRes.json().catch(() => ({}))) as { status?: string };
+          nextHealth = body.status === 'degraded' ? 'degraded' : 'online';
+        }
+
+        if (sseRes && sseRes.ok) {
+          const text = await sseRes.text();
+          const count = text.split('\n').filter((line) => line.startsWith('data:')).length;
           setSseState((prev) => ({
             status: 'live',
+            healthStatus: nextHealth,
             eventCount: prev.eventCount + Math.max(count, 1),
             lastEventAt: new Date().toISOString().slice(11, 19),
           }));
         } else {
-          setSseState((prev) => ({ ...prev, status: 'offline' }));
+          setSseState((prev) => ({
+            ...prev,
+            status: 'offline',
+            healthStatus: nextHealth,
+          }));
         }
       } catch {
         if (active) {
-          setSseState((prev) => ({ ...prev, status: 'offline' }));
+          setSseState((prev) => ({ ...prev, status: 'offline', healthStatus: 'offline' }));
         }
       }
     };
-    void pollSseSnapshot();
+    void pollHealthAndSse();
     const timer = window.setInterval(() => {
-      void pollSseSnapshot();
+      void pollHealthAndSse();
     }, 30_000);
     return () => {
       active = false;
       window.clearInterval(timer);
     };
   }, [user]);
+
+  const refreshSummary = useCallback(async () => {
+    if (!user || !selectedTenantId) {
+      setExecutiveSummary(null);
+      setSummaryError(null);
+      return;
+    }
+    setSummaryLoading(true);
+    setSummaryError(null);
+    try {
+      const data = await fetchExecutiveSummary(selectedTenantId);
+      setExecutiveSummary(data);
+    } catch (err) {
+      setExecutiveSummary(null);
+      setSummaryError(err instanceof Error ? err.message : 'Telemetry unavailable');
+    } finally {
+      setSummaryLoading(false);
+    }
+  }, [user, selectedTenantId]);
+
+  useEffect(() => {
+    void refreshSummary();
+  }, [refreshSummary]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -178,53 +393,44 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const navGroups: NavGroup[] = [
-    {
-      categoryBn: '১. কোর ইঞ্জিনিয়ারিং ও সিকিউরিটি ফেজ (Phase 1–8)',
-      categoryEn: '1. Core Engineering Phases (P1–P8)',
-      items: [
-        { key: 'foundation', code: 'P1', labelBn: 'ফেজ ১ ফাউন্ডেশন ও অডিট', labelEn: 'Phase 1 Foundation', icon: Shield },
-        { key: 'registry', code: 'P2', labelBn: 'ফেজ ২ জাতীয় অ্যাসেট রেজিস্ট্রি', labelEn: 'Phase 2 Asset Registry', icon: Database },
-        { key: 'siem', code: 'P3', labelBn: 'ফেজ ৩ SOC ও SIEM কোর', labelEn: 'Phase 3 SOC & SIEM Core', icon: Server },
-        { key: 'detections', code: 'P4', labelBn: 'ফেজ ৪ ডিটেকশন ও AI স্টুডিও', labelEn: 'Phase 4 Detection Workbench', icon: FileCode2 },
-        { key: 'forensic_custody', code: 'P5', labelBn: 'ফেজ ৫ ফরেনসিক ও কাস্টডি', labelEn: 'Phase 5 Forensic Custody', icon: Scale },
-        { key: 'intel_vuln', code: 'P6', labelBn: 'ফেজ ৬ থ্রেট ইন্টেল ও CVE', labelEn: 'Phase 6 Intel & Vulns', icon: Radio },
-        { key: 'soar_approvals', code: 'P7', labelBn: 'ফেজ ৭ SOAR ও ৪-আইজ অনুমোদন', labelEn: 'Phase 7 SOAR & Approvals', icon: Zap },
-        { key: 'sector_modules', code: 'P8', labelBn: 'ফেজ ৮ সেক্টর (CII · OT · PQC)', labelEn: 'Phase 8 Sector Modules', icon: Gauge },
-      ],
-    },
-    {
-      categoryBn: '২. সার্বভৌম প্ল্যাটফর্ম অপারেশনস ও এসআরই গভর্নেন্স',
-      categoryEn: '2. Platform Operations & SRE Governance',
-      items: [
-        { key: 'backup', code: 'BACKUP', labelBn: 'ব্যাকআপ ও ডিজাস্টার রিকভারি', labelEn: 'Sovereign Backup & DR', icon: Archive },
-        { key: 'logs', code: 'LOGS', labelBn: 'ইউনিফাইড সিস্টেম ও অডিট লগ', labelEn: 'Unified Logs & WORM Ledger', icon: Activity },
-        { key: 'finops', code: 'COST', labelBn: 'ইনফ্রা ও ক্লাউড ফিনঅপ্স', labelEn: 'FinOps & Cost Management', icon: Banknote },
-        { key: 'comms', code: 'COMMS', labelBn: 'সিকিউর ওয়ার-রুম ও ডিসপ্যাচ', labelEn: 'Situation Room & Team Comms', icon: Radio },
-        { key: 'roadmap', code: 'ROADMAP', labelBn: 'রিলিজ রোডম্যাপ ও ডিপ্লয়মেন্ট', labelEn: 'Continuous Release Roadmap', icon: LayoutDashboard },
-        { key: 'phases', code: 'ADR', labelBn: 'আর্কিটেকচারাল ডিসিশন ও CAB', labelEn: 'ADR & Change Governance', icon: Layers },
-        { key: 'risks', code: 'RISK', labelBn: 'এন্টারপ্রাইজ ঝুঁকি ও কমপ্লায়েন্স', labelEn: 'Enterprise Risk Register', icon: ShieldAlert },
-      ],
-    },
-  ];
+  const activeModule = useMemo(
+    () =>
+      COMMAND_PORTAL_MODULES.find((m) => m.key === activeTab) ||
+      COMMAND_PORTAL_MODULES[0],
+    [activeTab],
+  );
 
-  const allNavItems = navGroups.flatMap((g) => g.items);
-  const activeNav = allNavItems.find((n) => n.key === activeTab) ?? allNavItems[0];
+  const activeTenantRecord = useMemo(
+    () => tenants.find((t) => t.tenantId === selectedTenantId) || null,
+    [tenants, selectedTenantId],
+  );
 
-  const normalizedFilter = moduleFilter.trim().toLowerCase();
-  const filteredGroups = navGroups
-    .map((g) => ({
-      ...g,
-      items: normalizedFilter
-        ? g.items.filter(
-            (it) =>
-              it.labelEn.toLowerCase().includes(normalizedFilter) ||
-              it.labelBn.toLowerCase().includes(normalizedFilter) ||
-              it.code.toLowerCase().includes(normalizedFilter),
-          )
-        : g.items,
-    }))
-    .filter((g) => g.items.length > 0);
+  const activeTenantName = activeTenantRecord
+    ? bn && activeTenantRecord.nameBn
+      ? activeTenantRecord.nameBn
+      : activeTenantRecord.nameEn
+    : selectedTenantId || (bn ? 'কোনো সংস্থা নির্বাচিত নয়' : 'No Agency Selected');
+
+  const isPlatformAdmin = Boolean(verifiedSession?.identity.isPlatformAdmin);
+
+  const filteredGroups = useMemo(() => {
+    const q = moduleFilter.trim().toLowerCase();
+    return COMMAND_NAV_GROUPS.map((group) => ({
+      group,
+      items: COMMAND_PORTAL_MODULES.filter((item) => {
+        if (item.groupId !== group.id) return false;
+        if (!q) return true;
+        return (
+          item.labelEn.toLowerCase().includes(q) ||
+          item.labelBn.toLowerCase().includes(q) ||
+          item.summaryEn.toLowerCase().includes(q) ||
+          item.summaryBn.toLowerCase().includes(q) ||
+          item.code.toLowerCase().includes(q) ||
+          item.keywords.some((k) => k.toLowerCase().includes(q))
+        );
+      }),
+    })).filter((g) => g.items.length > 0);
+  }, [moduleFilter]);
 
   const handleSelectPhaseFromGantt = (phaseId: string) => {
     setActivePhaseId(phaseId);
@@ -239,8 +445,8 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
   if (!authReady || !user) {
     return (
       <SovereignAuthGate
-        portalNameBn="এক্সিকিউশন ও গভর্নেন্স কমান্ড পোর্টাল"
-        portalNameEn="Execution & Governance Command Portal"
+        portalNameBn="এক্সিকিউশন ও গভর্নেন্স কমান্ড পোর্টাল (Z4)"
+        portalNameEn="Execution & Governance Command Portal (Z4)"
         trustZone="Z4-Privileged-Management"
         locale={language}
         onToggleLocale={() => setLanguage(language === 'bn' ? 'en' : 'bn')}
@@ -250,44 +456,70 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
     );
   }
 
-  const renderNavList = () => (
-    <div className="flex-1 overflow-y-auto px-3 py-2 space-y-4">
-      {filteredGroups.map((group, idx) => (
-        <div key={idx} className="space-y-1">
-          <div className="px-2 py-1 text-[11px] font-mono text-slate-400 font-semibold border-b border-slate-800/80">
-            {bn ? group.categoryBn : group.categoryEn}
-          </div>
+  const renderNavList = (isCollapsedRail: boolean) => (
+    <div className="flex-1 overflow-y-auto px-2.5 py-2 space-y-4">
+      {filteredGroups.map(({ group, items }) => (
+        <div key={group.id} className="space-y-1">
+          {!isCollapsedRail && (
+            <div className="px-2 py-1 text-[11px] font-semibold text-[var(--gs-text-muted)] border-b border-[var(--gs-border)] flex items-center justify-between">
+              <span className="truncate">{bn ? group.titleBn : group.titleEn}</span>
+              <span className="font-mono text-[10px] tabular-nums">{items.length}</span>
+            </div>
+          )}
           <div className="space-y-0.5">
-            {group.items.map((item) => {
-              const Icon = item.icon;
+            {items.map((item) => {
+              const Icon = COMMAND_ICONS[item.key] || Shield;
               const active = activeTab === item.key;
               return (
                 <button
                   key={item.key}
                   type="button"
+                  title={bn ? item.labelBn : item.labelEn}
+                  aria-current={active ? 'page' : undefined}
                   onClick={() => handleNavClick(item.key)}
-                  className={`w-full min-h-[44px] flex items-center justify-between gap-2 px-3 py-2.5 rounded-md text-xs sm:text-sm font-medium transition-colors cursor-pointer text-left focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none ${
+                  className={`relative w-full min-h-[40px] flex items-center ${
+                    isCollapsedRail ? 'justify-center px-2' : 'justify-between px-2.5'
+                  } gap-2 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer text-left ${
                     active
-                      ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
-                      : 'text-slate-400 hover:text-slate-100 hover:bg-[#162033] border border-transparent'
+                      ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
+                      : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)]'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-400' : 'text-slate-400'}`} />
-                    <span className="truncate">{bn ? item.labelBn : item.labelEn}</span>
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? 'text-[var(--accent-primary)]' : 'text-[var(--gs-text-muted)]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {!isCollapsedRail && (
+                      <span className="truncate">{bn ? item.labelBn : item.labelEn}</span>
+                    )}
                   </span>
-                  <span className={`text-[10px] font-mono shrink-0 px-1.5 py-0.5 rounded ${active ? 'text-cyan-300 bg-cyan-950/40' : 'text-slate-500 bg-slate-900/50'}`}>
-                    {item.code}
-                  </span>
+                  {!isCollapsedRail && (
+                    <span
+                      className={`text-[10px] font-mono shrink-0 ${
+                        active ? 'text-[var(--accent-primary)]' : 'text-[var(--gs-text-muted)]'
+                      }`}
+                    >
+                      {item.code}
+                    </span>
+                  )}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-[var(--accent-primary)]"
+                    />
+                  )}
                 </button>
               );
             })}
           </div>
         </div>
       ))}
-      {filteredGroups.length === 0 && (
-        <div className="p-4 text-center text-xs text-slate-500">
-          {bn ? 'কোনো মডিউল পাওয়া যায়নি' : 'No modules match search'}
+      {filteredGroups.length === 0 && !isCollapsedRail && (
+        <div className="p-4 text-center text-xs text-[var(--gs-text-muted)]">
+          {bn ? 'কোনো কমান্ড মডিউল পাওয়া যায়নি' : 'No command modules match search'}
         </div>
       )}
     </div>
@@ -295,293 +527,366 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
 
   return (
     <div
-      data-theme={theme}
-      className="gs-portal-shell min-h-screen bg-[#0B1120] text-slate-100 flex"
+      data-theme={commandTheme}
+      className="gs-portal-shell min-h-screen bg-[var(--gs-bg-canvas)] text-[var(--gs-text-primary)] flex font-sans"
     >
-      <a
-        href="#command-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-cyan-500 focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-slate-950"
-      >
-        {bn ? 'মূল কন্টেন্টে যান' : 'Skip to main content'}
+      <a href="#command-main" className="gs-skip-link">
+        {bn ? 'মূল কমান্ড ওয়ার্কস্পেসে যান' : 'Skip to command workspace'}
       </a>
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0F172A] border-r border-slate-800">
-        <div className="h-16 px-5 flex items-center gap-2.5 border-b border-slate-800">
-          <div className="w-8 h-8 rounded-md bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center shrink-0">
-            <Shield className="w-4 h-4 text-cyan-400" />
-          </div>
-          <div className="flex flex-col min-w-0">
-            <span className="text-base font-bold tracking-tight text-slate-100 truncate">
-              GovShield AI
-            </span>
-            <span className="text-[10px] font-mono text-cyan-400 truncate">
-              Z4 Command Portal
-            </span>
-          </div>
-        </div>
 
-        <div className="p-3 space-y-2 border-b border-slate-800">
-          <button
-            type="button"
-            onClick={() => onReturnToWebsite(`/${language}`)}
-            className="w-full min-h-[38px] flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md bg-[#111827] border border-slate-800 text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">
-              {bn ? 'কর্পোরেট ওয়েবসাইটে ফিরুন' : 'Back to Corporate Site'}
-            </span>
-          </button>
-
-          {/* Module Filter Search */}
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={moduleFilter}
-              onChange={(e) => setModuleFilter(e.target.value)}
-              aria-label={bn ? 'কমান্ড মডিউল খুঁজুন' : 'Filter command modules'}
-              placeholder={bn ? 'মডিউল খুঁজুন...' : 'Filter modules...'}
-              className="w-full rounded-md border border-slate-800 bg-[#111827] pl-8 pr-7 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
-            />
-            {moduleFilter && (
-              <button
-                type="button"
-                onClick={() => setModuleFilter('')}
-                aria-label={bn ? 'ফিল্টার মুছুন' : 'Clear search'}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        <nav className="flex-1 flex flex-col min-h-0" aria-label="Execution Portal Navigation">
-          {renderNavList()}
-        </nav>
-
-        <div className="p-4 border-t border-slate-800 space-y-3">
-          {user ? (
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-2 text-xs text-emerald-400">
-                <Cloud className="w-4 h-4 shrink-0" />
-                <span className="truncate">
-                  {syncing
-                    ? bn
-                      ? 'ক্লাউড সিঙ্ক হচ্ছে...'
-                      : 'Syncing cloud...'
-                    : bn
-                      ? 'ক্লাউড সিঙ্ক সচল'
-                      : 'Cloud Sync Active'}
+      {/* Dedicated Z4 Command Portal Desktop Sidebar */}
+      <aside
+        className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 bg-[var(--gs-bg-secondary)] border-r border-[var(--gs-border)] transition-[width] duration-200 ${
+          sidebarCollapsed ? 'lg:w-16' : 'lg:w-64'
+        }`}
+      >
+        <div className="h-14 px-3.5 flex items-center justify-between gap-2 border-b border-[var(--gs-border)]">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <GovShieldMark size={28} className="shrink-0" />
+            {!sidebarCollapsed && (
+              <div className="flex flex-col min-w-0 leading-tight">
+                <span className="text-sm font-bold tracking-tight text-[var(--gs-text-primary)] truncate">
+                  GovShield Command
+                </span>
+                <span className="text-[10px] font-mono text-[var(--accent-primary)] truncate">
+                  Z4 Privileged Portal
                 </span>
               </div>
-              <div className="text-xs text-slate-300 truncate font-mono">{user.displayName || user.email}</div>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((p) => !p)}
+            aria-label={
+              sidebarCollapsed
+                ? bn
+                  ? 'সাইডবার প্রসারিত করুন'
+                  : 'Expand sidebar'
+                : bn
+                  ? 'সাইডবার সংকুচিত করুন'
+                  : 'Collapse sidebar'
+            }
+            className="hidden lg:inline-flex min-h-[30px] min-w-[30px] items-center justify-center rounded-md text-[var(--gs-text-muted)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)] cursor-pointer shrink-0"
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="w-4 h-4" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+
+        {!sidebarCollapsed && (
+          <div className="p-3 space-y-2 border-b border-[var(--gs-border)]">
+            <div className="relative">
+              <Search
+                className="w-3.5 h-3.5 text-[var(--gs-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={moduleFilter}
+                onChange={(e) => setModuleFilter(e.target.value)}
+                aria-label={bn ? '১৯টি কমান্ড মডিউল খুঁজুন' : 'Filter 19 command modules'}
+                placeholder={bn ? '১৯টি কমান্ড মডিউল খুঁজুন...' : 'Filter 19 command modules...'}
+                className="w-full min-h-[34px] rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] pl-8 pr-7 py-1 text-xs text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:border-emerald-500 focus:outline-none"
+              />
+              {moduleFilter && (
+                <button
+                  type="button"
+                  onClick={() => setModuleFilter('')}
+                  aria-label={bn ? 'ফিল্টার মুছুন' : 'Clear search'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--gs-text-muted)] hover:text-[var(--gs-text-primary)] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        <nav className="flex-1 flex flex-col min-h-0" aria-label={bn ? 'Z4 কমান্ড পোর্টাল নেভিগেশন' : 'Z4 Command Portal Navigation'}>
+          {renderNavList(sidebarCollapsed)}
+        </nav>
+
+        <div className="p-3 border-t border-[var(--gs-border)] space-y-2.5">
+          {user ? (
+            <div className="space-y-2">
+              {!sidebarCollapsed && (
+                <>
+                  <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400">
+                    <Cloud className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">
+                      {syncing
+                        ? bn
+                          ? 'ক্লাউড সিঙ্ক হচ্ছে...'
+                          : 'Syncing workspace...'
+                        : bn
+                          ? 'ক্লাউড ওয়ার্কস্পেস সচল'
+                          : 'Workspace Sync Active'}
+                    </span>
+                  </div>
+                  <div className="text-[11px] text-[var(--gs-text-secondary)] truncate font-mono">
+                    {user.displayName || user.email}
+                  </div>
+                </>
+              )}
               <button
                 type="button"
-                onClick={() => void handleSignOut()}
-                className="w-full min-h-[36px] inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium rounded bg-[#162033] border border-slate-700 text-slate-200 hover:border-slate-500 cursor-pointer focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none"
+                onClick={() => setSignOutDialogOpen(true)}
+                aria-label={bn ? 'সাইন আউট' : 'Sign Out'}
+                className="w-full min-h-[34px] inline-flex items-center justify-center gap-2 px-2.5 py-1.5 text-xs font-medium rounded-md bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] text-[var(--gs-text-primary)] hover:border-red-500/60 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
               >
-                <LogOut className="w-3.5 h-3.5" />
-                {bn ? 'সাইন আউট' : 'Sign Out'}
+                <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {!sidebarCollapsed && <span>{bn ? 'সাইন আউট' : 'Sign Out'}</span>}
               </button>
             </div>
           ) : (
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <CloudOff className="w-4 h-4 shrink-0" />
-                <span>{bn ? 'প্রিভিউ মোড' : 'Preview Mode'}</span>
-              </div>
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                {bn
-                  ? 'সব ডিভাইসে অগ্রগতি ও AI রিপোর্ট সংরক্ষণ করতে গুগল দিয়ে সাইন ইন করুন।'
-                  : 'Sign in with Google to save progress and AI reports across devices.'}
-              </p>
+            <div className="space-y-2">
+              {!sidebarCollapsed && (
+                <div className="flex items-center gap-2 text-xs text-[var(--gs-text-muted)]">
+                  <CloudOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{bn ? 'অফলাইন প্রিভিউ' : 'Offline Preview'}</span>
+                </div>
+              )}
               <button
                 type="button"
                 disabled={!authReady}
                 onClick={() => void handleGoogleSignIn()}
-                className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-50 cursor-pointer focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none"
+                className="w-full min-h-[36px] inline-flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
               >
-                <LogIn className="w-3.5 h-3.5" />
-                {bn ? 'গুগল সাইন ইন' : 'Sign in with Google'}
+                <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {!sidebarCollapsed && <span>{bn ? 'গুগল সাইন ইন' : 'Sign in'}</span>}
               </button>
             </div>
           )}
         </div>
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile / Tablet Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-950/75" onClick={() => setMobileMenuOpen(false)} />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-[#0F172A] border-r border-slate-800 flex flex-col">
-            <div className="h-16 px-4 flex items-center justify-between border-b border-slate-800">
+        <div className="fixed inset-0 z-[var(--z-drawer)] lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-950/75"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="relative z-10 w-72 max-w-[85vw] bg-[var(--gs-bg-secondary)] border-r border-[var(--gs-border)] flex flex-col">
+            <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--gs-border)]">
               <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-cyan-400" />
-                <span className="font-bold text-slate-100">GovShield AI</span>
+                <GovShieldMark size={24} className="shrink-0" />
+                <span className="font-bold text-sm text-[var(--gs-text-primary)]">
+                  GovShield Command (Z4)
+                </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label={bn ? 'মেনু বন্ধ করুন' : 'Close menu'}
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-300 hover:text-white cursor-pointer focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none"
+                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-3 space-y-2 border-b border-slate-800">
+            <div className="p-3 space-y-2 border-b border-[var(--gs-border)]">
               <button
                 type="button"
                 onClick={() => onReturnToWebsite(`/${language}`)}
-                className="w-full min-h-[44px] flex items-center gap-2 px-3 py-2 text-xs font-medium rounded-md bg-[#111827] border border-slate-800 text-slate-300"
+                className="w-full min-h-[38px] flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] text-[var(--gs-text-primary)] cursor-pointer"
               >
-                <ArrowLeft className="w-3.5 h-3.5" />
+                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{bn ? 'কর্পোরেট ওয়েবসাইট' : 'Corporate Website'}</span>
               </button>
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 text-[var(--gs-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={moduleFilter}
                   onChange={(e) => setModuleFilter(e.target.value)}
-                  placeholder={bn ? 'মডিউল খুঁজুন...' : 'Filter modules...'}
-                  className="w-full rounded-md border border-slate-800 bg-[#111827] pl-8 pr-7 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+                  placeholder={bn ? 'কমান্ড মডিউল খুঁজুন...' : 'Filter command modules...'}
+                  className="w-full rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] pl-8 pr-7 py-2 text-xs text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
-            <nav className="flex-1 flex flex-col min-h-0">
-              {renderNavList()}
+            <nav className="flex-1 flex flex-col min-h-0" aria-label="Mobile Z4 Command Navigation">
+              {renderNavList(false)}
             </nav>
           </aside>
         </div>
       )}
 
-      {/* Main Content */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-16 bg-[#0B1120]/90 backdrop-blur-md border-b border-slate-800/80 px-4 sm:px-8 flex items-center justify-between gap-3 sm:gap-4 transition-colors">
-          <div className="flex items-center gap-3 min-w-0">
+      {/* Main Content Shell */}
+      <div
+        className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-200 ${
+          sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-64'
+        }`}
+      >
+        <header className="sticky top-0 z-[var(--z-header)] h-14 bg-[var(--gs-bg-secondary)]/95 backdrop-blur-md border-b border-[var(--gs-border)] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-expanded={mobileMenuOpen}
-              aria-label={
-                mobileMenuOpen
-                  ? bn
-                    ? 'মেনু বন্ধ করুন'
-                    : 'Close menu'
-                  : bn
-                    ? 'মেনু খুলুন'
-                    : 'Open menu'
-              }
-              className="lg:hidden min-h-[44px] min-w-[44px] -ml-2 inline-flex items-center justify-center text-slate-300 hover:text-white cursor-pointer focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none"
+              aria-label={bn ? 'কমান্ড মেনু খুলুন' : 'Open command menu'}
+              className="lg:hidden min-h-[40px] min-w-[40px] -ml-1 inline-flex items-center justify-center rounded-md text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)] cursor-pointer shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2 text-sm text-slate-400 truncate">
-              <span className="hidden sm:inline font-medium text-slate-300">
-                {bn ? 'কমান্ড ও গভর্নেন্স' : 'Command & Governance'}
+            <div className="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
+              <span className="hidden sm:inline font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+                Z4 Command
               </span>
-              <span className="hidden sm:inline" aria-hidden="true">/</span>
-              <span className="font-semibold text-slate-100 truncate">
-                {bn ? activeNav.labelBn : activeNav.labelEn}
+              <span className="hidden sm:inline text-[var(--gs-text-muted)]" aria-hidden="true">/</span>
+              <span className="font-semibold text-[var(--gs-text-primary)] truncate">
+                {bn ? activeModule.labelBn : activeModule.labelEn}
               </span>
-              <span className="hidden md:inline-block font-mono text-[11px] text-cyan-400/80 bg-cyan-950/40 px-1.5 py-0.5 rounded border border-cyan-800/40 ml-1">
-                {activeNav.code}
-              </span>
-            </div>
-            <div className="hidden xl:flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-950/40 border border-emerald-800/40 text-emerald-300 ml-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              DEFCON 4 · Active
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* Live SSE Real-Time Event Feed Indicator */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Agency / Tenant Context Selector */}
+            <div className="hidden lg:flex items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs">
+              <select
+                aria-label={bn ? 'সক্রিয় সংস্থা নির্বাচন করুন' : 'Select active agency'}
+                value={selectedTenantId}
+                onChange={(e) => setSelectedTenantId(e.target.value)}
+                className="bg-transparent text-xs font-medium text-[var(--gs-text-primary)] focus:outline-none max-w-[160px]"
+              >
+                {tenants.length === 0 ? (
+                  <option value="">{bn ? 'সংস্থা নেই' : 'No Agencies'}</option>
+                ) : (
+                  tenants.map((t) => (
+                    <option key={t.tenantId} value={t.tenantId}>
+                      {bn && t.nameBn ? t.nameBn : t.nameEn || t.tenantId}
+                    </option>
+                  ))
+                )}
+              </select>
+              <button
+                type="button"
+                onClick={() => void loadTenants(isPlatformAdmin)}
+                aria-label={bn ? 'সংস্থা তালিকা রিফ্রেশ করুন' : 'Refresh agencies'}
+                className="p-0.5 text-[var(--gs-text-muted)] hover:text-emerald-500 cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loadingTenants ? 'animate-spin' : ''}`} />
+              </button>
+            </div>
+
+            {/* Real Backend Health & SSE Stream Status */}
             <div
-              className={`hidden md:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-mono ${
-                sseState.status === 'live'
-                  ? 'border-emerald-600/40 bg-emerald-950/30 text-emerald-300'
-                  : 'border-slate-800 bg-[#111827] text-slate-400'
-              }`}
-              title={sseState.lastEventAt ? `Last SSE sync ${sseState.lastEventAt} UTC` : 'SSE Event Stream'}
+              className="hidden xl:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-[11px] font-mono text-[var(--gs-text-secondary)] whitespace-nowrap"
+              title={
+                sseState.lastEventAt
+                  ? `Backend ${sseState.healthStatus} · SSE sync ${sseState.lastEventAt} UTC`
+                  : 'Live backend health and SSE event stream'
+              }
             >
-              <Bell className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
-              <span>
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  sseState.healthStatus === 'online'
+                    ? 'bg-emerald-500'
+                    : sseState.healthStatus === 'degraded'
+                      ? 'bg-amber-500'
+                      : 'bg-red-500'
+                }`}
+                aria-hidden="true"
+              />
+              <Bell className="w-3.5 h-3.5 text-[var(--gs-text-muted)]" aria-hidden="true" />
+              <span className="tabular-nums">
                 {sseState.status === 'live'
-                  ? `SSE Live (${sseState.eventCount})`
-                  : bn
-                    ? 'SSE সংযুক্ত হচ্ছে'
-                    : 'SSE Ready'}
+                  ? `API Live · SSE (${sseState.eventCount})`
+                  : sseState.healthStatus === 'online'
+                    ? 'API Live'
+                    : bn
+                      ? 'API অফলাইন'
+                      : 'API Offline'}
               </span>
             </div>
 
-            {/* WCAG 2.2 AA Light / Dark Theme Toggle */}
+            {/* Privacy Mode (Blur PII) & Print Report */}
             <button
               type="button"
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              aria-pressed={theme === 'light'}
+              onClick={() => setPrivacyMode((prev) => !prev)}
+              aria-pressed={privacyMode}
               aria-label={
-                theme === 'dark'
+                privacyMode
                   ? bn
-                    ? 'লাইট থিমে পরিবর্তন করুন'
-                    : 'Switch to light theme'
+                    ? 'প্রাইভেসি মোড বন্ধ করুন (PII দেখান)'
+                    : 'Disable Privacy Mode (show PII)'
                   : bn
-                    ? 'ডার্ক থিমে পরিবর্তন করুন'
-                    : 'Switch to dark theme'
+                    ? 'প্রাইভেসি মোড চালু করুন (PII ব্লার করুন)'
+                    : 'Enable Privacy Mode (blur PII)'
               }
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-800 bg-[#111827] px-2.5 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors cursor-pointer"
+              title={privacyMode ? (bn ? 'PII ব্লার সক্রিয়' : 'PII blur active') : bn ? 'প্রাইভেসি মোড' : 'Privacy mode'}
+              className={`gs-no-print hidden md:inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border transition-colors cursor-pointer ${
+                privacyMode
+                  ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
+                  : 'border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-emerald-500 hover:text-[var(--gs-text-primary)]'
+              }`}
             >
-              {theme === 'dark' ? (
-                <Sun className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
-              ) : (
-                <Moon className="w-3.5 h-3.5 text-cyan-500" aria-hidden="true" />
-              )}
-              <span className="hidden sm:inline">
-                {theme === 'dark' ? (bn ? 'লাইট' : 'Light') : bn ? 'ডার্ক' : 'Dark'}
-              </span>
+              {privacyMode ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
             </button>
 
-            {/* Cross-Link: Direct Enterprise SOC Console Access */}
+            <button
+              type="button"
+              onClick={() => window.print()}
+              aria-label={bn ? 'রিপোর্ট প্রিন্ট করুন' : 'Print report'}
+              title={bn ? 'প্রিন্ট / PDF' : 'Print / Save PDF'}
+              className="gs-no-print hidden xl:inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-emerald-500 hover:text-[var(--gs-text-primary)] cursor-pointer"
+            >
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+
+            {/* Dedicated Command Portal 3-State Theme Switcher */}
+            <ThemeModeSegmentedControl
+              value={commandThemePref}
+              onChange={setCommandThemePref}
+              bn={bn}
+              compact
+            />
+
+            {/* Cross-App Link to Separate Enterprise SOC Console (/console) */}
             <a
               href="/console"
-              className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-950/30 px-2.5 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/40 hover:text-cyan-100 hover:border-cyan-400/70 transition-colors whitespace-nowrap"
+              className="hidden sm:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] transition-colors whitespace-nowrap"
             >
-              <Shield className="w-3.5 h-3.5 text-cyan-400" />
+              <Shield className="w-3.5 h-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
               <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
             </a>
 
-            {/* Direct User Manual Link */}
+            {/* Direct Operator Manual Link */}
             <a
               href="/docs"
-              className="hidden xl:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-800 bg-[#111827] px-2.5 py-1.5 text-xs text-slate-300 hover:text-cyan-300 hover:border-slate-700 transition-colors whitespace-nowrap"
+              className="hidden xl:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] transition-colors whitespace-nowrap"
             >
-              <BookOpen className="w-3.5 h-3.5 text-cyan-400" />
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{bn ? 'ম্যানুয়াল' : 'Manual'}</span>
             </a>
 
-            {/* Return to Corporate Website */}
+            {/* Return to Public Corporate Website */}
             <button
               type="button"
               onClick={() => onReturnToWebsite(`/${language}`)}
-              className="hidden md:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-slate-800 bg-[#111827] px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-cyan-300 hover:border-cyan-500/50 transition-colors whitespace-nowrap cursor-pointer"
+              className="hidden md:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] transition-colors whitespace-nowrap cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-slate-400" />
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{bn ? 'ওয়েবসাইট' : 'Website'}</span>
             </button>
 
-            {/* Unified Dual-Pill Language Selector */}
+            {/* Bilingual Language Selector (বাংলা / EN) */}
             <div
               role="group"
               aria-label={bn ? 'ভাষা পরিবর্তন করুন' : 'Switch language'}
-              className="flex items-center p-0.5 bg-[#111827] border border-slate-800 rounded-md shrink-0"
+              className="flex items-center p-0.5 bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] rounded-md shrink-0"
             >
               <button
                 type="button"
                 onClick={() => setLanguage('bn')}
+                aria-pressed={language === 'bn'}
                 className={`px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
                   language === 'bn'
-                    ? 'bg-[#162033] text-cyan-300'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
+                    : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)]'
                 }`}
               >
                 বাংলা
@@ -589,10 +894,11 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
               <button
                 type="button"
                 onClick={() => setLanguage('en')}
+                aria-pressed={language === 'en'}
                 className={`px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
                   language === 'en'
-                    ? 'bg-[#162033] text-cyan-300'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
+                    : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)]'
                 }`}
               >
                 EN
@@ -601,110 +907,161 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
           </div>
         </header>
 
-        {/* Persistent Z4 Demarcation Bar */}
-        <div className="border-b border-slate-800 bg-[#090D1A] px-4 sm:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-          <div className="flex items-center gap-2 text-slate-300">
-            <div className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-            <span className="text-cyan-400 font-semibold tracking-wide">Z4-Privileged-Management</span>
-            <span aria-hidden="true" className="text-slate-600">·</span>
-            <span className="text-emerald-400 font-medium">
-              {bn ? 'সার্ভার-যাচাইকৃত সেশন' : 'Server-Verified Session'}
-            </span>
-            {user?.email && (
-              <>
-                <span aria-hidden="true" className="text-slate-600 hidden sm:inline">·</span>
-                <span className="text-slate-400 truncate max-w-[200px] sm:max-w-none hidden sm:inline">{user.email}</span>
-              </>
-            )}
-          </div>
-          <div className="hidden md:flex items-center gap-2 text-slate-400 text-[11px]">
-            <span className="text-slate-300 font-medium">{bn ? 'অখণ্ডতা:' : 'Integrity:'}</span>
-            <span>
-              {bn
-                ? 'WORM অডিট চেইন · ৪-আইজ গভর্নেন্স · এয়ার-গ্যাপ সমতুল্য'
-                : 'WORM Audit Ledger · 4-Eyes Governance · Sovereign Air-Gap'}
-            </span>
-          </div>
-        </div>
-
-        {/* 4 Connected Enterprise Portals Quick-Switcher */}
+        {/* Cross-Application Boundary Bar — Links to Separate Portals Without Merging Shells */}
         <nav
-          aria-label={bn ? 'সংযুক্ত ৪টি এন্টারপ্রাইজ পোর্টাল' : 'Four Connected Enterprise Portals'}
-          className="gs-surface-bar border-b border-slate-800 bg-[#0F172A]/80 px-4 sm:px-8 py-2.5 flex flex-wrap items-center gap-2"
+          aria-label={bn ? 'পৃথক GovShield অ্যাপ্লিকেশনসমূহ' : 'Separate GovShield Applications'}
+          className="border-b border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-3 sm:px-6 py-2 flex items-center justify-between gap-2 overflow-x-auto text-xs"
         >
-          <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 mr-1">
-            {bn ? '৪টি সংযুক্ত পোর্টাল:' : 'Connected Portals:'}
-          </span>
-          {[
-            {
-              key: 'siem' as TabKey,
-              labelBn: '১. SOC অ্যানালিস্ট কনসোল',
-              labelEn: '1. SOC Analyst Console',
-            },
-            {
-              key: 'forensic_custody' as TabKey,
-              labelBn: '২. AI ফরেনসিক স্টুডিও',
-              labelEn: '2. AI Forensic Studio',
-            },
-            {
-              key: 'detections' as TabKey,
-              labelBn: '৩. AI রুল বিল্ডার (Sigma)',
-              labelEn: '3. AI Rule Builder (Sigma)',
-            },
-            {
-              key: 'sector_modules' as TabKey,
-              labelBn: '৪. এক্সিকিউটিভ CISO ও গভর্নেন্স',
-              labelEn: '4. Executive CISO & Governance',
-            },
-          ].map((portal) => {
-            const isCurrent = activeTab === portal.key;
-            return (
-              <button
-                key={portal.key}
-                type="button"
-                aria-pressed={isCurrent}
-                onClick={() => handleNavClick(portal.key)}
-                className={`min-h-[36px] px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
-                  isCurrent
-                    ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-200'
-                    : 'bg-[#111827] border-slate-800 text-slate-300 hover:border-cyan-500/40 hover:text-cyan-300'
-                }`}
-              >
-                {bn ? portal.labelBn : portal.labelEn}
-              </button>
-            );
-          })}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-[11px] font-mono text-[var(--gs-text-muted)] mr-1 whitespace-nowrap">
+              {bn ? 'Z4 দ্রুত অ্যাক্সেস:' : 'Z4 Quick Views:'}
+            </span>
+            {(
+              [
+                { key: 'overview' as TabKey, en: 'Executive Overview', bn: 'এক্সিকিউটিভ ওভারভিউ' },
+                { key: 'soar_approvals' as TabKey, en: 'Approval Center', bn: 'অনুমোদন কেন্দ্র' },
+                { key: 'risks' as TabKey, en: 'Risk Register', bn: 'ঝুঁকি রেজিস্টার' },
+                { key: 'backup' as TabKey, en: 'Backup & DR', bn: 'ব্যাকআপ ও DR' },
+                { key: 'logs' as TabKey, en: 'WORM Audit', bn: 'WORM অডিট' },
+              ] as const
+            ).map((item) => {
+              const active = activeTab === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => handleNavClick(item.key)}
+                  className={`relative px-2.5 py-1 rounded-md font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
+                      : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)]'
+                  }`}
+                >
+                  {bn ? item.bn : item.en}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-2 right-2 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden xl:flex items-center gap-2 text-[11px] text-[var(--gs-text-muted)] shrink-0">
+            <span>{bn ? 'অন্যান্য পোর্টাল:' : 'Separate Portals:'}</span>
+            <a href="/console/soc" className="hover:text-[var(--accent-primary)] whitespace-nowrap">
+              {bn ? 'SOC কনসোল' : 'SOC Console'}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a href="/console/forensics" className="hover:text-[var(--accent-primary)] whitespace-nowrap">
+              {bn ? 'ফরেনসিক স্টুডিও' : 'Forensic Studio'}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a href="/console/rules" className="hover:text-[var(--accent-primary)] whitespace-nowrap">
+              {bn ? 'রুল বিল্ডার' : 'Rule Builder'}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a href="/console/executive" className="hover:text-[var(--accent-primary)] whitespace-nowrap">
+              {bn ? 'এক্সিকিউটিভ CISO' : 'Executive CISO'}
+            </a>
+          </div>
         </nav>
 
-        <main id="command-main" tabIndex={-1} className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-8 py-6 sm:py-8">
-          {activeTab === 'foundation' && <PlatformFoundationPanel locale={language} />}
-          {activeTab === 'registry' && <NationalAssetRegistryPanel locale={language} />}
-          {activeTab === 'siem' && <SocCoreSiemPanel locale={language} />}
-          {activeTab === 'detections' && <DetectionEngineeringPanel locale={language} />}
-          {activeTab === 'forensic_custody' && <ForensicCustodyPanel locale={language} />}
-          {activeTab === 'intel_vuln' && <ThreatIntelVulnPanel locale={language} />}
-          {activeTab === 'soar_approvals' && <SoarApprovalsPanel locale={language} />}
-          {activeTab === 'sector_modules' && <SectorModulesPanel locale={language} />}
-          {activeTab === 'backup' && <SovereignBackupPanel locale={language} />}
-          {activeTab === 'logs' && <UnifiedPlatformLogsPanel locale={language} />}
-          {activeTab === 'finops' && <FinOpsCostPanel locale={language} />}
-          {activeTab === 'comms' && <SecureTeamCommsPanel locale={language} />}
-          {activeTab === 'roadmap' && (
-            <RoadmapGovernanceView
-              locale={language}
-              onNavigateToPhase={(key) => setActiveTab(key as TabKey)}
-            />
-          )}
-          {activeTab === 'phases' && (
-            <PhasesView activePhaseId={activePhaseId} onSelectPhase={setActivePhaseId} />
-          )}
-          {activeTab === 'risks' && <RisksView />}
-          {activeTab === 'overview' && (
-            <OverviewView onSelectPhase={handleSelectPhaseFromGantt} onNavigate={setActiveTab} />
-          )}
-          {activeTab === 'gates' && <GatesChecklistView />}
-          {activeTab === 'finance' && <FinanceHiringView />}
-          {activeTab === 'forensics' && <ForensicStudioView />}
+        <main
+          id="command-main"
+          tabIndex={-1}
+          className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5"
+        >
+          {/* Mobile / Tablet Agency Selector */}
+          <div className="flex lg:hidden items-center justify-between gap-2 rounded-lg border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-3 py-2 text-xs">
+            <label htmlFor="command-mobile-tenant" className="font-mono text-[var(--gs-text-muted)]">
+              {bn ? 'সংস্থা:' : 'AGENCY:'}
+            </label>
+            <select
+              id="command-mobile-tenant"
+              value={selectedTenantId}
+              onChange={(e) => setSelectedTenantId(e.target.value)}
+              className="flex-1 bg-transparent font-medium text-[var(--gs-text-primary)] focus:outline-none min-h-[34px]"
+            >
+              {tenants.length === 0 ? (
+                <option value="">{bn ? 'সংস্থা নেই' : 'No Agencies'}</option>
+              ) : (
+                tenants.map((t) => (
+                  <option key={t.tenantId} value={t.tenantId}>
+                    {bn && t.nameBn ? t.nameBn : t.nameEn || t.tenantId}
+                  </option>
+                ))
+              )}
+            </select>
+            <button
+              type="button"
+              onClick={() => void loadTenants(isPlatformAdmin)}
+              aria-label={bn ? 'সংস্থা রিফ্রেশ করুন' : 'Refresh agencies'}
+              className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center text-[var(--gs-text-muted)] hover:text-emerald-500 cursor-pointer"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingTenants ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+
+          {/* Dedicated Z4 Privileged Executive Header & Real KPIs */}
+          <CommandExecutiveHeader
+            activeModule={activeModule}
+            bn={bn}
+            verifiedSession={verifiedSession}
+            sessionError={sessionError}
+            tenantId={selectedTenantId}
+            tenantName={activeTenantName}
+            summary={executiveSummary}
+            summaryLoading={summaryLoading}
+            summaryError={summaryError}
+            onRefreshSummary={() => void refreshSummary()}
+            onOpenApprovals={() => handleNavClick('soar_approvals')}
+            onOpenAuditLogs={() => handleNavClick('logs')}
+          />
+
+          {/* Active Command Portal Module Viewport (All 19 Existing Modules Preserved Intact) */}
+          <div className="gs-module-viewport">
+            <Suspense
+              fallback={
+                <div className="p-8 text-xs font-mono text-[var(--gs-text-secondary)]">
+                  Loading workspace module...
+                </div>
+              }
+            >
+              {activeTab === 'foundation' && <PlatformFoundationPanel locale={language} />}
+              {activeTab === 'registry' && <NationalAssetRegistryPanel locale={language} />}
+              {activeTab === 'siem' && <SocCoreSiemPanel locale={language} />}
+              {activeTab === 'detections' && <DetectionEngineeringPanel locale={language} />}
+              {activeTab === 'forensic_custody' && <ForensicCustodyPanel locale={language} />}
+              {activeTab === 'intel_vuln' && <ThreatIntelVulnPanel locale={language} />}
+              {activeTab === 'soar_approvals' && <SoarApprovalsPanel locale={language} />}
+              {activeTab === 'sector_modules' && <SectorModulesPanel locale={language} />}
+              {activeTab === 'backup' && <SovereignBackupPanel locale={language} />}
+              {activeTab === 'logs' && (
+                <UnifiedPlatformLogsPanel locale={language} tenantId={selectedTenantId} />
+              )}
+              {activeTab === 'finops' && <FinOpsCostPanel locale={language} />}
+              {activeTab === 'comms' && <SecureTeamCommsPanel locale={language} />}
+              {activeTab === 'roadmap' && (
+                <RoadmapGovernanceView
+                  locale={language}
+                  onNavigateToPhase={(key) => setActiveTab(key as TabKey)}
+                />
+              )}
+              {activeTab === 'phases' && (
+                <PhasesView activePhaseId={activePhaseId} onSelectPhase={setActivePhaseId} />
+              )}
+              {activeTab === 'risks' && <RisksView />}
+              {activeTab === 'overview' && (
+                <OverviewView onSelectPhase={handleSelectPhaseFromGantt} onNavigate={setActiveTab} />
+              )}
+              {activeTab === 'gates' && <GatesChecklistView />}
+              {activeTab === 'finance' && <FinanceHiringView />}
+              {activeTab === 'forensics' && <ForensicStudioView />}
+            </Suspense>
+          </div>
         </main>
       </div>
 
@@ -712,17 +1069,35 @@ const CommandShell: React.FC<CommandPortalProps> = ({ onReturnToWebsite }) => {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-md border text-xs font-medium shadow-lg ${
+          className={`fixed bottom-5 right-5 z-[var(--z-toast)] px-4 py-2.5 rounded-md border text-xs font-medium shadow-lg ${
             toast.tone === 'error'
               ? 'bg-red-950/95 border-red-700 text-red-200'
               : toast.tone === 'info'
-                ? 'bg-[#111827] border-slate-700 text-slate-200'
+                ? 'bg-[var(--gs-bg-surface)] border-[var(--gs-border-strong)] text-[var(--gs-text-primary)]'
                 : 'bg-emerald-950/95 border-emerald-700 text-emerald-200'
           }`}
         >
           {toast.message}
         </div>
       )}
+
+      <ConfirmationDialog
+        open={signOutDialogOpen}
+        title={bn ? 'Z4 কমান্ড সেশন সাইন আউট নিশ্চিত করুন' : 'Confirm Z4 Command Session Sign Out'}
+        description={
+          bn
+            ? 'সাইন আউট করলে আপনার প্রিভিলেজড Z4 কমান্ড সেশন বন্ধ হবে এবং পুনরায় প্রবেশে প্রমাণীকরণ প্রয়োজন হবে।'
+            : 'Signing out closes your privileged Z4 Command Portal session. Re-entry will require verified authentication.'
+        }
+        confirmLabel={bn ? 'সাইন আউট করুন' : 'Sign Out'}
+        cancelLabel={bn ? 'বাতিল করুন' : 'Cancel'}
+        destructive
+        onCancel={() => setSignOutDialogOpen(false)}
+        onConfirm={() => {
+          setSignOutDialogOpen(false);
+          void handleSignOut();
+        }}
+      />
     </div>
   );
 };

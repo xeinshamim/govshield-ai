@@ -39,27 +39,27 @@ export function HomeView({ locale }: HomeViewProps) {
   };
 
   return (
-    <div className="divide-y divide-slate-800/80">
-      {/* Sections 1, 2 & 3: Hero + Dominant Visual + Brand Trust Statement */}
+    <div className="divide-y divide-[var(--border-subtle)]">
+      {/* Hero + Dominant Visual + Brand Trust Strip */}
       <section className="pt-12 sm:pt-16 pb-16 sm:pb-20">
         <Container className="space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch gs-reveal">
             <div className="lg:col-span-6 flex flex-col justify-center space-y-6">
-              <div className="text-xs font-mono text-cyan-400">
+              <div className="text-xs font-mono font-medium uppercase tracking-wider text-[var(--accent-primary)]">
                 {bn
-                  ? 'সার্বভৌম স্বয়ংক্রিয় সাইবার প্রতিরক্ষা · বাংলাদেশ'
-                  : 'Sovereign Autonomous Cyber Defense · Bangladesh'}
+                  ? 'সার্বভৌম মানব-অনুমোদিত সাইবার প্রতিরক্ষা · বাংলাদেশ'
+                  : 'Sovereign Human-Authorized Cyber Defense · Bangladesh'}
               </div>
 
-              <h1 className="text-[clamp(2.25rem,4vw,3.5rem)] font-bold leading-[1.12] tracking-tight text-slate-100">
+              <h1 className="text-[clamp(2.25rem,4vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.025em] text-[var(--text-primary)] text-balance">
                 {SITE_BRAND.tagline[locale]}
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-200 leading-relaxed max-w-xl">
+              <p className="text-base sm:text-lg text-[var(--text-primary)]/90 leading-[1.55] max-w-[65ch] text-pretty">
                 {SITE_BRAND.supportingStatement[locale]}
               </p>
 
-              <p className="text-sm text-slate-400 leading-relaxed max-w-xl">
+              <p className="text-sm text-[var(--text-secondary)] leading-[1.6] max-w-[65ch] text-pretty">
                 {bn
                   ? 'ব্যাংক, সরকারি প্রতিষ্ঠান ও ক্রিটিক্যাল ন্যাশনাল ইনফ্রাস্ট্রাকচারের জন্য কানেক্টেড অন-প্রেমিস ও সম্পূর্ণ এয়ার-গ্যাপড সাইবার প্রতিরক্ষা আর্কিটেকচার।'
                   : 'Connected on-premises and air-gapped cyber defense architecture engineered for banks, government institutions, and critical national infrastructure.'}
@@ -69,25 +69,29 @@ export function HomeView({ locale }: HomeViewProps) {
                 <button
                   type="button"
                   onClick={() => handleRequestQuote('pilot_poc')}
-                  className="inline-flex items-center gap-2 min-h-[44px] px-5 py-3 text-sm font-semibold rounded-md bg-cyan-500 text-slate-950 hover:bg-cyan-400 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-2 min-h-[44px] px-5 py-3 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {bn ? 'আর্কিটেকচার ব্রিফিং অনুরোধ' : 'Request Architecture Briefing'}
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <Link
                   href={`${prefix}/platform`}
-                  className="text-sm font-semibold text-slate-300 hover:text-cyan-300 transition-colors whitespace-nowrap"
+                  className="inline-flex items-center min-h-[44px] px-4 py-2.5 text-sm font-semibold rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors whitespace-nowrap"
                 >
-                  {bn ? 'প্ল্যাটফর্ম আর্কিটেকচার দেখুন →' : 'Explore Platform Architecture →'}
+                  {bn ? 'প্ল্যাটফর্ম আর্কিটেকচার দেখুন' : 'Explore Platform Architecture'}
                 </Link>
               </div>
             </div>
 
             <div className="lg:col-span-6 flex">
-              <div className="relative w-full aspect-16/9 lg:aspect-auto lg:h-full min-h-[280px] rounded-lg overflow-hidden border border-slate-800 bg-[#0F172A]">
+              <div className="relative w-full aspect-16/9 lg:aspect-auto lg:h-full min-h-[280px] rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[#080C14]">
                 {!heroImgError ? (
                   <img
                     src={SITE_BRAND.heroImage}
+                    width={1280}
+                    height={720}
+                    decoding="async"
+                    fetchPriority="high"
                     alt={
                       bn
                         ? 'GovShield AI সার্বভৌম অন-প্রেমিস ডেটা সেন্টার প্রতিরক্ষা'
@@ -98,12 +102,12 @@ export function HomeView({ locale }: HomeViewProps) {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-[#0F172A] to-[#162033] text-slate-400">
-                    <Server className="w-10 h-10 text-cyan-400" aria-hidden="true" />
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-[#0D131F] text-slate-400">
+                    <Server className="w-10 h-10 text-emerald-400" aria-hidden="true" />
                     <span className="text-xs font-mono">GovShield AI Sovereign Infrastructure</span>
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0A0F1E]/85 via-[#0A0F1E]/25 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#080C14]/90 via-[#080C14]/25 to-transparent" />
                 <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-200">
                   <span>
                     {bn
@@ -118,9 +122,8 @@ export function HomeView({ locale }: HomeViewProps) {
             </div>
           </div>
 
-          {/* Section 3: Brand Trust Statement (Unboxed Typographic Strip — Zero Fake Claims) */}
           <MetaStrip
-            className="pt-8 border-t border-slate-800/90"
+            className="pt-8 border-t border-[var(--border-subtle)]"
             items={[
               bn ? '১০০% অন-প্রেমিস ডেটা রেসিডেন্সি' : '100% On-Premises Data Residency',
               bn ? 'লোকাল AI ইনফারেন্স (vLLM / Ollama)' : 'Local AI Inference (vLLM / Ollama)',
@@ -131,27 +134,27 @@ export function HomeView({ locale }: HomeViewProps) {
         </Container>
       </section>
 
-      {/* Section 4: Sovereign Cybersecurity Introduction */}
+      {/* Sovereign Cybersecurity Introduction */}
       <section className="py-16 sm:py-20">
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5 space-y-2.5">
-              <div className="text-xs font-mono text-cyan-400">
+              <div className="text-xs font-mono font-medium uppercase tracking-wider text-[var(--accent-primary)]">
                 {bn ? 'কেন সার্বভৌম সাইবার প্রতিরক্ষা' : 'Why Sovereign Cyber Defense'}
               </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-100 leading-tight">
+              <h2 className="text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.02em] text-[var(--text-primary)] leading-[1.2] text-balance">
                 {bn
                   ? 'বিদেশি ক্লাউড নির্ভরতা ছাড়াই জাতীয় ও আর্থিক নেটওয়ার্কের পূর্ণ নিয়ন্ত্রণ'
                   : 'Complete Operational Control Without External Cloud Dependency'}
               </h2>
             </div>
-            <div className="lg:col-span-7 space-y-4 text-sm sm:text-base text-slate-300 leading-relaxed">
+            <div className="lg:col-span-7 space-y-4 text-sm sm:text-base text-[var(--text-secondary)] leading-[1.6] max-w-[65ch] text-pretty">
               <p>
                 {bn
                   ? 'GovShield AI Technologies একটি স্বতন্ত্র, অন-প্রেমিস ও এয়ার-গ্যাপড সাইবার প্রতিরক্ষা প্ল্যাটফর্ম নির্মাণ করছে—যা বিশেষভাবে বাংলাদেশের ব্যাংক, সরকারি মন্ত্রণালয় এবং ক্রিটিক্যাল ইনফ্রাস্ট্রাকচারের বাস্তব নিরাপত্তা, নিয়ন্ত্রক নীতিমালা ও ডেটা সার্বভৌমত্বের চাহিদা পূরণে ডিজাইন করা।'
-                  : 'GovShield AI Technologies is engineering an autonomous, on-premises and air-gapped cyber defense platform purpose-built for the security, compliance, and data residency mandates of Bangladesh banks, government agencies, and critical infrastructure.'}
+                  : 'GovShield AI Technologies is engineering a sovereign, human-authorized on-premises and air-gapped cyber defense platform purpose-built for the security, compliance, and data residency mandates of Bangladesh banks, government agencies, and critical infrastructure.'}
               </p>
-              <p className="text-slate-400">
+              <p className="text-[var(--text-muted)]">
                 {bn
                   ? 'আমাদের ২৪ মাসের প্রকৌশল রোডম্যাপ ধাপে ধাপে স্বচ্ছভাবে বাস্তবায়িত হচ্ছে—কর্পোরেট ওয়েবসাইট ও আর্কিটেকচার ফাউন্ডেশন থেকে শুরু করে কোর এন্ডপয়েন্ট এজেন্ট, Sigma ডিটেকশন, লোকাল AI ও অনুমোদিত পাইলট ভ্যালিডেশন পর্যন্ত।'
                   : 'Our 24-month engineering program advances through verifiable acceptance gates—moving methodically from architectural foundation to core endpoint telemetry, Sigma detection, local AI intelligence, independent testing, and authorized pilot deployments.'}
@@ -161,7 +164,7 @@ export function HomeView({ locale }: HomeViewProps) {
         </Container>
       </section>
 
-      {/* Section 5: Threat Landscape */}
+      {/* Threat Landscape */}
       <section className="py-16 sm:py-20">
         <Container className="space-y-10">
           <SectionHeader
@@ -172,25 +175,25 @@ export function HomeView({ locale }: HomeViewProps) {
                 : 'Four Core Threat Vectors Facing Critical Infrastructure'
             }
           />
-          <div className="bg-[#111827] border border-slate-800 rounded-lg overflow-hidden grid grid-cols-1 md:grid-cols-2">
+          <div className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
             {THREAT_LANDSCAPE_ITEMS.map((item, idx) => (
               <article
                 key={item.index}
                 className={`p-6 sm:p-7 space-y-4 flex flex-col justify-between ${
-                  idx > 0 ? 'border-t border-slate-800' : ''
+                  idx > 0 ? 'border-t border-[var(--border-subtle)]' : ''
                 } ${idx === 1 ? 'md:border-t-0' : ''} ${
-                  idx % 2 === 0 ? 'md:border-r md:border-slate-800' : ''
+                  idx % 2 === 0 ? 'md:border-r md:border-[var(--border-subtle)]' : ''
                 }`}
               >
                 <div className="space-y-2.5">
-                  <div className="text-xs font-mono text-cyan-400">
-                    {item.index}. {item.title[locale]}
-                  </div>
-                  <p className="text-sm text-slate-300 leading-relaxed">
+                  <h3 className="text-base font-semibold text-[var(--text-primary)] leading-snug">
+                    {item.title[locale]}
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] leading-[1.6] max-w-[65ch] text-pretty">
                     {item.description[locale]}
                   </p>
                 </div>
-                <div className="pt-3 border-t border-slate-800/80 text-xs font-mono text-emerald-400">
+                <div className="pt-3 border-t border-[var(--border-subtle)] text-xs font-mono text-[var(--accent-primary)]">
                   {item.defense[locale]}
                 </div>
               </article>
@@ -199,7 +202,7 @@ export function HomeView({ locale }: HomeViewProps) {
         </Container>
       </section>
 
-      {/* Section 6: Four Core Product Modules (Asymmetric Bento Grid) */}
+      {/* Four Core Product Modules (Asymmetric Bento Grid) */}
       <section className="py-16 sm:py-20">
         <Container className="space-y-10">
           <SectionHeader
@@ -220,32 +223,34 @@ export function HomeView({ locale }: HomeViewProps) {
               return (
                 <article
                   key={mod.id}
-                  className={`${spanClass} bg-[#111827] border border-slate-800 rounded-lg p-6 sm:p-7 flex flex-col justify-between space-y-5`}
+                  className={`${spanClass} bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 sm:p-7 flex flex-col justify-between space-y-5`}
                 >
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                      <span className="text-cyan-400 font-semibold">
-                        {mod.index}. {mod.name}
-                      </span>
-                      <span className="text-slate-400">{mod.stage[locale]}</span>
+                      <span className="text-[var(--accent-primary)] font-semibold">{mod.name}</span>
+                      <span className="text-[var(--text-muted)]">{mod.stage[locale]}</span>
                     </div>
-                    <h3 className="text-xl font-bold text-slate-100">{mod.headline[locale]}</h3>
-                    <p className="text-sm text-slate-300 leading-relaxed">{mod.summary[locale]}</p>
+                    <h3 className="text-lg font-semibold text-[var(--text-primary)] leading-snug">
+                      {mod.headline[locale]}
+                    </h3>
+                    <p className="text-sm text-[var(--text-secondary)] leading-[1.6] max-w-[65ch] text-pretty">
+                      {mod.summary[locale]}
+                    </p>
                   </div>
 
-                  <div className="space-y-4 pt-4 border-t border-slate-800">
-                    <ul className="space-y-2 text-sm text-slate-200">
+                  <div className="space-y-4 pt-4 border-t border-[var(--border-subtle)]">
+                    <ul className="space-y-2 text-sm text-[var(--text-primary)]/90">
                       {mod.capabilities.map((cap, cIdx) => (
                         <li key={cIdx} className="flex items-start gap-2.5">
                           <Check
-                            className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"
+                            className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5"
                             aria-hidden="true"
                           />
                           <span>{cap[locale]}</span>
                         </li>
                       ))}
                     </ul>
-                    <div className="text-xs font-mono text-slate-400">{mod.techLine}</div>
+                    <div className="text-xs font-mono text-[var(--text-muted)]">{mod.techLine}</div>
                   </div>
                 </article>
               );
@@ -254,7 +259,7 @@ export function HomeView({ locale }: HomeViewProps) {
         </Container>
       </section>
 
-      {/* Sections 7, 8 & 9: Platform Architecture + Connected & Air-Gapped Profiles */}
+      {/* Platform Architecture + Connected & Air-Gapped Profiles */}
       <section className="py-16 sm:py-20">
         <Container className="space-y-10">
           <SectionHeader
@@ -275,7 +280,7 @@ export function HomeView({ locale }: HomeViewProps) {
         </Container>
       </section>
 
-      {/* Section 10: Industries Served */}
+      {/* Industries Served */}
       <section className="py-16 sm:py-20">
         <Container className="space-y-10">
           <SectionHeader
@@ -292,18 +297,34 @@ export function HomeView({ locale }: HomeViewProps) {
             {INDUSTRIES_LIST.map((sector) => (
               <article
                 key={sector.id}
-                className="bg-[#111827] border border-slate-800 rounded-lg p-6 flex flex-col justify-between space-y-5"
+                className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 flex flex-col justify-between space-y-5"
               >
                 <div className="space-y-2.5">
-                  <div className="text-xs font-mono text-cyan-400">{sector.index}</div>
-                  <h3 className="text-lg font-bold text-slate-100">{sector.title[locale]}</h3>
-                  <p className="text-sm text-slate-300 leading-relaxed">{sector.summary[locale]}</p>
+                  <div className="text-xs font-mono uppercase tracking-wider text-[var(--accent-primary)]">
+                    {sector.id === 'banking'
+                      ? bn
+                        ? 'আর্থিক খাত'
+                        : 'Financial Sector'
+                      : sector.id === 'government'
+                        ? bn
+                          ? 'জাতীয় প্রশাসন'
+                          : 'Public Sector'
+                        : bn
+                          ? 'ক্রিটিক্যাল অবকাঠামো'
+                          : 'Critical Infrastructure'}
+                  </div>
+                  <h3 className="text-lg font-semibold text-[var(--text-primary)] leading-snug">
+                    {sector.title[locale]}
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
+                    {sector.summary[locale]}
+                  </p>
                 </div>
-                <ul className="space-y-2 pt-4 border-t border-slate-800 text-xs text-slate-300">
+                <ul className="space-y-2 pt-4 border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
                   {sector.highlights.map((h, i) => (
                     <li key={i} className="flex items-start gap-2">
                       <Check
-                        className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5"
+                        className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0 mt-0.5"
                         aria-hidden="true"
                       />
                       <span>{h[locale]}</span>
@@ -316,7 +337,7 @@ export function HomeView({ locale }: HomeViewProps) {
         </Container>
       </section>
 
-      {/* Section 11: Security & Trust Pillars */}
+      {/* Security & Trust Pillars */}
       <section className="py-16 sm:py-20">
         <Container className="space-y-10">
           <SectionHeader
@@ -333,11 +354,12 @@ export function HomeView({ locale }: HomeViewProps) {
             {TRUST_PILLARS.map((pillar) => (
               <div
                 key={pillar.index}
-                className="border-t border-slate-800 pt-5 space-y-2.5"
+                className="border-t border-[var(--border-subtle)] pt-5 space-y-2.5"
               >
-                <div className="text-xs font-mono text-emerald-400">{pillar.index}</div>
-                <h3 className="text-base font-bold text-slate-100">{pillar.title[locale]}</h3>
-                <p className="text-sm text-slate-300 leading-relaxed">
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                  {pillar.title[locale]}
+                </h3>
+                <p className="text-sm text-[var(--text-secondary)] leading-[1.6] max-w-[65ch] text-pretty">
                   {pillar.description[locale]}
                 </p>
               </div>
@@ -346,7 +368,7 @@ export function HomeView({ locale }: HomeViewProps) {
         </Container>
       </section>
 
-      {/* Section 12: Enterprise Engagement */}
+      {/* Enterprise Engagement */}
       <section className="py-16 sm:py-20">
         <Container className="space-y-10">
           <SectionHeader
@@ -361,21 +383,23 @@ export function HomeView({ locale }: HomeViewProps) {
             {ENGAGEMENT_MODELS.map((model) => (
               <article
                 key={model.id}
-                className="bg-[#111827] border border-slate-800 rounded-lg p-6 flex flex-col justify-between space-y-6"
+                className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 flex flex-col justify-between space-y-6"
               >
                 <div className="space-y-3">
-                  <div className="text-xs font-mono text-slate-400">
-                    {model.index} · {model.audience[locale]}
+                  <div className="text-xs font-mono text-[var(--text-muted)]">
+                    {model.audience[locale]}
                   </div>
-                  <h3 className="text-lg font-bold text-slate-100">{model.title[locale]}</h3>
-                  <p className="text-sm text-slate-300 leading-relaxed">
+                  <h3 className="text-lg font-semibold text-[var(--text-primary)] leading-snug">
+                    {model.title[locale]}
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
                     {model.description[locale]}
                   </p>
-                  <ul className="space-y-2 pt-3 border-t border-slate-800 text-xs text-slate-200">
+                  <ul className="space-y-2 pt-3 border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
                     {model.includes.map((inc, idx) => (
                       <li key={idx} className="flex items-start gap-2">
                         <Check
-                          className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5"
+                          className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0 mt-0.5"
                           aria-hidden="true"
                         />
                         <span>{inc[locale]}</span>
@@ -387,7 +411,7 @@ export function HomeView({ locale }: HomeViewProps) {
                 <button
                   type="button"
                   onClick={() => handleRequestQuote(model.id)}
-                  className="w-full min-h-[44px] py-2.5 px-4 text-xs font-semibold rounded-md bg-[#162033] border border-slate-700 text-slate-100 hover:border-cyan-500 hover:text-cyan-300 transition-colors cursor-pointer"
+                  className="w-full min-h-[44px] py-2.5 px-4 text-xs font-semibold rounded-md bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
                 >
                   {bn ? 'কাস্টম কোটেশন অনুরোধ করুন' : 'Request Custom Quote'}
                 </button>
@@ -397,7 +421,7 @@ export function HomeView({ locale }: HomeViewProps) {
         </Container>
       </section>
 
-      {/* Section 13: Founding Leadership & Governance */}
+      {/* Founding Leadership & Governance */}
       <section className="py-16 sm:py-20">
         <Container className="space-y-10">
           <SectionHeader
@@ -410,45 +434,60 @@ export function HomeView({ locale }: HomeViewProps) {
             actionHref={`${prefix}/company`}
             actionLabel={bn ? 'কোম্পানি প্রোফাইল দেখুন →' : 'Company Profile →'}
           />
-          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-800 border border-slate-800 rounded-lg bg-[#111827]/70 overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[var(--border-subtle)] border border-[var(--border-subtle)] rounded-xl bg-[var(--surface)] gs-card-elevated overflow-hidden">
             {LEADERSHIP_ROLES.map((leader, idx) => (
               <div key={idx} className="p-6 sm:p-7 space-y-3">
-                <div className="text-xs font-mono text-cyan-400">0{idx + 1}</div>
-                <h3 className="text-base font-bold text-slate-100">{leader.role[locale]}</h3>
-                <p className="text-xs font-mono text-emerald-400">{leader.focus[locale]}</p>
-                <p className="text-sm text-slate-300 leading-relaxed">{leader.summary[locale]}</p>
+                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                  {leader.role[locale]}
+                </h3>
+                <p className="text-xs font-mono text-[var(--accent-primary)]">
+                  {leader.focus[locale]}
+                </p>
+                <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
+                  {leader.summary[locale]}
+                </p>
               </div>
             ))}
           </div>
         </Container>
       </section>
 
-      {/* Section 14: Inline Contact Section */}
+      {/* Inline Contact Section */}
       <section id="home-contact" className="py-16 sm:py-20">
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5 space-y-4">
-              <div className="text-xs font-mono text-cyan-400">
+              <div className="text-xs font-mono font-medium uppercase tracking-wider text-[var(--accent-primary)]">
                 {bn ? 'এন্টারপ্রাইজ যোগাযোগ' : 'Enterprise Contact'}
               </div>
-              <h2 className="text-2xl sm:text-3xl font-bold text-slate-100">
+              <h2 className="text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.02em] text-[var(--text-primary)] leading-[1.2] text-balance">
                 {bn
                   ? 'আর্কিটেকচার ব্রিফিং বা পাইলট মূল্যায়নের জন্য যোগাযোগ করুন'
                   : 'Schedule an Architecture Briefing or Pilot Review'}
               </h2>
-              <p className="text-sm text-slate-300 leading-relaxed">
+              <p className="text-sm text-[var(--text-secondary)] leading-[1.6] max-w-[65ch] text-pretty">
                 {bn
                   ? 'আপনার প্রতিষ্ঠানের অন-প্রেমিস বা এয়ার-গ্যাপড নিরাপত্তা চাহিদা, PoC পরিধি বা B2G/B2B লাইসেন্সিং নিয়ে সরাসরি আমাদের ফাউন্ডিং ইঞ্জিনিয়ারিং টিমের সঙ্গে কথা বলুন।'
                   : 'Connect directly with our engineering leadership to discuss connected or air-gapped deployment scope, authorized PoC criteria, or enterprise licensing.'}
               </p>
-              <div className="pt-4 border-t border-slate-800 space-y-2 text-xs font-mono text-slate-400">
+              <div className="pt-4 border-t border-[var(--border-subtle)] space-y-2 text-xs font-mono text-[var(--text-muted)]">
                 <div>
                   {bn ? 'সাধারণ ও এন্টারপ্রাইজ:' : 'General & Enterprise:'}{' '}
-                  <span className="text-slate-200">{SITE_BRAND.email}</span>
+                  <a
+                    href={`mailto:${SITE_BRAND.email}`}
+                    className="text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors"
+                  >
+                    {SITE_BRAND.email}
+                  </a>
                 </div>
                 <div>
                   {bn ? 'সিকিউরিটি ডিসক্লোজার:' : 'Security Disclosure:'}{' '}
-                  <span className="text-slate-200">{SITE_BRAND.securityEmail}</span>
+                  <a
+                    href={`mailto:${SITE_BRAND.securityEmail}`}
+                    className="text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors"
+                  >
+                    {SITE_BRAND.securityEmail}
+                  </a>
                 </div>
               </div>
             </div>

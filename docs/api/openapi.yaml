@@ -1,0 +1,594 @@
+openapi: 3.1.0
+info:
+  title: GovShield AI Sovereign National Cybersecurity Platform API
+  version: 2.0.0
+  summary: Canonical REST & SSE API contract across GovShield AI Control Plane (Express & FastAPI)
+  description: |
+    Authoritative OpenAPI 3.1 contract governing GovShield AI national SOC, SIEM,
+    Digital Forensics (WORM), Detection Engineering, SOAR, Governance Policy & Risk
+    Registers, Cross-Platform Device Registry, Runtime AI Emergency Kill Switch,
+    Dual-Control Critical Action Approvals, and Multi-Instance Session Revocation.
+
+    Security invariants:
+    - All protected routes fail closed with RFC 9457 `application/problem+json`.
+    - Tenant isolation is enforced server-side via JWT claims and PostgreSQL `FORCE ROW LEVEL SECURITY`.
+    - Privileged actions require MFA step-up and four-eyes separation of duties.
+  contact:
+    name: GovShield AI Sovereign Engineering
+    email: security@govshield.gov.bd
+  license:
+    name: Sovereign Government License
+
+servers:
+  - url: https://api.govshield.local
+    description: Sovereign On-Premises Production Control Plane
+  - url: http://localhost:3000
+    description: Local Hybrid Development & Preview Runtime
+
+security:
+  - BearerAuth: []
+
+tags:
+  - name: Health & Observability
+    description: Readiness, liveness, storage health, and authenticated Prometheus metrics
+  - name: Identity & Session Security
+    description: Token verification, global logout, back-channel logout, and RBAC governance
+  - name: AI Kill Switch & Dual Control
+    description: Multi-level AI emergency shutdown and four-eyes critical action authorization
+  - name: Governance, Policy & Risk
+    description: Sovereign Policy Register, L1-L5 Data Classification, Risk Register, and Device Registry
+  - name: SOC & SIEM Operations
+    description: Event ingestion, alerts workbench, incidents, and SSE real-time stream
+  - name: Detection Engineering
+    description: Sigma rule lifecycle, shadow testing, and signed release governance
+  - name: Digital Forensics & WORM
+    description: Evidence vault, chain-of-custody ledger, and forensic dossier export
+  - name: SOAR & Threat Intelligence
+    description: Playbook dry-run/execution with OT safety, STIX 2.1 IOCs, and CVSS/EPSS vulnerabilities
+
+paths:
+  /api/health:
+    get:
+      tags: [Health & Observability]
+      summary: Platform liveness & storage health check
+      security: []
+      responses:
+        "200":
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok, degraded]
+                  storageBackend:
+                    type: string
+
+  /metrics:
+    get:
+      tags: [Health & Observability]
+      summary: Prometheus scrape endpoint (fail-closed token protected)
+      responses:
+        "200":
+          description: Prometheus exposition format metrics
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Identity & Session Security]
+      summary: Revoke caller session globally across all API replicas
+      responses:
+        "200":
+          description: Session revoked immediately
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revoked, uid]
+                properties:
+                  revoked:
+                    type: boolean
+                  uid:
+                    type: string
+                  revokedAfterEpochSec:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/auth/backchannel-logout:
+    post:
+      tags: [Identity & Session Security]
+      summary: OIDC Back-Channel Logout 1.0 receiver (Keycloak signed logout_token)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [logout_token]
+              properties:
+                logout_token:
+                  type: string
+      responses:
+        "200":
+          description: Logout token verified and session revoked
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+
+  /api/v1/ai/kill-switch/status:
+    get:
+      tags: [AI Kill Switch & Dual Control]
+      summary: Read multi-level AI emergency kill switch state and audit chain head
+      responses:
+        "200":
+          description: Active kill switch controls across GLOBAL, EXTERNAL_EGRESS, MODEL, FEATURE, AGENCY
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [controls, envHardOverride]
+                properties:
+                  envHardOverride:
+                    type: boolean
+                  controls:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AiKillSwitchControl"
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/ai/kill-switch/activate:
+    post:
+      tags: [AI Kill Switch & Dual Control]
+      summary: Activate AI kill switch for a target scope (cancels active jobs and blocks new executions)
+      parameters:
+        - $ref: "#/components/parameters/MfaAssertionHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, target, reason]
+              properties:
+                scope:
+                  type: string
+                  enum: [GLOBAL, EXTERNAL_EGRESS, MODEL, FEATURE, AGENCY]
+                target:
+                  type: string
+                reason:
+                  type: string
+                  minLength: 8
+                approvalId:
+                  type: string
+                breakGlass:
+                  type: boolean
+      responses:
+        "200":
+          description: AI kill switch activated and audited
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/ai/kill-switch/deactivate:
+    post:
+      tags: [AI Kill Switch & Dual Control]
+      summary: Controlled reactivation of a disabled AI scope (requires dual-control approval for GLOBAL)
+      parameters:
+        - $ref: "#/components/parameters/MfaAssertionHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, target, reason]
+              properties:
+                scope:
+                  type: string
+                  enum: [GLOBAL, EXTERNAL_EGRESS, MODEL, FEATURE, AGENCY]
+                target:
+                  type: string
+                reason:
+                  type: string
+                  minLength: 8
+                approvalId:
+                  type: string
+      responses:
+        "200":
+          description: AI scope reactivated
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/critical-actions/proposals:
+    get:
+      tags: [AI Kill Switch & Dual Control]
+      summary: List pending and historical four-eyes critical action proposals
+      responses:
+        "200":
+          description: Proposal list
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+    post:
+      tags: [AI Kill Switch & Dual Control]
+      summary: Submit a cryptographically bound dual-control critical action proposal
+      parameters:
+        - $ref: "#/components/parameters/MfaAssertionHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [actionType, targetResource, scope, justification]
+              properties:
+                actionType:
+                  type: string
+                  enum:
+                    - GLOBAL_AI_SHUTDOWN
+                    - EXTERNAL_AI_EGRESS_SHUTDOWN
+                    - GLOBAL_AI_REACTIVATION
+                    - DETECTION_RULE_PUBLISH
+                    - PRIVILEGED_POLICY_CHANGE
+                targetResource:
+                  type: string
+                scope:
+                  type: string
+                justification:
+                  type: string
+                  minLength: 10
+                payload:
+                  type: object
+      responses:
+        "201":
+          description: Proposal created with SHA-256 payload binding
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/governance/policies:
+    get:
+      tags: [Governance, Policy & Risk]
+      summary: Retrieve the 24 Sovereign Security Policies and non-certification statement
+      responses:
+        "200":
+          description: Sovereign policy register
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [policies, disclaimer]
+                properties:
+                  policies:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/GovernancePolicy"
+                  disclaimer:
+                    type: string
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+    post:
+      tags: [Governance, Policy & Risk]
+      summary: Update or publish a Sovereign Security Policy revision (MFA required)
+      parameters:
+        - $ref: "#/components/parameters/MfaAssertionHeader"
+      responses:
+        "200":
+          description: Policy updated and hash-chain audited
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/governance/data-classification:
+    get:
+      tags: [Governance, Policy & Risk]
+      summary: Retrieve L1-L5 national data classification and retention matrix
+      responses:
+        "200":
+          description: Classification tiers L1 through L5
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/governance/risks:
+    get:
+      tags: [Governance, Policy & Risk]
+      summary: List agency-scoped cybersecurity risk register entries
+      responses:
+        "200":
+          description: Risk register entries scoped to caller tenant
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+    post:
+      tags: [Governance, Policy & Risk]
+      summary: Create a new agency cybersecurity risk register item
+      responses:
+        "201":
+          description: Risk entry created
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/governance/risks/{riskId}/accept:
+    post:
+      tags: [Governance, Policy & Risk]
+      summary: Formally accept residual risk (MFA + separation of duties enforced for residual >= 15)
+      parameters:
+        - name: riskId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/MfaAssertionHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [justification]
+              properties:
+                justification:
+                  type: string
+                  minLength: 10
+      responses:
+        "200":
+          description: Risk formally accepted and recorded in SHA-256 ledger
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/devices:
+    get:
+      tags: [Governance, Policy & Risk]
+      summary: List cross-platform registered client devices (Web, PWA, Desktop, Mobile)
+      responses:
+        "200":
+          description: Tenant-scoped client device inventory
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/devices/register:
+    post:
+      tags: [Governance, Policy & Risk]
+      summary: Register an authenticated client device with its OIDC PKCE client mapping
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceName, platform, osVersion, appVersion]
+              properties:
+                deviceName:
+                  type: string
+                platform:
+                  type: string
+                  enum: [WEB, PWA, WINDOWS, MACOS, LINUX, ANDROID, IOS, TABLET]
+                osVersion:
+                  type: string
+                appVersion:
+                  type: string
+      responses:
+        "201":
+          description: Client device registered
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+
+  /api/v1/devices/{deviceId}/revoke:
+    post:
+      tags: [Governance, Policy & Risk]
+      summary: Remotely revoke a registered client device
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Device revoked
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/siem/alerts:
+    get:
+      tags: [SOC & SIEM Operations]
+      summary: List tenant-scoped SIEM security alerts
+      responses:
+        "200":
+          description: Security alerts collection
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/siem/ingest:
+    post:
+      tags: [SOC & SIEM Operations]
+      summary: Ingest normalized OCSF telemetry events into SIEM correlation pipeline
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      responses:
+        "200":
+          description: Ingestion and correlation summary
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+        "409":
+          $ref: "#/components/responses/ConflictProblem"
+
+  /api/v1/siem/stream:
+    get:
+      tags: [SOC & SIEM Operations]
+      summary: Tenant-isolated Server-Sent Events (SSE) alert stream
+      responses:
+        "200":
+          description: Event stream (`text/event-stream`)
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/detection/rules:
+    get:
+      tags: [Detection Engineering]
+      summary: List Sigma detection rules with lifecycle state and MITRE mappings
+      responses:
+        "200":
+          description: Detection rules inventory
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/forensics/cases:
+    get:
+      tags: [Digital Forensics & WORM]
+      summary: List L4/L5 forensic investigation cases and chain-of-custody summaries
+      responses:
+        "200":
+          description: Forensic cases inventory
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/soar/playbooks:
+    get:
+      tags: [SOAR & Threat Intelligence]
+      summary: List SOAR playbooks with OT safety mode and dual-control execution policy
+      responses:
+        "200":
+          description: SOAR playbook inventory
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/intel/indicators:
+    get:
+      tags: [SOAR & Threat Intelligence]
+      summary: List STIX 2.1 threat intelligence indicators with TLP markings
+      responses:
+        "200":
+          description: Threat intelligence indicators
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/vulnerabilities:
+    get:
+      tags: [SOAR & Threat Intelligence]
+      summary: List national asset vulnerabilities with CVSS v3.1 and EPSS prioritization
+      responses:
+        "200":
+          description: Vulnerability inventory
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Verified sovereign OIDC/Keycloak or Firebase JWT with verified institutional email
+
+  parameters:
+    MfaAssertionHeader:
+      name: X-GovShield-MFA-Assertion
+      in: header
+      required: false
+      description: Fresh step-up MFA assertion header for privileged actions when session MFA age exceeds policy window
+      schema:
+        type: string
+    IdempotencyKeyHeader:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Client-generated idempotency key to prevent duplicate mutations across retries
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+
+  schemas:
+    ProblemDetails:
+      type: object
+      description: RFC 9457 Problem Details for HTTP APIs
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        correlationId:
+          type: string
+
+    AiKillSwitchControl:
+      type: object
+      required: [scope, target, disabled, reason, configVersion]
+      properties:
+        scope:
+          type: string
+          enum: [GLOBAL, EXTERNAL_EGRESS, MODEL, FEATURE, AGENCY]
+        target:
+          type: string
+        disabled:
+          type: boolean
+        reason:
+          type: string
+        configVersion:
+          type: integer
+        breakGlassUsed:
+          type: boolean
+        retrospectiveReviewPending:
+          type: boolean
+
+    GovernancePolicy:
+      type: object
+      required: [policyCode, policyName, version, status, owner]
+      properties:
+        policyCode:
+          type: string
+          example: GS-POL-01
+        policyName:
+          type: string
+        version:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, UNDER_REVIEW, DRAFT]
+        owner:
+          type: string
+        approvingAuthority:
+          type: string
+        enforcementMechanism:
+          type: string
+
+  responses:
+    BadRequestProblem:
+      description: Validation error (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    UnauthorizedProblem:
+      description: Authentication missing, expired, or revoked (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    ForbiddenProblem:
+      description: Authorization, tenant boundary, MFA, or four-eyes policy denied (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    ConflictProblem:
+      description: Idempotency or state-machine conflict (RFC 9457)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"

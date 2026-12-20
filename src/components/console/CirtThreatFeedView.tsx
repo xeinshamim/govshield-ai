@@ -5,7 +5,6 @@ import {
   Plus,
   Radio,
   RefreshCw,
-  Search,
   Shield,
 } from 'lucide-react';
 import { listDigitalAssets } from '../../lib/registryStore';
@@ -25,6 +24,13 @@ import {
 import { TlpLevel } from '../../shared/threatVulnSchema';
 import { LiveConsoleModuleProps } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import {
+  EmptyState,
+  ErrorState,
+  FilterPanel,
+  LoadingSkeleton,
+  StatusBadge,
+} from '../ui/PlatformPrimitives';
 
 const SAMPLE_STIX_BUNDLE = JSON.stringify(
   {
@@ -231,15 +237,15 @@ export const CirtThreatFeedView: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-slate-800 bg-[#0F172A] p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Radio className="h-4 w-4 text-cyan-400" />
-            <h2 className="text-base font-bold text-slate-100">
+            <Radio className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
               {bn ? 'BGD e-GOV CIRT লাইভ থ্রেট ইন্টেল ও STIX 2.1 ফিড' : 'BGD e-GOV CIRT Live STIX 2.1 Threat Feed'}
             </h2>
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--text-secondary)]">
             {bn
               ? 'ফায়ারস্টোর threatFeeds এবং iocs সংগ্রহ থেকে রিয়েল STIX 2.1 পার্সিং, কোরিলেশন ও TLP-নিয়ন্ত্রিত এক্সপোর্ট।'
               : 'Real STIX 2.1 bundle ingestion, deterministic asset/SIEM IOC correlation, and TLP-governed JSON export.'}
@@ -251,49 +257,61 @@ export const CirtThreatFeedView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             onClick={() => void handleCorrelate()}
             disabled={busy || iocs.length === 0}
-            className="inline-flex items-center gap-1.5 rounded bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
           >
-            <Shield className="w-3.5 h-3.5" />
+            <Shield className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{bn ? 'লাইভ কোরিলেশন চালান' : 'Correlate vs SIEM & Assets'}</span>
           </button>
           <button
             type="button"
             onClick={() => void handleExportStix()}
             disabled={busy || iocs.length === 0}
-            className="inline-flex items-center gap-1.5 rounded bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export STIX 2.1</span>
           </button>
           <button
             type="button"
             onClick={() => void loadIntel(tenantId)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-[#162033] px-3 py-1.5 text-xs text-slate-200 cursor-pointer"
+            aria-label={bn ? 'থ্রেট ফিড রিফ্রেশ' : 'Refresh threat feed'}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50 transition-colors"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">{errorMsg}</div>
+        <ErrorState
+          title={bn ? 'STIX ফিড ত্রুটি' : 'CIRT Threat Feed Error'}
+          message={errorMsg}
+          retryLabel={bn ? 'পুনরায় লোড' : 'Reload'}
+          onRetry={() => void loadIntel(tenantId)}
+        />
       )}
       {actionMsg && (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs text-emerald-200">{actionMsg}</div>
+        <div
+          role="status"
+          className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-3 text-xs text-[var(--status-success)] font-medium"
+        >
+          {actionMsg}
+        </div>
       )}
 
       {/* STIX 2.1 Ingest Panel */}
-      <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-3">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-cyan-300">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
             {bn ? 'STIX 2.1 বান্ডেল ইনজেশন ও সিঙ্ক' : 'Ingest STIX 2.1 Bundle'}
           </h3>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <select
+              aria-label={bn ? 'TLP লেভেল নির্বাচন' : 'Select TLP governance level'}
               value={tlpFilter}
               onChange={(e) => setTlpFilter(e.target.value as TlpLevel)}
-              className="rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1 text-xs text-slate-200"
+              className="min-h-[34px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             >
               <option value="TLP_CLEAR">TLP:CLEAR</option>
               <option value="TLP_GREEN">TLP:GREEN</option>
@@ -303,81 +321,98 @@ export const CirtThreatFeedView: React.FC<LiveConsoleModuleProps> = ({
               type="button"
               disabled={busy}
               onClick={() => void handleIngestStix()}
-              className="inline-flex items-center gap-1.5 rounded bg-cyan-500 hover:bg-cyan-400 px-3 py-1.5 text-xs font-bold text-slate-950 cursor-pointer disabled:opacity-50"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{bn ? 'STIX পার্স ও সেভ করুন' : 'Parse & Persist STIX 2.1'}</span>
             </button>
           </div>
         </div>
         <textarea
+          aria-label="STIX 2.1 JSON Bundle"
           rows={5}
           value={stixInput}
           onChange={(e) => setStixInput(e.target.value)}
-          className="w-full rounded border border-slate-700 bg-[#0A0F1E] p-3 font-mono text-[11px] text-slate-200"
+          className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-3 font-mono text-[11px] text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
         />
       </div>
 
       {correlation && correlation.matchCount > 0 && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-950/20 p-4 space-y-2 text-xs">
-          <div className="font-bold text-amber-300">
+        <div className="rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4 space-y-2 text-xs">
+          <div className="font-bold text-[var(--status-warning)]">
             Live Correlation Matches ({correlation.matchCount})
           </div>
           {correlation.matches.map((m) => (
-            <div key={m.matchId} className="p-2 rounded bg-[#0A0F1E] border border-slate-800 flex items-center justify-between">
-              <span className="font-mono text-amber-200">{m.canonicalValue} → {m.targetLabel}</span>
-              <span className="text-slate-400">{m.matchReason}</span>
+            <div
+              key={m.matchId}
+              className="p-2.5 rounded-md bg-[var(--surface)] border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2"
+            >
+              <span className="font-mono font-semibold text-[var(--text-primary)]">
+                {m.canonicalValue} → {m.targetLabel}
+              </span>
+              <span className="text-[var(--text-secondary)]">{m.matchReason}</span>
             </div>
           ))}
         </div>
       )}
 
       {/* IOC Table */}
-      <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             {bn ? `সক্রিয় IOC সূচকসমূহ (${filteredIocs.length})` : `Live Tenant IOCs (${filteredIocs.length})`}
           </h3>
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter IOC..."
-              className="rounded border border-slate-700 bg-[#0A0F1E] pl-8 pr-3 py-1 text-xs text-slate-200"
-            />
-          </div>
+          <FilterPanel
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchPlaceholder={bn ? 'IOC বা থ্রেট অ্যাক্টর খুঁজুন...' : 'Filter IOC or actor...'}
+          />
         </div>
 
-        {filteredIocs.length === 0 ? (
-          <div className="p-4 text-xs text-slate-400 border border-dashed border-slate-800 rounded">
-            No IOCs persisted yet. Click "Parse & Persist STIX 2.1" above to ingest live indicators.
-          </div>
+        {loading ? (
+          <LoadingSkeleton rows={4} />
+        ) : filteredIocs.length === 0 ? (
+          <EmptyState
+            title={bn ? 'কোনো IOC পাওয়া যায়নি' : 'No Tenant IOCs Found'}
+            description={
+              bn
+                ? 'এখনো কোনো IOC যুক্ত হয়নি। উপরের "STIX পার্স ও সেভ করুন" বাটনে ক্লিক করে ইনডিকেটর যুক্ত করুন।'
+                : 'No IOCs persisted yet. Click "Parse & Persist STIX 2.1" above to ingest live indicators.'
+            }
+          />
         ) : (
           <div className="space-y-2">
             {filteredIocs.map((ioc) => (
-              <div key={ioc.id} className="p-3 rounded bg-[#0A0F1E] border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div
+                key={ioc.id}
+                className="p-3 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
                 <div>
-                  <div className="font-mono font-bold text-cyan-300">
+                  <div className="font-mono font-bold text-[var(--accent-primary)]">
                     {ioc.iocType} · {ioc.canonicalValue}
                   </div>
-                  <div className="text-[11px] text-slate-400">
-                    {ioc.tlpLevel} · Confidence {ioc.confidence}% · SHA256: {ioc.dedupKeySha256.slice(0, 12)}
+                  <div className="text-[11px] text-[var(--text-muted)] flex flex-wrap items-center gap-2 mt-0.5">
+                    <span>
+                      {ioc.tlpLevel} · Confidence {ioc.confidence}% · SHA256: {ioc.dedupKeySha256.slice(0, 12)}
+                    </span>
+                    <StatusBadge
+                      label={ioc.status}
+                      tone={ioc.status === 'REVOKED' ? 'nominal' : 'warning'}
+                    />
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleToggleIocBlock(ioc)}
-                  className={`px-2.5 py-1 rounded text-[11px] font-semibold cursor-pointer ${
+                  className={`min-h-[32px] px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
                     ioc.status === 'REVOKED'
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                      : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                      ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]'
+                      : 'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]'
                   }`}
                 >
                   {ioc.status === 'REVOKED' ? (
                     <span className="inline-flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" /> REVOKED / BLOCKED
+                      <CheckCircle2 className="w-3 h-3" aria-hidden="true" /> REVOKED / BLOCKED
                     </span>
                   ) : (
                     'Revoke / Block'

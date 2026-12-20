@@ -1,0 +1,77 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: govshield-sovereign-slo-rules
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: govshield-ai
+    role: alert-rules
+spec:
+  groups:
+    - name: govshield.slo.availability
+      interval: 30s
+      rules:
+        - alert: GovShieldApiHighErrorRate
+          expr: |
+            (
+              sum(rate(http_requests_total{app="govshield-api",status=~"5.."}[5m]))
+              /
+              clamp_min(sum(rate(http_requests_total{app="govshield-api"}[5m])), 1)
+            ) > 0.01
+          for: 3m
+          labels:
+            severity: critical
+            tier: control-plane
+          annotations:
+            summary: "GovShield API 5xx error rate exceeds 1% SLO burn threshold"
+            runbook_url: "docs/runbooks/SLO_ALERTING_AND_OBSERVABILITY_RUNBOOK.md"
+
+        - alert: GovShieldApiLatencyP95Breach
+          expr: |
+            histogram_quantile(
+              0.95,
+              sum(rate(http_request_duration_seconds_bucket{app="govshield-api"}[5m])) by (le)
+            ) > 0.4
+          for: 5m
+          labels:
+            severity: warning
+            tier: control-plane
+          annotations:
+            summary: "GovShield API p95 latency exceeded 400ms SLO target"
+            runbook_url: "docs/runbooks/SLO_ALERTING_AND_OBSERVABILITY_RUNBOOK.md"
+
+    - name: govshield.security.controls
+      interval: 15s
+      rules:
+        - alert: GovShieldAuthRevocationStoreUnavailable
+          expr: increase(govshield_auth_revocation_errors_total[2m]) > 0
+          for: 1m
+          labels:
+            severity: critical
+            tier: iam-security
+          annotations:
+            summary: "Distributed session revocation lookup failing (fail-closed 503 active)"
+            runbook_url: "docs/runbooks/SLO_ALERTING_AND_OBSERVABILITY_RUNBOOK.md"
+
+        - alert: GovShieldAiKillSwitchActivated
+          expr: max(govshield_ai_kill_switch_active) == 1
+          for: 0m
+          labels:
+            severity: warning
+            tier: ai-governance
+          annotations:
+            summary: "GovShield AI Emergency Kill Switch is currently active"
+            runbook_url: "docs/runbooks/INCIDENT_RESPONSE_AND_AI_KILL_SWITCH_RUNBOOK.md"
+
+    - name: govshield.dr.backup
+      interval: 5m
+      rules:
+        - alert: GovShieldDrBackupStale
+          expr: (time() - max(govshield_dr_last_backup_success_timestamp_seconds)) > 28800
+          for: 15m
+          labels:
+            severity: critical
+            tier: disaster-recovery
+          annotations:
+            summary: "Encrypted sovereign DR backup has not succeeded in over 8 hours (RPO breach risk)"
+            runbook_url: "docs/runbooks/PRODUCTION_LAUNCH_GATES_AND_DR_DRILL.md"

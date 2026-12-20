@@ -12,14 +12,16 @@ interface ContactFormProps {
   locale: SiteLocale;
   initialTrack?: EngagementTrack;
   compact?: boolean;
+  submitLabel?: { bn: string; en: string };
+  onNavigate?: (path: string) => void;
 }
 
 const TRACK_LABELS: Record<EngagementTrack, { bn: string; en: string }> = {
   general: { bn: 'সাধারণ এন্টারপ্রাইজ অনুসন্ধান', en: 'General Enterprise Inquiry' },
-  b2g_license: { bn: 'B2G বার্ষিক লাইসেন্স ও AMC', en: 'B2G Annual License & AMC' },
-  b2b_subscription: { bn: 'B2B পার-নোড সাবস্ক্রিপশন', en: 'B2B Per-Node Subscription' },
-  managed_soc: { bn: 'Managed SOC রিটেইনার', en: 'Managed SOC Retainer' },
-  pilot_poc: { bn: 'অনুমোদিত PoC / পাইলট মূল্যায়ন', en: 'Authorized PoC / Pilot Evaluation' },
+  pilot_poc: { bn: 'প্রোডাক্ট ডেমো ও পাইলট মূল্যায়ন', en: 'Product Demo & Pilot Evaluation' },
+  b2g_license: { bn: 'অন-প্রেমিস ও পাবলিক সেক্টর লাইসেন্স (AMC)', en: 'On-Premises & Public Sector License (AMC)' },
+  b2b_subscription: { bn: 'এন্টারপ্রাইজ পার-নোড সাবস্ক্রিপশন', en: 'Enterprise Per-Node Subscription' },
+  managed_soc: { bn: 'অ্যাডভাইজরি ও ডিটেকশন ইঞ্জিনিয়ারিং', en: 'Advisory & Detection Engineering' },
   security_disclosure: { bn: 'রেসপন্সিবল সিকিউরিটি ডিসক্লোজার', en: 'Responsible Security Disclosure' },
 };
 
@@ -27,6 +29,8 @@ export const ContactForm: React.FC<ContactFormProps> = ({
   locale,
   initialTrack = 'general',
   compact = false,
+  submitLabel,
+  onNavigate,
 }) => {
   const bn = locale === 'bn';
 
@@ -36,7 +40,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({
   const [subject, setSubject] = useState('');
   const [message, setMessage] = useState('');
   const [engagementTrack, setEngagementTrack] = useState<EngagementTrack>(initialTrack);
-  // Hidden honeypot trap for bots
+  // Hidden honeypot trap for automated spam bots
   const [companyWebsite, setCompanyWebsite] = useState('');
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -127,27 +131,28 @@ export const ContactForm: React.FC<ContactFormProps> = ({
     return (
       <div
         role="status"
-        className="bg-[#111827] border border-emerald-500/40 rounded-lg p-6 sm:p-8 space-y-4"
+        aria-live="polite"
+        className="bg-[var(--surface)] border border-[var(--status-success-border)] rounded-lg p-6 sm:p-8 space-y-5"
       >
         <div className="flex items-start gap-3">
-          <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" />
+          <CheckCircle2 className="w-6 h-6 text-[var(--status-success)] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1.5">
-            <h3 className="text-lg font-semibold text-slate-100">
+            <h3 className="text-lg font-bold text-[var(--text-primary)]">
               {bn ? 'আপনার অনুসন্ধান গৃহীত হয়েছে' : 'Your Inquiry Has Been Received'}
             </h3>
-            <p className="text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
               {bn
-                ? 'GovShield AI এন্টারপ্রাইজ টিম আপনার অনুরোধটি যাচাই করেছে। নিচের রেফারেন্স নম্বরটি সংরক্ষণ করুন।'
-                : 'The GovShield AI enterprise team has validated your inquiry. Please retain the reference ID below for follow-up.'}
+                ? 'GovShield AI টিম আপনার অনুরোধটি সার্ভার-সাইডে যাচাই করেছে। পরবর্তী যোগাযোগের জন্য নিচের রেফারেন্স নম্বরটি সংরক্ষণ করুন।'
+                : 'The GovShield AI team has validated your inquiry server-side. Please retain the reference ID below for follow-up.'}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 p-4 rounded-md bg-[#0B1120] border border-slate-800 text-xs font-mono">
-          <span className="text-slate-400">{bn ? 'রেফারেন্স:' : 'Reference ID:'}</span>
-          <span className="text-emerald-400 font-semibold">{receipt.referenceId}</span>
-          <span aria-hidden="true" className="text-slate-600">·</span>
-          <span className="text-slate-400">
+        <div className="flex flex-wrap items-center gap-3 p-4 rounded-md bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-xs font-mono">
+          <span className="text-[var(--text-muted)]">{bn ? 'রেফারেন্স:' : 'Reference ID:'}</span>
+          <span className="text-[var(--status-success)] font-semibold">{receipt.referenceId}</span>
+          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+          <span className="text-[var(--text-secondary)]">
             {receipt.deliveryMode === 'smtp'
               ? bn
                 ? 'SMTP রিলে সম্পন্ন'
@@ -161,10 +166,10 @@ export const ContactForm: React.FC<ContactFormProps> = ({
         <button
           type="button"
           onClick={() => setReceipt(null)}
-          className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-xs font-semibold rounded-md bg-[#162033] border border-slate-700 text-slate-200 hover:border-cyan-500 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-xs font-semibold rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          {bn ? 'আরেকটি বার্তা পাঠান' : 'Submit Another Inquiry'}
+          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{bn ? 'আরেকটি অনুরোধ পাঠান' : 'Submit Another Inquiry'}</span>
         </button>
       </div>
     );
@@ -174,7 +179,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({
     <form
       onSubmit={handleSubmit}
       noValidate
-      className={`bg-[#111827] border border-slate-800 rounded-lg ${compact ? 'p-6' : 'p-6 sm:p-8'} space-y-5`}
+      className={`bg-[var(--surface)] border border-[var(--border-subtle)] rounded-lg ${compact ? 'p-6' : 'p-6 sm:p-8'} space-y-5 shadow-xs`}
     >
       {/* Hidden Honeypot Input — Invisible to human users */}
       <div className="sr-only" aria-hidden="true">
@@ -192,8 +197,8 @@ export const ContactForm: React.FC<ContactFormProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label htmlFor="contact-fullname" className="block text-xs font-semibold text-slate-300">
-            {bn ? 'পূর্ণ নাম *' : 'Full Name *'}
+          <label htmlFor="contact-fullname" className="block text-xs font-semibold text-[var(--text-secondary)]">
+            {bn ? 'পূর্ণ নাম *' : 'Name *'}
           </label>
           <input
             id="contact-fullname"
@@ -203,17 +208,18 @@ export const ContactForm: React.FC<ContactFormProps> = ({
             maxLength={120}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            placeholder={bn ? 'যেমন: ড. তানভীর আহমেদ' : 'e.g., Tanvir Ahmed'}
+            placeholder={bn ? 'আপনার পূর্ণ নাম লিখুন' : 'Your full name'}
             aria-invalid={Boolean(fieldErrors.fullName)}
-            className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#0B1120] border border-slate-800 rounded-md text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+            aria-describedby={fieldErrors.fullName ? 'err-fullname' : undefined}
+            className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[var(--surface)] border border-[var(--border-strong)] rounded-md text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-subtle)]"
           />
           {fieldErrors.fullName && (
-            <p className="text-xs text-red-400">{fieldErrors.fullName}</p>
+            <p id="err-fullname" className="text-xs text-[var(--status-danger)]">{fieldErrors.fullName}</p>
           )}
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="contact-org" className="block text-xs font-semibold text-slate-300">
+          <label htmlFor="contact-org" className="block text-xs font-semibold text-[var(--text-secondary)]">
             {bn ? 'প্রতিষ্ঠান *' : 'Organization *'}
           </label>
           <input
@@ -224,20 +230,21 @@ export const ContactForm: React.FC<ContactFormProps> = ({
             maxLength={160}
             value={organization}
             onChange={(e) => setOrganization(e.target.value)}
-            placeholder={bn ? 'ব্যাংক, মন্ত্রণালয় বা এন্টারপ্রাইজ' : 'Bank, Ministry, or Enterprise'}
+            placeholder={bn ? 'প্রতিষ্ঠান, ব্যাংক বা সংস্থা' : 'Company, institution, or agency'}
             aria-invalid={Boolean(fieldErrors.organization)}
-            className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#0B1120] border border-slate-800 rounded-md text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+            aria-describedby={fieldErrors.organization ? 'err-org' : undefined}
+            className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[var(--surface)] border border-[var(--border-strong)] rounded-md text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-subtle)]"
           />
           {fieldErrors.organization && (
-            <p className="text-xs text-red-400">{fieldErrors.organization}</p>
+            <p id="err-org" className="text-xs text-[var(--status-danger)]">{fieldErrors.organization}</p>
           )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
-          <label htmlFor="contact-email" className="block text-xs font-semibold text-slate-300">
-            {bn ? 'কর্পোরেট ইমেইল *' : 'Corporate Email *'}
+          <label htmlFor="contact-email" className="block text-xs font-semibold text-[var(--text-secondary)]">
+            {bn ? 'বিজনেস ইমেইল *' : 'Business Email *'}
           </label>
           <input
             id="contact-email"
@@ -247,24 +254,25 @@ export const ContactForm: React.FC<ContactFormProps> = ({
             maxLength={180}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@organization.com.bd"
+            placeholder="name@organization.com"
             aria-invalid={Boolean(fieldErrors.email)}
-            className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#0B1120] border border-slate-800 rounded-md text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+            aria-describedby={fieldErrors.email ? 'err-email' : undefined}
+            className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[var(--surface)] border border-[var(--border-strong)] rounded-md text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-subtle)]"
           />
           {fieldErrors.email && (
-            <p className="text-xs text-red-400">{fieldErrors.email}</p>
+            <p id="err-email" className="text-xs text-[var(--status-danger)]">{fieldErrors.email}</p>
           )}
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="contact-track" className="block text-xs font-semibold text-slate-300">
-            {bn ? 'এনগেজমেন্ট ট্র্যাক' : 'Engagement Track'}
+          <label htmlFor="contact-track" className="block text-xs font-semibold text-[var(--text-secondary)]">
+            {bn ? 'অনুসন্ধানের ধরন' : 'Inquiry Type'}
           </label>
           <select
             id="contact-track"
             value={engagementTrack}
             onChange={(e) => setEngagementTrack(e.target.value as EngagementTrack)}
-            className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#0B1120] border border-slate-800 rounded-md text-slate-100 focus:outline-none focus:border-cyan-500"
+            className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[var(--surface)] border border-[var(--border-strong)] rounded-md text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-subtle)]"
           >
             {ENGAGEMENT_TRACKS.map((track) => (
               <option key={track} value={track}>
@@ -276,7 +284,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="contact-subject" className="block text-xs font-semibold text-slate-300">
+        <label htmlFor="contact-subject" className="block text-xs font-semibold text-[var(--text-secondary)]">
           {bn ? 'বিষয় *' : 'Subject *'}
         </label>
         <input
@@ -288,23 +296,24 @@ export const ContactForm: React.FC<ContactFormProps> = ({
           onChange={(e) => setSubject(e.target.value)}
           placeholder={
             bn
-              ? 'যেমন: অন-প্রেমিস PoC আর্কিটেকচার ব্রিফিং অনুরোধ'
-              : 'e.g., Request for On-Premises PoC Architecture Briefing'
+              ? 'যেমন: অন-প্রেমিস প্ল্যাটফর্ম ডেমো ও আর্কিটেকচার রিভিউ'
+              : 'e.g., Request for Platform Demo & Architecture Review'
           }
           aria-invalid={Boolean(fieldErrors.subject)}
-          className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[#0B1120] border border-slate-800 rounded-md text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+          aria-describedby={fieldErrors.subject ? 'err-subject' : undefined}
+          className="w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-[var(--surface)] border border-[var(--border-strong)] rounded-md text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-subtle)]"
         />
         {fieldErrors.subject && (
-          <p className="text-xs text-red-400">{fieldErrors.subject}</p>
+          <p id="err-subject" className="text-xs text-[var(--status-danger)]">{fieldErrors.subject}</p>
         )}
       </div>
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label htmlFor="contact-message" className="block text-xs font-semibold text-slate-300">
-            {bn ? 'বার্তা ও প্রয়োজনীয়তার বিবরণ *' : 'Message & Deployment Context *'}
+          <label htmlFor="contact-message" className="block text-xs font-semibold text-[var(--text-secondary)]">
+            {bn ? 'বার্তা *' : 'Message *'}
           </label>
-          <span className="text-[11px] font-mono tabular-nums text-slate-400">
+          <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
             {message.length}/3000
           </span>
         </div>
@@ -317,46 +326,64 @@ export const ContactForm: React.FC<ContactFormProps> = ({
           onChange={(e) => setMessage(e.target.value)}
           placeholder={
             bn
-              ? 'ডিপ্লয়মেন্ট ধরন (কানেক্টেড / এয়ার-গ্যাপড), সার্ভার সংখ্যা বা নির্দিষ্ট কমপ্লায়েন্স চাহিদা উল্লেখ করুন...'
-              : 'Share your deployment profile (Connected or Air-Gapped), environment scale, or briefing goals...'
+              ? 'আপনার ডিপ্লয়মেন্ট পরিবেশ (কানেক্টেড বা এয়ার-গ্যাপড), প্রোডাক্ট আগ্রহ বা মূল্যায়নের লক্ষ্য উল্লেখ করুন...'
+              : 'Describe your environment (connected or air-gapped), products of interest, or evaluation goals...'
           }
           aria-invalid={Boolean(fieldErrors.message)}
-          className="w-full px-3.5 py-2.5 text-sm bg-[#0B1120] border border-slate-800 rounded-md text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 leading-relaxed"
+          aria-describedby={fieldErrors.message ? 'err-message' : undefined}
+          className="w-full px-3.5 py-2.5 text-sm bg-[var(--surface)] border border-[var(--border-strong)] rounded-md text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[var(--accent-subtle)] leading-relaxed"
         />
         {fieldErrors.message && (
-          <p className="text-xs text-red-400">{fieldErrors.message}</p>
+          <p id="err-message" className="text-xs text-[var(--status-danger)]">{fieldErrors.message}</p>
         )}
       </div>
 
       {serverError && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 p-3.5 rounded-md bg-red-500/10 border border-red-500/40 text-xs text-red-300"
+          className="flex items-start gap-2.5 p-3.5 rounded-md bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] text-xs text-[var(--status-danger)]"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
           <span>{serverError}</span>
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1">
-        <p className="text-xs text-slate-400 max-w-md">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-[var(--border-subtle)]">
+        <p className="text-xs text-[var(--text-muted)] max-w-md leading-relaxed">
           {bn
-            ? 'সার্ভার-সাইড Zod ভ্যালিডেশন, স্প্যাম সুরক্ষা ও রেট লিমিট সক্রিয়। কোনো অপ্রয়োজনীয় ব্যক্তিগত ডেটা সংরক্ষণ করা হয় না।'
-            : 'Protected by server-side Zod validation, honeypot filtering, and rate limiting. Zero unnecessary personal data retention.'}
+            ? 'সার্ভার-সাইড ভ্যালিডেশন, স্প্যাম সুরক্ষা ও রেট লিমিট সক্রিয়। প্রদত্ত তথ্য শুধুমাত্র আপনার অনুরোধের উত্তরের জন্য ব্যবহৃত হয়।'
+            : 'Protected by server-side validation, spam filtering, and rate limiting. Information submitted is used strictly to respond to your inquiry.'}{' '}
+          {onNavigate && (
+            <a
+              href={`/${locale}/privacy`}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                onNavigate(`/${locale}/privacy`);
+              }}
+              className="underline text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              {bn ? 'প্রাইভেসি পলিসি' : 'Privacy Policy'}
+            </a>
+          )}
         </p>
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] text-sm font-semibold rounded-md bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shrink-0"
         >
-          <Send className="w-4 h-4" />
-          {submitting
-            ? bn
-              ? 'পাঠানো হচ্ছে...'
-              : 'Submitting...'
-            : bn
-              ? 'বার্তা পাঠান'
-              : 'Send Inquiry'}
+          <Send className="w-4 h-4" aria-hidden="true" />
+          <span>
+            {submitting
+              ? bn
+                ? 'পাঠানো হচ্ছে...'
+                : 'Submitting...'
+              : submitLabel
+                ? submitLabel[locale]
+                : bn
+                  ? 'অনুরোধ পাঠান'
+                  : 'Send Inquiry'}
+          </span>
         </button>
       </div>
     </form>

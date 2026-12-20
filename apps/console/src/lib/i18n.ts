@@ -14,6 +14,8 @@ export interface ConsoleDictionary {
     audit: string;
     pilots: string;
     compliance: string;
+    agency: string;
+    admin: string;
     session: string;
     skipToContent: string;
     signOut: string;
@@ -238,6 +240,8 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
       audit: "অপরিবর্তনীয় অডিট চেইন",
       pilots: "পাইলট রিপোর্ট ও প্রস্তুতি",
       compliance: "ISO 27001 ও লাইসেন্সিং",
+      agency: "এজেন্সি পোর্টাল",
+      admin: "প্ল্যাটফর্ম অ্যাডমিন ও AI কিল সুইচ",
       session: "সেশন ও আরবিএসি",
       skipToContent: "মূল কন্টেন্টে যান",
       signOut: "সাইন আউট",
@@ -494,6 +498,8 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
       audit: "WORM Audit Chain",
       pilots: "Pilot Readiness",
       compliance: "ISO 27001 & Licensing",
+      agency: "Agency Portal",
+      admin: "Platform Admin & AI Kill Switch",
       session: "Session & RBAC",
       skipToContent: "Skip to main content",
       signOut: "Sign Out",

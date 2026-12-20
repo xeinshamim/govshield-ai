@@ -5,7 +5,6 @@ import {
   RotateCcw,
   Award,
   CheckCircle2,
-  AlertTriangle,
   RefreshCw,
 } from 'lucide-react';
 import { appendAuditEvent } from '../../lib/foundationStore';
@@ -26,6 +25,13 @@ import {
 import { VulnAssetCriticality } from '../../shared/threatVulnSchema';
 import { LiveConsoleModuleProps } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import {
+  ErrorState,
+  MetricTile,
+  SeverityBadge,
+  StatusBadge,
+  WorkflowGuidanceBanner,
+} from '../ui/PlatformPrimitives';
 
 interface DrillScenario {
   id: string;
@@ -163,7 +169,6 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
     try {
       const tStart = performance.now();
 
-      // Ensure an active connector exists for real OCSF ingestion
       let activeConnector = connectors.find((c) => c.status === 'ACTIVE');
       if (!activeConnector) {
         pushLog('[Stage 0] Registering dedicated live drill telemetry connector...');
@@ -184,7 +189,6 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
       }
       if (!activeConnector) throw new Error('Unable to acquire active telemetry connector.');
 
-      // Ensure a playbook exists for real SOAR dry-run
       let targetPlaybook = playbooks[0];
       if (!targetPlaybook) {
         pushLog('[Stage 0] Creating safe LOW_PASSIVE notification playbook for drill verification...');
@@ -217,7 +221,6 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
       const targetIdentifier = targetAsset?.canonicalIdentifier || 'cbs-drill-node.internal';
       const targetAssetId = targetAsset?.id || 'drill-target-asset';
 
-      // Stage 1: Real OCSF Ingestion via /api/v1/siem/ingest
       pushLog(`[Stage 1] Calling /api/v1/siem/ingest for ${scenario.adversaryTtp} on ${targetIdentifier}...`);
       const t1 = performance.now();
       const ingestResult = await ingestTelemetryBatch({
@@ -247,7 +250,6 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
         `[Stage 1 OK] ${ingestMs}ms — accepted=${ingestResult.persistedAccepted}, alerts=${ingestResult.persistedAlerts}`,
       );
 
-      // Stage 2: Real Sigma Rule Validation via /api/v1/detections/validate
       pushLog('[Stage 2] Calling /api/v1/detections/validate for Sigma & ReDoS/eBPF checks...');
       const t2 = performance.now();
       const sigmaRes = await validateSigmaRuleLive(scenario.sigmaYaml, 'SIGMA_OCSF_PIPELINE');
@@ -256,7 +258,6 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
         `[Stage 2 OK] ${sigmaMs}ms — valid=${sigmaRes.valid}, sha256=${sigmaRes.ruleDigestSha256.slice(0, 14)}…`,
       );
 
-      // Stage 3: Real SOAR Dry-Run Safety Check via /api/v1/soar/dry-run
       pushLog('[Stage 3] Calling /api/v1/soar/dry-run for blast-radius evaluation...');
       const t3 = performance.now();
       const dryRunRes = await runSoarDryRunSimulation({
@@ -274,7 +275,6 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
         `[Stage 3 OK] ${soarMs}ms — blastRadius=${dryRunRes.simulation.blastRadiusLevel}, digest=${dryRunRes.simulation.dryRunDigestSha256.slice(0, 14)}…`,
       );
 
-      // Stage 4: Append WORM Audit Event
       const auditEvt = await appendAuditEvent({
         tenantId,
         actorRole,
@@ -315,20 +315,18 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-slate-800 bg-[#0F172A] p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Crosshair className="h-4 w-4 text-rose-400" />
-            <h2 className="text-base font-bold text-slate-100">
+          <div className="flex flex-wrap items-center gap-2">
+            <Crosshair className="h-4 w-4 text-[var(--status-danger)]" aria-hidden="true" />
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
               {bn
                 ? 'লাইভ ডিফেন্স ভেরিফিকেশন ও সাইবার রেঞ্জ'
                 : 'Live Defense Pipeline Verification & Cyber Range'}
             </h2>
-            <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-mono text-emerald-300 border border-emerald-500/30">
-              MEASURED REAL API · {tenantName}
-            </span>
+            <StatusBadge label={`MEASURED REAL API · ${tenantName}`} tone="nominal" />
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--text-secondary)]">
             {bn
               ? 'কোনো অনুমাননির্ভর সংখ্যা নয়—প্রকৃত SIEM ইনজেশন, Sigma যাচাই এবং SOAR ড্রাই-রান এপিআই চালিয়ে বাস্তব লেটেন্সি পরিমাপ করে।'
               : 'Executes real end-to-end SIEM ingest, Sigma rule validation, and SOAR dry-run API calls while measuring actual round-trip latencies.'}
@@ -340,9 +338,9 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             onClick={() => void loadPrereqs(tenantId)}
             disabled={loading || isDrilling}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs text-slate-200 hover:border-cyan-500 cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
           <button
@@ -353,24 +351,40 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
               setErrorMsg(null);
             }}
             disabled={isDrilling}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#162033] px-3 py-1.5 text-xs font-semibold text-slate-300 hover:text-white disabled:opacity-50 cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer transition-colors"
           >
-            <RotateCcw className="h-3.5 w-3.5 text-slate-400" />
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{bn ? 'ক্লিয়ার' : 'Clear'}</span>
           </button>
         </div>
       </div>
 
+      <WorkflowGuidanceBanner
+        title={bn ? '৪-ধাপের লাইভ পাইপলাইন যাচাইকরণ মহড়া' : '4-Stage Live Defense Verification Pipeline'}
+        description={
+          bn
+            ? 'প্রতিটি মহড়া প্রকৃত OCSF ইনজেশন, Sigma ReDoS/eBPF যাচাই, SOAR ব্লাস্ট-রেডিয়াস ড্রাই-রান এবং WORM অডিট কমিটের বাস্তব সময় পরিমাপ করে।'
+            : 'Benchmarks real round-trip latency across OCSF ingestion, Sigma validation, SOAR blast-radius dry-run, and immutable WORM ledger sealing.'
+        }
+        steps={
+          bn
+            ? ['মহড়া নির্বাচন', 'SIEM ইনজেস্ট', 'Sigma যাচাই', 'SOAR ড্রাই-রান ও WORM']
+            : ['Select Drill Scenario', 'OCSF SIEM Ingest', 'Sigma Validate', 'SOAR Dry-Run & WORM']
+        }
+      />
+
       {errorMsg && (
-        <div className="rounded-md border border-rose-500/40 bg-rose-950/20 px-4 py-2.5 text-xs text-rose-300 flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
+        <ErrorState
+          title={bn ? 'সাইবার রেঞ্জ ত্রুটি' : 'Verification Drill Error'}
+          message={errorMsg}
+          retryLabel={bn ? 'রিলোড' : 'Reload Prerequisites'}
+          onRetry={() => void loadPrereqs(tenantId)}
+        />
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 space-y-3">
-          <div className="text-xs font-mono uppercase tracking-wider text-slate-400 px-1">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] px-1">
             {bn ? 'ভেরিফিকেশন ড্রিল নির্বাচন করুন' : 'Select Pipeline Verification Drill'}
           </div>
 
@@ -382,27 +396,29 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
                   key={sc.id}
                   type="button"
                   disabled={isDrilling}
+                  aria-pressed={isSelected}
                   onClick={() => {
                     setSelectedScenarioId(sc.id);
                     setOutcome(null);
                     setStageLogs([]);
                   }}
-                  className={`w-full p-3.5 rounded-lg border text-left transition-colors cursor-pointer ${
+                  className={`w-full p-3.5 rounded-lg border text-left transition-colors cursor-pointer disabled:opacity-50 ${
                     isSelected
-                      ? 'border-rose-500/60 bg-rose-950/20 text-rose-200'
-                      : 'border-slate-800 bg-[#111827] text-slate-300 hover:border-slate-700'
+                      ? 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--surface)] hover:border-[var(--border-strong)]'
                   }`}
                 >
-                  <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="text-cyan-400">{sc.id}</span>
-                    <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-rose-300 border border-rose-500/30">
-                      {sc.adversaryTtp} · {sc.severity}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                    <span className="text-[var(--accent-primary)] font-semibold">{sc.id}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[var(--text-muted)]">{sc.adversaryTtp}</span>
+                      <SeverityBadge level={sc.severity} bn={bn} />
+                    </div>
                   </div>
-                  <div className="text-xs font-bold text-slate-100 mt-1">
+                  <div className="text-xs font-bold text-[var(--text-primary)] mt-1.5">
                     {bn ? sc.titleBn : sc.titleEn}
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-1">
+                  <div className="text-[11px] text-[var(--text-secondary)] mt-1">
                     {bn ? sc.descriptionBn : sc.descriptionEn}
                   </div>
                 </button>
@@ -414,9 +430,9 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             disabled={isDrilling}
             onClick={() => void handleLaunchLiveDrill()}
-            className="w-full mt-3 inline-flex items-center justify-center gap-2 rounded-md bg-rose-500 py-3 text-xs font-bold text-slate-950 hover:bg-rose-400 disabled:opacity-50 transition-colors shadow-md cursor-pointer"
+            className="w-full min-h-[42px] mt-3 inline-flex items-center justify-center gap-2 rounded-md bg-rose-600 hover:bg-rose-500 py-2.5 text-xs font-semibold text-white disabled:opacity-50 transition-colors cursor-pointer"
           >
-            <Play className="h-4 w-4 fill-slate-950" />
+            <Play className="h-4 w-4" aria-hidden="true" />
             <span>
               {isDrilling
                 ? bn ? 'লাইভ API মহড়া চলছে...' : 'Executing Live Pipeline Verification...'
@@ -425,32 +441,36 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
           </button>
         </div>
 
-        <div className="lg:col-span-7 rounded-lg border border-slate-800 bg-[#0F172A] p-5 space-y-5">
-          <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
+        <div className="lg:col-span-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-5">
+          <div className="border-b border-[var(--border-subtle)] pb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-slate-100">
+              <h3 className="text-sm font-bold text-[var(--text-primary)]">
                 {bn ? scenario.titleBn : scenario.titleEn}
               </h3>
-              <p className="text-[11px] font-mono text-cyan-400 mt-0.5">
+              <p className="text-[11px] font-mono text-[var(--text-secondary)] mt-0.5">
                 Connectors: {connectors.length} · Assets: {assets.length} · Playbooks: {playbooks.length}
               </p>
             </div>
-            <span className="text-xs font-mono text-cyan-400">
-              {isDrilling ? 'RUNNING_LIVE' : outcome ? 'VERIFIED' : 'READY'}
-            </span>
+            <StatusBadge
+              label={isDrilling ? 'RUNNING_LIVE' : outcome ? 'VERIFIED' : 'READY'}
+              tone={isDrilling ? 'warning' : outcome ? 'nominal' : 'info'}
+            />
           </div>
 
-          <div className="rounded-md border border-slate-800 bg-[#070B14] p-3 text-[11px] font-mono space-y-1.5 min-h-[120px]">
-            <div className="text-slate-500 border-b border-slate-800 pb-1">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--code-bg)] p-3.5 text-[11px] font-mono space-y-1.5 min-h-[140px]">
+            <div className="text-[var(--text-muted)] border-b border-[var(--border-subtle)] pb-1.5 font-semibold">
               Real-Time API Stage Trace:
             </div>
             {stageLogs.length === 0 ? (
-              <div className="text-slate-600 pt-1">
+              <div className="text-[var(--text-muted)] pt-1">
                 Click &quot;Execute Measured Live Verification Drill&quot; to test live SIEM + Sigma + SOAR + WORM endpoints.
               </div>
             ) : (
               stageLogs.map((l, idx) => (
-                <div key={idx} className={l.includes('FAILED') ? 'text-rose-400' : 'text-emerald-300'}>
+                <div
+                  key={idx}
+                  className={l.includes('FAILED') ? 'text-[var(--status-danger)]' : 'text-[var(--status-success)]'}
+                >
                   {l}
                 </div>
               ))
@@ -458,48 +478,28 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
           </div>
 
           {outcome && (
-            <div className="rounded-md border border-emerald-500/40 bg-emerald-950/20 p-4 space-y-4">
-              <div className="flex items-center justify-between border-b border-emerald-500/20 pb-2">
+            <div className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--status-success-border)] pb-2.5">
                 <div className="flex items-center gap-2">
-                  <Award className="h-5 w-5 text-emerald-400" />
-                  <span className="font-bold text-emerald-300 text-sm">
+                  <Award className="h-5 w-5 text-[var(--status-success)]" aria-hidden="true" />
+                  <span className="font-bold text-[var(--status-success)] text-sm">
                     {bn ? 'পরিমাপকৃত লাইভ স্কোরকার্ড' : 'Measured Live Verification Scorecard'}
                   </span>
                 </div>
-                <span className="font-mono text-xs font-bold text-emerald-400 flex items-center gap-1">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+                <span className="font-mono text-xs font-bold text-[var(--status-success)] flex items-center gap-1">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                   WORM #{outcome.auditSequence}
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                <div className="p-2.5 rounded bg-[#090E1A] border border-slate-800">
-                  <div className="text-[10px] font-mono text-slate-400">SIEM Ingest</div>
-                  <div className="text-sm font-mono font-bold text-cyan-400 mt-1">
-                    {outcome.ingestMs} ms
-                  </div>
-                </div>
-                <div className="p-2.5 rounded bg-[#090E1A] border border-slate-800">
-                  <div className="text-[10px] font-mono text-slate-400">Sigma Validate</div>
-                  <div className="text-sm font-mono font-bold text-emerald-400 mt-1">
-                    {outcome.sigmaMs} ms
-                  </div>
-                </div>
-                <div className="p-2.5 rounded bg-[#090E1A] border border-slate-800">
-                  <div className="text-[10px] font-mono text-slate-400">SOAR Dry-Run</div>
-                  <div className="text-sm font-mono font-bold text-slate-200 mt-1">
-                    {outcome.soarMs} ms
-                  </div>
-                </div>
-                <div className="p-2.5 rounded bg-[#090E1A] border border-slate-800">
-                  <div className="text-[10px] font-mono text-slate-400">End-to-End</div>
-                  <div className="text-sm font-mono font-bold text-emerald-400 mt-1">
-                    {outcome.totalMs} ms
-                  </div>
-                </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <MetricTile label="SIEM Ingest" value={`${outcome.ingestMs} ms`} sourceLabel="OCSF 1.1" tone="info" />
+                <MetricTile label="Sigma Validate" value={`${outcome.sigmaMs} ms`} sourceLabel="ReDoS/eBPF" tone="nominal" />
+                <MetricTile label="SOAR Dry-Run" value={`${outcome.soarMs} ms`} sourceLabel={outcome.blastRadiusLevel} tone="neutral" />
+                <MetricTile label="End-to-End" value={`${outcome.totalMs} ms`} sourceLabel="Total RTT" tone="nominal" />
               </div>
 
-              <div className="text-[11px] font-mono text-slate-300 space-y-1">
+              <div className="text-[11px] font-mono text-[var(--text-primary)] space-y-1">
                 <div>Blast Radius Policy: {outcome.blastRadiusLevel}</div>
                 <div className="break-all">Sigma SHA-256: {outcome.sigmaDigestSha256}</div>
                 <div className="break-all">SOAR Dry-Run SHA-256: {outcome.dryRunDigestSha256}</div>

@@ -26,6 +26,11 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+          // Never ship internal AI Studio conversation attachments inside production dist/
+          const leakedAiStudioDir = path.resolve(distDir, 'assets/aistudio');
+          if (fs.existsSync(leakedAiStudioDir)) {
+            fs.rmSync(leakedAiStudioDir, {recursive: true, force: true});
+          }
         },
       },
     ],
@@ -33,8 +38,33 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
       },
+      dedupe: ['react', 'react-dom'],
+    },
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
+        'lucide-react',
+        'recharts',
+        'zod',
+        'firebase/app',
+        'firebase/auth',
+        'firebase/firestore',
+      ],
+      holdUntilCrawlEnd: true,
     },
     build: {
+      modulePreload: {
+        resolveDependencies(_filename, deps) {
+          // Do not preload heavy portal-only chunks (Recharts / Firebase) on public marketing pages
+          return deps.filter(
+            (dep) => !dep.includes('vendor-charts') && !dep.includes('vendor-firebase'),
+          );
+        },
+      },
       rollupOptions: {
         output: {
           manualChunks(id: string) {

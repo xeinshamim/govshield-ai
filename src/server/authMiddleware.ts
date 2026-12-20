@@ -325,6 +325,7 @@ export function requirePlatformAdmin(
 
 export function requireAnyRole(allowedRoles: readonly GovShieldRole[]) {
   const allowedSet = new Set<GovShieldRole>(allowedRoles);
+  const allowedList = Array.from(allowedRoles);
   return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
     const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
     const identity = req.authIdentity;
@@ -339,6 +340,24 @@ export function requireAnyRole(allowedRoles: readonly GovShieldRole[]) {
       });
       return;
     }
+
+    // Automatic per-tenant authorization whenever tenantId is supplied in params, body, or query
+    // (excludes /roles/requests where an operator requests access to a tenant they do not yet hold)
+    const rawTenantId =
+      (typeof req.params?.tenantId === 'string' && req.params.tenantId.trim()) ||
+      (typeof (req.body as { tenantId?: unknown } | undefined)?.tenantId === 'string' &&
+        String((req.body as { tenantId?: unknown }).tenantId).trim()) ||
+      (typeof req.query?.tenantId === 'string' && req.query.tenantId.trim()) ||
+      '';
+
+    if (rawTenantId && req.path !== '/roles/requests') {
+      if (!authorizeTenantAccess(req, res, rawTenantId, allowedList)) {
+        return;
+      }
+      next();
+      return;
+    }
+
     if (identity.isPlatformAdmin) {
       next();
       return;

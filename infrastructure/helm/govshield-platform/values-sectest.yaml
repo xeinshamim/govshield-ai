@@ -1,0 +1,76 @@
+# GovShield AI Platform — Environment 3/7: Security & VAPT Testing Overlay (values-sectest.yaml)
+deploymentProfile: connected
+environment: sectest
+region: bd_primary
+
+global:
+  imagePullPolicy: IfNotPresent
+
+secretsManagement:
+  provider: vault-external-secrets
+  externalSecrets:
+    enabled: true
+    refreshInterval: "15m"
+
+nats:
+  streamReplicas: 3
+  tls:
+    enabled: true
+    secretName: govshield-nats-tls
+    mountPath: /etc/govshield/nats-tls
+
+networkPolicy:
+  enabled: true
+  zeroEgress: true
+  monitoringNamespace: monitoring
+  ingressNamespace: ingress-nginx
+  vaultEnabled: true
+  otelEnabled: true
+
+api:
+  replicaCount: 2
+  env:
+    natsUrl: "tls://govshield-nats:4222"
+    oidcIssuer: "https://auth-sectest.govshield.local/realms/govshield"
+    oidcJwksUrl: "https://govshield-keycloak:8443/realms/govshield/protocol/openid-connect/certs"
+    oidcAudience: "govshield-api"
+
+ingest:
+  replicaCount: 2
+  mtls:
+    enabled: true
+    optional: false
+    secretName: govshield-ingest-mtls
+    mountPath: /etc/govshield/mtls
+  env:
+    listenAddr: ":8081"
+    adminListenAddr: ":9091"
+    natsUrl: "tls://govshield-nats:4222"
+
+console:
+  replicaCount: 2
+  env:
+    allowedUpstreamHosts: "govshield-api"
+    keycloakIssuer: "https://auth-sectest.govshield.local/realms/govshield"
+    keycloakInternalIssuer: "https://govshield-keycloak:8443/realms/govshield"
+    keycloakClientId: "govshield-console"
+    oidcRedirectUri: "https://console-sectest.govshield.local/api/auth/callback"
+
+pgbouncer:
+  enabled: true
+  replicaCount: 2
+  poolMode: transaction
+
+correlator:
+  enabled: true
+  replicaCount: 2
+  env:
+    natsUrl: "tls://govshield-nats:4222"
+
+drBackup:
+  enabled: true
+  schedule: "0 2 * * *"
+  encryptionMode: "age"
+  minioAliasUrl: "https://govshield-minio:9000"
+  keycloakUrl: "https://govshield-keycloak:8443"
+  natsUrl: "tls://govshield-nats:4222"

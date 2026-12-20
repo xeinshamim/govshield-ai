@@ -174,8 +174,9 @@ test('F-02 & F-03 & F-10: backup lifecycle prevents client-forged VERIFIED, veri
     assert.equal(drillOk.drillMode, 'ISOLATED_ARCHIVE_RESTORE');
     assert.ok(drillOk.invariantChecks.every((c) => c.passed));
 
-    // Tamper the backup file on disk -> drill MUST FAIL (never fabricate success)
-    const objectFile = path.join(tmpDir, 'backup-vault', 'tenant-bd-alpha', `${backup.id}.snapshot.json`);
+    // Tamper the encrypted backup file on disk -> drill MUST FAIL (never fabricate success)
+    const objectFileName = path.basename(backup.objectLocation);
+    const objectFile = path.join(tmpDir, 'backup-vault', 'tenant-bd-alpha', objectFileName);
     fs.writeFileSync(objectFile, '{"tampered":true}', 'utf8');
 
     const drillTampered = vault.runIsolatedRestoreDrill({
@@ -731,6 +732,135 @@ test('F-AUD-002 / F-AUD-003 / F-AUD-004: root Dockerfile runtime assets, contact
   assert.ok(cdWorkflow.includes('--require-digests'));
   assert.ok(cdWorkflow.includes('requires immutable sha256 digest'));
 });
+
+test('Role Request Four-Eyes Workflow: enforces submit, duplicate prevention, non-self/non-target approval, activation, rejection, and audit chain', () => {
+  const tmpDir = makeTempDir('gs-role-req-');
+  try {
+    const svc = new IdentityGovernanceService(tmpDir);
+
+    // 1. Submit request by operator for self
+    const req1 = svc.submitRoleRequest({
+      targetUid: 'uid-analyst-1',
+      tenantId: 'tenant-bd-sovereign-pilot',
+      roles: ['SOC_ANALYST', 'FORENSIC_INVESTIGATOR'],
+      justification: 'Assigned to Bangladesh National SOC shift alpha',
+      requestedByUid: 'uid-analyst-1',
+      requestedByDisplayLabel: 'Shift Alpha Operator',
+    });
+    assert.equal(req1.status, 'PENDING_APPROVAL');
+
+    // Before approval, caller remains AUTHENTICATED_OPERATOR
+    const preApproval = svc.resolveIdentity({ uid: 'uid-analyst-1', tokenClaims: {} });
+    assert.equal(svc.isTenantAuthorized(preApproval, 'tenant-bd-sovereign-pilot'), false);
+
+    // 2. Duplicate identical pending request is rejected
+    assert.throws(() => {
+      svc.submitRoleRequest({
+        targetUid: 'uid-analyst-1',
+        tenantId: 'tenant-bd-sovereign-pilot',
+        roles: ['FORENSIC_INVESTIGATOR', 'SOC_ANALYST'],
+        justification: 'Duplicate attempt while first is still pending',
+        requestedByUid: 'uid-manager-1',
+      });
+    }, /already exists/);
+
+    // 3. Separation of duties: requester/target cannot approve own request
+    assert.throws(() => {
+      svc.decideRoleRequest({
+        requestId: req1.id,
+        decidedByUid: 'uid-analyst-1',
+        decision: 'APPROVE',
+        reviewNotes: 'Attempting self approval',
+      });
+    }, /Separation-of-duties/);
+
+    // Non-self target still blocked if requester != target and requester tries to approve
+    const req2 = svc.submitRoleRequest({
+      targetUid: 'uid-responder-2',
+      tenantId: 'tenant-bd-sovereign-pilot',
+      roles: ['DETECTION_ENGINEER'],
+      justification: 'Onboard detection rule engineer per change ticket CHG-22',
+      requestedByUid: 'uid-manager-1',
+    });
+
+    assert.throws(() => {
+      svc.decideRoleRequest({
+        requestId: req2.id,
+        decidedByUid: 'uid-manager-1',
+        decision: 'APPROVE',
+        reviewNotes: 'Requester attempting self-approval for teammate request',
+      });
+    }, /Separation-of-duties/);
+
+    assert.throws(() => {
+      svc.decideRoleRequest({
+        requestId: req2.id,
+        decidedByUid: 'uid-responder-2',
+        decision: 'APPROVE',
+        reviewNotes: 'Target beneficiary attempting self-approval',
+      });
+    }, /Separation-of-duties/);
+
+    // 4. Independent 2nd Platform Admin approves req1 -> activates role binding immediately
+    const approved = svc.decideRoleRequest({
+      requestId: req1.id,
+      decidedByUid: 'uid-platform-admin-2',
+      decision: 'APPROVE',
+      reviewNotes: 'Verified SOC shift roster and background clearance',
+    });
+    assert.equal(approved.request.status, 'APPROVED');
+    assert.ok(approved.binding?.id);
+    assert.equal(approved.request.resultingBindingId, approved.binding?.id);
+
+    const postApproval = svc.resolveIdentity({ uid: 'uid-analyst-1', tokenClaims: {} });
+    assert.equal(svc.isTenantAuthorized(postApproval, 'tenant-bd-sovereign-pilot', ['SOC_ANALYST']), true);
+    assert.equal(
+      svc.isTenantAuthorized(postApproval, 'tenant-bd-sovereign-pilot', ['FORENSIC_INVESTIGATOR']),
+      true,
+    );
+
+    // 5. Re-deciding an already-approved request fails
+    assert.throws(() => {
+      svc.decideRoleRequest({
+        requestId: req1.id,
+        decidedByUid: 'uid-platform-admin-3',
+        decision: 'REJECT',
+        reviewNotes: 'Attempting replay decision',
+      });
+    }, /already been decided/);
+
+    // 6. Independent rejection keeps target least-privileged
+    const rejected = svc.decideRoleRequest({
+      requestId: req2.id,
+      decidedByUid: 'uid-platform-admin-2',
+      decision: 'REJECT',
+      reviewNotes: 'Missing signed CISO ticket reference',
+    });
+    assert.equal(rejected.request.status, 'REJECTED');
+    assert.equal(rejected.binding, undefined);
+    const responderAfterReject = svc.resolveIdentity({ uid: 'uid-responder-2', tokenClaims: {} });
+    assert.equal(svc.isTenantAuthorized(responderAfterReject, 'tenant-bd-sovereign-pilot'), false);
+
+    // 7. Scoped listing hides unrelated requests from regular users and shows all to admins
+    const analystVisible = svc.listRoleRequests({ callerUid: 'uid-analyst-1', isPlatformAdmin: false });
+    assert.equal(analystVisible.length, 1);
+    assert.equal(analystVisible[0]?.id, req1.id);
+
+    const adminVisible = svc.listRoleRequests({ callerUid: 'uid-platform-admin-2', isPlatformAdmin: true });
+    assert.equal(adminVisible.length, 2);
+
+    // 8. Audit trail contains tamper-chained events for submit/approve/reject
+    const snapshot = svc.getGovernanceSnapshot();
+    const types = new Set(snapshot.recentAuditEvents.map((e) => e.eventType));
+    assert.ok(types.has('ROLE_REQUEST_SUBMITTED'));
+    assert.ok(types.has('ROLE_REQUEST_APPROVED'));
+    assert.ok(types.has('ROLE_REQUEST_REJECTED'));
+    assert.ok(types.has('ROLE_GRANTED'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 
 
 

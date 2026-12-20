@@ -378,15 +378,12 @@ export function evaluateExecutionGate(
           error: 'Dual-Control Gate Denied: Approval ticket is missing verified approver identity.',
         };
       }
-      if (
-        input.approvalRequest.approverUid === input.approvalRequest.requestedByUid &&
-        !isPlatformAdmin
-      ) {
+      if (input.approvalRequest.approverUid === input.approvalRequest.requestedByUid) {
         return {
           ok: false,
           statusCode: 403,
           error:
-            'Separation-of-Duties Violation: Requester and approver must be distinct verified principals for dual-control SOAR execution.',
+            'Separation-of-Duties Violation: Requester and approver must be distinct verified principals for dual-control SOAR execution (no role exemption).',
         };
       }
       if (input.approvalRequest.expiresAtMs <= Date.now()) {

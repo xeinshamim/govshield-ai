@@ -1,0 +1,413 @@
+import { BiText } from './siteContent';
+
+export type ProductSlug =
+  | 'soc-analyst-console'
+  | 'ai-forensic-studio'
+  | 'ai-rule-builder'
+  | 'executive-ciso';
+
+export interface ProductSpec {
+  slug: ProductSlug;
+  index: string;
+  consolePath: string;
+  themeStyle: 'dark' | 'light';
+  name: BiText;
+  category: BiText;
+  tagline: BiText;
+  summary: BiText;
+  audience: BiText;
+  verifiedCapabilities: BiText[];
+  plannedCapabilities: BiText[];
+  previewModules: { label: BiText; detail: BiText; tag: string }[];
+  apiSurfaceNote: BiText;
+}
+
+export const CORPORATE_PRODUCTS: ProductSpec[] = [
+  {
+    slug: 'soc-analyst-console',
+    index: '01',
+    consolePath: '/console/soc',
+    themeStyle: 'dark',
+    name: { bn: 'SOC Analyst Console', en: 'SOC Analyst Console' },
+    category: { bn: 'সিকিউরিটি অপারেশনস ও ট্রেয়াজ', en: 'Security Operations & Triage' },
+    tagline: {
+      bn: 'অ্যালার্ট ম্যানেজমেন্ট, থ্রেট মনিটরিং, ইনসিডেন্ট ট্রেয়াজ এবং অপারেশনাল ভিজিবিলিটি।',
+      en: 'Security monitoring, alert triage, incident management, and real-time operational visibility.',
+    },
+    summary: {
+      bn: 'সিকিউরিটি অপারেশনস টিমের জন্য নির্মিত ডার্ক-মোড ওয়ার্কস্পেস—যেখানে OCSF 1.1 ইভেন্ট, অ্যালার্ট কিউ, ইনসিডেন্ট কেস, ভলনারেবিলিটি ও থ্রেট ইন্টেলিজেন্স একত্রে পরিচালিত হয়।',
+      en: 'A purpose-built operational workspace for SOC analysts uniting OCSF 1.1 telemetry streams, alert queues, incident cases, threat intelligence, and controlled SOAR playbooks.',
+    },
+    audience: { bn: 'SOC অ্যানালিস্ট (L1–L3), ইনসিডেন্ট রেসপন্ডার', en: 'SOC Analysts (L1–L3), Incident Responders' },
+    verifiedCapabilities: [
+      { bn: 'টেন্যান্ট-আইসোলেটেড অ্যালার্ট কিউ, সিভিয়ারিটি ফিল্টারিং এবং স্ট্যাটাস ট্রানজিশন', en: 'Tenant-isolated alert queues, severity filtering, and audited status transitions' },
+      { bn: 'ইনসিডেন্ট কেস ম্যানেজমেন্ট, অ্যাসাইনমেন্ট ও ট্রেয়াজ নোটস', en: 'Structured incident case management, assignments, and triage timelines' },
+      { bn: 'থ্রেট ইন্টেলিজেন্স IOC কোরিলেশন, ভলনারেবিলিটি ও ASM ভিজিবিলিটি', en: 'Threat intelligence IOC matching, vulnerability tracking, and ASM inventory' },
+      { bn: '৪-আইস অনুমোদনভিত্তিক SOAR প্লেবুক অনুরোধ ও অডিট লগ', en: 'Four-eyes approval workflow for high-impact SOAR response actions' },
+    ],
+    plannedCapabilities: [
+      { bn: 'স্টেজিং এনভায়রনমেন্টে ৫,০০০–১০,০০০ EPS লোড ও এন্ডুরেন্স ভ্যালিডেশন', en: 'Live staging endurance benchmarking at 5,000–10,000 EPS throughput' },
+      { bn: 'বৃহৎ এন্টারপ্রাইজ টিকিটিং ও ITSM বাই-ডাইরেকশনাল কানেক্টর সম্প্রসারণ', en: 'Expanded bi-directional enterprise ITSM and external ticketing connectors' },
+    ],
+    previewModules: [
+      { label: { bn: 'অ্যালার্ট ও ট্রেয়াজ কিউ', en: 'Alert & Triage Queue' }, detail: { bn: 'OCSF 1.1 নরমালাইজড অ্যালার্ট, MITRE ম্যাপিং ও দ্রুত অ্যাসাইনমেন্ট', en: 'OCSF 1.1 normalized alerts, MITRE mapping, and rapid assignment' }, tag: 'SIEM / Alerts' },
+      { label: { bn: 'ইনসিডেন্ট কেস ওয়ার্কফ্লো', en: 'Incident Case Workflow' }, detail: { bn: 'অ্যাক্টিভ ইনসিডেন্ট ট্র্যাকিং, এভিডেন্স লিংকিং ও এসকালেশন', en: 'Active incident tracking, linked evidence, and team escalation' }, tag: 'Cases' },
+      { label: { bn: '৪-আইস SOAR অনুমোদন', en: 'Four-Eyes SOAR Queue' }, detail: { bn: 'মানব অনুমোদন ছাড়া কোনো কনটেইনমেন্ট অ্যাকশন কার্যকর হয় না', en: 'Dual-operator review gate before any containment action runs' }, tag: 'SOAR' },
+    ],
+    apiSurfaceNote: {
+      bn: 'সার্ভার-যাচাইকৃত RBAC ও টেন্যান্ট-বিচ্ছিন্ন অপারেশনাল API দ্বারা পরিচালিত।',
+      en: 'Backed by server-verified RBAC and tenant-isolated operational APIs inside the authenticated workspace.',
+    },
+  },
+  {
+    slug: 'ai-forensic-studio',
+    index: '02',
+    consolePath: '/console/forensics',
+    themeStyle: 'dark',
+    name: { bn: 'AI Forensic Studio', en: 'AI Forensic Studio' },
+    category: { bn: 'ডিজিটাল ফরেনসিক্স ও এভিডেন্স কাস্টডি', en: 'Digital Forensics & Chain of Custody' },
+    tagline: {
+      bn: 'প্রমাণ সংগ্রহ, ক্রিপ্টোগ্রাফিক চেইন অব কাস্টডি, টাইমলাইন রিকনস্ট্রাকশন এবং ইনভেস্টিগেশন রিপোর্টিং।',
+      en: 'Evidence acquisition, cryptographic chain of custody, timeline reconstruction, and investigation reporting.',
+    },
+    summary: {
+      bn: 'ডিজিটাল ফরেনসিক তদন্তকারীদের জন্য ডেডিকেটেড স্টুডিও—যেখানে প্রতিটি আর্টিফ্যাক্টের SHA-256 হ্যাশ, কাস্টডি ট্রান্সফার এবং প্রমাণ-ভিত্তিক বাংলা ও ইংরেজি রিপোর্ট তৈরি হয়।',
+      en: 'A dedicated investigation workspace preserving SHA-256 artifact provenance, WORM object-storage integrity, chronological event reconstruction, and analyst-reviewed reports.',
+    },
+    audience: { bn: 'ডিজিটাল ফরেনসিক ইনভেস্টিগেটর, DFIR লিড', en: 'Digital Forensic Investigators, DFIR Leads' },
+    verifiedCapabilities: [
+      { bn: 'WORM অবজেক্ট স্টোরেজ (MinIO/S3) ও SHA-256 আর্টিফ্যাক্ট ইন্টিগ্রিটি যাচাই', en: 'WORM object-storage artifact registration with SHA-256 integrity verification' },
+      { bn: 'ক্রমানুসারী চেইন অব কাস্টডি লগ ও কাস্টডিয়ান ট্রান্সফার রেকর্ড', en: 'Chronological chain of custody ledger recording every access and transfer' },
+      { bn: 'ইভেন্ট টাইমলাইন রিকনস্ট্রাকশন এবং প্রমাণের সঙ্গে ইনসিডেন্ট সংযোগ', en: 'Forensic timeline reconstruction correlating artifacts to security events' },
+      { bn: 'অ্যানালিস্ট-নিয়ন্ত্রিত AI সারাংশ সহায়তা (তথ্য ও অনুমানের স্পষ্ট পার্থক্যসহ)', en: 'Analyst-reviewed AI narrative drafting separating verified evidence from hypotheses' },
+    ],
+    plannedCapabilities: [
+      { bn: 'স্বয়ংক্রিয় লাইভ মেমরি ডাম্প (Volatility/eBPF) কালেক্টর এক্সটেনশন', en: 'Automated live memory image collection extensions across additional OS kernels' },
+      { bn: 'কোর্ট-সাবমিশন ডিজিটাল সিগনেচার ও PKI টাইমস্ট্যাম্পিং ইন্টিগ্রেশন', en: 'External PKI timestamping authority integration for formal legal submissions' },
+    ],
+    previewModules: [
+      { label: { bn: 'এভিডেন্স কাস্টডি ভল্ট', en: 'Evidence Custody Vault' }, detail: { bn: 'SHA-256 হ্যাশ-ভেরিফায়েড আর্টিফ্যাক্ট ও অপরিবর্তনীয় WORM স্টোরেজ', en: 'SHA-256 hash-verified artifacts anchored in immutable WORM storage' }, tag: 'WORM Vault' },
+      { label: { bn: 'টাইমলাইন রিকনস্ট্রাকশন', en: 'Timeline Reconstruction' }, detail: { bn: 'প্রসেস, ফাইল ও নেটওয়ার্ক ইভেন্টের কালানুক্রমিক বিশ্লেষণ', en: 'Chronological correlation of process, file, and network activity' }, tag: 'Timeline' },
+      { label: { bn: 'ফরেনসিক রিপোর্ট বিল্ডার', en: 'Forensic Report Builder' }, detail: { bn: 'প্রমাণ-সমর্থিত ফলাফল ও অ্যানালিস্ট স্বাক্ষরিত ইনভেস্টিগেশন রিপোর্ট', en: 'Evidence-grounded findings prepared for human review and export' }, tag: 'Reporting' },
+    ],
+    apiSurfaceNote: {
+      bn: 'অথেনটিকেটেড ফরেনসিক রোল ও WORM অবজেক্ট স্টোরের মাধ্যমে প্রমাণ অখণ্ডতা সুরক্ষিত।',
+      en: 'Protected by dedicated forensic role authorization and tamper-evident WORM storage controls.',
+    },
+  },
+  {
+    slug: 'ai-rule-builder',
+    index: '03',
+    consolePath: '/console/rules',
+    themeStyle: 'dark',
+    name: { bn: 'AI Rule Builder', en: 'AI Rule Builder' },
+    category: { bn: 'ডিটেকশন ইঞ্জিনিয়ারিং ও সিগমা', en: 'Detection Engineering & Sigma' },
+    tagline: {
+      bn: 'সিগমা রুল অথরিং, সিনট্যাক্স ও রিগ্রেশন ভ্যালিডেশন, পিয়ার রিভিউ এবং নিয়ন্ত্রিত পাবলিশিং।',
+      en: 'Detection authoring, Sigma validation, peer review, versioning, and controlled deployment.',
+    },
+    summary: {
+      bn: 'ডিটেকশন ইঞ্জিনিয়ারদের জন্য স্ট্রাকচার্ড রুল ডেভেলপমেন্ট পরিবেশ—যেখানে AI-সহায়ক সিগমা ড্রাফটিং, অটোমেটেড টেস্ট ভ্যালিডেশন এবং ডুয়াল-রিভিউ অনুমোদনের পরই রুল প্রোডাকশনে প্রকাশিত হয়।',
+      en: 'A disciplined detection engineering workspace combining Sigma YAML authoring, test replay validation, version history, and mandatory peer approval before rule activation.',
+    },
+    audience: { bn: 'ডিটেকশন ইঞ্জিনিয়ার, থ্রেট হান্টার', en: 'Detection Engineers, Threat Hunters' },
+    verifiedCapabilities: [
+      { bn: 'Sigma YAML রুল এডিটর ও MITRE ATT&CK ট্যাকটিক/টেকনিক ট্যাগিং', en: 'Sigma YAML rule editor with MITRE ATT&CK tactic and technique mapping' },
+      { bn: 'রুলের ভার্সন হিস্ট্রি, ড্রাফট → রিভিউ → অনুমোদিত → পাবলিশড স্টেট মেশিন', en: 'Versioned rule lifecycle enforcing Draft → Review → Approved → Published states' },
+      { bn: 'সিন্থেটিক লগ ডেটাসেটে প্রি-পাবলিশ টেস্ট ভ্যালিডেশন', en: 'Pre-deployment rule validation against sample and synthetic event payloads' },
+      { bn: 'সেপারেশন অব ডিউটিজ — লেখক নিজের রুল এককভাবে পাবলিশ করতে পারেন না', en: 'Separation of duties preventing authors from self-approving production rules' },
+    ],
+    plannedCapabilities: [
+      { bn: 'মাল্টি-ইঞ্জিন ট্রান্সপাইলার (OpenSearch, Splunk, KQL রুল এক্সপোর্ট)', en: 'Additional multi-SIEM transpilation targets for hybrid enterprise estates' },
+      { bn: 'স্বয়ংক্রিয় হিস্টোরিক্যাল ব্যাকটেস্টিং ও ফলস-পজিটিভ রেট সিমুলেশন', en: 'Large-scale historical backtesting and automated tuning analytics' },
+    ],
+    previewModules: [
+      { label: { bn: 'Sigma YAML ওয়ার্কবেঞ্চ', en: 'Sigma YAML Workbench' }, detail: { bn: 'স্ট্রাকচার্ড সিলেকশন লজিক, ফিল্ড স্কিমা চেক ও MITRE ট্যাগ', en: 'Structured selection logic, schema linting, and MITRE ATT&CK tags' }, tag: 'Sigma YAML' },
+      { label: { bn: 'ডিটেকশন টেস্ট রানার', en: 'Detection Test Runner' }, detail: { bn: 'পজিটিভ ও নেগেটিভ টেস্ট কেস যাচাইয়ের মাধ্যমে নির্ভুলতা নিশ্চিতকরণ', en: 'Positive and negative fixture checks before review submission' }, tag: 'Validation' },
+      { label: { bn: 'পিয়ার রিভিউ ও রোলব্যাক', en: 'Peer Review & Rollback' }, detail: { bn: 'দ্বিতীয় ইঞ্জিনিয়ারের অনুমোদন ও তাৎক্ষণিক ভার্সন রোলব্যাক', en: 'Second-engineer approval gate with versioned rollback history' }, tag: 'Governance' },
+    ],
+    apiSurfaceNote: {
+      bn: 'AI-সহায়ক রুল ড্রাফট সর্বদা মানব যাচাই, টেস্ট ও অনুমোদনের মধ্য দিয়ে পাবলিশ হয়।',
+      en: 'AI-assisted rule drafts always pass schema validation, testing, and human approval before activation.',
+    },
+  },
+  {
+    slug: 'executive-ciso',
+    index: '04',
+    consolePath: '/console/executive',
+    themeStyle: 'light',
+    name: { bn: 'Executive CISO & Governance', en: 'Executive CISO & Governance' },
+    category: { bn: 'ঝুঁকি, কমপ্লায়েন্স ও নির্বাহী তদারকি', en: 'Risk, Compliance & Executive Oversight' },
+    tagline: {
+      bn: 'প্রতিষ্ঠানব্যাপী ঝুঁকি পসচার, কমপ্লায়েন্স ট্র্যাকিং, অডিট জবাবদিহি এবং বোর্ড-স্তরের রিপোর্টিং।',
+      en: 'Enterprise risk posture, compliance governance, audit accountability, and executive oversight.',
+    },
+    summary: {
+      bn: 'সিআইএসও, সিকিউরিটি ডিরেক্টর ও অডিটরদের জন্য নির্মিত লাইট-মোড গভর্নেন্স পোর্টাল—যেখানে ঝুঁকি রেজিস্টার, কন্ট্রোল অ্যাটাস্টেশন এবং WORM অডিট জবাবদিহি এক নজরে দেখা যায়।',
+      en: 'A high-clarity light-mode governance portal designed for CISOs, risk officers, and auditors covering agency risk registers, control attestations, and verifiable audit trails.',
+    },
+    audience: { bn: 'CISO, রিস্ক অফিসার, কমপ্লায়েন্স অডিটর', en: 'CISOs, Risk Officers, Compliance Auditors' },
+    verifiedCapabilities: [
+      { bn: 'টেন্যান্ট ও এজেন্সি-ভিত্তিক এক্সিকিউটিভ সামারি এবং রিস্ক রেজিস্টার', en: 'Tenant- and agency-scoped executive risk summaries and risk registers' },
+      { bn: 'কমপ্লায়েন্স কন্ট্রোল ম্যাপিং ও অ্যাটাস্টেশন ওয়ার্কফ্লো', en: 'Compliance control tracking and structured attestation workflows' },
+      { bn: 'অপরিবর্তনীয় WORM অডিট লগ ভেরিফিকেশন ও এক্সপোর্ট', en: 'Immutable WORM audit log verification and compliance report exports' },
+      { bn: 'সিকিউর বাংলা ও ইংরেজি এক্সিকিউটিভ ব্রিফিং ভিউ', en: 'Bilingual Bengali and English executive governance views' },
+    ],
+    plannedCapabilities: [
+      { bn: 'স্বাধীন থার্ড-পার্টি ISO 27001 এবং SOC 2 Type II অডিট এভিডেন্স প্যাক', en: 'Independent ISO 27001 and SOC 2 Type II external audit evidence packs' },
+      { bn: 'মাল্টি-অর্গানাইজেশন ফেডারেটেড বেঞ্চমার্কিং অ্যানালিটিক্স', en: 'Cross-agency federated risk benchmarking for multi-tenant deployments' },
+    ],
+    previewModules: [
+      { label: { bn: 'এক্সিকিউটিভ রিস্ক ওভারভিউ', en: 'Executive Risk Overview' }, detail: { bn: 'সক্রিয় ঝুঁকি, ওপেন ইনসিডেন্ট ও কন্ট্রোল স্ট্যাটাসের একীভূত চিত্র', en: 'Consolidated posture across active risks, incidents, and control status' }, tag: 'Risk Posture' },
+      { label: { bn: 'কমপ্লায়েন্স ও অ্যাটাস্টেশন', en: 'Compliance & Attestations' }, detail: { bn: 'নিয়ন্ত্রক মানদণ্ডের বিপরীতে কন্ট্রোল ম্যাপিং ও অনুমোদন ইতিহাস', en: 'Control mapping and signed attestation records against frameworks' }, tag: 'Compliance' },
+      { label: { bn: 'অডিট ও জবাবদিহি', en: 'Audit & Accountability' }, detail: { bn: 'ক্রিপ্টোগ্রাফিকভাবে যাচাইযোগ্য WORM অ্যাক্টিভিটি লেজার', en: 'Cryptographically verifiable WORM activity ledger for auditors' }, tag: 'WORM Audit' },
+    ],
+    apiSurfaceNote: {
+      bn: 'পৃথক কমপ্লায়েন্স ও CISO রোল দ্বারা নিয়ন্ত্রিত; পাবলিক ওয়েবসাইটে কোনো অভ্যন্তরীণ ডেটা প্রদর্শিত হয় না।',
+      en: 'Restricted to authorized executive and auditor roles; zero internal agency metrics are exposed publicly.',
+    },
+  },
+];
+
+export interface PlatformCapabilityItem {
+  index: string;
+  id: string;
+  title: BiText;
+  summary: BiText;
+  highlights: BiText[];
+  relatedProduct: ProductSlug;
+}
+
+export const PLATFORM_CAPABILITIES: PlatformCapabilityItem[] = [
+  {
+    index: '01',
+    id: 'security-operations',
+    title: { bn: 'সিকিউরিটি অপারেশনস (SOC)', en: 'Security Operations' },
+    summary: {
+      bn: 'অ্যালার্ট ইনজেশন, কোরিলেশন, ট্রেয়াজ ও ইনসিডেন্ট কেস ম্যানেজমেন্টের জন্য একীভূত অপারেশনাল ওয়ার্কফ্লো।',
+      en: 'Unified operational workflows for alert ingestion, correlation, analyst triage, and end-to-end incident case management.',
+    },
+    highlights: [
+      { bn: 'OCSF 1.1 স্ট্যান্ডার্ডাইজড টেলিমেট্রি পাইপলাইন', en: 'OCSF 1.1 standardized telemetry normalization' },
+      { bn: 'টেন্যান্ট-বিচ্ছিন্ন অ্যালার্ট ও কেস কিউ', en: 'Tenant-isolated alert and case queues' },
+    ],
+    relatedProduct: 'soc-analyst-console',
+  },
+  {
+    index: '02',
+    id: 'threat-intelligence',
+    title: { bn: 'থ্রেট ইন্টেলিজেন্স', en: 'Threat Intelligence' },
+    summary: {
+      bn: 'স্ট্রাকচার্ড IOC ম্যানেজমেন্ট, MITRE ATT&CK কৌশল ম্যাপিং এবং এয়ার-গ্যাপ ও কানেক্টেড ফিড সাপোর্ট।',
+      en: 'Structured indicator of compromise (IOC) management, MITRE ATT&CK technique alignment, and offline-capable intelligence bundles.',
+    },
+    highlights: [
+      { bn: 'রিয়েল-টাইম অ্যালার্ট ও IOC এনরিচমেন্ট', en: 'Contextual IOC enrichment on incoming alerts' },
+      { bn: 'অপশনাল ও অফলাইন থ্রেট ফিড ইনজেশন', en: 'Opt-in external feeds and signed offline bundles' },
+    ],
+    relatedProduct: 'soc-analyst-console',
+  },
+  {
+    index: '03',
+    id: 'digital-forensics',
+    title: { bn: 'ডিজিটাল ফরেনসিক্স', en: 'Digital Forensics' },
+    summary: {
+      bn: 'ক্রিপ্টোগ্রাফিক হ্যাশিং, WORM এভিডেন্স ভল্ট, চেইন অব কাস্টডি এবং কালানুক্রমিক টাইমলাইন বিশ্লেষণ।',
+      en: 'Cryptographic hashing, WORM object-storage evidence vaults, chain-of-custody tracking, and chronological timeline reconstruction.',
+    },
+    highlights: [
+      { bn: 'SHA-256 আর্টিফ্যাক্ট ইন্টিগ্রিটি ও মারকেল অডিট চেইন', en: 'SHA-256 artifact provenance and Merkle audit verification' },
+      { bn: 'অ্যানালিস্ট-যাচাইকৃত ইনভেস্টিগেশন রিপোর্টিং', en: 'Analyst-reviewed investigation report workflows' },
+    ],
+    relatedProduct: 'ai-forensic-studio',
+  },
+  {
+    index: '04',
+    id: 'detection-engineering',
+    title: { bn: 'ডিটেকশন ইঞ্জিনিয়ারিং', en: 'Detection Engineering' },
+    summary: {
+      bn: 'ভার্সনড Sigma YAML রুল অথরিং, প্রি-ডিপ্লয়মেন্ট টেস্ট ভ্যালিডেশন এবং সেপারেশন অব ডিউটিজ রিভিউ।',
+      en: 'Versioned Sigma YAML rule authoring, pre-deployment test validation, and separation-of-duties review gates.',
+    },
+    highlights: [
+      { bn: 'ড্রাফট, টেস্ট, পিয়ার রিভিউ ও নিয়ন্ত্রিত পাবলিশিং', en: 'Structured draft, test, peer review, and publishing gates' },
+      { bn: 'MITRE ATT&CK কভারেজ ম্যাপিং', en: 'MITRE ATT&CK coverage visibility across active rules' },
+    ],
+    relatedProduct: 'ai-rule-builder',
+  },
+  {
+    index: '05',
+    id: 'vulnerability-management',
+    title: { bn: 'ভলনারেবিলিটি ম্যানেজমেন্ট ও ASM', en: 'Vulnerability Management' },
+    summary: {
+      bn: 'CVE এক্সপোজার ট্র্যাকিং, এক্সটার্নাল অ্যাটাক সারফেস ইনভেন্টরি এবং ঝুঁকিভিত্তিক রেমিডিয়েশন প্রায়োরিটাইজেশন।',
+      en: 'Asset vulnerability tracking, external attack surface inventory, and risk-prioritized remediation workflows.',
+    },
+    highlights: [
+      { bn: 'অ্যাসেট ও এক্সপোজার ইনভেন্টরি কোরিলেশন', en: 'Asset and exposure inventory correlation' },
+      { bn: 'রেমিডিয়েশন স্ট্যাটাস ও কমপ্লায়েন্স ট্র্যাকিং', en: 'Remediation tracking linked to governance reporting' },
+    ],
+    relatedProduct: 'soc-analyst-console',
+  },
+  {
+    index: '06',
+    id: 'critical-infrastructure',
+    title: { bn: 'ক্রিটিক্যাল ইনফ্রাস্ট্রাকচার সিকিউরিটি', en: 'Critical Infrastructure Security' },
+    summary: {
+      bn: 'প্যাসিভ-ডিফল্ট OT/SCADA ভিজিবিলিটি, এয়ার-গ্যাপড নেটওয়ার্ক ডিপ্লয়মেন্ট এবং কঠোর সেফটি বাউন্ডারি।',
+      en: 'Passive-by-default OT/SCADA monitoring posture, air-gapped deployment readiness, and safety-gated operational boundaries.',
+    },
+    highlights: [
+      { bn: 'জিরো-ডিসরাপশন প্যাসিভ টেলিমেট্রি নীতি', en: 'Zero-disruption passive telemetry policy by default' },
+      { bn: 'ইন্ডাস্ট্রিয়াল অ্যাকশনে স্পষ্ট মানব ও সেফটি অনুমোদন', en: 'Explicit human and safety approval before any OT action' },
+    ],
+    relatedProduct: 'executive-ciso',
+  },
+  {
+    index: '07',
+    id: 'security-automation',
+    title: { bn: 'সিকিউরিটি অটোমেশন ও অর্কেস্ট্রেশন (SOAR)', en: 'Security Automation' },
+    summary: {
+      bn: 'নিয়ন্ত্রিত রেসপন্স প্লেবুক যেখানে প্রতিটি উচ্চ-প্রভাব পদক্ষেপে ৪-আইস মানব অনুমোদন বাধ্যতামূলক।',
+      en: 'Controlled security orchestration playbooks governed by mandatory four-eyes human approval for high-impact actions.',
+    },
+    highlights: [
+      { bn: 'ডুয়াল-অপারেটর অনুমোদন কিউ ও অডিট সিল', en: 'Dual-operator approval queues and immutable action logs' },
+      { bn: 'রোলব্যাক-প্রস্তুত প্লেবুক এক্সিকিউশন ডিজাইন', en: 'Rollback-aware response orchestration design' },
+    ],
+    relatedProduct: 'soc-analyst-console',
+  },
+  {
+    index: '08',
+    id: 'cyber-resilience',
+    title: { bn: 'সাইবার রেজিলিয়েন্স ও গভর্নেন্স', en: 'Cyber Resilience' },
+    summary: {
+      bn: 'অন-প্রেমিস ব্যাকআপ ম্যানিফেস্ট, WORM অডিট জবাবদিহি, MFA-সুরক্ষিত কমান্ড এবং এক্সিকিউটিভ রিস্ক ওভারসাইট।',
+      en: 'On-premises backup manifests, immutable audit accountability, MFA-protected management, and executive risk oversight.',
+    },
+    highlights: [
+      { bn: 'RPO ≤ ১৫ মি. এবং RTO ≤ ১ ঘণ্টা ডিজাইন টার্গেট', en: 'RPO ≤ 15 min and RTO ≤ 1 hour recovery design targets' },
+      { bn: 'বাইলিঙ্গুয়াল কমপ্লায়েন্স ও বোর্ড রিপোর্টিং', en: 'Bilingual compliance and board-level risk visibility' },
+    ],
+    relatedProduct: 'executive-ciso',
+  },
+];
+
+export type ResourceCategory = 'all' | 'architecture' | 'deployment' | 'governance' | 'detection';
+
+export interface ResourceDocument {
+  id: string;
+  category: Exclude<ResourceCategory, 'all'>;
+  categoryLabel: BiText;
+  format: string;
+  updated: string;
+  title: BiText;
+  summary: BiText;
+  targetPath: string;
+  ctaLabel: BiText;
+}
+
+export const RESOURCE_LIBRARY: ResourceDocument[] = [
+  {
+    id: 'res-arch-overview',
+    category: 'architecture',
+    categoryLabel: { bn: 'আর্কিটেকচার ব্রিফ', en: 'Architecture Brief' },
+    format: 'ADR-001 – ADR-005',
+    updated: '2026',
+    title: {
+      bn: 'সার্বভৌম অন-প্রেমিস ও এয়ার-গ্যাপড সাইবার ডিফেন্স রেফারেন্স আর্কিটেকচার',
+      en: 'On-Premises & Air-Gapped Cyber Defense Reference Architecture',
+    },
+    summary: {
+      bn: 'এন্ডপয়েন্ট এজেন্ট, NATS JetStream, OCSF 1.1 ইনজেশন, TimescaleDB এবং WORM স্টোরেজের পাঁচ-স্তরীয় আর্কিটেকচার ও ট্রাস্ট জোন।',
+      en: 'Detailed five-layer specification spanning Linux eBPF agents, NATS JetStream, OCSF 1.1 ingestion, TimescaleDB, MinIO WORM storage, and trust-zone isolation.',
+    },
+    targetPath: '/technology',
+    ctaLabel: { bn: 'আর্কিটেকচার ও ADR পড়ুন', en: 'Read Architecture & ADRs' },
+  },
+  {
+    id: 'res-dual-deploy',
+    category: 'deployment',
+    categoryLabel: { bn: 'ডিপ্লয়মেন্ট গাইড', en: 'Deployment Guide' },
+    format: 'Profile A & B',
+    updated: '2026',
+    title: {
+      bn: 'কানেক্টেড অন-প্রেমিস বনাম এয়ার-গ্যাপড ডিপ্লয়মেন্ট তুলনা ও পাইলট কাঠামো',
+      en: 'Connected On-Premises vs. Air-Gapped Deployment & Pilot Guide',
+    },
+    summary: {
+      bn: 'একই কোডবেসে দুটি ডিপ্লয়মেন্ট প্রোফাইল, সাইনড অফলাইন বান্ডল, ব্যাকআপ ম্যানিফেস্ট এবং ৩০–৬০ দিনের নিয়ন্ত্রিত পাইলট মূল্যায়ন পদ্ধতি।',
+      en: 'Comparison of Connected and Air-Gapped deployment profiles, signed offline release artifacts, backup manifests, and structured 30–60 day pilot scoping.',
+    },
+    targetPath: '/solutions',
+    ctaLabel: { bn: 'ডিপ্লয়মেন্ট প্রোফাইল দেখুন', en: 'View Deployment Profiles' },
+  },
+  {
+    id: 'res-sigma-guide',
+    category: 'detection',
+    categoryLabel: { bn: 'ডিটেকশন ইঞ্জিনিয়ারিং', en: 'Detection Engineering' },
+    format: 'Sigma / MITRE',
+    updated: '2026',
+    title: {
+      bn: 'সিগমা রুল লাইফসাইকেল, রিগ্রেশন টেস্টিং ও ডুয়াল-রিভিউ পাবলিশিং',
+      en: 'Sigma Rule Lifecycle, Regression Testing & Peer-Reviewed Publishing',
+    },
+    summary: {
+      bn: 'কীভাবে AI-সহায়ক সিগমা রুল ড্রাফটগুলো সিনট্যাক্স চেক, টেস্ট ফিক্সচার এবং সেপারেশন অব ডিউটিজ অনুমোদনের মাধ্যমে নিরাপদে প্রকাশিত হয়।',
+      en: 'How detection rules move safely from Sigma YAML authoring through automated fixture validation and peer approval before production activation.',
+    },
+    targetPath: '/products/ai-rule-builder',
+    ctaLabel: { bn: 'AI Rule Builder দেখুন', en: 'Explore AI Rule Builder' },
+  },
+  {
+    id: 'res-ai-governance',
+    category: 'governance',
+    categoryLabel: { bn: 'সিকিউরিটি ও AI গভর্নেন্স', en: 'Security & AI Governance' },
+    format: 'Policy Brief',
+    updated: '2026',
+    title: {
+      bn: 'প্রম্পট-ইনজেকশন প্রতিরক্ষা, মানব অনুমোদন এবং স্বচ্ছ কমপ্লায়েন্স রোডম্যাপ',
+      en: 'Prompt-Injection Defenses, Human-in-the-Loop Controls & Compliance Roadmap',
+    },
+    summary: {
+      bn: 'আনট্রাস্টেড টেলিমেট্রি স্যানিটাইজেশন, ৪-আইস SOAR অনুমোদন, প্যাসিভ-ডিফল্ট OT নীতি এবং স্বাধীন VAPT/ISO 27001 প্রস্তুতি পরিকল্পনা।',
+      en: 'How GovShield AI governs local LLM inference, enforces human accountability for response actions, and distinguishes verified controls from planned audits.',
+    },
+    targetPath: '/security',
+    ctaLabel: { bn: 'সিকিউরিটি ও ট্রাস্ট পড়ুন', en: 'Read Security & Trust' },
+  },
+  {
+    id: 'res-user-manual',
+    category: 'deployment',
+    categoryLabel: { bn: 'ডকুমেন্টেশন পোর্টাল', en: 'Documentation Portal' },
+    format: 'Interactive Docs',
+    updated: '2026',
+    title: {
+      bn: 'GovShield AI অপারেটর ও অ্যাডমিনিস্ট্রেটর ইউজার ম্যানুয়াল',
+      en: 'GovShield AI Operator & Administrator User Manual',
+    },
+    summary: {
+      bn: 'SOC অ্যানালিস্ট, ফরেনসিক ইনভেস্টিগেটর, ডিটেকশন ইঞ্জিনিয়ার এবং CISO ব্যবহারকারীদের জন্য পূর্ণাঙ্গ বাংলা ও ইংরেজি হেল্প সেন্টার।',
+      en: 'Bilingual operator guides covering SOC triage, forensic chain of custody, Sigma rule authoring, and governance administration.',
+    },
+    targetPath: '/docs',
+    ctaLabel: { bn: 'ডকুমেন্টেশন খুলুন', en: 'Open Documentation' },
+  },
+  {
+    id: 'res-disclosure',
+    category: 'governance',
+    categoryLabel: { bn: 'ভলনারেবিলিটি পলিসি', en: 'Disclosure Policy' },
+    format: 'Security Policy',
+    updated: '2026',
+    title: {
+      bn: 'রেসপন্সিবল ডিসক্লোজার ও সিকিউরিটি রিপোর্টিং প্রোটোকল',
+      en: 'Responsible Disclosure & Vulnerability Reporting Protocol',
+    },
+    summary: {
+      bn: 'নিরাপত্তা গবেষকদের জন্য অনুমোদিত স্কোপ, নিরাপদ রিপোর্টিং চ্যানেল এবং প্রতিক্রিয়া সময়সীমা।',
+      en: 'Authorized testing boundaries, encrypted reporting guidelines, and coordinated remediation timelines for security researchers.',
+    },
+    targetPath: '/responsible-disclosure',
+    ctaLabel: { bn: 'ডিসক্লোজার নীতি পড়ুন', en: 'Read Disclosure Policy' },
+  },
+];

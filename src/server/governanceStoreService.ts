@@ -424,10 +424,10 @@ export class GovernanceStoreService {
       .sort((a, b) => b.createdAtMs - a.createdAtMs);
   }
 
-  public recordOtPassiveObservation(
+  public async recordOtPassiveObservation(
     input: IngestOtPassiveTelemetryRequest,
     actorUid: string,
-  ): OtPassiveObservationStored {
+  ): Promise<OtPassiveObservationStored> {
     this.assertPersistenceAllowed();
     const evaluated = evaluateOtPassiveObservation(input, actorUid);
     if (!evaluated.ok) {
@@ -441,7 +441,7 @@ export class GovernanceStoreService {
     const nowMs = Date.now();
     const id = `ot-${nowMs.toString(36)}-${crypto.randomBytes(3).toString('hex')}`;
     const objectKey = `governance/ot-observations/${id}.json`;
-    const wormMeta = this.wormStore.putWormObject({
+    const wormMeta = await this.wormStore.putWormObjectAsync({
       tenantId: input.tenantId,
       objectKey,
       content: JSON.stringify(
@@ -783,7 +783,7 @@ export class GovernanceStoreService {
     const hmacSha256Signature = computeHmacHex(canonicalPayload);
 
     const objectKey = `governance/attestations/${id}.json`;
-    const wormMeta = this.wormStore.putWormObject({
+    const wormMeta = await this.wormStore.putWormObjectAsync({
       tenantId: params.tenantId,
       objectKey,
       content: JSON.stringify(
@@ -846,17 +846,17 @@ export class GovernanceStoreService {
     return record;
   }
 
-  public verifyAttestationSignature(
+  public async verifyAttestationSignature(
     tenantId: string,
     attestationId: string,
-  ): {
+  ): Promise<{
     verified: boolean;
     payloadSha256Match: boolean;
     hmacValid: boolean;
     wormIntegrityValid: boolean;
     message: string;
     attestation: SignedGovernanceAttestationRecord;
-  } {
+  }> {
     this.assertPersistenceAllowed();
     const record = this.state.attestations.find(
       (a) => a.id === attestationId && a.tenantId === tenantId,
@@ -881,7 +881,10 @@ export class GovernanceStoreService {
     let wormIntegrityValid = false;
     const objectKey = `governance/attestations/${record.id}.json`;
     try {
-      const wormCheck = this.wormStore.verifyWormObjectIntegrity({ tenantId, objectKey });
+      const wormCheck = await this.wormStore.verifyWormObjectIntegrityAsync({
+        tenantId,
+        objectKey,
+      });
       wormIntegrityValid = wormCheck.verified;
     } catch {
       wormIntegrityValid = false;

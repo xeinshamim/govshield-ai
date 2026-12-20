@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="GovShield AI Faceted Sovereign Shield">
+  <rect width="512" height="512" rx="96" fill="#080C14"/>
+  <path d="M256 64L426 132V256C426 350 355 426 256 454C157 426 86 350 86 256V132L256 64Z" fill="#0D131F" stroke="#10B981" stroke-width="24" stroke-linejoin="miter"/>
+  <path d="M256 64L426 132L256 202L86 132L256 64Z" fill="#10B981" fill-opacity="0.24"/>
+  <path d="M256 202V446" stroke="#10B981" stroke-width="14" stroke-opacity="0.45"/>
+  <path d="M256 226L338 260V298C338 345 304 381 256 396C208 381 174 345 174 298V260L256 226Z" fill="#10B981"/>
+</svg>

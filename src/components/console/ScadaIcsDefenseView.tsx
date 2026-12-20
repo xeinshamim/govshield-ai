@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   Cpu,
   Lock,
   Plus,
@@ -16,6 +15,13 @@ import {
 import { OtFrameAction, OtProtocol, OtTapMode } from '../../shared/sectorSchema';
 import { LiveConsoleModuleProps } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  SeverityBadge,
+  StatusBadge,
+} from '../ui/PlatformPrimitives';
 
 export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
   tenantId,
@@ -155,64 +161,80 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-slate-800 bg-[#0F172A] p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-base font-bold text-slate-100">
+          <div className="flex flex-wrap items-center gap-2">
+            <Cpu className="h-4 w-4 text-[var(--status-success)]" aria-hidden="true" />
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
               {bn ? 'প্যাসিভ OT/SCADA ইন্ডাস্ট্রিয়াল ডিফেন্স মনিটর (লাইভ)' : 'Passive-Only OT/SCADA Industrial Defense Monitor (Live)'}
             </h2>
-            <span className="rounded bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
-              PASSIVE SPAN / DATA DIODE ONLY
-            </span>
+            <StatusBadge label="PASSIVE SPAN / DATA DIODE ONLY" tone="nominal" />
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--text-secondary)]">
             {bn
-              ? 'ফায়ারস্টোর otPassiveObservations-এ অপরিবর্তনীয় (WORM) প্যাসিভ টেলিমেট্রি এবং সার্ভার-এনফোর্সড অ্যাক্টিভ রাইট ইন্টারলক।'
-              : 'Persists immutable passive SPAN/data-diode observations in Firestore otPassiveObservations with fail-closed blocking of active PLC writes.'}
+              ? 'অপরিবর্তনীয় (WORM) প্যাসিভ SPAN/ডেটা-ডায়োড টেলিমেট্রি লেজার এবং সার্ভার-এনফোর্সড অ্যাক্টিভ PLC রাইট ইন্টারলক (HTTP 403)।'
+              : 'Persists immutable passive SPAN/data-diode observations in the WORM telemetry ledger with fail-closed server blocking of active PLC writes.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => void handleTestActiveWriteInterlock()}
-            className="inline-flex items-center gap-1.5 rounded border border-rose-500/40 bg-rose-950/30 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-900/40 cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-danger)] hover:opacity-90 cursor-pointer transition-opacity"
           >
-            <Lock className="w-3.5 h-3.5" />
+            <Lock className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Test Fail-Closed Interlock</span>
           </button>
           <button
             type="button"
             onClick={() => void loadOt(tenantId)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-[#162033] px-3 py-1.5 text-xs text-slate-200 cursor-pointer"
+            aria-label={bn ? 'OT টেলিমেট্রি রিফ্রেশ' : 'Refresh OT telemetry'}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50 transition-colors"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
         </div>
       </div>
 
       {interlockProof && (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs font-mono text-emerald-200 flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 shrink-0" />
+        <div
+          role="status"
+          className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-3 text-xs font-mono text-[var(--status-success)] flex items-center gap-2"
+        >
+          <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>{interlockProof}</span>
         </div>
       )}
       {errorMsg && (
-        <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">{errorMsg}</div>
+        <ErrorState
+          title={bn ? 'OT/SCADA ত্রুটি' : 'OT/SCADA Monitor Error'}
+          message={errorMsg}
+          retryLabel={bn ? 'পুনরায় লোড' : 'Reload'}
+          onRetry={() => void loadOt(tenantId)}
+        />
       )}
       {actionMsg && (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs text-emerald-200">{actionMsg}</div>
+        <div
+          role="status"
+          className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-3 text-xs text-[var(--status-success)] font-medium"
+        >
+          {actionMsg}
+        </div>
       )}
 
       {/* Passive Capture Form */}
-      <form onSubmit={(e) => void handleRecordPassive(e)} className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-4">
+      <form
+        onSubmit={(e) => void handleRecordPassive(e)}
+        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4"
+      >
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
           <select
+            aria-label={bn ? 'OT অ্যাসেট নির্বাচন' : 'Select OT asset'}
             value={selectedAssetId}
             onChange={(e) => setSelectedAssetId(e.target.value)}
-            className="rounded border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-slate-200"
+            className="min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
           >
             {assets.length === 0 ? (
               <option value="">Auto-register scada-pgcb-01.energy.bd (Candidate Asset)</option>
@@ -225,16 +247,18 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
             )}
           </select>
           <input
+            aria-label={bn ? 'ফ্যাসিলিটি নাম' : 'Facility Name'}
             type="text"
             value={facilityName}
             onChange={(e) => setFacilityName(e.target.value)}
             placeholder="Facility Name"
-            className="rounded border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-slate-100"
+            className="min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
           />
           <select
+            aria-label={bn ? 'OT প্রোটোকল' : 'OT Protocol'}
             value={protocol}
             onChange={(e) => setProtocol(e.target.value as OtProtocol)}
-            className="rounded border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-slate-200"
+            className="min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
           >
             <option value="IEC_60870_5_104">IEC 60870-5-104</option>
             <option value="MODBUS_TCP">Modbus TCP</option>
@@ -243,17 +267,19 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
             <option value="PROFINET_PASSIVE">PROFINET Passive</option>
           </select>
           <select
+            aria-label={bn ? 'ট্যাপ মোড' : 'Passive Tap Mode'}
             value={tapMode}
             onChange={(e) => setTapMode(e.target.value as OtTapMode)}
-            className="rounded border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-slate-200"
+            className="min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
           >
             <option value="UNIDIRECTIONAL_DIODE">Unidirectional Data Diode</option>
             <option value="PASSIVE_SPAN_MIRROR">Passive SPAN Mirror</option>
           </select>
           <select
+            aria-label={bn ? 'পর্যবেক্ষিত ফ্রেম অ্যাকশন' : 'Observed Frame Action'}
             value={frameAction}
             onChange={(e) => setFrameAction(e.target.value as OtFrameAction)}
-            className="rounded border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-slate-200"
+            className="min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
           >
             <option value="TELEMETRY_HEARTBEAT">TELEMETRY_HEARTBEAT (Safe)</option>
             <option value="READ_HOLDING_REGISTER">READ_HOLDING_REGISTER (Safe)</option>
@@ -263,60 +289,67 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
             <option value="FORCE_SINGLE_COIL_OBSERVED">FORCE_SINGLE_COIL_OBSERVED (Anomaly)</option>
           </select>
           <input
+            aria-label={bn ? 'সেন্সর মেট্রিক মান' : 'Observed Sensor Metric'}
             type="text"
             value={metricValue}
             onChange={(e) => setMetricValue(e.target.value)}
             placeholder="Observed Sensor Metric"
-            className="rounded border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-slate-100"
+            className="min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
           />
           <button
             type="submit"
             disabled={recording}
-            className="inline-flex items-center justify-center gap-1.5 rounded bg-emerald-600 hover:bg-emerald-500 px-4 py-2 font-bold text-white cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-4 py-2 font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{recording ? 'Recording...' : bn ? 'প্যাসিভ টেলিমেট্রি সেভ করুন' : 'Log Passive Observation'}</span>
           </button>
         </div>
       </form>
 
       {/* Observation Stream */}
-      <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-            Immutable Passive OT Telemetry Ledger ({observations.length})
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+            {bn ? `অপরিবর্তনীয় প্যাসিভ OT টেলিমেট্রি লেজার (${observations.length})` : `Immutable Passive OT Telemetry Ledger (${observations.length})`}
           </h3>
           <button
             type="button"
             onClick={() => onNavigateTab('sector_modules')}
-            className="text-xs text-cyan-400 hover:underline cursor-pointer"
+            className="text-xs font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
           >
-            Open Full Phase 8 OT Suite →
+            {bn ? 'পূর্ণ ফেজ ৮ OT স্যুইট খুলুন →' : 'Open Full Phase 8 OT Suite →'}
           </button>
         </div>
 
-        {observations.length === 0 ? (
-          <div className="p-4 text-xs text-slate-400 border border-dashed border-slate-800 rounded">
-            No passive OT observations logged yet. Record a SPAN/data-diode telemetry sample above.
-          </div>
+        {loading ? (
+          <LoadingSkeleton rows={3} />
+        ) : observations.length === 0 ? (
+          <EmptyState
+            title={bn ? 'কোনো প্যাসিভ OT পর্যবেক্ষণ নেই' : 'No Passive OT Observations Logged'}
+            description={
+              bn
+                ? 'উপরের ফর্ম ব্যবহার করে SPAN বা ডেটা-ডায়োড থেকে প্যাসিভ টেলিমেট্রি নথিভুক্ত করুন।'
+                : 'No passive OT observations logged yet. Record a SPAN/data-diode telemetry sample above.'
+            }
+          />
         ) : (
           <div className="space-y-2">
             {observations.map((obs) => (
-              <div key={obs.id} className="p-3 rounded bg-[#0A0F1E] border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div
+                key={obs.id}
+                className="p-3 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
                 <div>
-                  <div className="font-semibold text-slate-100 flex items-center gap-2">
+                  <div className="font-semibold text-[var(--text-primary)] flex flex-wrap items-center gap-2">
                     <span>{obs.facilityName}</span>
-                    {obs.anomalyDetected && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono text-[10px]">
-                        <AlertTriangle className="w-3 h-3" /> ANOMALY ({obs.severity})
-                      </span>
-                    )}
+                    {obs.anomalyDetected && <SeverityBadge level={obs.severity} bn={bn} />}
                   </div>
-                  <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                  <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
                     {obs.protocol} · {obs.observedFrameAction} · {obs.metricValue} · Passive Enforced: {String(obs.passiveOnlyEnforced)}
                   </div>
                 </div>
-                <span className="font-mono text-[10px] text-emerald-400">
+                <span className="font-mono text-[10px] text-[var(--status-success)]">
                   SHA256: {obs.observationDigestSha256.slice(0, 14)}
                 </span>
               </div>

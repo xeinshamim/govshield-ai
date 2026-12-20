@@ -127,7 +127,7 @@ test('Portal 3 Detection Backend: Sigma validation, eBPF separation, positive/ne
     });
     assert.equal(approved.status, 'APPROVED');
 
-    const deployed = store.deploySignedRule({
+    const deployed = await store.deploySignedRule({
       tenantId: tenantA,
       ruleId: created.rule.id,
       actorUid: 'uid-soc-lead-2',

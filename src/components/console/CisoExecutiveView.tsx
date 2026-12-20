@@ -36,6 +36,15 @@ import {
 } from '../../lib/liveOpsClient';
 import { ComplianceFramework } from '../../shared/sectorSchema';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  MetricTile,
+  ModalDialog,
+  StatusBadge,
+  WorkflowGuidanceBanner,
+} from '../ui/PlatformPrimitives';
 
 export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
   tenantId,
@@ -169,7 +178,6 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
       setSigningModalOpen(false);
       setSignTitle('');
       setSignNotes('');
-      // Automatically verify newly created attestation
       void handleVerifyAttestation(created.id);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to create signed attestation.');
@@ -214,15 +222,15 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-slate-800 bg-[#0F172A] p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Award className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-base font-bold text-slate-100">
+            <Award className="h-4 w-4 text-[var(--status-success)]" aria-hidden="true" />
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
               {bn ? 'সিআইএসও এক্সিকিউটিভ হাব (লাইভ)' : 'CISO Executive Hub & Sovereign Cyber Health Index (Live)'}
             </h2>
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--text-secondary)]">
             {bn
               ? 'সকল মডিউলের রিয়েল ফায়ারস্টোর মেট্রিক্স ও HMAC-SHA256 স্বাক্ষরিত বোর্ড ব্রিফিং।'
               : 'Live cross-platform readiness index computed from Firestore records with signed HMAC-SHA256 attestation.'}
@@ -234,100 +242,130 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             onClick={() => void loadExecutiveMetrics(tenantId)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#162033] px-3 py-1.5 text-xs font-semibold text-slate-200 cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
           <button
             type="button"
             disabled={!attestation}
             onClick={handleDownloadBoardDossier}
-            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400 disabled:opacity-50 cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer transition-colors"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{bn ? 'বোর্ড ব্রিফ ডাউনলোড' : 'Export Board Dossier'}</span>
           </button>
         </div>
       </div>
 
+      <WorkflowGuidanceBanner
+        title={bn ? 'বোর্ড-স্তরের সার্বভৌম সাইবার গভর্ন্যান্স' : 'Executive Sovereign Assurance & WORM Attestation'}
+        description={
+          bn
+            ? 'সকল জোন (Z1–Z4) থেকে সরাসরি ফায়ারস্টোর মেট্রিক্স একত্রিত করে HMAC-SHA256 স্বাক্ষরিত বোর্ড এটেস্টেশন তৈরি এবং WORM ভল্টে যাচাই করুন।'
+            : 'Consolidates verified metrics across zones Z1–Z4 and enables cryptographic HMAC-SHA256 board attestations backed by WORM integrity checks.'
+        }
+        steps={
+          bn
+            ? ['লাইভ মেট্রিক্স পর্যালোচনা', 'সেক্টর প্রোফাইল যাচাই', 'HMAC এটেস্টেশন স্বাক্ষর', 'WORM যাচাই']
+            : ['Review Live Health Index', 'Audit Sector Profiles', 'Sign HMAC Attestation', 'Verify WORM Proof']
+        }
+      />
+
       {errorMsg && (
-        <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">{errorMsg}</div>
+        <ErrorState
+          title={bn ? 'এক্সিকিউটিভ হাব ত্রুটি' : 'Executive Metrics Error'}
+          message={errorMsg}
+          retryLabel={bn ? 'পুনরায় লোড' : 'Reload'}
+          onRetry={() => void loadExecutiveMetrics(tenantId)}
+        />
       )}
 
       {/* Executive Metrics Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-lg border border-slate-800 bg-[#111827] p-4">
-          <div className="text-[11px] text-slate-400 uppercase font-mono">Sovereign Health Index</div>
-          <div className="text-2xl font-bold text-emerald-400 font-mono mt-1">
-            {attestation ? `${attestation.overallReadinessPct}%` : '—'}
-          </div>
-          <div className="text-[11px] text-slate-400 mt-1">
-            {attestation ? `${attestation.passedGates}/${attestation.totalGates} Gate G6 Criteria Passed` : ''}
-          </div>
+      {loading && !attestation ? (
+        <LoadingSkeleton rows={2} />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <MetricTile
+            label={bn ? 'সার্বভৌম স্বাস্থ্য সূচক' : 'Sovereign Health Index'}
+            value={attestation ? `${attestation.overallReadinessPct}%` : null}
+            sourceLabel={
+              attestation
+                ? `${attestation.passedGates}/${attestation.totalGates} Gate G6 Passed`
+                : 'Live Evaluation'
+            }
+            tone="nominal"
+          />
+          <MetricTile
+            label={bn ? 'যাচাইকৃত জাতীয় অ্যাসেট' : 'Verified National Assets'}
+            value={`${counts.verifiedAssets}/${counts.totalAssets}`}
+            sourceLabel="Phase 2 Registry Inventory"
+            tone="info"
+          />
+          <MetricTile
+            label={bn ? 'খোলা CVE ও ক্রিটিক্যাল অ্যালার্ট' : 'Open CVEs & Untriaged Crit'}
+            value={`${counts.openVulns} CVEs · ${counts.criticalAlerts} Crit`}
+            sourceLabel="Live SIEM & Vulnerability SLA"
+            tone={counts.criticalAlerts > 0 ? 'critical' : counts.openVulns > 0 ? 'warning' : 'nominal'}
+          />
+          <MetricTile
+            label={bn ? 'PQC ও প্যাসিভ OT কভারেজ' : 'PQC & Passive OT Coverage'}
+            value={`${counts.pqcReady}/${counts.pqcTotal} PQC · ${counts.otCount} OT`}
+            sourceLabel="FIPS 203/204/205 & Passive SPAN"
+            tone="neutral"
+          />
         </div>
-
-        <div className="rounded-lg border border-slate-800 bg-[#111827] p-4">
-          <div className="text-[11px] text-slate-400 uppercase font-mono">Verified National Assets</div>
-          <div className="text-2xl font-bold text-cyan-400 font-mono mt-1">
-            {counts.verifiedAssets}/{counts.totalAssets}
-          </div>
-          <div className="text-[11px] text-slate-400 mt-1">Phase 2 Registry Inventory</div>
-        </div>
-
-        <div className="rounded-lg border border-slate-800 bg-[#111827] p-4">
-          <div className="text-[11px] text-slate-400 uppercase font-mono">Open CVEs & Untriaged Crit</div>
-          <div className="text-2xl font-bold text-amber-300 font-mono mt-1">
-            {counts.openVulns} CVEs · {counts.criticalAlerts} Crit
-          </div>
-          <div className="text-[11px] text-slate-400 mt-1">Live SIEM & Vulnerability SLA</div>
-        </div>
-
-        <div className="rounded-lg border border-slate-800 bg-[#111827] p-4">
-          <div className="text-[11px] text-slate-400 uppercase font-mono">PQC & Passive OT Coverage</div>
-          <div className="text-2xl font-bold text-indigo-300 font-mono mt-1">
-            {counts.pqcReady}/{counts.pqcTotal} PQC · {counts.otCount} OT
-          </div>
-          <div className="text-[11px] text-slate-400 mt-1">FIPS 203/204/205 & Passive SPAN</div>
-        </div>
-      </div>
+      )}
 
       {/* Live Sector Compliance Profiles */}
-      <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Building2 className="h-4 w-4 text-cyan-400" />
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+            <Building2 className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               {bn ? 'সেক্টরভিত্তিক লাইভ কমপ্লায়েন্স প্রোফাইল' : 'Live Sector Compliance Profiles (CII & Banking)'}
             </h3>
           </div>
           <button
             type="button"
             onClick={() => onNavigateTab('sector_modules')}
-            className="text-xs text-cyan-400 hover:underline cursor-pointer"
+            className="text-xs font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
           >
             {bn ? 'সেক্টর মডিউল খুলুন →' : 'Manage in Sector Modules →'}
           </button>
         </div>
 
         {profiles.length === 0 ? (
-          <div className="p-4 rounded border border-dashed border-slate-800 text-xs text-slate-400">
-            {bn
-              ? 'এখনো কোনো সেক্টর কমপ্লায়েন্স প্রোফাইল মূল্যায়ন করা হয়নি। Phase 8 Sector Modules থেকে মূল্যায়ন করুন।'
-              : 'No sector compliance profiles recorded yet. Run an evaluation in Phase 8 Sector Modules to populate executive sector scores.'}
-          </div>
+          <EmptyState
+            title={bn ? 'কোনো সেক্টর কমপ্লায়েন্স প্রোফাইল নেই' : 'No Sector Compliance Profiles Recorded'}
+            description={
+              bn
+                ? 'এখনো কোনো সেক্টর কমপ্লায়েন্স প্রোফাইল মূল্যায়ন করা হয়নি। Phase 8 Sector Modules থেকে মূল্যায়ন করুন।'
+                : 'No sector compliance profiles recorded yet. Run an evaluation in Phase 8 Sector Modules to populate executive sector scores.'
+            }
+            actionLabel={bn ? 'সেক্টর মডিউল খুলুন' : 'Open Sector Modules'}
+            onAction={() => onNavigateTab('sector_modules')}
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {profiles.map((prof) => (
-              <div key={prof.id} className="p-3.5 rounded bg-[#0A0F1E] border border-slate-800 space-y-1.5 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-100">{prof.organizationName}</span>
-                  <span className="font-mono text-emerald-400 font-bold">{prof.readinessScore}/100 ({prof.complianceGrade})</span>
+              <div
+                key={prof.id}
+                className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] space-y-1.5 text-xs"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[var(--text-primary)]">{prof.organizationName}</span>
+                  <span className="font-mono text-[var(--status-success)] font-bold">
+                    {prof.readinessScore}/100 ({prof.complianceGrade})
+                  </span>
                 </div>
-                <div className="text-[11px] text-slate-400 flex items-center justify-between">
-                  <span>{prof.framework} · {prof.targetAssetIdentifier}</span>
-                  <span className="inline-flex items-center gap-1 text-cyan-300">
-                    <CheckCircle2 className="w-3 h-3" />
+                <div className="text-[11px] text-[var(--text-secondary)] flex items-center justify-between gap-2">
+                  <span>
+                    {prof.framework} · {prof.targetAssetIdentifier}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[var(--accent-primary)] font-mono font-semibold">
+                    <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                     {prof.status}
                   </span>
                 </div>
@@ -339,15 +377,15 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
 
       {/* Server-Aggregated Cross-Portal Platform Summary */}
       {serverSummary && (
-        <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-3">
-          <div className="flex items-center justify-between">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+              <ShieldCheck className="h-4 w-4 text-[var(--status-success)]" aria-hidden="true" />
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 {bn ? 'সার্ভার-যাচাইকৃত জাতীয় সাইবার স্বাস্থ্য মেট্রিক্স (Cross-Portal)' : 'Authoritative Cross-Portal Operations Summary (Z1–Z4)'}
               </h3>
             </div>
-            <span className="font-mono text-[11px] text-slate-400">
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">
               Computed:{' '}
               {serverSummary.generatedAt
                 ? new Date(serverSummary.generatedAt).toLocaleTimeString()
@@ -355,43 +393,43 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="p-3 rounded bg-[#0A0F1E] border border-slate-800/80">
-              <div className="text-[11px] text-slate-400">SOC Telemetry</div>
-              <div className="text-base font-bold text-slate-200 mt-1 font-mono">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)]">
+              <div className="text-[11px] text-[var(--text-secondary)]">SOC Telemetry</div>
+              <div className="text-sm font-bold text-[var(--text-primary)] mt-1 font-mono">
                 {serverSummary.soc?.activeConnectors ?? 0} Taps · {serverSummary.soc?.openAlerts ?? 0} Open Alerts
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">
+              <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
                 {serverSummary.soc?.openIncidents ?? 0} Active Incidents · {serverSummary.soc?.ingestedEvents ?? 0} Events
               </div>
             </div>
 
-            <div className="p-3 rounded bg-[#0A0F1E] border border-slate-800/80">
-              <div className="text-[11px] text-slate-400">Digital Forensics</div>
-              <div className="text-base font-bold text-slate-200 mt-1 font-mono">
+            <div className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)]">
+              <div className="text-[11px] text-[var(--text-secondary)]">Digital Forensics</div>
+              <div className="text-sm font-bold text-[var(--text-primary)] mt-1 font-mono">
                 {serverSummary.forensics?.sealedCases ?? 0} Sealed · {serverSummary.forensics?.totalCases ?? 0} Cases
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">
+              <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
                 {serverSummary.forensics?.totalEvidenceArtifacts ?? 0} WORM Custody Artifacts
               </div>
             </div>
 
-            <div className="p-3 rounded bg-[#0A0F1E] border border-slate-800/80">
-              <div className="text-[11px] text-slate-400">Detection Engineering</div>
-              <div className="text-base font-bold text-slate-200 mt-1 font-mono">
+            <div className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)]">
+              <div className="text-[11px] text-[var(--text-secondary)]">Detection Engineering</div>
+              <div className="text-sm font-bold text-[var(--text-primary)] mt-1 font-mono">
                 {serverSummary.detections?.deployedSignedRules ?? 0} Deployed · {serverSummary.detections?.totalRules ?? 0} Rules
               </div>
-              <div className="text-[10px] text-slate-500 mt-0.5">
+              <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
                 {serverSummary.detections?.passingTestRuns ?? 0} Passing Test Runs
               </div>
             </div>
 
-            <div className="p-3 rounded bg-[#0A0F1E] border border-slate-800/80">
-              <div className="text-[11px] text-slate-400">Sovereign Resilience</div>
-              <div className="text-base font-bold text-emerald-400 mt-1 font-mono">
+            <div className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)]">
+              <div className="text-[11px] text-[var(--text-secondary)]">Sovereign Resilience</div>
+              <div className="text-sm font-bold text-[var(--status-success)] mt-1 font-mono">
                 {serverSummary.resilience?.verifiedBackups ?? 0} Backups Verified
               </div>
-              <div className="text-[10px] text-emerald-500 mt-0.5">
+              <div className="text-[10px] text-[var(--status-success)] mt-0.5">
                 {serverSummary.soc?.auditChainStatus === 'VERIFIED' ? 'WORM Audit Intact' : 'Audit Check Pending'}
               </div>
             </div>
@@ -400,15 +438,15 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
       )}
 
       {/* Signed WORM Attestation Ledger */}
-      <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-4">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <FileCheck className="h-4 w-4 text-emerald-400" />
+            <FileCheck className="h-4 w-4 text-[var(--status-success)] shrink-0" aria-hidden="true" />
             <div>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 {bn ? 'HMAC-SHA256 WORM স্বাক্ষরিত গভর্ন্যান্স এটেস্টেশন লেজার' : 'HMAC-SHA256 WORM Sovereign Attestation Ledger'}
               </h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
                 {bn
                   ? 'সার্বভৌম আইনি ও বোর্ড পর্যালোচনার জন্য WORM অবজেক্ট স্টোরেজে সংরক্ষিত এটেস্টেশন।'
                   : 'Immutable cryptographic attestations signed with SHA-256 HMAC and stored under sovereign WORM lock.'}
@@ -418,25 +456,35 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
           <button
             type="button"
             onClick={() => setSigningModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer self-start sm:self-auto shrink-0"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer self-start sm:self-auto shrink-0 transition-colors"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{bn ? 'নতুন এটেস্টেশন স্বাক্ষর করুন' : 'Sign New Attestation'}</span>
           </button>
         </div>
 
-        {signingModalOpen && (
-          <form onSubmit={handleSignAttestation} className="rounded-lg border border-slate-700 bg-[#0A0F1E] p-4 space-y-3">
-            <div className="text-xs font-bold text-slate-200">
-              {bn ? 'নতুন সার্বভৌম বোর্ড এটেস্টেশন তৈরি ও স্বাক্ষর করুন' : 'Issue & Cryptographically Sign Sovereign Attestation'}
-            </div>
+        <ModalDialog
+          open={signingModalOpen}
+          title={bn ? 'নতুন সার্বভৌম বোর্ড এটেস্টেশন তৈরি ও স্বাক্ষর করুন' : 'Issue & Cryptographically Sign Sovereign Attestation'}
+          subtitle={
+            bn
+              ? 'স্বাক্ষরিত এটেস্টেশন অপরিবর্তনীয় WORM ভল্টে সংরক্ষিত হবে।'
+              : 'Generates an HMAC-SHA256 signed governance record archived in sovereign WORM storage.'
+          }
+          onClose={() => setSigningModalOpen(false)}
+          closeLabel={bn ? 'বন্ধ' : 'Close'}
+        >
+          <form onSubmit={handleSignAttestation} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div>
-                <label className="block text-[11px] text-slate-400 mb-1">{bn ? 'ফ্রেমওয়ার্ক' : 'Compliance Framework'}</label>
+              <div className="space-y-1">
+                <label htmlFor="ciso-sign-framework" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                  {bn ? 'ফ্রেমওয়ার্ক' : 'Compliance Framework'}
+                </label>
                 <select
+                  id="ciso-sign-framework"
                   value={signFramework}
                   onChange={(e) => setSignFramework(e.target.value as ComplianceFramework)}
-                  className="w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-slate-200"
+                  className="w-full min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 >
                   <option value="ISO_27001_2022">ISO 27001:2022</option>
                   <option value="BB_ICT_GUIDELINE_2023">Bangladesh Bank ICT Guideline (2023)</option>
@@ -446,54 +494,65 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                   <option value="NIST_SP800_82">NIST SP 800-82 (OT/ICS Security)</option>
                 </select>
               </div>
-              <div>
-                <label className="block text-[11px] text-slate-400 mb-1">{bn ? 'শিরোনাম' : 'Attestation Title'}</label>
+              <div className="space-y-1">
+                <label htmlFor="ciso-sign-title" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                  {bn ? 'শিরোনাম' : 'Attestation Title'}
+                </label>
                 <input
+                  id="ciso-sign-title"
                   type="text"
                   required
                   placeholder="e.g. Q4 2026 National Banking & CII Readiness Attestation"
                   value={signTitle}
                   onChange={(e) => setSignTitle(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-slate-200 placeholder-slate-500"
+                  className="w-full min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </div>
             </div>
-            <div>
-              <label className="block text-[11px] text-slate-400 mb-1">{bn ? 'বিবরণ ও নোট' : 'Attestation Scope & Executive Notes'}</label>
+            <div className="space-y-1">
+              <label htmlFor="ciso-sign-notes" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                {bn ? 'বিবরণ ও নোট' : 'Attestation Scope & Executive Notes'}
+              </label>
               <textarea
-                rows={2}
+                id="ciso-sign-notes"
+                rows={3}
                 placeholder="Document all verified controls, OT passive monitoring coverage, and PQC migration progress..."
                 value={signNotes}
                 onChange={(e) => setSignNotes(e.target.value)}
-                className="w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-slate-200 placeholder-slate-500"
+                className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
             </div>
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setSigningModalOpen(false)}
-                className="px-3 py-1.5 rounded border border-slate-700 text-xs text-slate-300 hover:bg-slate-800 cursor-pointer"
+                className="min-h-[36px] px-3.5 py-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-xs font-medium text-[var(--text-primary)] cursor-pointer"
               >
                 {bn ? 'বাতিল' : 'Cancel'}
               </button>
               <button
                 type="submit"
                 disabled={signingLoading || !signTitle.trim()}
-                className="px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5"
+                className="min-h-[36px] px-4 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5 transition-colors"
               >
-                {signingLoading && <RefreshCw className="h-3 w-3 animate-spin" />}
+                {signingLoading && <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />}
                 <span>{bn ? 'HMAC-SHA256 দিয়ে স্বাক্ষর ও লক করুন' : 'Sign & Archive to WORM Vault'}</span>
               </button>
             </div>
           </form>
-        )}
+        </ModalDialog>
 
         {governanceAttestations.length === 0 ? (
-          <div className="p-4 rounded border border-dashed border-slate-800 text-xs text-slate-400">
-            {bn
-              ? 'এই টেন্যান্টের জন্য এখনো কোনো WORM গভর্ন্যান্স এটেস্টেশন স্বাক্ষরিত হয়নি।'
-              : 'No signed executive attestations on record yet. Click "Sign New Attestation" to generate an HMAC-SHA256 signed board record in WORM storage.'}
-          </div>
+          <EmptyState
+            title={bn ? 'কোনো WORM এটেস্টেশন স্বাক্ষরিত হয়নি' : 'No Signed Attestations Yet'}
+            description={
+              bn
+                ? 'এই টেন্যান্টের জন্য এখনো কোনো WORM গভর্ন্যান্স এটেস্টেশন স্বাক্ষরিত হয়নি।'
+                : 'No signed executive attestations on record yet. Click "Sign New Attestation" to generate an HMAC-SHA256 signed board record in WORM storage.'
+            }
+            actionLabel={bn ? 'নতুন এটেস্টেশন স্বাক্ষর করুন' : 'Sign New Attestation'}
+            onAction={() => setSigningModalOpen(true)}
+          />
         ) : (
           <div className="space-y-3">
             {governanceAttestations.map((att) => {
@@ -501,14 +560,17 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
               const isVerifying = verifyingId === att.id;
 
               return (
-                <div key={att.id} className="p-4 rounded bg-[#0A0F1E] border border-slate-800 space-y-2 text-xs">
+                <div
+                  key={att.id}
+                  className="p-4 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] space-y-2.5 text-xs"
+                >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
-                      <div className="font-bold text-slate-100 text-sm">{att.title}</div>
-                      <div className="text-[11px] text-slate-400 mt-0.5">
-                        <span className="font-mono text-cyan-400">{att.framework}</span> · Score:{' '}
-                        <span className="font-mono text-emerald-400 font-bold">{att.readinessScore}/100</span> · Issued:{' '}
-                        <span className="text-slate-300">{new Date(att.createdAtIso).toLocaleString()}</span>
+                      <div className="font-bold text-[var(--text-primary)] text-sm">{att.title}</div>
+                      <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                        <span className="font-mono text-[var(--accent-primary)] font-semibold">{att.framework}</span> · Score:{' '}
+                        <span className="font-mono text-[var(--status-success)] font-bold">{att.readinessScore}/100</span> · Issued:{' '}
+                        <span className="text-[var(--text-primary)]">{new Date(att.createdAtIso).toLocaleString()}</span>
                       </div>
                     </div>
 
@@ -517,45 +579,47 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                         type="button"
                         onClick={() => void handleVerifyAttestation(att.id)}
                         disabled={isVerifying}
-                        className="inline-flex items-center gap-1 rounded border border-slate-700 bg-slate-800/80 hover:bg-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-200 cursor-pointer"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] hover:border-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
                       >
-                        <RefreshCw className={`h-3 w-3 ${isVerifying ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`h-3 w-3 ${isVerifying ? 'animate-spin' : ''}`} aria-hidden="true" />
                         <span>{bn ? 'WORM যাচাই' : 'Verify WORM'}</span>
                       </button>
                     </div>
                   </div>
 
-                  {att.notes && <p className="text-[11px] text-slate-300 italic">{att.notes}</p>}
+                  {att.notes && <p className="text-[11px] text-[var(--text-secondary)] italic">{att.notes}</p>}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[10px] font-mono text-slate-400 pt-1 border-t border-slate-800/60">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[10px] font-mono text-[var(--text-secondary)] pt-2 border-t border-[var(--border-subtle)]">
                     <div>
-                      <span className="text-slate-500">HMAC-SHA256: </span>
-                      <span className="text-emerald-300">{att.hmacSha256Signature.slice(0, 36)}...</span>
+                      <span className="text-[var(--text-muted)]">HMAC-SHA256: </span>
+                      <span className="text-[var(--status-success)]">{att.hmacSha256Signature.slice(0, 36)}...</span>
                     </div>
-                    <div>
-                      <span className="text-slate-500">Vault: </span>
-                      <span className="text-cyan-300">{att.wormObjectUri}</span>
+                    <div className="truncate">
+                      <span className="text-[var(--text-muted)]">Vault: </span>
+                      <span className="text-[var(--accent-primary)]">{att.wormObjectUri}</span>
                     </div>
                   </div>
 
                   {verifyRes && (
                     <div
-                      className={`p-2 rounded text-[11px] flex items-center justify-between ${
+                      role="status"
+                      className={`p-2.5 rounded-md text-[11px] flex flex-wrap items-center justify-between gap-2 border ${
                         verifyRes.verified
-                          ? 'bg-emerald-950/30 border border-emerald-500/40 text-emerald-300'
-                          : 'bg-rose-950/30 border border-rose-500/40 text-rose-300'
+                          ? 'bg-[var(--status-success-bg)] border-[var(--status-success-border)] text-[var(--status-success)]'
+                          : 'bg-[var(--status-danger-bg)] border-[var(--status-danger-border)] text-[var(--status-danger)]'
                       }`}
                     >
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 font-medium">
                         {verifyRes.verified ? (
-                          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                          <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         ) : (
-                          <ShieldAlert className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                          <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         )}
                         <span>{verifyRes.message}</span>
                       </div>
-                      <span className="font-mono text-[10px] text-slate-400">
-                        SHA256 Match: {String(verifyRes.payloadSha256Match)} · HMAC: {String(verifyRes.hmacValid)} · WORM: {String(verifyRes.wormIntegrityValid)}
+                      <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+                        SHA256 Match: {String(verifyRes.payloadSha256Match)} · HMAC: {String(verifyRes.hmacValid)} · WORM:{' '}
+                        {String(verifyRes.wormIntegrityValid)}
                       </span>
                     </div>
                   )}
@@ -567,14 +631,18 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
       </div>
 
       {attestation && (
-        <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/15 p-4 flex items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 text-emerald-300">
-            <ShieldCheck className="w-4 h-4 shrink-0" />
+        <div className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-[var(--status-success)] font-medium">
+            <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
-              Signed Server Attestation Digest: <code className="font-mono">{attestation.hmacSha256Signature.slice(0, 32)}...</code>
+              Signed Server Attestation Digest:{' '}
+              <code className="font-mono">{attestation.hmacSha256Signature.slice(0, 32)}...</code>
             </span>
           </div>
-          <span className="font-mono text-[11px] text-slate-400">{attestation.issuedAt}</span>
+          <div className="flex items-center gap-2">
+            <StatusBadge label="HMAC-SHA256" tone="nominal" />
+            <span className="font-mono text-[11px] text-[var(--text-secondary)]">{attestation.issuedAt}</span>
+          </div>
         </div>
       )}
     </div>

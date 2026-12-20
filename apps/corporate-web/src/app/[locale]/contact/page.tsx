@@ -29,13 +29,13 @@ export default async function ContactPage({ params }: PageProps) {
     <section className="py-12 sm:py-16">
       <Container className="space-y-10">
         <div className="space-y-3 max-w-3xl">
-          <div className="text-xs font-mono text-cyan-400">
+          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
             {bn ? 'এন্টারপ্রাইজ যোগাযোগ ও কোটেশন' : 'Enterprise Contact & Custom Quote'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-slate-100 leading-tight">
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.025em] text-[var(--text-primary)] leading-[1.15] text-balance">
             {bn ? 'GovShield AI টিমের সঙ্গে যোগাযোগ করুন' : 'Connect with GovShield AI Technologies'}
           </h1>
-          <p className="text-base text-slate-300 leading-relaxed">
+          <p className="text-base text-[var(--text-secondary)] leading-[1.6] max-w-[65ch] text-pretty">
             {bn
               ? 'কানেক্টেড অন-প্রেমিস বা এয়ার-গ্যাপড আর্কিটেকচার ব্রিফিং, অনুমোদিত PoC পাইলট, B2G/B2B লাইসেন্সিং বা রেসপন্সিবল ডিসক্লোজারের জন্য নিচের ফর্মটি ব্যবহার করুন।'
               : 'Use the secure inquiry form below to request an architecture briefing, authorized PoC pilot discussion, custom enterprise quote, or responsible disclosure channel.'}
@@ -48,53 +48,64 @@ export default async function ContactPage({ params }: PageProps) {
           </div>
 
           <aside className="lg:col-span-5 space-y-5">
-            <div className="bg-[#111827] border border-slate-800 rounded-lg p-6 space-y-3">
-              <h2 className="text-base font-bold text-slate-100">
+            <div className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 space-y-3">
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">
                 {bn ? 'সরাসরি যোগাযোগ চ্যানেল' : 'Direct Communication Channels'}
               </h2>
-              <div className="space-y-2 text-sm text-slate-300">
+              <div className="space-y-2 text-sm text-[var(--text-secondary)]">
                 <div>
-                  <div className="text-xs text-slate-400">
+                  <div className="text-xs text-[var(--text-muted)]">
                     {bn ? 'এন্টারপ্রাইজ ও সাধারণ:' : 'Enterprise & General:'}
                   </div>
-                  <div className="font-mono text-cyan-300">{SITE_BRAND.email}</div>
+                  <div className="font-mono text-[var(--accent-primary)]">{SITE_BRAND.email}</div>
                 </div>
-                <div className="pt-2 border-t border-slate-800">
-                  <div className="text-xs text-slate-400">
+                <div className="pt-2 border-t border-[var(--border-subtle)]">
+                  <div className="text-xs text-[var(--text-muted)]">
                     {bn ? 'রেসপন্সিবল ডিসক্লোজার:' : 'Responsible Disclosure:'}
                   </div>
-                  <div className="font-mono text-emerald-400">{SITE_BRAND.securityEmail}</div>
+                  <div className="font-mono text-[var(--accent-primary)]">
+                    {SITE_BRAND.securityEmail}
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div className="bg-[#111827] border border-slate-800 rounded-lg p-6 space-y-3">
-              <h2 className="text-base font-bold text-slate-100">
+            <div className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 space-y-3">
+              <h2 className="text-base font-semibold text-[var(--text-primary)]">
                 {bn ? 'এন্টারপ্রাইজ অনবোর্ডিং প্রক্রিয়া' : 'Enterprise Evaluation Process'}
               </h2>
-              <ul className="space-y-2 text-xs text-slate-300 leading-relaxed">
+              <ul className="space-y-2 text-xs text-[var(--text-secondary)] leading-[1.6]">
                 <li className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Check
+                    className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
                   <span>
                     {bn
-                      ? '১. প্রাথমিক গোপনীয়তা (NDA) ও আর্কিটেকচার রিভিউ'
-                      : '1. Mutual NDA & sovereign architecture discovery'}
+                      ? 'প্রাথমিক গোপনীয়তা (NDA) ও আর্কিটেকচার রিভিউ'
+                      : 'Mutual NDA & sovereign architecture discovery'}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Check
+                    className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
                   <span>
                     {bn
-                      ? '২. ডিপ্লয়মেন্ট প্রোফাইল নির্বাচন (কানেক্টেড বা এয়ার-গ্যাপড)'
-                      : '2. Deployment profile scoping (Connected vs. Air-Gapped)'}
+                      ? 'ডিপ্লয়মেন্ট প্রোফাইল নির্বাচন (কানেক্টেড বা এয়ার-গ্যাপড)'
+                      : 'Deployment profile scoping (Connected vs. Air-Gapped)'}
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <Check className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" aria-hidden="true" />
+                  <Check
+                    className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5"
+                    aria-hidden="true"
+                  />
                   <span>
                     {bn
-                      ? '৩. লিখিত অনুমোদন সাপেক্ষে নিয়ন্ত্রিত ল্যাব/পাইলট প্রস্তাবনা'
-                      : '3. Controlled lab or authorized pilot proposal with measurable KPIs'}
+                      ? 'লিখিত অনুমোদন সাপেক্ষে নিয়ন্ত্রিত ল্যাব/পাইলট প্রস্তাবনা'
+                      : 'Controlled lab or authorized pilot proposal with measurable KPIs'}
                   </span>
                 </li>
               </ul>

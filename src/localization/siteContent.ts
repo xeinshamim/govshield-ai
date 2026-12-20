@@ -4,13 +4,19 @@ export type SitePageKey =
   | 'home'
   | 'platform'
   | 'solutions'
+  | 'products'
+  | 'capabilities'
   | 'technology'
   | 'industries'
   | 'security'
+  | 'resources'
   | 'company'
   | 'contact'
+  | 'demo'
   | 'privacy'
-  | 'terms';
+  | 'terms'
+  | 'responsible-disclosure'
+  | 'sign-in';
 
 export interface BiText {
   bn: string;
@@ -21,98 +27,140 @@ export const SITE_BRAND = {
   name: 'GovShield AI Technologies',
   wordmark: 'GovShield AI',
   tagline: {
-    bn: 'ডিজিটাল সার্বভৌমত্বের সুরক্ষায়।',
-    en: 'Defending Digital Sovereignty.',
+    bn: 'জাতীয় ও ক্রিটিক্যাল অবকাঠামোর জন্য সার্বভৌম সাইবার প্রতিরক্ষা।',
+    en: 'Sovereign Cyber Defense for National & Critical Infrastructure.',
   },
   supportingStatement: {
-    bn: 'স্বয়ংক্রিয় ইন্টেলিজেন্স। সার্বভৌম ইনফ্রাস্ট্রাকচার। বিশ্বস্ত সাইবার প্রতিরক্ষা।',
-    en: 'Autonomous Intelligence. Sovereign Infrastructure. Trusted Cyber Defense.',
+    bn: 'থ্রেট ইন্টেলিজেন্স, সিকিউরিটি অপারেশনস, ডিজিটাল ফরেনসিক্স এবং সাইবার রেজিলিয়েন্সের জন্য একটি সমন্বিত এন্টারপ্রাইজ সাইবারসিকিউরিটি প্ল্যাটফর্ম।',
+    en: 'A unified cybersecurity platform for threat intelligence, security operations, digital forensics and cyber resilience.',
   },
   email: 'info@govshield.ai',
   securityEmail: 'security@govshield.ai',
-  heroImage: '/src/assets/images/hero_sovereign_defense_1797067149060.jpg',
-  airgapImage: '/src/assets/images/airgap_vault_topology_1797067149800.jpg',
+  heroImage: '/src/assets/images/govshield-hero.webp',
+  sovereignCenterImage: '/src/assets/images/govshield-hero.webp',
+  airgapImage: '/src/assets/images/airgap-vault-topology.webp',
+  ogImage: '/assets/og-govshield-hero.jpg',
 };
 
 export const ROUTE_SEO: Record<SitePageKey, { title: BiText; description: BiText }> = {
   home: {
     title: {
-      bn: 'GovShield AI Technologies — ডিজিটাল সার্বভৌমত্বের সুরক্ষায়',
-      en: 'GovShield AI Technologies — Defending Digital Sovereignty',
+      bn: 'GovShield AI — এন্টারপ্রাইজ সাইবার প্রতিরক্ষা প্ল্যাটফর্ম',
+      en: 'GovShield AI — Intelligent Enterprise Cyber Defense Platform',
     },
     description: {
-      bn: 'ব্যাংক, সরকারি প্রতিষ্ঠান ও ক্রিটিক্যাল ইনফ্রাস্ট্রাকচারের জন্য অন-প্রেমিস ও এয়ার-গ্যাপড সার্বভৌম সাইবার প্রতিরক্ষা প্ল্যাটফর্ম।',
-      en: 'Sovereign on-premises and air-gapped autonomous cyber defense platform engineered for banks, government institutions, and critical infrastructure.',
+      bn: 'থ্রেট ইন্টেলিজেন্স, সিকিউরিটি অপারেশনস, ডিজিটাল ফরেনসিক্স ও সাইবার রেজিলিয়েন্সের জন্য সমন্বিত অন-প্রেমিস ও এয়ার-গ্যাপড সাইবারসিকিউরিটি প্ল্যাটফর্ম।',
+      en: 'A unified cybersecurity platform for threat intelligence, security operations, digital forensics, detection engineering, and cyber resilience.',
     },
   },
   platform: {
     title: {
-      bn: 'প্ল্যাটফর্ম আর্কিটেকচার — GovShield AI Technologies',
-      en: 'Platform Architecture — GovShield AI Technologies',
+      bn: 'প্ল্যাটফর্ম ওভারভিউ — GovShield AI',
+      en: 'Platform Overview — GovShield AI',
     },
     description: {
-      bn: 'GovShield Endpoint, OCSF 1.1 Ingest, Detect, SOAR Dual-Control, Critical Infrastructure OT ও Sovereign SRE মডিউলসমূহ।',
-      en: 'Explore GovShield Endpoint, OCSF 1.1 Ingest, Detect, 4-Eyes SOAR, Critical Infrastructure OT, and Sovereign SRE modules.',
+      bn: 'এন্ডপয়েন্ট টেলিমেট্রি, OCSF 1.1 ইনজেশন, সিগমা ডিটেকশন, ডুয়াল-কন্ট্রোল SOAR এবং WORM অডিট আর্কিটেকচার সম্পর্কে জানুন।',
+      en: 'Explore the GovShield AI unified architecture across endpoint telemetry, OCSF 1.1 ingestion, Sigma detection, dual-control SOAR, and WORM auditing.',
     },
   },
   solutions: {
     title: {
-      bn: 'সলিউশন ও ডিপ্লয়মেন্ট — GovShield AI Technologies',
-      en: 'Solutions & Deployment Profiles — GovShield AI Technologies',
+      bn: 'সলিউশন ও ডিপ্লয়মেন্ট — GovShield AI',
+      en: 'Solutions & Deployment Profiles — GovShield AI',
     },
     description: {
-      bn: 'কানেক্টেড অন-প্রেমিস ও এয়ার-গ্যাপড ডিপ্লয়মেন্ট প্রোফাইল, অনুমোদিত পাইলট ফ্রেমওয়ার্ক এবং এন্টারপ্রাইজ এনগেজমেন্ট।',
-      en: 'Dual Connected On-Premises and Air-Gapped deployment profiles, authorized pilot programs, and enterprise engagement.',
+      bn: 'কানেক্টেড অন-প্রেমিস ও এয়ার-গ্যাপড ডিপ্লয়মেন্ট প্রোফাইল, নিয়ন্ত্রিত পাইলট কাঠামো এবং এন্টারপ্রাইজ এনগেজমেন্ট মডেল।',
+      en: 'Explore Connected On-Premises and Air-Gapped deployment profiles, structured pilot evaluations, and enterprise security solutions.',
+    },
+  },
+  products: {
+    title: {
+      bn: 'প্রোডাক্ট স্যুট — GovShield AI',
+      en: 'Products Suite — GovShield AI',
+    },
+    description: {
+      bn: 'SOC Analyst Console, AI Forensic Studio, AI Rule Builder এবং Executive CISO & Governance পোর্টালের বিস্তারিত সক্ষমতা।',
+      en: 'Explore SOC Analyst Console, AI Forensic Studio, AI Rule Builder, and Executive CISO & Governance with verified and planned capabilities.',
+    },
+  },
+  capabilities: {
+    title: {
+      bn: 'প্ল্যাটফর্ম সক্ষমতাসমূহ — GovShield AI',
+      en: 'Platform Capabilities — GovShield AI',
+    },
+    description: {
+      bn: 'সিকিউরিটি অপারেশনস, থ্রেট ইন্টেলিজেন্স, ডিজিটাল ফরেনসিক্স, ডিটেকশন ইঞ্জিনিয়ারিং, ভলনারেবিলিটি ম্যানেজমেন্ট ও সাইবার রেজিলিয়েন্স।',
+      en: 'Core cybersecurity capabilities spanning security operations, threat intelligence, digital forensics, detection engineering, and cyber resilience.',
     },
   },
   technology: {
     title: {
-      bn: 'টেকনোলজি ও ইঞ্জিনিয়ারিং — GovShield AI Technologies',
-      en: 'Technology & Engineering — GovShield AI Technologies',
+      bn: 'টেকনোলজি ও আর্কিটেকচার — GovShield AI',
+      en: 'Technology & Engineering Architecture — GovShield AI',
     },
     description: {
-      bn: 'Go + eBPF, Python FastAPI, NATS JetStream, PostgreSQL + TimescaleDB, MinIO, Keycloak এবং লোকাল AI ইনফারেন্স আর্কিটেকচার।',
-      en: 'Approved engineering stack: Go + eBPF, Python FastAPI, NATS JetStream, PostgreSQL + TimescaleDB, MinIO, Keycloak, and local AI.',
+      bn: 'Go + eBPF, Python FastAPI, NATS JetStream, PostgreSQL + TimescaleDB, MinIO, Keycloak এবং লোকাল AI ইনফারেন্স স্ট্যাক।',
+      en: 'Review the GovShield AI engineering stack, Architecture Decision Records (ADRs), and formal performance engineering targets.',
     },
   },
   industries: {
     title: {
-      bn: 'ইন্ডাস্ট্রি ও খাতসমূহ — GovShield AI Technologies',
-      en: 'Industries Served — GovShield AI Technologies',
+      bn: 'ইন্ডাস্ট্রি ও খাতসমূহ — GovShield AI',
+      en: 'Industries — GovShield AI',
     },
     description: {
-      bn: 'ব্যাংক ও আর্থিক খাত, সরকারি মন্ত্রণালয় ও ডিজিটাল ইনফ্রাস্ট্রাকচার এবং ক্রিটিক্যাল ন্যাশনাল ইনফ্রাস্ট্রাকচারের সুরক্ষা।',
-      en: 'Sovereign cyber defense tailored for commercial and central banks, government ministries, and critical national infrastructure.',
+      bn: 'সরকারি প্রতিষ্ঠান, আর্থিক সেবা, টেলিকমিউনিকেশনস, জ্বালানি, ক্রিটিক্যাল ইনফ্রাস্ট্রাকচার এবং এন্টারপ্রাইজের জন্য সাইবার প্রতিরক্ষা।',
+      en: 'Cybersecurity defense architecture tailored for Government, Financial Services, Telecommunications, Energy, Critical Infrastructure, and Enterprise.',
     },
   },
   security: {
     title: {
-      bn: 'সিকিউরিটি ও ট্রাস্ট — GovShield AI Technologies',
-      en: 'Security & Trust — GovShield AI Technologies',
+      bn: 'সিকিউরিটি ও ট্রাস্ট — GovShield AI',
+      en: 'Security & Trust — GovShield AI',
     },
     description: {
-      bn: 'সিকিউর-বাই-ডিজাইন আর্কিটেকচার, mTLS, এয়ার-গ্যাপ ভেরিফিকেশন, প্রম্পট-ইনজেকশন সুরক্ষা, কমপ্লায়েন্স রোডম্যাপ ও রেসপন্সিবল ডিসক্লোজার।',
-      en: 'Security-by-design architecture, mTLS, air-gap assurance, AI safety guardrails, compliance roadmap, and responsible disclosure.',
+      bn: 'যাচাইযোগ্য সিকিউরিটি কন্ট্রোল, টেন্যান্ট আইসোলেশন, হিউম্যান-ইন-দ্য-লুপ AI গভর্নেন্স, স্বচ্ছ কমপ্লায়েন্স রোডম্যাপ ও সাপ্লাই চেইন নিরাপত্তা।',
+      en: 'Learn about GovShield AI verified security controls, tenant isolation, human-authorized AI governance, and our honest compliance roadmap.',
+    },
+  },
+  resources: {
+    title: {
+      bn: 'রিসোর্স ও টেকনিক্যাল ব্রিফ — GovShield AI',
+      en: 'Resources & Technical Briefs — GovShield AI',
+    },
+    description: {
+      bn: 'আর্কিটেকচার ডকুমেন্ট, এয়ার-গ্যাপ ডিপ্লয়মেন্ট গাইড, সিগমা ডিটেকশন রেফারেন্স এবং পাইলট প্রস্তুতি চেকলিস্ট।',
+      en: 'Access GovShield AI architecture briefs, air-gap deployment guides, Sigma detection references, and technical documentation.',
     },
   },
   company: {
     title: {
-      bn: 'কোম্পানি ও নেতৃত্ব — GovShield AI Technologies',
-      en: 'Company & Leadership — GovShield AI Technologies',
+      bn: 'আমাদের সম্পর্কে — GovShield AI Technologies',
+      en: 'About Us — GovShield AI Technologies',
     },
     description: {
-      bn: 'বাংলাদেশ থেকে শুরু করে দক্ষিণ এশিয়া ও উপসাগরীয় অঞ্চলে সার্বভৌম সাইবার প্রতিরক্ষা গড়ে তোলার লক্ষ্য ও গভর্নেন্স।',
-      en: 'Our mission, sovereign engineering philosophy, founding leadership structure, and 24-month enterprise roadmap.',
+      bn: 'GovShield AI Technologies-এর মিশন, সার্বভৌম ইঞ্জিনিয়ারিং নীতি, নেতৃত্ব কাঠামো এবং দীর্ঘমেয়াদি সাইবার রেজিলিয়েন্স দৃষ্টিভঙ্গি।',
+      en: 'Learn about GovShield AI Technologies, our engineering leadership, sovereign cybersecurity mission, and governance principles.',
     },
   },
   contact: {
     title: {
-      bn: 'যোগাযোগ ও এন্টারপ্রাইজ এনগেজমেন্ট — GovShield AI Technologies',
-      en: 'Contact & Enterprise Engagement — GovShield AI Technologies',
+      bn: 'যোগাযোগ — GovShield AI Technologies',
+      en: 'Contact Us — GovShield AI Technologies',
     },
     description: {
-      bn: 'অন-প্রেমিস বা এয়ার-গ্যাপড পাইলট, B2G/B2B লাইসেন্সিং বা টেকনিক্যাল ব্রিফিংয়ের জন্য GovShield AI টিমের সঙ্গে যোগাযোগ করুন।',
-      en: 'Contact GovShield AI Technologies to discuss authorized PoC pilots, on-premises licensing, or architecture briefings.',
+      bn: 'এন্টারপ্রাইজ অনুসন্ধান, আর্কিটেকচার ব্রিফিং, পার্টনারশিপ বা প্রযুক্তিগত আলোচনার জন্য GovShield AI টিমের সঙ্গে যোগাযোগ করুন।',
+      en: 'Contact the GovShield AI team for enterprise inquiries, architecture briefings, deployment scoping, or partnership discussions.',
+    },
+  },
+  demo: {
+    title: {
+      bn: 'ডেমো অনুরোধ করুন — GovShield AI',
+      en: 'Request a Demo — GovShield AI',
+    },
+    description: {
+      bn: 'আপনার পরিবেশের জন্য GovShield AI-এর কাস্টমাইজড টেকনিক্যাল ডেমো ও পাইলট মূল্যায়ন সেশন নির্ধারণ করুন।',
+      en: 'Schedule a tailored technical demonstration and controlled pilot evaluation of the GovShield AI cybersecurity platform.',
     },
   },
   privacy: {
@@ -121,8 +169,8 @@ export const ROUTE_SEO: Record<SitePageKey, { title: BiText; description: BiText
       en: 'Privacy Policy — GovShield AI Technologies',
     },
     description: {
-      bn: 'GovShield AI Technologies-এর ডেটা মিনিমাইজেশন, প্রাইভেসি নীতি ও যোগাযোগ তথ্য প্রক্রিয়াকরণ নীতিমালা।',
-      en: 'GovShield AI Technologies Privacy Policy detailing strict data minimization and zero third-party telemetry.',
+      bn: 'GovShield AI কর্পোরেট ওয়েবসাইটের ডেটা মিনিমাইজেশন, ফর্ম সুরক্ষা ও প্রাইভেসি নীতিমালা।',
+      en: 'GovShield AI Technologies Privacy Policy detailing strict data minimization, zero third-party ad tracking, and inquiry handling.',
     },
   },
   terms: {
@@ -131,8 +179,28 @@ export const ROUTE_SEO: Record<SitePageKey, { title: BiText; description: BiText
       en: 'Terms of Service — GovShield AI Technologies',
     },
     description: {
-      bn: 'GovShield AI Technologies কর্পোরেট ওয়েবসাইট ও এন্টারপ্রাইজ তথ্য ব্যবহারের শর্তাবলি।',
-      en: 'Terms of Service governing access to the GovShield AI Technologies corporate website and technical documentation.',
+      bn: 'GovShield AI কর্পোরেট ওয়েবসাইট এবং কারিগরি ডকুমেন্টেশন ব্যবহারের শর্তাবলি।',
+      en: 'Terms of Service governing access to the GovShield AI corporate website and public technical documentation.',
+    },
+  },
+  'responsible-disclosure': {
+    title: {
+      bn: 'রেসপন্সিবল ডিসক্লোজার — GovShield AI',
+      en: 'Responsible Disclosure Policy — GovShield AI',
+    },
+    description: {
+      bn: 'GovShield AI-এ সম্ভাব্য নিরাপত্তা দুর্বলতা নিরাপদ ও দায়িত্বশীলভাবে রিপোর্ট করার নীতিমালা ও প্রক্রিয়া।',
+      en: 'Guidelines, authorized scope, and intake process for responsibly reporting potential security vulnerabilities to GovShield AI.',
+    },
+  },
+  'sign-in': {
+    title: {
+      bn: 'সাইন ইন — GovShield AI সিকিউর পোর্টাল',
+      en: 'Sign In — GovShield AI Secure Platform',
+    },
+    description: {
+      bn: 'অনুমোদিত অপারেটর, অ্যানালিস্ট ও গভর্নেন্স ব্যবহারকারীদের জন্য পৃথক GovShield AI অ্যাপ্লিকেশন পোর্টালে প্রবেশের পথ।',
+      en: 'Authorized access gateway routing operators to the isolated GovShield AI Enterprise Console and Privileged Command Portal.',
     },
   },
 };
@@ -153,39 +221,39 @@ export const CORE_MODULES: CoreModuleSpec[] = [
     id: 'endpoint',
     index: '01',
     name: 'GOVSHIELD ENDPOINT',
-    stage: { bn: 'লাইভ অপারেশনাল · ফেজ ১ বেসলাইন', en: 'Live Operational · Phase 1 Baseline' },
+    stage: { bn: 'ইমপ্লিমেন্টেড ও টেস্টেড · এন্ডপয়েন্ট এজেন্ট', en: 'Implemented & Tested · Endpoint Agent' },
     headline: {
       bn: 'নিরাপদ এন্ডপয়েন্ট টেলিমেট্রি ও eBPF কার্নেল এজেন্ট',
       en: 'Secure Endpoint Telemetry & eBPF Kernel Agent',
     },
     summary: {
-      bn: 'লিনাক্স-ফার্স্ট (Ubuntu/RHEL) Go ও eBPF ভিত্তিক লাইটওয়েট এজেন্ট যা নেটওয়ার্ক বিচ্ছিন্ন হলেও লোকাল রিং বাফারে ইভেন্ট সংরক্ষণ করে।',
-      en: 'Linux-first (Ubuntu/RHEL) Go and eBPF endpoint agent with local ring-buffer store-and-forward so telemetry is never lost during network interruptions.',
+      bn: 'লিনাক্স-ফার্স্ট (Ubuntu/RHEL) Go ও eBPF এজেন্ট এবং প্যাসিভ Windows ইভেন্ট কালেক্টর, যেখানে নেটওয়ার্ক বিচ্ছিন্ন অবস্থায় বাউন্ডেড লোকাল রিং বাফারে ইভেন্ট সংরক্ষিত থাকে।',
+      en: 'Linux-first (Ubuntu/RHEL) Go and eBPF endpoint agent paired with a passive Windows event collector, using a bounded local ring-buffer store-and-forward queue for intermittent network resilience.',
     },
     capabilities: [
-      { bn: 'ফাইল ইন্টিগ্রিটি (FIM), কার্নেল প্রসেস এক্সিকিউশন ও সকেট মেটাডেটা', en: 'File integrity (FIM), kernel process execution, and socket metadata' },
-      { bn: 'প্রতি-এজেন্ট mTLS ক্রিপ্টোগ্রাফিক সার্টিফিকেট ও সাইনড কনফিগারেশন', en: 'Per-agent mTLS identity and cryptographically signed configuration' },
-      { bn: 'পরিমাপিত পারফরম্যান্স: CPU < ২% এবং RAM < ১০০ MB বাজেট', en: 'Measured efficiency: <2% CPU and <100 MB RAM budget' },
+      { bn: 'ফাইল ইন্টিগ্রিটি মনিটরিং (FIM), প্রসেস এক্সিকিউশন ও সকেট মেটাডেটা', en: 'File integrity monitoring (FIM), process execution, and socket metadata' },
+      { bn: 'প্রতি-এজেন্ট mTLS ক্রিপ্টোগ্রাফিক আইডেন্টিটি ও সাইনড কনফিগারেশন', en: 'Per-agent mTLS cryptographic identity and signed configuration handling' },
+      { bn: 'ইঞ্জিনিয়ারিং রিসোর্স টার্গেট: CPU < ২% এবং RAM < ১০০ MB', en: 'Engineering resource target: <2% CPU and <100 MB RAM budget' },
     ],
-    techLine: 'Go · eBPF · mTLS · Ring Buffer',
+    techLine: 'Go · eBPF (Linux) · Passive Windows Collector · mTLS',
   },
   {
     id: 'ingest',
     index: '02',
     name: 'GOVSHIELD INGEST & OCSF 1.1',
-    stage: { bn: 'লাইভ অপারেশনাল · ফেজ ২ ও ৩', en: 'Live Operational · Phase 2 & 3' },
+    stage: { bn: 'ইমপ্লিমেন্টেড ও টেস্টেড · ইভেন্ট পাইপলাইন', en: 'Implemented & Tested · Event Pipeline' },
     headline: {
       bn: 'OCSF 1.1 স্ট্যান্ডার্ডাইজড ইভেন্ট পাইপলাইন ও NATS JetStream',
       en: 'OCSF 1.1 Normalized Event Pipeline & NATS JetStream',
     },
     summary: {
-      bn: 'Open Cybersecurity Schema Framework (OCSF 1.1) ফরম্যাটে প্রতিটি ইভেন্ট নরমালাইজেশন, NATS JetStream-এ মাল্টি-টেন্যান্ট আইসোলেশন ও ডিডুপ্লিকেশন।',
-      en: 'Low-footprint NATS JetStream ingestion normalized to OCSF 1.1 standard schemas with per-tenant subject isolation, deduplication, and asset enrichment.',
+      bn: 'Open Cybersecurity Schema Framework (OCSF 1.1) ফরম্যাটে ইভেন্ট নরমালাইজেশন, NATS JetStream-এ টেন্যান্ট আইসোলেশন ও স্কিমা ভ্যালিডেশন।',
+      en: 'Event normalization aligned with Open Cybersecurity Schema Framework (OCSF 1.1) over NATS JetStream with tenant isolation and schema validation.',
     },
     capabilities: [
-      { bn: 'OCSF 1.1 ইভেন্ট ক্লাসিফিকেশন (System, Network, Security Finding)', en: 'OCSF 1.1 schema normalization (System, Network, Security Finding)' },
-      { bn: 'At-least-once ডেলিভারি ও কঠোর ব্যাকপ্রেশার হার্ডেনিং', en: 'At-least-once delivery with controlled backpressure hardening' },
-      { bn: '১০,০০০ EPS বার্স্ট থ্রুপুট এবং শূন্য ক্লাউড ইগ্রেস গ্যারান্টি', en: '10,000 EPS burst throughput with zero mandatory outbound egress' },
+      { bn: 'OCSF 1.1 স্কিমা ক্লাসিফিকেশন (System, Network, Security Finding)', en: 'OCSF 1.1 schema normalization (System, Network, Security Finding)' },
+      { bn: 'At-least-once ডেলিভারি ও ব্যাকপ্রেশার নিয়ন্ত্রণ কাঠামো', en: 'At-least-once stream delivery with backpressure safeguards' },
+      { bn: 'শূন্য বাধ্যতামূলক বাহ্যিক ক্লাউড ইগ্রেস ডিজাইন', en: 'Zero mandatory external cloud egress architecture' },
     ],
     techLine: 'Go · NATS JetStream · OCSF 1.1 · JSON Schema',
   },
@@ -193,19 +261,19 @@ export const CORE_MODULES: CoreModuleSpec[] = [
     id: 'detect',
     index: '03',
     name: 'GOVSHIELD DETECT & SIEM',
-    stage: { bn: 'লাইভ অপারেশনাল · ফেজ ৩ কোর', en: 'Live Operational · Phase 3 Core' },
+    stage: { bn: 'ইমপ্লিমেন্টেড ও টেস্টেড · ডিটেকশন কোর', en: 'Implemented & Tested · Detection Core' },
     headline: {
-      bn: 'সিগমা রুল ইঞ্জিন, MITRE ATT&CK ম্যাট্রিক্স ও কোরিলেশন',
-      en: 'Sigma Detection Engine, MITRE ATT&CK Matrix & Correlation',
+      bn: 'সিগমা রুল ইঞ্জিন, MITRE ATT&CK ম্যাপিং ও কোরিলেশন',
+      en: 'Sigma Detection Engine, MITRE ATT&CK Mapping & Correlation',
     },
     summary: {
-      bn: 'Sigma-সামঞ্জস্যপূর্ণ YAML রুল ইঞ্জিন, MITRE ATT&CK এন্টারপ্রাইজ টেকনিক ম্যাপিং, রুল ভার্সনিং এবং টাইমলাইন-ভিত্তিক অ্যালার্ট কোরিলেশন।',
-      en: 'Sigma-compatible YAML detection engine with MITRE ATT&CK mapping, rule versioning, correlation, and false-positive suppression.',
+      bn: 'Sigma-সামঞ্জস্যপূর্ণ YAML রুল অথরিং, MITRE ATT&CK টেকনিক ম্যাপিং, ভার্সন নিয়ন্ত্রণ এবং স্ট্রাকচার্ড অ্যালার্ট কোরিলেশন।',
+      en: 'Sigma-compatible YAML rule authoring, MITRE ATT&CK technique mapping, rule versioning, and structured alert correlation.',
     },
     capabilities: [
-      { bn: 'ভার্সনড YAML রুল ম্যানেজমেন্ট ও অটোমেটেড ডিটেকশন টেস্ট ফ্রেমওয়ার্ক', en: 'Versioned YAML rule management and automated detection test suite' },
-      { bn: 'ডিফেসমেন্ট, র‍্যানসমওয়্যার ও ল্যাটারাল মুভমেন্ট রিয়েল-টাইম কোরিলেশন', en: 'Real-time correlation for defacement, ransomware, and lateral movement' },
-      { bn: 'অ্যালার্ট সিভিয়ারিটি স্কোরিং ও ইনসিডেন্ট ইনভেস্টিগেশন টাইমলাইন', en: 'Alert prioritization and structured forensic investigation timelines' },
+      { bn: 'ভার্সনড YAML রুল লাইফসাইকেল, ড্রাফট ও পিয়ার রিভিউ গেট', en: 'Versioned YAML rule lifecycle with draft testing and peer review gates' },
+      { bn: 'ওয়েবশেল, র‍্যানসমওয়্যার ও ল্যাটারাল মুভমেন্ট ডিটেকশন টেমপ্লেট', en: 'Detection templates for webshells, ransomware, and lateral movement' },
+      { bn: 'অ্যালার্ট সিভিয়ারিটি স্কোরিং ও ইনসিডেন্ট টাইমলাইন ইন্টিগ্রেশন', en: 'Alert prioritization linked directly to investigation timelines' },
     ],
     techLine: 'Python · Sigma YAML · MITRE ATT&CK · TimescaleDB',
   },
@@ -213,101 +281,101 @@ export const CORE_MODULES: CoreModuleSpec[] = [
     id: 'intelligence',
     index: '04',
     name: 'GOVSHIELD INTELLIGENCE',
-    stage: { bn: 'লাইভ অপারেশনাল · ফেজ ৪ AI', en: 'Live Operational · Phase 4 AI' },
+    stage: { bn: 'ইমপ্লিমেন্টেড ও টেস্টেড · গভার্নড AI', en: 'Implemented & Tested · Governed AI' },
     headline: {
       bn: 'লোকাল AI ইনফারেন্স (vLLM/Ollama) ও প্রম্পট-গার্ডরেল',
       en: 'Locally Hosted AI Inference & Prompt Guardrails',
     },
     summary: {
-      bn: 'সম্পূর্ণ অন-প্রেমিস লোকাল মডেল (vLLM বা Ollama)—কোনো ডেটা দেশের বাইরে না পাঠিয়ে প্রমাণ-ভিত্তিক বাংলা ও ইংরেজি ইনসিডেন্ট রিপোর্ট তৈরি করে।',
-      en: 'Fully local vLLM or Ollama inference generating evidence-grounded Bengali and English incident briefs with deterministic template fallback and zero outbound calls.',
+      bn: 'অন-প্রেমিস AI গেটওয়ে আর্কিটেকচার যা টেলিমেট্রিকে আনট্রাস্টেড ইনপুট হিসেবে স্যানিটাইজ করে এবং বাংলা ও ইংরেজিতে অ্যানালিস্ট সহায়ক সারাংশ তৈরি করে।',
+      en: 'On-premises AI gateway architecture sanitizing untrusted telemetry inputs and assisting analysts with bilingual incident summaries and deterministic fallback.',
     },
     capabilities: [
-      { bn: 'প্রম্পট-ইনজেকশন সুরক্ষা ও আনট্রাস্টেড টেলিমেট্রি স্যানিটাইজেশন', en: 'Prompt-injection guardrails treating raw telemetry as untrusted input' },
-      { bn: 'মানব দায়বদ্ধতা বাধ্যতামূলক — AI কখনোই এককভাবে কমান্ড চালায় না', en: 'Human-in-the-loop governance — AI never executes autonomous response commands' },
-      { bn: 'সম্পূর্ণ প্রম্পট/রেসপন্স WORM অডিট লগ ও ডিটারমিনিস্টিক ফলব্যাক', en: 'Immutable AI audit logs and deterministic template fallback' },
+      { bn: 'আনট্রাস্টেড লগ ও টেলিমেট্রি স্যানিটাইজেশন ও প্রম্পট-ইনজেকশন সুরক্ষা', en: 'Prompt-injection guardrails treating raw telemetry as untrusted input' },
+      { bn: 'মানব দায়বদ্ধতা বাধ্যতামূলক — AI স্বাধীনভাবে প্রতিক্রিয়া চালায় না', en: 'Human-in-the-loop boundary — AI never independently executes response commands' },
+      { bn: 'অডিট-লগড AI রিকোয়েস্ট ও ডিটারমিনিস্টিক ফলব্যাক মোড', en: 'Audited AI request logs with deterministic fallback when offline' },
     ],
-    techLine: 'vLLM / Ollama · Zero Cloud Egress · BN/EN · Guardrails',
+    techLine: 'Local vLLM / Ollama · Guardrails · BN/EN · Human Review',
   },
   {
     id: 'soar',
     index: '05',
     name: 'GOVSHIELD DUAL-CONTROL SOAR',
-    stage: { bn: 'লাইভ অপারেশনাল · ফেজ ৭ SOAR', en: 'Live Operational · Phase 7 SOAR' },
+    stage: { bn: 'ইমপ্লিমেন্টেড ও টেস্টেড · ডুয়াল-কন্ট্রোল', en: 'Implemented & Tested · Dual-Control' },
     headline: {
-      bn: '৪-আইস ডুয়াল কন্ট্রোল ও স্বয়ংক্রিয় সিকিউরিটি অর্কেস্ট্রেশন',
-      en: '4-Eyes Dual Control & Security Orchestration (SOAR)',
+      bn: '৪-আইস অনুমোদন কাঠামো ও নিয়ন্ত্রিত অর্কেস্ট্রেশন',
+      en: 'Four-Eyes Approval Workflow & Controlled Orchestration',
     },
     summary: {
-      bn: 'উচ্চ-প্রভাব প্রতিক্রিয়া অ্যাকশন (BGP নাল-রুট, হোস্ট আইসোলেশন, OT বিচ্ছিন্নকরণ)-এ ন্যূনতম ২ জন সাইবার কমান্ডারের ক্রিপ্টোগ্রাফিক অনুমোদন বাধ্যতামূলক।',
-      en: 'Dual-control (4-eyes) cryptographic authorization for high-impact response actions (BGP null routing, firewall quarantine, OT isolation) with audited playbooks.',
+      bn: 'উচ্চ-প্রভাব প্রতিক্রিয়া প্লেবুক ও কনটেইনমেন্ট পদক্ষেপে পৃথক অনুমোদনকারীর (Separation of Duties) অনুমোদন ও সম্পূর্ণ অডিট রেকর্ড বাধ্যতামূলক।',
+      en: 'Separation-of-duties (four-eyes) approval barriers for high-impact response playbooks and containment actions with immutable audit records.',
     },
     capabilities: [
-      { bn: '৪-আইস ডুয়াল কন্ট্রোল গেট — একক বা স্বয়ংক্রিয় ভুল অ্যাকশন প্রতিরোধ', en: '4-Eyes dual approval barrier preventing rogue or mistaken unilateral action' },
-      { bn: 'অটোমেটেড ইনসিডেন্ট প্লেবুক (Phishing, Ransomware, Web Defacement)', en: 'Standardized automated response playbooks with cryptographic authorization' },
-      { bn: 'প্রত্যেক মিটিগেশন কমান্ডের অপরিবর্তনীয় অডিট সিল ও রোলব্যাক ক্ষমতা', en: 'Immutable cryptographic action ledger with instant rollback capability' },
+      { bn: '৪-আইস ডুয়াল কন্ট্রোল — একক অপারেটর বা AI দ্বারা অননুমোদিত অ্যাকশন প্রতিরোধ', en: 'Four-eyes approval gate preventing unilateral or autonomous execution' },
+      { bn: 'স্ট্রাকচার্ড প্লেবুক অনুমোদন কিউ ও স্ট্যাটাস ট্র্যাকিং', en: 'Structured playbook approval queues with server-verified audit trails' },
+      { bn: 'অ্যাকশন ইন্টিগ্রিটি রেকর্ড ও রোলব্যাক পরিকল্পনা সহায়তা', en: 'Cryptographic action logging with documented rollback procedures' },
     ],
-    techLine: 'Dual-Control · Cryptographic Sign-Off · SOAR · Playbooks',
+    techLine: 'Four-Eyes Approval · RBAC · SOAR · Audit Trail',
   },
   {
     id: 'infrastructure_grid',
     index: '06',
-    name: 'GOVSHIELD CRITICAL INFRASTRUCTURE & OT/SCADA',
-    stage: { bn: 'লাইভ অপারেশনাল · ফেজ ৮ CII', en: 'Live Operational · Phase 8 CII' },
+    name: 'GOVSHIELD OT & INFRASTRUCTURE',
+    stage: { bn: 'প্যাসিভ-ডিফল্ট আর্কিটেকচার', en: 'Passive-Default Architecture' },
     headline: {
-      bn: 'প্যাসিভ OT/SCADA, সাবমেরিন ক্যাবল ও স্যাটেলাইট গ্রিড ডিফেন্স',
-      en: 'Passive OT/SCADA, Subsea Cable & Satellite Defense',
+      bn: 'প্যাসিভ OT/SCADA মনিটরিং ও ক্রিটিক্যাল ইনফ্রাস্ট্রাকচার সুরক্ষা',
+      en: 'Passive OT/SCADA Monitoring & Critical Infrastructure Visibility',
     },
     summary: {
-      bn: 'বিদ্যুৎ গ্রিড, বন্দর, জল সরবরাহ ও টেলিকম ব্যাকবোনের জন্য প্যাসিভ Modbus/DNP3 মনিটরিং, BGP হাইজ্যাক ডিটেকশন ও স্যাটেলাইট গ্রাউন্ড টেলিমেট্রি।',
-      en: 'Passive Modbus/DNP3 monitoring, subsea cable landing station telemetry, BGP route hijack sentinel, and satellite link integrity defense.',
+      bn: 'বিদ্যুৎ, জ্বালানি, টেলিকম ও পরিবহন নেটওয়ার্কে ইন্ডাস্ট্রিয়াল সিস্টেমের নিরাপত্তা নিশ্চিত করতে প্যাসিভ-ডিফল্ট মনিটরিং নীতিমালা অনুসরণ করা হয়।',
+      en: 'Passive-by-default monitoring architecture designed for energy, telecom, and utility networks so industrial operations are never disrupted by active probing.',
     },
     capabilities: [
-      { bn: 'প্যাসিভ Modbus/DNP3 টেলিমেট্রি — শূন্য ইন্ডাস্ট্রিয়াল বিঘ্ন গ্যারান্টি', en: 'Passive industrial protocol monitoring with zero disruption risk' },
-      { bn: 'সাবমেরিন ক্যাবল ও BGP রুট হাইজ্যাক রিয়েল-টাইম সেন্ডিনেল', en: 'National subsea cable landing and BGP route integrity sentinels' },
-      { bn: 'জাতীয় সেক্টর গ্রিড (ব্যাংকিং, বিদ্যুৎ, সমুদ্রবন্দর, এনআইডি ও টেলিকম)', en: 'National sector matrix coverage for banking, energy, ports, and telecom' },
+      { bn: 'প্যাসিভ-ডিফল্ট টেলিমেট্রি নীতি — ইন্ডাস্ট্রিয়াল কন্ট্রোল অ্যাকশনে স্পষ্ট অনুমোদন আবশ্যক', en: 'Passive-default telemetry policy; active OT actions require explicit safety approval' },
+      { bn: 'সেক্টর রিস্ক ও অ্যাসেট ক্রিটিক্যালিটি ভিজিবিলিটি', en: 'Sector risk and critical asset dependency visibility' },
+      { bn: 'এয়ার-গ্যাপড ও বিচ্ছিন্ন সেগমেন্টের জন্য ডিজাইনকৃত টপোলজি', en: 'Topology designed for segmented and air-gapped operational networks' },
     ],
-    techLine: 'Passive OT · Modbus/DNP3 · BGP Sentinel · Subsea Fiber',
+    techLine: 'Passive OT · Segmentation · Critical Infrastructure',
   },
   {
     id: 'worm_ledger',
     index: '07',
     name: 'GOVSHIELD WORM AUDIT & EVIDENCE VAULT',
-    stage: { bn: 'লাইভ অপারেশনাল · এসআরই কোর', en: 'Live Operational · SRE Core' },
+    stage: { bn: 'ইমপ্লিমেন্টেড ও টেস্টেড · ফরেনসিক কাস্টডি', en: 'Implemented & Tested · Forensic Custody' },
     headline: {
-      bn: 'মারকেল ট্রি ক্রিপ্টোগ্রাফিক WORM লেজার ও ফরেনসিক কাস্টডি',
-      en: 'Merkle Tree Cryptographic WORM Ledger & Evidence Vault',
+      bn: 'SHA-256 মারকেল WORM অডিট লেজার ও চেইন অব কাস্টডি',
+      en: 'SHA-256 Merkle WORM Audit Ledger & Chain of Custody',
     },
     summary: {
-      bn: 'Write-Once-Read-Many (WORM) অডিট লেজার যেখানে প্রতিটি সিকিউরিটি ইভেন্ট SHA-256 ও Merkle Proof-এ সিল করা হয়—ডেটাবেস অ্যাডমিনও এটি মুছতে পারে না।',
-      en: 'Tamper-evident WORM audit ledger with SHA-256 cryptographic chaining and Merkle proof verification ensuring court-admissible forensic evidence.',
+      bn: 'Write-Once-Read-Many (WORM) অডিট ও ফরেনসিক এভিডেন্স ভল্ট যেখানে প্রতিটি প্রমাণ ক্রিপ্টোগ্রাফিক হ্যাশ ও কাস্টডি লগে সংরক্ষিত হয়।',
+      en: 'Write-Once-Read-Many (WORM) audit ledger and forensic evidence vault preserving artifact hashes, provenance, and chronological chain of custody.',
     },
     capabilities: [
-      { bn: 'মারকেল রুট চেইন ভেরিফিকেশন — কোনো ইভেন্ট টেম্পার করলে তাৎক্ষণিক অ্যালার্ট', en: 'Continuous Merkle root verification detecting any historical record alteration' },
-      { bn: 'ডিজিটাল ফরেনসিক চেইন অব কাস্টডি ও মেমরি আর্টিক্ট সংরক্ষণ', en: 'Digital forensic chain of custody preserving RAM dumps and disk artifacts' },
-      { bn: 'অফলাইন ও এয়ার-গ্যাপড অডিট রিপোর্ট এক্সপোর্ট (CSV / JSON)', en: 'Court-ready cryptographic verification reports with offline JSON export' },
+      { bn: 'SHA-256 হ্যাশ-চেইন ও মারকেল প্রুফ টেম্পার-ডিটেকশন', en: 'SHA-256 hash chaining and Merkle verification for tamper detection' },
+      { bn: 'অবজেক্ট স্টোরেজ (MinIO/S3) ভিত্তিক প্রমাণ সংরক্ষণ ও কাস্টডি ট্র্যাকিং', en: 'Object-storage (MinIO/S3) artifact retention with full custody tracking' },
+      { bn: 'কাঠামোবদ্ধ ফরেনসিক ও কমপ্লায়েন্স অডিট এক্সপোর্ট', en: 'Structured forensic timeline and compliance audit report exports' },
     ],
-    techLine: 'WORM Ledger · Merkle Tree · SHA-256 · Court-Admissible',
+    techLine: 'WORM Ledger · SHA-256 · MinIO Object Lock · Custody',
   },
   {
     id: 'sovereign_sre',
     index: '08',
-    name: 'GOVSHIELD SOVEREIGN SRE, BACKUP & FINOPS',
-    stage: { bn: 'লাইভ অপারেশনাল · এসআরই অপারেশনস', en: 'Live Operational · SRE Operations' },
+    name: 'GOVSHIELD RESILIENCE & SRE',
+    stage: { bn: 'ইমপ্লিমেন্টেড ও টেস্টেড · ব্যাকআপ ও রেজিলিয়েন্স', en: 'Implemented & Tested · Backup & Resilience' },
     headline: {
-      bn: 'এয়ার-গ্যাপড ব্যাকআপ (RPO < ১৫ মি.), ওয়ার-রুম ও ক্লাউড সাশ্রয়ী ফিনঅপ্স',
-      en: 'Air-Gapped DR (RPO < 15m), War Room & Sovereign FinOps',
+      bn: 'অন-প্রেমিস ব্যাকআপ ম্যানিফেস্ট, রেজিলিয়েন্স ও অপারেশনাল গভর্নেন্স',
+      en: 'On-Premises Backup Manifests, Resilience & Operational Governance',
     },
     summary: {
-      bn: 'স্বাধীন এয়ার-গ্যাপড ভল্টে ব্যাকআপ, এনক্রিপ্টেড ওয়ার-রুম ব্রিজ এবং বাণিজ্যিক ক্লাউড SIEM-এর তুলনায় বছরে ১.৮ কোটি টাকা সাশ্রয়ী অন-প্রেমিস আর্কিটেকচার।',
-      en: 'Immutable air-gapped backup manifests (RPO < 15m, RTO < 30m), tactical incident war rooms, and documented on-prem savings over commercial cloud SIEMs.',
+      bn: 'অফলাইন ব্যাকআপ ম্যানিফেস্ট, রোল-ভিত্তিক প্রিভিলেজড অপারেশনস, প্রমিথিউস মেট্রিক্স ও নির্ধারিত রিকভারি টার্গেটের ভিত্তিতে পরিচালিত।',
+      en: 'Cryptographically tracked backup manifests, MFA-gated privileged operations, Prometheus metrics instrumentation, and formal recovery design targets.',
     },
     capabilities: [
-      { bn: 'এয়ার-গ্যাপড ব্যাকআপ ও দ্রুততম রিকভারি (RPO < ১৫ মি., RTO < ৩০ মি.)', en: 'Air-gapped backup manifests with verified RPO < 15m and RTO < 30m' },
-      { bn: 'সভরেন ফিনঅপ্স কস্ট ইঞ্জিন — শূন্য প্রতি-জিবি ক্লাউড ইনজেস্ট পেনাল্টি', en: 'Sovereign FinOps engine delivering ~1.8 Cr BDT/year operational savings' },
-      { bn: 'এনক্রিপ্টেড সিচুয়েশন রুম ওয়ার-রুম ব্রিজ ও ২৪/৭ অন-কল রোস্টার', en: 'Encrypted tactical situation room bridges with 24/7 incident duty roster' },
+      { bn: 'রিকভারি ডিজাইন টার্গেট: RPO ≤ ১৫ মিনিট, RTO ≤ ১ ঘণ্টা', en: 'Recovery design targets: RPO ≤ 15 minutes, RTO ≤ 1 hour' },
+      { bn: 'অথেনটিকেটেড OpenMetrics / Prometheus হেলথ ও অবজারভেবিলিটি', en: 'Authenticated OpenMetrics / Prometheus health and observability endpoints' },
+      { bn: 'রোল-আইসোলেটেড প্রিভিলেজড কমান্ড ও ব্রেক-গ্লাস অডিট ট্র্যাকিং', en: 'Role-isolated privileged management with break-glass audit logging' },
     ],
-    techLine: 'Air-Gapped DR · RPO < 15m · Sovereign FinOps · War Room',
+    techLine: 'Backup Manifests · Prometheus · MFA Step-Up · HA Design',
   },
 ];
 
@@ -325,76 +393,76 @@ export const ARCHITECTURE_LAYERS: ArchitectureLayer[] = [
   {
     id: 'layer-endpoint',
     step: '01',
-    name: { bn: 'এন্ডপয়েন্ট ও এজেন্ট লেয়ার', en: 'Endpoint & Agent Layer' },
+    name: { bn: 'এন্ডপয়েন্ট ও টেলিমেট্রি সংগ্রহ', en: 'Endpoint & Telemetry Collection' },
     components: 'Go · eBPF · Local Ring Buffer · mTLS',
     adr: 'ADR-001',
     description: {
-      bn: 'গ্রাহকের লিনাক্স সার্ভারে (Ubuntu/RHEL) চলা লো-ওভারহেড এজেন্ট ফাইল, প্রসেস ও নেটওয়ার্ক টেলিমেট্রি সংগ্রহ করে mTLS চ্যানেলে পাঠায়।',
-      en: 'Low-overhead Linux agents collect file integrity, process execution, and network connection telemetry over per-agent mTLS.',
+      bn: 'লিনাক্স সার্ভারে (Ubuntu/RHEL) চলা লো-ওভারহেড এজেন্ট ফাইল, প্রসেস ও নেটওয়ার্ক টেলিমেট্রি সংগ্রহ করে mTLS চ্যানেলে প্রেরণ করে।',
+      en: 'Low-overhead Linux agents collect file integrity, process execution, and network metadata over per-agent mTLS channels.',
     },
     guarantees: [
-      { bn: 'নেটওয়ার্ক বিচ্ছিন্ন অবস্থায় লোকাল রিং বাফারে ডেটা সুরক্ষিত', en: 'Zero data loss during disconnects via local store-and-forward buffer' },
-      { bn: 'সাইনড কনফিগ ও ভেরিফায়েড অফলাইন আপডেট', en: 'Cryptographically signed configurations and verified updates' },
+      { bn: 'নেটওয়ার্ক বিচ্ছিন্ন অবস্থায় লোকাল রিং বাফারে ইভেন্ট সুরক্ষিত থাকে', en: 'Local store-and-forward ring buffer preserves telemetry during disconnects' },
+      { bn: 'সাইনড কনফিগারেশন ও নিয়ন্ত্রিত আপডেট প্যাকেজ', en: 'Signed configuration profiles and controlled update verification' },
     ],
   },
   {
     id: 'layer-ingest',
     step: '02',
-    name: { bn: 'ইভেন্ট বাস ও ইনজেস্ট লেয়ার', en: 'Event Bus & Ingest Layer' },
-    components: 'Go Ingest · NATS JetStream · Schema Contract v0',
+    name: { bn: 'ইভেন্ট বাস ও OCSF নরমালাইজেশন', en: 'Event Bus & OCSF Normalization' },
+    components: 'Go Ingest · NATS JetStream · OCSF 1.1',
     adr: 'ADR-002',
     description: {
-      bn: 'প্রতি-টেন্যান্ট NATS সাবজেক্টে ইভেন্ট ভ্যালিডেশন, ডিডুপ্লিকেশন ও অ্যাসেট এনরিচমেন্ট সম্পন্ন হয়—কম রিসোর্সে উচ্চ নির্ভরযোগ্যতা।',
-      en: 'Per-tenant NATS JetStream streams enforce strict schema contracts, deduplication, backpressure, and asset enrichment.',
+      bn: 'টেন্যান্ট-ভিত্তিক NATS JetStream স্ট্রিমে ইভেন্ট ভ্যালিডেশন, ডিডুপ্লিকেশন ও OCSF 1.1 নরমালাইজেশন সম্পন্ন হয়।',
+      en: 'Per-tenant NATS JetStream streams enforce OCSF 1.1 schema contracts, deduplication, backpressure, and asset enrichment.',
     },
     guarantees: [
-      { bn: 'কোনো ইভেন্ট নীরবে বাদ দেওয়া হয় না (at-least-once)', en: 'No silent event drops with at-least-once stream guarantees' },
-      { bn: 'টেন্যান্ট-ভিত্তিক কঠোর আইসোলেশন', en: 'Strict tenant isolation across ingestion subjects' },
+      { bn: 'At-least-once ডেলিভারি ও স্ট্রাকচার্ড এরর হ্যান্ডলিং', en: 'At-least-once delivery semantics with structured error handling' },
+      { bn: 'কঠোর মাল্টি-টেন্যান্ট আইসোলেশন বাউন্ডারি', en: 'Strict multi-tenant isolation boundaries across event streams' },
     ],
   },
   {
     id: 'layer-detect-ai',
     step: '03',
-    name: { bn: 'ডিটেকশন ও লোকাল AI লেয়ার', en: 'Detection & Local AI Layer' },
-    components: 'Python FastAPI · Sigma Engine · Local vLLM / Ollama',
-    adr: 'ADR-001 / Phase 7',
+    name: { bn: 'ডিটেকশন ইঞ্জিন ও গভার্নড লোকাল AI', en: 'Detection Engine & Governed Local AI' },
+    components: 'Python FastAPI · Sigma YAML · Local vLLM / Ollama',
+    adr: 'ADR-006',
     description: {
-      bn: 'Sigma নিয়ম ও MITRE ATT&CK কোরিলেশন অ্যালার্ট তৈরি করে এবং লোকাল LLM প্রাইভেট ইনফ্রাস্ট্রাকচারেই বাংলা ও ইংরেজি বিশ্লেষণ প্রস্তুত করে।',
-      en: 'Sigma rules correlate alerts against MITRE ATT&CK while a local LLM drafts bilingual evidence-grounded summaries inside the customer perimeter.',
+      bn: 'Sigma নিয়ম ও MITRE ATT&CK কোরিলেশন অ্যালার্ট শনাক্ত করে এবং লোকাল AI অ্যানালিস্টদের জন্য বাংলা ও ইংরেজি বিশ্লেষণ সহায়তা প্রস্তুত করে।',
+      en: 'Sigma rules correlate events against MITRE ATT&CK while governed local AI drafts bilingual analyst summaries inside customer boundaries.',
     },
     guarantees: [
-      { bn: 'টাইমআউট বা মডেল অনুপস্থিতিতে ডিটারমিনিস্টিক টেমপ্লেট ফলব্যাক', en: 'Deterministic fallback when local model inference times out' },
-      { bn: 'সকল অ্যাকশনে মানব অ্যানালিস্টের অনুমোদন বাধ্যতামূলক', en: 'Strict human approval gate for any consequential action' },
+      { bn: 'মডেল অনুপস্থিত বা টাইমআউট হলে ডিটারমিনিস্টিক টেমপ্লেট ফলব্যাক', en: 'Deterministic fallback whenever local AI inference is unavailable' },
+      { bn: 'উচ্চ-প্রভাব প্রতিটি অ্যাকশনে মানব অনুমোদন বাধ্যতামূলক', en: 'Mandatory human approval barrier for every consequential response action' },
     ],
   },
   {
     id: 'layer-storage',
     step: '04',
-    name: { bn: 'সার্বভৌম স্টোরেজ ও অডিট লেয়ার', en: 'Sovereign Storage & Audit Layer' },
-    components: 'PostgreSQL (WORM) · TimescaleDB · MinIO',
+    name: { bn: 'স্টোরেজ, ফরেনসিক ভল্ট ও WORM অডিট', en: 'Storage, Forensic Vault & WORM Audit' },
+    components: 'PostgreSQL (RLS/WORM) · TimescaleDB · MinIO',
     adr: 'ADR-003',
     description: {
-      bn: 'PostgreSQL-এ ট্যাম্পার-এভিডেন্ট WORM অডিট লগ, TimescaleDB-তে কম্প্রেসড ইভেন্ট রিটেনশন এবং MinIO-তে ফরেনসিক রিপোর্ট ও PCAP সংরক্ষিত থাকে।',
-      en: 'Tamper-evident WORM audit logs in PostgreSQL, compressed time-series telemetry in TimescaleDB, and forensic artifacts/PCAPs in MinIO.',
+      bn: 'PostgreSQL-এ ট্যাম্পার-এভিডেন্ট WORM অডিট লগ, TimescaleDB-তে টাইম-সিরিজ টেলিমেট্রি এবং MinIO-তে ফরেনসিক প্রমাণ সংরক্ষিত থাকে।',
+      en: 'Tamper-evident WORM audit trails in PostgreSQL, time-series telemetry in TimescaleDB, and forensic evidence artifacts in MinIO object storage.',
     },
     guarantees: [
-      { bn: '১০০% ডেটা গ্রাহকের নিজস্ব অন-প্রেমিস ডেটা সেন্টারে থাকে', en: '100% of telemetry and forensic artifacts stay inside customer infrastructure' },
-      { bn: 'ব্যাকআপ ও DR ডিজাইন টার্গেট: RPO ≤ ১৫ মিনিট, RTO ≤ ১ ঘণ্টা', en: 'Backup & DR design target: RPO ≤ 15 min, RTO ≤ 1 hour' },
+      { bn: '১০০% ডেটা গ্রাহক-নিয়ন্ত্রিত অন-প্রেমিস অবকাঠামোতে সংরক্ষিত', en: '100% of telemetry and forensic evidence remains inside customer infrastructure' },
+      { bn: 'ব্যাকআপ ও রিকভারি ডিজাইন টার্গেট: RPO ≤ ১৫ মি., RTO ≤ ১ ঘণ্টা', en: 'Backup and recovery design targets: RPO ≤ 15 min, RTO ≤ 1 hour' },
     ],
   },
   {
     id: 'layer-identity',
     step: '05',
-    name: { bn: 'আইডেন্টিটি, RBAC ও কমান্ড কনসোল', en: 'Identity, RBAC & Command Console' },
-    components: 'Keycloak OIDC · RBAC + ABAC · MFA · Isolated Console',
+    name: { bn: 'আইডেন্টিটি, RBAC/MFA ও বিচ্ছিন্ন পোর্টাল', en: 'Identity, RBAC/MFA & Isolated Portals' },
+    components: 'Keycloak OIDC · RBAC + ABAC · MFA Step-Up · Isolated UI',
     adr: 'ADR-004 / ADR-005',
     description: {
-      bn: 'পাবলিক কর্পোরেট ওয়েবসাইট থেকে সম্পূর্ণ পৃথক অথেনটিকেটেড এন্টারপ্রাইজ কনসোল—মাল্টি-ফ্যাক্টর OIDC লগইন ও অডিট-লগড মিউটেশনসহ।',
-      en: 'Authenticated enterprise console strictly isolated from public web surfaces, governed by Keycloak OIDC, RBAC/ABAC, and MFA.',
+      bn: 'পাবলিক কর্পোরেট ওয়েবসাইট থেকে সম্পূর্ণ বিচ্ছিন্ন অথেনটিকেটেড কনসোল ও প্রিভিলেজড কমান্ড পোর্টাল—সার্ভার-সাইড RBAC ও MFA দ্বারা সুরক্ষিত।',
+      en: 'Authenticated operational console and privileged command portal strictly separated from public web surfaces, protected by OIDC, RBAC/ABAC, and MFA.',
     },
     guarantees: [
-      { bn: 'প্রতিটি সংবেদনশীল পরিবর্তন অথেনটিকেটেড ও অডিট-লগড', en: 'Every sensitive mutation is authenticated, authorized, and audited' },
-      { bn: 'VM/Docker Compose থেকে 3-Node HA Helm/K8s স্কেলিং পথ', en: 'Clean progression from VM/Docker Compose to 3-node HA Helm/K8s' },
+      { bn: 'সকল প্রিভিলেজড মিউটেশনে সার্ভার-সাইড অথরাইজেশন ও অডিট লগ', en: 'Server-side authorization and immutable audit logging on privileged mutations' },
+      { bn: 'Docker Compose থেকে Kubernetes/Helm ডিপ্লয়মেন্ট কাঠামো', en: 'Structured progression from Docker Compose to Kubernetes/Helm deployments' },
     ],
   },
 ];
@@ -404,28 +472,28 @@ export const DEPLOYMENT_PROFILES = {
     tag: { bn: 'প্রোফাইল A', en: 'Profile A' },
     title: { bn: 'কানেক্টেড অন-প্রেমিস ডিপ্লয়মেন্ট', en: 'Connected On-Premises Deployment' },
     subtitle: {
-      bn: 'গ্রাহক-নিয়ন্ত্রিত ডেটা সেন্টারে পূর্ণ সার্বভৌমত্বসহ অনুমোদিত আউটবাউন্ড আপডেট ও অপশনাল ইন্টেলিজেন্স।',
-      en: 'Customer-controlled infrastructure keeping all databases and AI local while allowing approved outbound updates and optional threat feeds.',
+      bn: 'গ্রাহক-নিয়ন্ত্রিত ডেটা সেন্টারে ডেটা রেসিডেন্সি বজায় রেখে অনুমোদিত আউটবাউন্ড আপডেট ও অপশনাল থ্রেট ফিড।',
+      en: 'Customer-controlled infrastructure keeping all databases and AI local while permitting approved outbound updates and optional threat feeds.',
     },
     points: [
-      { bn: 'গ্রাহকের নিজস্ব ডেটাবেস ও লোকাল AI ইনফারেন্স', en: 'Customer-hosted PostgreSQL/TimescaleDB and local AI inference' },
-      { bn: 'অনুমোদিত প্রক্সি বা ফায়ারওয়াল পথে নিয়ন্ত্রিত সফটওয়্যার আপডেট', en: 'Controlled software updates over approved outbound egress policies' },
-      { bn: 'অপশনাল এক্সটার্নাল থ্রেট ইন্টেলিজেন্স ও কনফিগারেবল অপ্ট-ইন টেলিমেট্রি', en: 'Optional external threat intelligence and configurable opt-in telemetry' },
-      { bn: 'লোকাল লগিং ও এন্টারপ্রাইজ মনিটরিং ইন্টিগ্রেশন', en: 'Local structured logging and enterprise monitoring integration' },
+      { bn: 'গ্রাহকের নিজস্ব PostgreSQL/TimescaleDB ও লোকাল AI ইনফারেন্স', en: 'Customer-hosted PostgreSQL/TimescaleDB and local AI inference' },
+      { bn: 'অনুমোদিত প্রক্সি বা ফায়ারওয়াল পথে নিয়ন্ত্রিত সফটওয়্যার আপডেট', en: 'Controlled software updates via approved outbound egress policies' },
+      { bn: 'অপশনাল এক্সটার্নাল থ্রেট ইন্টেলিজেন্স ও অপ্ট-ইন ফিড ইন্টিগ্রেশন', en: 'Optional external threat intelligence with explicit opt-in controls' },
+      { bn: 'স্ট্রাকচার্ড লগিং ও এন্টারপ্রাইজ মনিটরিং ইন্টিগ্রেশন', en: 'Structured observability and Prometheus/OpenMetrics monitoring' },
     ],
   },
   airgapped: {
     tag: { bn: 'প্রোফাইল B', en: 'Profile B' },
     title: { bn: 'এয়ার-গ্যাপড অন-প্রেমিস ডিপ্লয়মেন্ট', en: 'Air-Gapped On-Premises Deployment' },
     subtitle: {
-      bn: 'ইন্টারনেট-বিচ্ছিন্ন অতি-সংবেদনশীল নেটওয়ার্কের জন্য একই কোডবেস থেকে সাইনড অফলাইন বান্ডল।',
-      en: 'Identical product codebase packaged as cryptographically signed offline bundles for physically isolated classified or core networks.',
+      bn: 'ইন্টারনেট-বিচ্ছিন্ন উচ্চ-নিরাপত্তা নেটওয়ার্কের জন্য একই কোডবেস থেকে সাইনড অফলাইন ডিপ্লয়মেন্ট বান্ডল।',
+      en: 'Identical platform codebase packaged for physically isolated networks requiring cryptographically verified offline release bundles.',
     },
     points: [
-      { bn: 'কোনো বাধ্যতামূলক ইন্টারনেট সংযোগ বা গোপন আউটবাউন্ড কল নেই', en: 'Zero mandatory internet dependency and zero hidden external connections' },
-      { bn: 'cosign সাইনড কন্টেইনার ইমেজ, Syft SBOM ও অফলাইন ইনস্টলার বান্ডল', en: 'cosign-signed container images, Syft SBOM, and offline installer bundles' },
-      { bn: 'অফলাইন লাইসেন্স ভেরিফিকেশন, লোকাল AI ও লোকাল ডকুমেন্টেশন', en: 'Offline cryptographic license verification, local AI, and local docs' },
-      { bn: 'স্বয়ংক্রিয় এয়ার-গ্যাপ ভ্যালিডেশন টেস্ট ও অফলাইন ব্যাকআপ/রিকভারি', en: 'Automated air-gap egress verification tests and offline DR recovery' },
+      { bn: 'কোনো বাধ্যতামূলক ইন্টারনেট সংযোগ বা গোপন আউটবাউন্ড কল নেই', en: 'Zero mandatory internet dependency and zero hidden external telemetry' },
+      { bn: 'cosign সাইনড কন্টেইনার আর্টিফ্যাক্ট, Syft SBOM ও অফলাইন ইনস্টলার', en: 'cosign-signed container artifacts, Syft SBOM, and offline deployment kits' },
+      { bn: 'অফলাইন লাইসেন্স যাচাই, লোকাল AI এবং অভ্যন্তরীণ ডকুমেন্টেশন', en: 'Offline cryptographic license verification, local AI, and local docs' },
+      { bn: 'অফলাইন ব্যাকআপ ম্যানিফেস্ট ও নিয়ন্ত্রিত রিকভারি রানবুক', en: 'Offline backup manifests and structured disaster recovery runbooks' },
     ],
   },
 };
@@ -433,95 +501,137 @@ export const DEPLOYMENT_PROFILES = {
 export const THREAT_LANDSCAPE_ITEMS = [
   {
     index: '01',
-    title: { bn: 'সরকারি পোর্টাল ডিফেসমেন্ট ও ওয়েবশেল', en: 'Public Portal Defacement & Webshells' },
+    title: { bn: 'পাবলিক পোর্টাল ডিফেসমেন্ট ও ওয়েবশেল', en: 'Public Portal Defacement & Webshells' },
     description: {
-      bn: 'পাবলিক ডিজিটাল সেবায় অননুমোদিত ফাইল পরিবর্তন, ওয়েবশেল আপলোড এবং দুর্বল অ্যাপ্লিকেশন সার্ভারের অপব্যবহার তাৎক্ষণিক ফাইল ইন্টিগ্রিটি মনিটরিং ছাড়া দীর্ঘ সময় অদৃশ্য থেকে যায়।',
-      en: 'Unauthorized webroot modifications and webshell persistence on public portals can remain undetected without continuous kernel-level file integrity monitoring.',
+      bn: 'ওয়েব সার্ভারে অননুমোদিত ফাইল পরিবর্তন এবং ওয়েবশেল পারসিস্টেন্স নিরবচ্ছিন্ন ফাইল ইন্টিগ্রিটি ও প্রসেস মনিটরিং ছাড়া দীর্ঘ সময় অদৃশ্য থেকে যায়।',
+      en: 'Unauthorized webroot modifications and webshell persistence can evade periodic scans without continuous file integrity and process lineage visibility.',
     },
     defense: {
-      bn: 'প্রতিরক্ষা নকশা: eBPF ফাইল ইন্টিগ্রিটি + প্রসেস প্যারেন্ট-চাইল্ড কোরিলেশন',
+      bn: 'প্রতিরক্ষা নকশা: eBPF ফাইল ইন্টিগ্রিটি + প্রসেস লিনিয়েজ কোরিলেশন',
       en: 'Defensive design: eBPF file integrity + process lineage correlation',
     },
   },
   {
     index: '02',
-    title: { bn: 'ব্যাংকিং র‍্যানসমওয়্যার ও ব্যাকআপ ধ্বংস', en: 'Banking Ransomware & Backup Tampering' },
+    title: { bn: 'র‍্যানসমওয়্যার ও ব্যাকআপ ধ্বংসের প্রচেষ্টা', en: 'Ransomware & Backup Tampering' },
     description: {
-      bn: 'আর্থিক প্রতিষ্ঠানে দ্রুত ফাইল এনক্রিপশন এবং শ্যাডো ব্যাকআপ মুছে ফেলার প্রচেষ্টা প্রতিরোধে সেকেন্ডের মধ্যে শনাক্তকরণ ও বিচ্ছিন্নতা জরুরি।',
-      en: 'Rapid encryption bursts paired with shadow-backup deletion require low-latency endpoint telemetry and immutable WORM audit trails.',
+      bn: 'দ্রুত ফাইল এনক্রিপশন ও শ্যাডো ব্যাকআপ মুছে ফেলার প্রচেষ্টা মোকাবিলায় তাৎক্ষণিক এন্ডপয়েন্ট শনাক্তকরণ এবং অপরিবর্তনীয় অডিট লেজার অপরিহার্য।',
+      en: 'Rapid encryption bursts paired with backup deletion demand low-latency endpoint telemetry and immutable WORM audit records.',
     },
     defense: {
-      bn: 'প্রতিরক্ষা নকশা: উচ্চ-ফ্রিকোয়েন্সি ফাইল অ্যানোমালি Sigma রুল + WORM লগ',
-      en: 'Defensive design: High-frequency file anomaly Sigma rules + WORM audit logs',
+      bn: 'প্রতিরক্ষা নকশা: ফাইল অ্যানোমালি Sigma রুল + WORM এভিডেন্স লেজার',
+      en: 'Defensive design: File anomaly Sigma rules + WORM audit ledger',
     },
   },
   {
     index: '03',
-    title: { bn: 'ক্রেডেনশিয়াল ব্রুটফোর্স ও ল্যাটারাল মুভমেন্ট', en: 'Credential Bruteforce & Lateral Movement' },
+    title: { bn: 'ক্রেডেনশিয়াল অপব্যবহার ও ল্যাটারাল মুভমেন্ট', en: 'Credential Abuse & Lateral Movement' },
     description: {
-      bn: 'DMZ বা ব্যাস্টিয়ন হোস্ট থেকে অভ্যন্তরীণ কোর ডেটাবেস সাবনেটে পিভটিং শনাক্ত করতে এন্ডপয়েন্ট ও নেটওয়ার্ক মেটাডেটার সমন্বিত বিশ্লেষণ প্রয়োজন।',
-      en: 'Detecting pivoting from DMZ bastion hosts into internal database subnets requires unified endpoint authentication and network connection telemetry.',
+      bn: 'এজ সার্ভার থেকে অভ্যন্তরীণ কোর ডেটাবেস সেগমেন্টে পিভটিং শনাক্ত করতে এন্ডপয়েন্ট অথেনটিকেশন ও নেটওয়ার্ক টেলিমেট্রির সমন্বিত বিশ্লেষণ প্রয়োজন।',
+      en: 'Detecting pivoting from perimeter hosts into internal database zones requires correlated identity, endpoint, and network telemetry.',
     },
     defense: {
-      bn: 'প্রতিরক্ষা নকশা: MITRE ATT&CK মাল্টি-স্টেজ অ্যালার্ট কোরিলেশন',
-      en: 'Defensive design: Multi-stage MITRE ATT&CK alert correlation',
+      bn: 'প্রতিরক্ষা নকশা: MITRE ATT&CK মাল্টি-স্টেজ কোরিলেশন ও RBAC অডিট',
+      en: 'Defensive design: Multi-stage MITRE ATT&CK correlation & RBAC audit',
     },
   },
   {
     index: '04',
-    title: { bn: 'ক্লাউড SIEM-এ ডেটা সার্বভৌমত্ব ঝুঁকি', en: 'Data Sovereignty Exposure in External Cloud SIEMs' },
+    title: { bn: 'বাহ্যিক ক্লাউডে ডেটা সার্বভৌমত্ব ঝুঁকি', en: 'Data Sovereignty Exposure in External Clouds' },
     description: {
-      bn: 'সংবেদনশীল সরকারি ও ব্যাংকিং লগ বিদেশি ক্লাউড প্ল্যাটফর্মে পাঠালে নিয়ন্ত্রক কমপ্লায়েন্স, ডেটা রেসিডেন্সি ও গোপনীয়তা ঝুঁকি তৈরি হয়।',
-      en: 'Shipping sensitive national or financial telemetry to external cloud SIEMs introduces regulatory, residency, and operational continuity risks.',
+      bn: 'সংবেদনশীল নিরাপত্তা লগ ও ফরেনসিক প্রমাণ বহিরাগত ক্লাউডে স্থানান্তর করলে নিয়ন্ত্রক কমপ্লায়েন্স ও ডেটা রেসিডেন্সি ঝুঁকি তৈরি হয়।',
+      en: 'Shipping sensitive operational logs and forensic evidence to external third-party clouds introduces regulatory and data-residency risks.',
     },
     defense: {
-      bn: 'প্রতিরক্ষা নকশা: ১০০% অন-প্রেমিস ও এয়ার-গ্যাপড স্টোরেজ ও লোকাল AI',
-      en: 'Defensive design: 100% on-premises & air-gapped storage with local AI',
+      bn: 'প্রতিরক্ষা নকশা: অন-প্রেমিস ও এয়ার-গ্যাপড স্টোরেজ ও লোকাল AI',
+      en: 'Defensive design: On-premises & air-gapped storage with governed local AI',
     },
   },
 ];
 
 export const INDUSTRIES_LIST = [
   {
-    id: 'banking',
+    id: 'government',
     index: '01',
-    title: { bn: 'ব্যাংক ও আর্থিক প্রতিষ্ঠান', en: 'Banks & Financial Institutions' },
+    title: { bn: 'সরকারি প্রতিষ্ঠান ও পাবলিক সেক্টর', en: 'Government & Public Sector' },
     summary: {
-      bn: 'কোর ব্যাংকিং সাবসেট, পেমেন্ট সুইচ এবং অভ্যন্তরীণ নেটওয়ার্কের জন্য কম-ওভারহেড টেলিমেট্রি, অডিট ট্রেইল ও ৩০–৬০ দিনের নিয়ন্ত্রিত ল্যাব-টু-প্রোডাকশন PoC কাঠামো।',
-      en: 'Low-overhead telemetry, tamper-evident audit logs, and structured 30–60 day lab-to-non-critical production PoC methodology for financial networks.',
+      bn: 'মন্ত্রণালয়, অধিদপ্তর ও পাবলিক ডিজিটাল অবকাঠামোর জন্য লিখিত অনুমোদনভিত্তিক অন-প্রেমিস ও এয়ার-গ্যাপড সাইবার প্রতিরক্ষা এবং বাংলা ও ইংরেজি গভর্নেন্স রিপোর্টিং।',
+      en: 'On-premises and air-gapped cybersecurity operations engineered for ministries, public agencies, and civil digital infrastructure with bilingual reporting.',
     },
     highlights: [
-      { bn: 'গ্রাহকের ডেটা সেন্টারে সম্পূর্ণ ডেটা রেসিডেন্সি', en: 'Full data residency within bank-owned data centers' },
-      { bn: 'MTTD, MTTR ও ফলস-পজিটিভ রেটের স্বচ্ছ পরিমাপ', en: 'Transparent PoC measurement of MTTD, MTTR, and false-positive rate' },
-      { bn: 'B2B পার-নোড সাবস্ক্রিপশন ও Managed SOC অপশন', en: 'B2B per-node subscriptions and Managed SOC support tiers' },
+      { bn: 'কঠোর ডেটা রেসিডেন্সি ও অফলাইন ডিপ্লয়মেন্ট প্রোফাইল', en: 'Strict data residency and offline deployment profile support' },
+      { bn: 'বাংলা ও ইংরেজি ফরেনসিক ও নির্বাহী ব্রিফিং', en: 'Native Bengali and English forensic and executive reporting' },
+      { bn: 'টেন্যান্ট-বিচ্ছিন্ন মাল্টি-এজেন্সি গভর্নেন্স কাঠামো', en: 'Tenant-isolated multi-agency governance architecture' },
     ],
   },
   {
-    id: 'government',
+    id: 'financial',
     index: '02',
-    title: { bn: 'সরকারি মন্ত্রণালয়, সংস্থা ও CIRT', en: 'Government Ministries, Agencies & CIRT' },
+    title: { bn: 'আর্থিক সেবা ও ব্যাংকিং', en: 'Financial Services & Banking' },
     summary: {
-      bn: 'জাতীয় ডেটা সেন্টার ও সরকারি ডিজিটাল পোর্টালের জন্য লিখিত অনুমোদনভিত্তিক এয়ার-গ্যাপড বা কানেক্টেড অন-প্রেমিস প্রতিরক্ষা এবং যৌথ ইনসিডেন্ট-রেসপন্স ড্রিল।',
-      en: 'Authorization-first air-gapped or connected on-premises defense for national data centers and ministries, with bilingual reporting and joint IR drills.',
+      bn: 'বাণিজ্যিক ব্যাংক, পেমেন্ট নেটওয়ার্ক ও আর্থিক প্রতিষ্ঠানের জন্য কম-ওভারহেড টেলিমেট্রি, WORM অডিট ট্রেইল এবং নিয়ন্ত্রিত ল্যাব-টু-পাইলট মূল্যায়ন কাঠামো।',
+      en: 'Low-overhead telemetry, tamper-evident WORM audit trails, and structured lab-to-pilot evaluation frameworks for banks and payment networks.',
     },
     highlights: [
-      { bn: 'বাংলা ও ইংরেজি ফরেনসিক ও নির্বাহী রিপোর্টিং', en: 'Native Bengali and English forensic & executive reporting' },
-      { bn: 'B2G বার্ষিক লাইসেন্সিং ও AMC কাঠামো', en: 'B2G annual licensing and Annual Maintenance Contract (AMC) structure' },
-      { bn: 'অফলাইন সাইনড বান্ডল ও শূন্য বাহ্যিক নির্ভরতা', en: 'Signed offline installer bundles with zero external cloud dependency' },
+      { bn: 'গ্রাহক ডেটা সেন্টারে সম্পূর্ণ লগ ও প্রমাণ সংরক্ষণ', en: 'Full telemetry and forensic retention inside institution data centers' },
+      { bn: '৪-আইস ডুয়াল-কন্ট্রোল অনুমোদন ও সেপারেশন অব ডিউটিজ', en: 'Four-eyes dual-control approval and separation of duties' },
+      { bn: 'অডিট-প্রস্তুত ক্রিপ্টোগ্রাফিক চেইন অব কাস্টডি', en: 'Audit-ready cryptographic chain of custody for investigations' },
+    ],
+  },
+  {
+    id: 'telecom',
+    index: '03',
+    title: { bn: 'টেলিকমিউনিকেশনস', en: 'Telecommunications' },
+    summary: {
+      bn: 'কোর নেটওয়ার্ক অপারেশনস, ইন্টারকানেক্ট গেটওয়ে এবং উচ্চ-ভলিউম টেলিমেট্রি পরিবেশের জন্য স্কিমা-নরমালাইজড ইনজেশন ও কোরিলেশন।',
+      en: 'Schema-normalized telemetry ingestion, identity monitoring, and rapid incident triage built for carrier infrastructure and core network operations.',
+    },
+    highlights: [
+      { bn: 'OCSF 1.1 ইভেন্ট নরমালাইজেশন ও ব্যাকপ্রেশার নিয়ন্ত্রণ', en: 'OCSF 1.1 event normalization with stream backpressure control' },
+      { bn: 'ল্যাটারাল মুভমেন্ট ও ক্রেডেনশিয়াল অ্যানোমালি ডিটেকশন', en: 'Lateral movement and privileged credential anomaly detection' },
+      { bn: 'এক্সটার্নাল অ্যাটাক সারফেস ও ভলনারেবিলিটি দৃশ্যমানতা', en: 'External attack surface and vulnerability posture tracking' },
+    ],
+  },
+  {
+    id: 'energy',
+    index: '04',
+    title: { bn: 'জ্বালানি ও বিদ্যুৎ খাত', en: 'Energy & Utilities' },
+    summary: {
+      bn: 'বিদ্যুৎ উৎপাদন, ট্রান্সমিশন ও জ্বালানি অবকাঠামোতে আইটি-ওটি বাউন্ডারি পর্যবেক্ষণের জন্য প্যাসিভ-ডিফল্ট টেলিমেট্রি ও সেগমেন্টেড আর্কিটেকচার।',
+      en: 'Passive-by-default IT/OT boundary monitoring and segmented defense architecture built to preserve operational safety across energy and utility assets.',
+    },
+    highlights: [
+      { bn: 'প্যাসিভ-ডিফল্ট OT/SCADA পর্যবেক্ষণ নীতি', en: 'Passive-by-default OT/SCADA monitoring posture' },
+      { bn: 'ইন্ডাস্ট্রিয়াল কন্ট্রোলে মানব ও সেফটি অনুমোদন বাধ্যতামূলক', en: 'Explicit human and safety authorization required for OT actions' },
+      { bn: 'বিচ্ছিন্ন সাইটের জন্য লোকাল রিং-বাফার ও অফলাইন আপডেট', en: 'Local ring-buffer resilience and offline update packaging' },
     ],
   },
   {
     id: 'cni',
-    index: '03',
-    title: { bn: 'ক্রিটিক্যাল ন্যাশনাল ইনফ্রাস্ট্রাকচার', en: 'Critical National Infrastructure' },
+    index: '05',
+    title: { bn: 'ক্রিটিক্যাল ইনফ্রাস্ট্রাকচার', en: 'Critical Infrastructure' },
     summary: {
-      bn: 'জ্বালানি, টেলিকম, বন্দর, পরিবহন ও স্বাস্থ্যসেবা নেটওয়ার্কের জন্য উচ্চ-অ্যাভেইলেবিলিটি ৩-নোড ক্লাস্টার এবং জিরো-ডাউনটাইম আপগ্রেড আর্কিটেকচার।',
-      en: 'High-availability 3-node cluster architecture and zero-downtime upgrade paths engineered for energy, telecom, port, and healthcare infrastructure.',
+      bn: 'বন্দর, পরিবহন, স্বাস্থ্যসেবা ও জাতীয় লজিস্টিক নেটওয়ার্কের জন্য উচ্চ-রেজিলিয়েন্স ডিপ্লয়মেন্ট, ফরেনসিক প্রস্তুতি এবং নিরবচ্ছিন্ন অডিট।',
+      en: 'Resilient on-premises security operations, forensic readiness, and continuous auditability for ports, transport, healthcare, and national utilities.',
     },
     highlights: [
-      { bn: 'নেটওয়ার্ক বিচ্ছিন্ন হলেও রিং-বাফার ইভেন্ট সুরক্ষা', en: 'Ring-buffer resilience across intermittent network segments' },
-      { bn: 'এক-ক্লিক রোলব্যাক ও ভার্সনড ডেটাবেস মাইগ্রেশন', en: 'Versioned migrations and one-click upgrade rollback design' },
-      { bn: 'বাংলাদেশ থেকে দক্ষিণ এশিয়া ও উপসাগরীয় সম্প্রসারণ মানদণ্ড', en: 'Built in Bangladesh to serve South Asia and Gulf regional standards' },
+      { bn: '৩-নোড হাই-অ্যাভেইলেবিলিটি Kubernetes/Helm ডিপ্লয়মেন্ট নকশা', en: 'High-availability Kubernetes/Helm deployment blueprint' },
+      { bn: 'ব্যাকআপ ম্যানিফেস্ট ভেরিফিকেশন ও রোলব্যাক পদ্ধতি', en: 'Backup manifest verification and controlled rollback procedures' },
+      { bn: 'অবজেক্ট-লকড ফরেনসিক এভিডেন্স সংরক্ষণ', en: 'Tamper-evident forensic evidence preservation' },
+    ],
+  },
+  {
+    id: 'enterprise',
+    index: '06',
+    title: { bn: 'বৃহৎ এন্টারপ্রাইজ', en: 'Enterprise Organizations' },
+    summary: {
+      bn: 'নিয়ন্ত্রিত কর্পোরেট গ্রুপ, ম্যানুফ্যাকচারিং ও প্রযুক্তি প্রতিষ্ঠানের জন্য ইউনিফাইড SOC, সিগমা রুল ইঞ্জিনিয়ারিং এবং নির্বাহী ঝুঁকি ড্যাশবোর্ড।',
+      en: 'Unified security operations, Sigma detection engineering, forensic investigation, and executive risk governance for regulated enterprise groups.',
+    },
+    highlights: [
+      { bn: 'একই প্ল্যাটফর্মে SOC, ফরেনসিক্স, রুল বিল্ডার ও CISO গভর্নেন্স', en: 'Unified SOC, Forensics, Rule Builder, and Executive CISO portals' },
+      { bn: 'মাল্টি-সাবসিডিয়ারি টেন্যান্ট আইসোলেশন ও RBAC', en: 'Multi-subsidiary tenant isolation and granular RBAC' },
+      { bn: 'স্বচ্ছ পাইলট মূল্যায়ন ও এন্টারপ্রাইজ সাপোর্ট কাঠামো', en: 'Transparent pilot scoping and structured enterprise onboarding' },
     ],
   },
 ];
@@ -529,34 +639,34 @@ export const INDUSTRIES_LIST = [
 export const TRUST_PILLARS = [
   {
     index: '01',
-    title: { bn: 'স্বচ্ছ ও বাস্তবসম্মত প্রতিশ্রুতি', en: 'Honest Engineering Claims' },
+    title: { bn: 'স্বচ্ছ ও যাচাইযোগ্য প্রকৌশল দাবি', en: 'Verifiable & Honest Claims' },
     description: {
-      bn: 'আমরা কখনোই অপ্রমাণিত সার্টিফিকেশন, কাল্পনিক গ্রাহক লোগো বা অপরিমাপকৃত পারফরম্যান্স দাবি করি না। প্রতিটি সক্ষমতা পরিমাপযোগ্য গেট ও স্বাধীন যাচাইয়ের মাধ্যমে প্রমাণিত হবে।',
-      en: 'We never fabricate certifications, customer logos, or unmeasured benchmarks. Every capability is governed by transparent engineering gates and independent verification.',
+      bn: 'আমরা কখনোই অপ্রমাণিত সার্টিফিকেশন, কাল্পনিক গ্রাহক লোগো বা অপরিমাপকৃত মেট্রিক দাবি করি না। বিদ্যমান যাচাইকৃত সক্ষমতা ও পরিকল্পিত মাইলস্টোন স্পষ্টভাবে পৃথক রাখা হয়।',
+      en: 'We never claim unverified certifications, fabricated customer partnerships, or unmeasured metrics. Verified capabilities are always distinguished from planned milestones.',
     },
   },
   {
     index: '02',
     title: { bn: 'সিকিউর-বাই-ডিজাইন ও সাপ্লাই চেইন অখণ্ডতা', en: 'Secure-by-Design & Supply Chain Integrity' },
     description: {
-      bn: 'cosign-সাইনড রিলিজ, Syft SBOM, Trivy স্ক্যান, Vault/SOPS সিক্রেটস এবং STRIDE থ্রেট মডেলিং আমাদের ডেভেলপমেন্ট লাইফসাইকেলের অবিচ্ছেদ্য অংশ।',
-      en: 'cosign-signed container releases, Syft SBOMs, Trivy vulnerability scanning, Vault/SOPS secret hygiene, and STRIDE threat modeling are built into our engineering lifecycle.',
+      bn: 'সাইনড কন্টেইনার ওয়ার্কফ্লো, Syft SBOM, Trivy স্ক্যানিং, সার্ভার-সাইড সিক্রেট আইসোলেশন এবং STRIDE থ্রেট মডেলিং আমাদের প্রকৌশল প্রক্রিয়ার অংশ।',
+      en: 'Signed container workflows, Syft SBOM generation, Trivy scanning, server-side secret isolation, and STRIDE threat modeling guide our engineering lifecycle.',
     },
   },
   {
     index: '03',
-    title: { bn: 'শূন্য বাধ্যতামূলক টেলিমেট্রি ও এয়ার-গ্যাপ প্রমাণ', en: 'Zero Mandatory Telemetry & Air-Gap Proof' },
+    title: { bn: 'পাবলিক ও প্রিভিলেজড বাউন্ডারি বিচ্ছিন্নতা', en: 'Strict Public & Privileged Boundary Isolation' },
     description: {
-      bn: 'কোনো গোপন ফোন-হোম বা বহিরাগত API কল নেই। এয়ার-গ্যাপড প্রোফাইল স্বয়ংক্রিয় আউটবাউন্ড-ইগ্রেস টেস্টের মাধ্যমে যাচাই করার জন্য ডিজাইন করা হচ্ছে।',
-      en: 'No hidden phone-home traffic or mandatory external API calls. Air-gapped profiles are designed for automated zero-egress verification.',
+      bn: 'কর্পোরেট ওয়েবসাইট সম্পূর্ণভাবে সিকিউর অপারেশনাল কনসোল, প্রিভিলেজড কমান্ড পোর্টাল এবং অভ্যন্তরীণ API থেকে বিচ্ছিন্ন রাখা হয়।',
+      en: 'Public web surfaces are strictly isolated from authenticated SOC workspaces, privileged command operations, tenant records, and forensic vaults.',
     },
   },
   {
     index: '04',
     title: { bn: 'মানব-নিয়ন্ত্রিত নিরাপদ AI গভর্নেন্স', en: 'Human-Authorized AI Governance' },
     description: {
-      bn: 'লগ ও টেলিমেট্রিকে আনট্রাস্টেড ইনপুট হিসেবে বিবেচনা করে প্রম্পট-ইনজেকশন প্রতিরোধ করা হয় এবং মানব অনুমোদন ছাড়া AI কখনোই সিস্টেম পরিবর্তন করে না।',
-      en: 'Telemetry is treated as untrusted input against prompt injection, and AI never modifies controls or executes response commands without human authorization.',
+      bn: 'টেলিমেট্রিকে আনট্রাস্টেড ইনপুট হিসেবে স্যানিটাইজ করা হয় এবং মানব অনুমোদন ও ৪-আইস যাচাই ছাড়া AI কখনোই উচ্চ-প্রভাব প্রতিক্রিয়া চালায় না।',
+      en: 'Telemetry is sanitized as untrusted input against prompt injection, and AI never independently executes privileged response actions without human authorization.',
     },
   },
 ];
@@ -565,110 +675,110 @@ export const ENGAGEMENT_MODELS = [
   {
     id: 'b2g_license' as const,
     index: '01',
-    title: { bn: 'B2G এন্টারপ্রাইজ লাইসেন্স + AMC', en: 'B2G Enterprise License + AMC' },
-    audience: { bn: 'মন্ত্রণালয়, অধিদপ্তর ও সরকারি ডেটা সেন্টার', en: 'Ministries, Public Agencies & National Data Centers' },
+    title: { bn: 'অন-প্রেমিস ও পাবলিক সেক্টর লাইসেন্স + AMC', en: 'On-Premises & Public Sector License + AMC' },
+    audience: { bn: 'সরকারি সংস্থা, মন্ত্রণালয় ও ক্রিটিক্যাল ইনফ্রাস্ট্রাকচার', en: 'Public Agencies, Ministries & Critical Infrastructure' },
     description: {
-      bn: 'অন-প্রেমিস বা এয়ার-গ্যাপড ডিপ্লয়মেন্টের জন্য বার্ষিক লাইসেন্স, অন-সাইট ইনস্টলেশন সহায়তা এবং বার্ষিক রক্ষণাবেক্ষণ চুক্তি (AMC)।',
-      en: 'Annual sovereign licensing for on-premises or air-gapped environments, including controlled installation support and Annual Maintenance Contract (AMC).',
+      bn: 'কানেক্টেড অন-প্রেমিস বা এয়ার-গ্যাপড পরিবেশের জন্য বার্ষিক সফটওয়্যার লাইসেন্স, অন-সাইট ইনস্টলেশন সহায়তা এবং বার্ষিক রক্ষণাবেক্ষণ চুক্তি (AMC)।',
+      en: 'Annual software licensing for connected on-premises or air-gapped environments, including controlled deployment guidance and Annual Maintenance Contract (AMC).',
     },
     includes: [
-      { bn: 'RFQ/RFP টেকনিক্যাল কমপ্লায়েন্স ও রেফারেন্স আর্কিটেকচার', en: 'RFQ/RFP technical pack and reference architecture' },
-      { bn: 'লিখিত অনুমোদন সাপেক্ষে নিয়ন্ত্রিত PoC ও জয়েন্ট ড্রিল', en: 'Authorized controlled PoC and joint IR drill support' },
-      { bn: 'Standard / Premium / 24×7 SLA টিয়ার', en: 'Standard, Premium, or 24×7 SLA support tiers' },
+      { bn: 'টেকনিক্যাল আর্কিটেকচার ও কমপ্লায়েন্স ডকুমেন্টেশন প্যাক', en: 'Technical architecture and procurement compliance documentation pack' },
+      { bn: 'লিখিত অনুমোদন সাপেক্ষে নিয়ন্ত্রিত পাইলট ও ইন্টিগ্রেশন রিভিউ', en: 'Authorized controlled pilot scoping and integration review' },
+      { bn: 'পরিধি অনুযায়ী নির্ধারিত SLA সাপোর্ট টিয়ার', en: 'Scoped SLA support tiers matched to operational criticality' },
     ],
   },
   {
     id: 'b2b_subscription' as const,
     index: '02',
-    title: { bn: 'B2B পার-নোড এন্টারপ্রাইজ সাবস্ক্রিপশন', en: 'B2B Per-Node Enterprise Subscription' },
-    audience: { bn: 'বাণিজ্যিক ব্যাংক, ফিনটেক ও বৃহৎ এন্টারপ্রাইজ', en: 'Commercial Banks, Financial Institutions & Enterprises' },
+    title: { bn: 'এন্টারপ্রাইজ পার-নোড সাবস্ক্রিপশন', en: 'Enterprise Per-Node Subscription' },
+    audience: { bn: 'ব্যাংক, আর্থিক প্রতিষ্ঠান, টেলিকম ও এন্টারপ্রাইজ', en: 'Banks, Financial Institutions, Telecom & Enterprises' },
     description: {
-      bn: 'সার্ভার ও এন্ডপয়েন্ট সংখ্যার ভিত্তিতে স্বচ্ছ সাবস্ক্রিপশন মডেল—৩০ থেকে ৬০ দিনের ল্যাব ও নন-ক্রিটিক্যাল প্রোডাকশন PoC দিয়ে শুরু।',
-      en: 'Transparent node-based enterprise subscription starting with a structured 30–60 day lab and non-critical production subset PoC.',
+      bn: 'এন্ডপয়েন্ট ও সার্ভার পরিধির ভিত্তিতে স্বচ্ছ এন্টারপ্রাইজ সাবস্ক্রিপশন—আইসোলেটেড ল্যাব ও নিয়ন্ত্রিত পাইলট মূল্যায়ন দিয়ে শুরু।',
+      en: 'Transparent node-scoped enterprise licensing beginning with an isolated lab and controlled pilot evaluation under mutual NDA.',
     },
     includes: [
-      { bn: 'NDA ও ডেটা প্রসেসিং এগ্রিমেন্ট (DPA) ভিত্তিক মূল্যায়ন', en: 'NDA and Data Processing Agreement (DPA) governance' },
-      { bn: 'কানেক্টেড বা এয়ার-গ্যাপড অন-প্রেমিস প্রোফাইল নির্বাচন', en: 'Choice of Connected or Air-Gapped on-premises profile' },
-      { bn: 'ডেডিকেটেড অনবোর্ডিং ও টিম ট্রেনিং', en: 'Dedicated onboarding and SOC operator training' },
+      { bn: 'NDA ও ডেটা গভর্নেন্স চুক্তির আওতায় মূল্যায়ন', en: 'Evaluation governed by mutual NDA and data governance agreements' },
+      { bn: 'কানেক্টেড বা এয়ার-গ্যাপড অন-প্রেমিস প্রোফাইল নির্বাচন', en: 'Choice of Connected or Air-Gapped on-premises deployment profile' },
+      { bn: 'অপারেটর অনবোর্ডিং, রুল ওয়ার্কশপ ও ডকুমেন্টেশন', en: 'Operator onboarding, Sigma rule workshops, and technical enablement' },
     ],
   },
   {
     id: 'managed_soc' as const,
     index: '03',
-    title: { bn: 'Managed SOC ও অ্যাডভাইজরি রিটেইনার', en: 'Managed SOC & Advisory Retainer' },
-    audience: { bn: 'যেসব প্রতিষ্ঠান ২৪×৭ ডেডিকেটেড থ্রেট মনিটরিং চায়', en: 'Organizations Seeking 24×7 Defensive Operations Support' },
+    title: { bn: 'অ্যাডভাইজরি ও ডিটেকশন ইঞ্জিনিয়ারিং রিটেইনার', en: 'Advisory & Detection Engineering Retainer' },
+    audience: { bn: 'যেসব টিম কাস্টম রুল ও SOC প্রস্তুতি সহায়তা চায়', en: 'Teams Seeking Custom Detection & SOC Enablement Support' },
     description: {
-      bn: 'কাস্টম Sigma ডিটেকশন ইঞ্জিনিয়ারিং, থ্রেট অ্যানালিস্ট ট্রেয়াজ সহায়তা, ইনসিডেন্ট রেসপন্স রানবুক এবং নিয়মিত অডিট প্রস্তুতি।',
-      en: 'Custom Sigma detection engineering, threat analyst triage assistance, incident response runbooks, and continuous audit readiness.',
+      bn: 'কাস্টম Sigma ডিটেকশন ইঞ্জিনিয়ারিং, ইনসিডেন্ট রেসপন্স প্লেবুক ডিজাইন, ফরেনসিক রানবুক এবং অডিট প্রস্তুতি সহায়তা।',
+      en: 'Custom Sigma detection authoring, incident response playbook engineering, forensic readiness runbooks, and compliance audit preparation.',
     },
     includes: [
-      { bn: 'কাস্টম Sigma রুল ও MITRE ATT&CK কভারেজ টিউনিং', en: 'Custom Sigma rule tuning and MITRE ATT&CK coverage' },
-      { bn: 'বাইলিঙ্গুয়াল (বাংলা ও ইংরেজি) নির্বাহী ইনসিডেন্ট রিপোর্ট', en: 'Bilingual (Bengali & English) executive incident reporting' },
-      { bn: 'কাস্টম কোটেশন — পরিধি ও SLA অনুযায়ী নির্ধারিত', en: 'Custom quote scoped strictly to environment and SLA' },
+      { bn: 'কাস্টম Sigma রুল ও MITRE ATT&CK কভারেজ টিউনিং', en: 'Custom Sigma rule tuning and MITRE ATT&CK coverage alignment' },
+      { bn: 'বাংলা ও ইংরেজি নির্বাহী ও কারিগরি রিপোর্ট টেমপ্লেট', en: 'Bilingual (Bengali & English) executive and technical reporting workflows' },
+      { bn: 'প্রতিষ্ঠানের পরিধি ও SLA অনুযায়ী কাস্টম কোটেশন', en: 'Custom engagement scope aligned strictly to organizational SLA' },
     ],
   },
 ];
 
 export const LEADERSHIP_ROLES = [
   {
-    role: { bn: 'ফাউন্ডার ও সিইও (Founder & CEO)', en: 'Founder & Chief Executive Officer' },
-    focus: { bn: 'কৌশলগত দিকনির্দেশনা, B2G/ব্যাংকিং পার্টনারশিপ ও কর্পোরেট গভর্নেন্স', en: 'Strategy, B2G & Banking Partnerships, Corporate Governance' },
+    role: { bn: 'ফাউন্ডিং লিডারশিপ ও গভর্নেন্স', en: 'Founding Leadership & Governance' },
+    focus: { bn: 'কৌশলগত দিকনির্দেশনা, এন্টারপ্রাইজ গভর্নেন্স ও ডেটা সার্বভৌমত্ব', en: 'Strategy, Institutional Governance & Data Sovereignty' },
     summary: {
-      bn: 'বাংলাদেশের ক্রিটিক্যাল ইনফ্রাস্ট্রাকচার ও আর্থিক খাতের জন্য সার্বভৌম সাইবার প্রতিরক্ষা ইকোসিস্টেম, আইনি কাঠামো এবং দীর্ঘমেয়াদি বাণিজ্যিকীকরণ নেতৃত্ব দিচ্ছেন।',
-      en: 'Leading GovShield AI Technologies strategy, institutional governance, regulatory alignment, and sovereign enterprise commercialization across Bangladesh and South Asia.',
+      bn: 'আর্থিক, সরকারি ও ক্রিটিক্যাল ইনফ্রাস্ট্রাকচার খাতের জন্য দীর্ঘমেয়াদি সার্বভৌম সাইবার প্রতিরক্ষা দৃষ্টিভঙ্গি এবং স্বচ্ছ কমপ্লায়েন্স মানদণ্ড পরিচালনা করছে।',
+      en: 'Guiding GovShield AI Technologies with a disciplined focus on sovereign cybersecurity architecture, transparent governance, and long-term institutional trust.',
     },
   },
   {
-    role: { bn: 'চিফ টেকনোলজি অফিসার (CTO & Chief Architect)', en: 'Chief Technology Officer & Chief Architect' },
-    focus: { bn: 'Go/eBPF, NATS JetStream, সিকিউরিটি আর্কিটেকচার ও এয়ার-গ্যাপ সিস্টেম', en: 'Go/eBPF, NATS JetStream, Security Architecture & Air-Gap Systems' },
+    role: { bn: 'আর্কিটেকচার ও সিকিউরিটি ইঞ্জিনিয়ারিং', en: 'Architecture & Security Engineering' },
+    focus: { bn: 'Go/eBPF, NATS JetStream, OCSF 1.1, WORM অডিট ও এয়ার-গ্যাপ সিস্টেম', en: 'Go/eBPF, NATS JetStream, OCSF 1.1, WORM Audit & Air-Gap Systems' },
     summary: {
-      bn: 'ADR-001 থেকে ADR-005, STRIDE থ্রেট মডেলিং, লো-ওভারহেড এন্ডপয়েন্ট এজেন্ট এবং লোকাল AI ইনফারেন্স পাইপলাইনের কারিগরি মানদণ্ড পরিচালনা করছেন।',
-      en: 'Directing technical architecture across ADR-001 to ADR-005, STRIDE threat modeling, low-overhead endpoint telemetry, and air-gapped local AI pipelines.',
+      bn: 'ADR-001 থেকে ADR-005, STRIDE থ্রেট মডেলিং, মাল্টি-টেন্যান্ট আইসোলেশন এবং মানব-নিয়ন্ত্রিত লোকাল AI গেটওয়ের কারিগরি মানদণ্ড নিশ্চিত করছে।',
+      en: 'Directing technical architecture across ADR-001 to ADR-005, STRIDE threat modeling, strict tenant isolation, and human-governed local AI pipelines.',
     },
   },
   {
-    role: { bn: 'কোর ইঞ্জিনিয়ারিং ও সাইবার থ্রেট স্কোয়াড', en: 'Core Engineering & Cyber Threat Squad' },
-    focus: { bn: 'Backend/AI, Frontend/DevOps, Threat Analysis, QA ও Compliance', en: 'Backend/AI, Frontend/DevOps, Threat Analysis, QA & Compliance' },
+    role: { bn: 'ডিটেকশন, ফরেনসিক্স ও রেজিলিয়েন্স টিম', en: 'Detection, Forensics & Resilience Engineering' },
+    focus: { bn: 'Sigma রুলস, ডিজিটাল ফরেনসিক্স, QA অটোমেশন ও SRE রিলিজ গেট', en: 'Sigma Rules, Digital Forensics, QA Automation & SRE Release Gates' },
     summary: {
-      bn: '৫ জন কোর ইঞ্জিনিয়ার থেকে শুরু করে ১২ মাসে ৮+ জন বিশেষজ্ঞের সমন্বিত দল—ডিটেকশন ইঞ্জিনিয়ারিং, পাইলট সাপোর্ট ও ISO 27001 প্রস্তুতিতে নিয়োজিত।',
-      en: 'Structured team scaling from 5 core builders to 8+ specialists by Month 12 across detection engineering, QA automation, pilot operations, and ISO 27001 readiness.',
+      bn: 'স্বয়ংক্রিয় টেস্ট স্যুট, সিগমা ভ্যালিডেশন, ফরেনসিক কাস্টডি ওয়ার্কফ্লো এবং পাইলট প্রস্তুতি যাচাইয়ের মাধ্যমে প্রতিটি রিলিজ নিয়ন্ত্রণ করছে।',
+      en: 'Maintaining automated verification suites, Sigma rule validation, forensic custody workflows, and disciplined pilot readiness release gates.',
     },
   },
 ];
 
 export const APPROVED_STACK_GROUPS = [
   {
-    layer: { bn: 'ফ্রন্টএন্ড ও কনসোল UI', en: 'Frontend & Console UI' },
-    stack: 'Next.js App Router · React · TypeScript · Tailwind CSS · Self-Hosted Fonts',
-    note: { bn: 'পাবলিক ওয়েব ও এন্টারপ্রাইজ কনসোলের মধ্যে কঠোর বিচ্ছিন্নতা', en: 'Strict separation between public corporate web and authenticated enterprise console' },
+    layer: { bn: 'ফ্রন্টএন্ড ও আইসোলেটেড পোর্টাল UI', en: 'Frontend & Isolated Portal UI' },
+    stack: 'React · TypeScript · Tailwind CSS · Self-Hosted Typography · Bilingual EN/BN',
+    note: { bn: 'পাবলিক কর্পোরেট ওয়েব, অপারেশনাল কনসোল ও প্রিভিলেজড কমান্ড পোর্টালের কঠোর বিচ্ছিন্নতা', en: 'Strict separation across public corporate web, operational console, and privileged command portal' },
   },
   {
-    layer: { bn: 'ব্যাকএন্ড ও ডিটেকশন ইঞ্জিন', en: 'Backend & Detection Engine' },
-    stack: 'Python · FastAPI · Pydantic · Sigma YAML · MITRE ATT&CK',
-    note: { bn: 'মডুলার সার্ভিস আর্কিটেকচার, OpenAPI ৩ ও অডিট-লগড মিউটেশন', en: 'Modular service architecture, OpenAPI 3 contracts, and audited mutations' },
+    layer: { bn: 'ব্যাকএন্ড API ও ডিটেকশন ইঞ্জিন', en: 'Backend APIs & Detection Engine' },
+    stack: 'Express / TypeScript · Python FastAPI · Zod / Pydantic · Sigma YAML · MITRE ATT&CK',
+    note: { bn: 'কঠোর ইনপুট ভ্যালিডেশন, OpenAPI চুক্তি, RBAC ও অডিট-লগড মিউটেশন', en: 'Strict input validation, OpenAPI contracts, server-side RBAC, and audited mutations' },
   },
   {
-    layer: { bn: 'এন্ডপয়েন্ট এজেন্ট ও ইনজেস্ট', en: 'Endpoint Agent & Ingest' },
-    stack: 'Go · eBPF (Linux-first) · NATS JetStream · mTLS',
-    note: { bn: 'কম মেমোরি ও CPU ফুটপ্রিন্ট, লোকাল রিং বাফার ও ব্যাকপ্রেশার', en: 'Minimal CPU/RAM footprint, local ring buffer, and per-tenant stream isolation' },
+    layer: { bn: 'এন্ডপয়েন্ট এজেন্ট ও ইভেন্ট ইনজেশন', en: 'Endpoint Agent & Event Ingestion' },
+    stack: 'Go · eBPF (Linux-first) · NATS JetStream · OCSF 1.1 · mTLS',
+    note: { bn: 'কম ফুটপ্রিন্ট টেলিমেট্রি, লোকাল রিং বাফার ও টেন্যান্ট-বিচ্ছিন্ন স্ট্রিম', en: 'Low-footprint telemetry, local ring buffer, and tenant-isolated streams' },
   },
   {
-    layer: { bn: 'স্টোরেজ, আইডেন্টিটি ও লোকাল AI', en: 'Storage, Identity & Local AI' },
-    stack: 'PostgreSQL · TimescaleDB · MinIO · Keycloak (OIDC/RBAC/ABAC/MFA) · vLLM / Ollama',
-    note: { bn: 'WORM অডিট লগ, অন-প্রেমিস AI ইনফারেন্স ও ডিটারমিনিস্টিক ফলব্যাক', en: 'Tamper-evident WORM logs, local inference, and deterministic fallback' },
+    layer: { bn: 'স্টোরেজ, আইডেন্টিটি ও গভার্নড AI', en: 'Storage, Identity & Governed AI' },
+    stack: 'PostgreSQL (RLS) · TimescaleDB · MinIO (WORM) · Keycloak OIDC/MFA · vLLM / Ollama',
+    note: { bn: 'ট্যাম্পার-এভিডেন্ট WORM লগ, অন-প্রেমিস AI ইনফারেন্স ও ডিটারমিনিস্টিক ফলব্যাক', en: 'Tamper-evident WORM logs, local AI inference, and deterministic fallback' },
   },
   {
     layer: { bn: 'ডিপ্লয়মেন্ট ও সাপ্লাই চেইন সিকিউরিটি', en: 'Deployment & Supply Chain Security' },
-    stack: 'Docker Compose · Kubernetes · Helm · Trivy · Syft · Cosign · Vault / SOPS',
-    note: { bn: 'কানেক্টেড ও এয়ার-গ্যাপড ডুয়াল প্রোফাইল ও সাইনড অফলাইন বান্ডল', en: 'Dual Connected & Air-Gapped deployment profiles with signed offline bundles' },
+    stack: 'Docker Compose · Kubernetes · Helm · Trivy · Syft · Cosign · Prometheus',
+    note: { bn: 'কানেক্টেড ও এয়ার-গ্যাপড ডিপ্লয়মেন্ট প্রোফাইল এবং সাইনড রিলিজ পাইপলাইন', en: 'Connected and air-gapped deployment profiles with signed artifact pipelines' },
   },
 ];
 
 export const PERFORMANCE_TARGETS = [
-  { metric: { bn: 'এজেন্ট CPU বাজেট', en: 'Endpoint Agent CPU Budget' }, target: '< 2%' },
-  { metric: { bn: 'এজেন্ট RAM বাজেট', en: 'Endpoint Agent Memory Budget' }, target: '< 100 MB' },
+  { metric: { bn: 'এজেন্ট CPU টার্গেট', en: 'Endpoint Agent CPU Target' }, target: '< 2%' },
+  { metric: { bn: 'এজেন্ট RAM টার্গেট', en: 'Endpoint Agent Memory Target' }, target: '< 100 MB' },
   { metric: { bn: 'সাসটেইনড ইনজেশন টার্গেট', en: 'Sustained Ingestion Target' }, target: '5,000 EPS' },
   { metric: { bn: 'বার্স্ট ইনজেশন টার্গেট', en: 'Burst Ingestion Target' }, target: '10,000 EPS' },
-  { metric: { bn: 'রিকভারি পয়েন্ট অবজেক্টিভ (RPO)', en: 'Recovery Point Objective (RPO)' }, target: '≤ 15 min' },
-  { metric: { bn: 'রিকভারি টাইম অবজেক্টিভ (RTO)', en: 'Recovery Time Objective (RTO)' }, target: '≤ 1 hour' },
+  { metric: { bn: 'রিকভারি পয়েন্ট অবজেক্টিভ (RPO টার্গেট)', en: 'Recovery Point Objective (Target)' }, target: '≤ 15 min' },
+  { metric: { bn: 'রিকভারি টাইম অবজেক্টিভ (RTO টার্গেট)', en: 'Recovery Time Objective (Target)' }, target: '≤ 1 hour' },
 ];

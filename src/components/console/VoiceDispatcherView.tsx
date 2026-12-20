@@ -6,7 +6,6 @@ import {
   Play,
   RefreshCw,
   CheckCircle2,
-  AlertTriangle,
   ShieldAlert,
 } from 'lucide-react';
 import {
@@ -23,6 +22,14 @@ import {
 } from '../../lib/siemStore';
 import { LiveConsoleModuleProps } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  SeverityBadge,
+  StatusBadge,
+  WorkflowGuidanceBanner,
+} from '../ui/PlatformPrimitives';
 
 export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
   tenantId,
@@ -185,53 +192,52 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-slate-800 bg-[#0F172A] p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Radio className="h-4 w-4 text-cyan-400" />
-            <h2 className="text-base font-bold text-slate-100">
+          <div className="flex flex-wrap items-center gap-2">
+            <Radio className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
               {bn
                 ? 'এসওসি লাইভ ভয়েস এলার্ট ও অডিও ডিসপ্যাচার'
                 : 'SOC Live Voice Alert & Audio Dispatcher'}
             </h2>
-            <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-mono text-emerald-300 border border-emerald-500/30">
-              LIVE QUEUE · {tenantName}
-            </span>
+            <StatusBadge label={`LIVE QUEUE · ${tenantName}`} tone="nominal" />
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--text-secondary)]">
             {bn
               ? 'সক্রিয় সিকিউরিটি অ্যালার্ট ও ইনসিডেন্ট থেকে সরাসরি ওয়েব-অডিও সাইরেন এবং TTS ঘোষণা ও WORM অডিট লগিং।'
               : 'Live Web Audio + SpeechSynthesis dispatch driven by verified tenant alerts and incidents with WORM audit logging.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => void refreshData(tenantId)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs text-slate-200 hover:border-cyan-500 cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
           <button
             type="button"
             onClick={() => setIsAudioEnabled((p) => !p)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-md transition-colors cursor-pointer ${
+            aria-pressed={isAudioEnabled}
+            className={`inline-flex min-h-[36px] items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
               isAudioEnabled
-                ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
-                : 'bg-[#111827] text-slate-400 border border-slate-700'
+                ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                : 'bg-[var(--surface-secondary)] text-[var(--text-secondary)] border border-[var(--border-strong)]'
             }`}
           >
             {isAudioEnabled ? (
               <>
-                <Volume2 className="h-3.5 w-3.5" />
+                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{bn ? 'অডিও সক্রিয়' : 'Audio Enabled'}</span>
               </>
             ) : (
               <>
-                <VolumeX className="h-3.5 w-3.5" />
+                <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{bn ? 'নিঃশব্দ' : 'Muted'}</span>
               </>
             )}
@@ -239,36 +245,61 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
         </div>
       </div>
 
+      <WorkflowGuidanceBanner
+        title={bn ? 'অপারেটর ভয়েস ডিসপ্যাচ ও স্বীকৃতি' : 'Operator Voice Broadcast & Triage Workflow'}
+        description={
+          bn
+            ? 'উচ্চ-অগ্রাধিকার অ্যালার্ট ও ইনসিডেন্ট সরাসরি স্পিচ সিন্থেসিসের মাধ্যমে ঘোষণা করুন এবং এক ক্লিকে TRIAGED অবস্থায় নিয়ে WORM অডিট লগ তৈরি করুন।'
+            : 'Broadcast open tenant alerts and active incidents via Web Speech TTS + alert tone and transition acknowledged items into TRIAGED with immutable WORM audit proof.'
+        }
+        steps={
+          bn
+            ? ['অডিও মোড যাচাই', 'অ্যালার্ট ব্রডকাস্ট', 'ট্রিয়াজ স্বীকৃতি', 'WORM লগ যাচাই']
+            : ['Check Audio Output', 'Broadcast Alert/Brief', 'Acknowledge -> TRIAGED', 'Verify WORM Log']
+        }
+      />
+
       {errorMsg && (
-        <div className="rounded-md border border-rose-500/40 bg-rose-950/20 px-4 py-2.5 text-xs text-rose-300 flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
+        <ErrorState
+          title={bn ? 'ভয়েস ডিসপ্যাচার ত্রুটি' : 'Voice Dispatcher Error'}
+          message={errorMsg}
+          retryLabel={bn ? 'পুনরায় লোড' : 'Reload'}
+          onRetry={() => void refreshData(tenantId)}
+        />
       )}
 
       {actionMsg && (
-        <div className="rounded-md border border-emerald-500/40 bg-emerald-950/20 px-4 py-2.5 text-xs text-emerald-300 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
+        <div
+          role="status"
+          className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-2.5 text-xs text-[var(--status-success)] font-medium flex items-center gap-2"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{actionMsg}</span>
         </div>
       )}
 
       {activeSpeech && (
-        <div className="p-3 bg-cyan-950/20 border border-cyan-500/40 rounded-md flex items-center justify-between text-xs text-cyan-300">
-          <span className="flex items-center gap-2">
-            <Volume2 className="h-4 w-4 text-cyan-400" aria-hidden="true" />
-            <span>{bn ? 'সম্প্রচারিত হচ্ছে:' : 'Broadcasting:'} &quot;{activeSpeech}&quot;</span>
+        <div
+          role="status"
+          aria-live="polite"
+          className="p-3 bg-[var(--status-info-bg)] border border-[var(--status-info-border)] rounded-lg flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--status-info)]"
+        >
+          <span className="flex items-center gap-2 font-medium">
+            <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              {bn ? 'সম্প্রচারিত হচ্ছে:' : 'Broadcasting:'} &quot;{activeSpeech}&quot;
+            </span>
           </span>
-          <span className="font-mono text-[10px]">
+          <span className="font-mono text-[10px] font-semibold">
             {speechSupported ? 'WEB_SPEECH_TTS' : 'AUDIO_TONE_FALLBACK'}
           </span>
         </div>
       )}
 
       {/* Live Tenant Status Brief Trigger */}
-      <div className="rounded-lg border border-slate-800 bg-[#0F172A] p-5 space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-          <span className="text-xs font-mono uppercase tracking-wider text-slate-300">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             {bn ? 'টেন্যান্ট-ভিত্তিক লাইভ ভয়েস অ্যালার্ট কিউ' : 'Live Tenant Alert & Incident Broadcast Queue'}
           </span>
           <button
@@ -282,56 +313,46 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                 textEn: `Tenant ${tenantName} status brief: ${openAlerts.length} open alerts (${criticalCount} critical) and ${activeIncidents.length} active incidents.`,
               })
             }
-            className="inline-flex items-center gap-1.5 rounded bg-emerald-500/20 border border-emerald-500/40 px-3 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/30 cursor-pointer"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--status-success-bg)] border border-[var(--status-success-border)] px-3 py-1 text-[11px] font-semibold text-[var(--status-success)] hover:opacity-90 cursor-pointer disabled:opacity-50"
           >
-            <Play className="h-3 w-3" />
+            <Play className="h-3 w-3" aria-hidden="true" />
             <span>{bn ? 'সিস্টেম স্ট্যাটাস ব্রিফ' : 'Broadcast Live Status Brief'}</span>
           </button>
         </div>
 
-        {alerts.length === 0 && incidents.length === 0 ? (
-          <div className="rounded border border-dashed border-slate-800 p-6 text-center text-xs text-slate-400 space-y-2">
-            <div>
-              {bn
+        {loading ? (
+          <LoadingSkeleton rows={3} />
+        ) : alerts.length === 0 && incidents.length === 0 ? (
+          <EmptyState
+            title={bn ? 'কোনো সিকিউরিটি অ্যালার্ট বা ইনসিডেন্ট নেই' : 'No Active Alerts or Incidents'}
+            description={
+              bn
                 ? 'এই টেন্যান্টে কোনো সিকিউরিটি অ্যালার্ট বা ইনসিডেন্ট এখনো নেই। SIEM ইনজেশন বা র‍্যাডার প্রোব চালিয়ে অ্যালার্ট তৈরি করুন।'
-                : 'No security alerts or incidents in this tenant yet. Run OCSF SIEM ingestion or Threat Radar probe to populate live voice alerts.'}
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('soc_siem')}
-              className="rounded border border-cyan-500/40 bg-cyan-500/15 px-3 py-1 text-[11px] font-mono text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
-            >
-              {bn ? 'ফেজ ৩ SOC SIEM খুলুন' : 'Open Phase 3 SOC SIEM'}
-            </button>
-          </div>
+                : 'No security alerts or incidents in this tenant yet. Run OCSF SIEM ingestion or Threat Radar probe to populate live voice alerts.'
+            }
+            actionLabel={bn ? 'ফেজ ৩ SOC SIEM খুলুন' : 'Open Phase 3 SOC SIEM'}
+            onAction={() => onNavigateTab('soc_siem')}
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {alerts.slice(0, 6).map((alert) => (
               <div
                 key={alert.id}
-                className="p-3.5 rounded-lg border border-slate-800 bg-[#090E1A] space-y-2"
+                className="p-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] space-y-2"
               >
                 <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
-                  <span
-                    className={`px-1.5 py-0.5 rounded font-bold ${
-                      alert.severity === 'CRITICAL'
-                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                    }`}
-                  >
-                    {alert.severity}
-                  </span>
-                  <span className="text-slate-400">
+                  <SeverityBadge level={alert.severity} bn={bn} />
+                  <span className="text-[var(--text-secondary)]">
                     {alert.status} · {alert.mitreTechnique}
                   </span>
                 </div>
-                <div className="text-xs font-semibold text-slate-100">
+                <div className="text-xs font-semibold text-[var(--text-primary)]">
                   {bn && alert.titleBn ? alert.titleBn : alert.titleEn}
                 </div>
-                <div className="text-[11px] font-mono text-slate-400">
+                <div className="text-[11px] font-mono text-[var(--text-muted)]">
                   {alert.targetAsset}
                 </div>
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
                   <button
                     type="button"
                     disabled={isPlaying}
@@ -343,16 +364,16 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                         textEn: `${alert.severity} security alert: ${alert.titleEn} targeting ${alert.targetAsset}. MITRE ${alert.mitreTechnique}.`,
                       })
                     }
-                    className="inline-flex items-center gap-1 rounded bg-cyan-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-cyan-400 cursor-pointer"
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
                   >
-                    <Play className="h-3 w-3" />
+                    <Play className="h-3 w-3" aria-hidden="true" />
                     <span>{bn ? 'ঘোষণা করুন' : 'Broadcast Alert'}</span>
                   </button>
                   {alert.status === 'OPEN' && (
                     <button
                       type="button"
                       onClick={() => void handleAcknowledgeAlert(alert)}
-                      className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25 cursor-pointer"
+                      className="min-h-[32px] rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--status-success)] hover:opacity-90 cursor-pointer"
                     >
                       {bn ? 'স্বীকার করুন (Triage)' : 'Acknowledge -> TRIAGED'}
                     </button>
@@ -364,15 +385,15 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
             {incidents.slice(0, 4).map((inc) => (
               <div
                 key={inc.id}
-                className="p-3.5 rounded-lg border border-rose-500/30 bg-rose-950/10 space-y-2"
+                className="p-3.5 rounded-lg border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] space-y-2"
               >
                 <div className="flex items-center justify-between text-[10px] font-mono">
-                  <span className="text-rose-300 font-bold flex items-center gap-1">
-                    <ShieldAlert className="h-3 w-3" /> INCIDENT · {inc.priority}
+                  <span className="text-[var(--status-danger)] font-bold flex items-center gap-1">
+                    <ShieldAlert className="h-3 w-3" aria-hidden="true" /> INCIDENT · {inc.priority}
                   </span>
-                  <span className="text-slate-400">{inc.status}</span>
+                  <span className="text-[var(--text-secondary)]">{inc.status}</span>
                 </div>
-                <div className="text-xs font-semibold text-slate-100">
+                <div className="text-xs font-semibold text-[var(--text-primary)]">
                   {bn && inc.titleBn ? inc.titleBn : inc.titleEn}
                 </div>
                 <button
@@ -386,9 +407,9 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                       textEn: `Active incident ${inc.priority}: ${inc.titleEn}. Current status ${inc.status}.`,
                     })
                   }
-                  className="inline-flex items-center gap-1 rounded bg-rose-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-rose-400 cursor-pointer"
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-md bg-rose-600 hover:bg-rose-500 px-3 py-1 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
                 >
-                  <Play className="h-3 w-3" />
+                  <Play className="h-3 w-3" aria-hidden="true" />
                   <span>{bn ? 'ইনসিডেন্ট ঘোষণা' : 'Broadcast Incident'}</span>
                 </button>
               </div>
@@ -398,36 +419,39 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
       </div>
 
       {/* Real WORM Audit Voice Log */}
-      <div className="rounded-lg border border-slate-800 bg-[#0F172A] p-5 space-y-3">
-        <div className="text-xs font-mono uppercase tracking-wider text-slate-300 pb-2 border-b border-slate-800 flex items-center justify-between">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
+        <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] pb-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between">
           <span>{bn ? 'WORM অডিও ডিসপ্যাচ ও স্বীকৃতি লগ' : 'WORM Verified Voice Dispatch & Ack History'}</span>
-          <span className="text-[11px] text-emerald-400 font-normal">
+          <span className="text-[11px] text-[var(--status-success)] font-mono font-semibold">
             {dispatchAudit.length} {bn ? 'টি এন্ট্রি' : 'entries'}
           </span>
         </div>
 
         {dispatchAudit.length === 0 ? (
-          <div className="text-xs text-slate-400 py-3">
-            {bn ? 'এখনো কোনো ভয়েস ব্রডকাস্ট রেকর্ড করা হয়নি।' : 'No voice broadcasts recorded in the WORM ledger yet.'}
-          </div>
+          <EmptyState
+            title={bn ? 'কোনো ভয়েস ডিসপ্যাচ রেকর্ড নেই' : 'No Voice Dispatches Logged Yet'}
+            description={
+              bn
+                ? 'এখনো কোনো ভয়েস ব্রডকাস্ট রেকর্ড করা হয়নি।'
+                : 'No voice broadcasts recorded in the WORM ledger yet.'
+            }
+          />
         ) : (
           <div className="space-y-2">
             {dispatchAudit.map((evt) => (
               <div
                 key={evt.id}
-                className="p-3 rounded bg-[#090E1A] border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                className="p-3 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
               >
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2 font-mono text-[11px]">
-                    <span className="text-cyan-400">#{evt.sequence}</span>
-                    <span className="text-slate-400">{new Date(evt.createdAtMs).toISOString()}</span>
-                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-300">
-                      {evt.action}
-                    </span>
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                    <span className="text-[var(--accent-primary)] font-semibold">#{evt.sequence}</span>
+                    <span className="text-[var(--text-muted)]">{new Date(evt.createdAtMs).toISOString()}</span>
+                    <StatusBadge label={evt.action} tone="nominal" />
                   </div>
-                  <div className="text-slate-200">{evt.summary}</div>
+                  <div className="text-[var(--text-primary)]">{evt.summary}</div>
                 </div>
-                <span className="text-[11px] font-mono text-slate-400 shrink-0">
+                <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
                   sha256:{evt.entryHash.slice(0, 12)}…
                 </span>
               </div>
@@ -438,3 +462,4 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
     </div>
   );
 };
+

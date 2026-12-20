@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { INDUSTRIES_LIST, SiteLocale } from '../../localization/siteContent';
+import { SiteLink } from '../components/SiteLink';
 
 interface IndustriesPageProps {
   locale: SiteLocale;
@@ -12,43 +13,49 @@ export const IndustriesPage: React.FC<IndustriesPageProps> = ({ locale, onNaviga
   const prefix = `/${locale}`;
 
   return (
-    <div className="divide-y divide-slate-800/80">
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-12 pb-14 space-y-4">
-        <div className="text-xs font-mono text-cyan-400">
-          {bn ? 'ইন্ডাস্ট্রি ও খাতভিত্তিক প্রতিরক্ষা' : 'Industries & Sector Briefs'}
+    <div>
+      {/* Dark Executive Header */}
+      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-4">
+          <div className="text-xs font-mono text-emerald-400">
+            {bn ? 'ইন্ডাস্ট্রি ও খাতভিত্তিক প্রতিরক্ষা' : 'Industries & Sector Architecture'}
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-tight text-balance">
+            {bn
+              ? 'সরকারি, আর্থিক, টেলিকম, জ্বালানি, ক্রিটিক্যাল ইনফ্রাস্ট্রাকচার ও এন্টারপ্রাইজ সুরক্ষা'
+              : 'Purpose-Built Cyber Defense Across Six Regulated and Critical Sectors'}
+          </h1>
+          <p className="text-base text-slate-300 max-w-[65ch] leading-relaxed text-pretty">
+            {bn
+              ? 'উচ্চ-নিরাপত্তা ও নিয়ন্ত্রিত খাতের ডেটা রেসিডেন্সি, অপারেশনাল সেফটি এবং ফরেনসিক জবাবদিহির চাহিদা বিবেচনায় প্রতিটি সেক্টর আর্কিটেকচার সাজানো হয়েছে।'
+              : 'GovShield AI is engineered for organizations where operational resilience, data sovereignty, passive OT safety, and auditable incident response are non-negotiable.'}
+          </p>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-bold text-slate-100 max-w-3xl">
-          {bn
-            ? 'বাংলাদেশের ব্যাংক, সরকারি সংস্থা ও ক্রিটিক্যাল ইনফ্রাস্ট্রাকচারের জন্য নির্মিত'
-            : 'Purpose-Built for Banks, Government Agencies & Critical Infrastructure'}
-        </h1>
-        <p className="text-base text-slate-300 max-w-3xl leading-relaxed">
-          {bn
-            ? 'প্রাথমিক বাজার বাংলাদেশ থেকে শুরু করে দক্ষিণ এশিয়া ও উপসাগরীয় অঞ্চলের নিয়ন্ত্রিত খাতগুলোতে সার্বভৌম সাইবার প্রতিরক্ষা পৌঁছে দিতে আমাদের প্রতিটি খাতভিত্তিক আর্কিটেকচার সাজানো হয়েছে।'
-            : 'Starting with our primary market in Bangladesh and scaling deliberately to South Asia and the Gulf region after customer validation, GovShield AI addresses strict sector-specific defense mandates.'}
-        </p>
       </section>
 
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 space-y-6">
+      {/* Six Sectors */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-6">
         {INDUSTRIES_LIST.map((sector) => (
           <article
             key={sector.id}
-            className="bg-[#111827] border border-slate-800 rounded-lg p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6"
+            className="bg-[var(--surface)] border border-[var(--border-subtle)] gs-card-elevated rounded-lg p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6"
           >
-            <div className="lg:col-span-5 space-y-2.5">
-              <div className="text-xs font-mono text-cyan-400">
-                {bn ? `খাত ${sector.index}` : `Sector ${sector.index}`}
+            <div className="lg:col-span-4 space-y-2">
+              <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
+                {bn ? 'নিয়ন্ত্রিত খাত' : 'Regulated Sector'}
               </div>
-              <h2 className="text-2xl font-bold text-slate-100">{sector.title[locale]}</h2>
+              <h2 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
+                {sector.title[locale]}
+              </h2>
             </div>
-            <div className="lg:col-span-7 space-y-4">
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+            <div className="lg:col-span-8 space-y-4">
+              <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed max-w-[65ch] text-pretty">
                 {sector.summary[locale]}
               </p>
-              <ul className="space-y-2 pt-3 border-t border-slate-800 text-sm text-slate-200">
+              <ul className="space-y-2 pt-3 border-t border-[var(--border-subtle)] text-sm text-[var(--text-secondary)]">
                 {sector.highlights.map((h, i) => (
                   <li key={i} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <Check className="w-4 h-4 text-[var(--status-success)] shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{h[locale]}</span>
                   </li>
                 ))}
@@ -58,29 +65,41 @@ export const IndustriesPage: React.FC<IndustriesPageProps> = ({ locale, onNaviga
         ))}
       </section>
 
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 space-y-5">
-        <div className="text-xs font-mono text-emerald-400">
-          {bn ? 'আঞ্চলিক বিস্তার নীতি' : 'Regional Expansion Discipline'}
-        </div>
-        <h2 className="text-2xl font-bold text-slate-100">
-          {bn
-            ? 'বাংলাদেশে প্রমাণিত নির্ভরযোগ্যতা → দক্ষিণ এশিয়া ও উপসাগরীয় অঞ্চল'
-            : 'Proven Reliability in Bangladesh → South Asia & Gulf Region'}
-        </h2>
-        <p className="text-sm sm:text-base text-slate-300 max-w-3xl leading-relaxed">
-          {bn
-            ? 'আমরা পণ্যের নির্ভরযোগ্যতা ও গ্রাহক ভ্যালিডেশনের আগে সম্প্রসারণকে অগ্রাধিকার দিই না। বাংলাদেশে অনুমোদিত পাইলট ও কমপ্লায়েন্স অর্জনের পর চ্যানেল পার্টনারদের মাধ্যমে নেপাল, শ্রীলঙ্কা ও উপসাগরীয় অঞ্চলে সম্প্রসারণ পরিকল্পিত।'
-            : 'We never prioritize geographic expansion over product reliability and customer validation. Regional channel expansion to Nepal, Sri Lanka, and the Gulf follows verified pilots and compliance milestones.'}
-        </p>
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={() => onNavigate(`${prefix}/contact`)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-md bg-cyan-500 text-slate-950 hover:bg-cyan-400 transition-colors cursor-pointer"
-          >
-            {bn ? 'খাতভিত্তিক পাইলট নিয়ে আলোচনা করুন' : 'Discuss a Sector Pilot'}
-            <ArrowRight className="w-4 h-4" />
-          </button>
+      {/* CTA Strip */}
+      <section className="bg-[var(--surface)] border-t border-[var(--border-subtle)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-[65ch]">
+            <div className="text-xs font-mono font-semibold text-[var(--status-success)]">
+              {bn ? 'নিয়ন্ত্রিত পাইলট ও মূল্যায়ন' : 'Controlled Sector Evaluation'}
+            </div>
+            <h2 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
+              {bn
+                ? 'আপনার খাতের নিরাপত্তা ও কমপ্লায়েন্স চাহিদা নিয়ে আলোচনা করুন'
+                : 'Scope an Architecture Review for Your Sector'}
+            </h2>
+            <p className="text-sm text-[var(--text-secondary)] leading-relaxed text-pretty">
+              {bn
+                ? 'অন-প্রেমিস বা এয়ার-গ্যাপড পাইলট মূল্যায়নের মাধ্যমে আপনার পরিবেশে GovShield AI যাচাই করুন।'
+                : 'Evaluate GovShield AI in an isolated lab or controlled on-premises pilot aligned to your sector governance policies.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <SiteLink
+              href={`${prefix}/demo`}
+              onNavigate={onNavigate}
+              className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span>{bn ? 'ডেমো অনুরোধ করুন' : 'Request a Demo'}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </SiteLink>
+            <SiteLink
+              href={`${prefix}/contact`}
+              onNavigate={onNavigate}
+              className="inline-flex items-center px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {bn ? 'যোগাযোগ করুন' : 'Contact Team'}
+            </SiteLink>
+          </div>
         </div>
       </section>
     </div>

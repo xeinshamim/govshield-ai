@@ -115,48 +115,48 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[var(--border-subtle)]">
         <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-cyan-400 mb-1">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--accent-primary)] mb-1">
             <Radio className="w-4 h-4" />
             <span>Z4-INCIDENT-RESPONSE · SECURE SITUATION ROOM</span>
             {commsMeta && (
-              <span className="px-2 py-0.5 rounded bg-cyan-950/60 border border-cyan-700/40 text-cyan-300 text-[10px]">
+              <span className="px-2 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--accent-primary)]/40 text-[var(--accent-primary)] text-[10px]">
                 BULLETINS: {commsMeta.provenance} · {commsMeta.source} · {commsMeta.environment}
               </span>
             )}
           </div>
-          <h1 className="text-2xl font-bold text-slate-100">
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
             {bn ? 'সিকিউর ওয়ার-রুম, ট্যাকটিক্যাল বুলেটিন ও অন-কল টিম' : 'Secure Situation Room, Tactical Bulletins & On-Call'}
           </h1>
-          <p className="text-sm text-slate-400 mt-1 max-w-3xl leading-relaxed">
+          <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-3xl leading-relaxed">
             {bn
               ? 'সার্ভার-নিয়ন্ত্রিত ট্যাকটিক্যাল বুলেটিন ব্রডকাস্ট, অডিটেবল স্বীকৃতি এবং ডিউটি রোস্টার পরিচালনা করুন।'
               : 'Server-backed tactical bulletins with authenticated acknowledgments and explicitly labeled fixture rosters.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-mono text-slate-300 bg-[#111827] px-3.5 py-2 rounded-md border border-slate-800">
-          <div className="w-2 h-2 rounded-full bg-emerald-400" />
+        <div className="flex items-center gap-2 text-xs font-mono text-[var(--text-secondary)] bg-[var(--surface)] px-3.5 py-2 rounded-md border border-[var(--border-subtle)]">
+          <div className="w-2 h-2 rounded-full bg-[var(--status-success)]" />
           <span>{commsMeta ? `Synced ${new Date(commsMeta.fetchedAtIso).toLocaleTimeString()}` : 'Auth Required'}</span>
         </div>
       </div>
 
       {errorBanner && (
-        <div className="p-4 rounded-lg bg-rose-950/40 border border-rose-500/40 flex items-start gap-3 text-xs text-rose-200">
-          <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-lg bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] flex items-start gap-3 text-xs text-[var(--status-danger)]">
+          <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
           <div className="flex-1 leading-relaxed">{errorBanner}</div>
         </div>
       )}
 
-      {/* On-Call Duty Roster Strip (Explicitly Marked DEMO Fixture unless Live Directory Connected) */}
-      <div className="bg-[#111827] border border-slate-800 rounded-lg p-5 space-y-3">
+      {/* On-Call Duty Roster Strip */}
+      <div className="bg-[var(--surface)] border border-[var(--border-subtle)] rounded-lg p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
-            <Users className="w-4 h-4 text-cyan-400" />
+          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+            <Users className="w-4 h-4 text-[var(--accent-primary)]" />
             <span>{bn ? 'অন-কল কমান্ডার ও রোস্টার' : 'On-Call Incident Commanders'}</span>
           </div>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/60 border border-amber-700/40 text-amber-300">
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning)]">
             {IS_PRODUCTION_BUILD
               ? 'UNCONNECTED — Connect enterprise directory / Pager feed'
               : 'PROVENANCE: DEMO FIXTURE (Disabled in Production Builds)'}
@@ -164,7 +164,7 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
         </div>
 
         {onCall.length === 0 ? (
-          <div className="text-xs font-mono text-slate-400 py-3">
+          <div className="text-xs font-mono text-[var(--text-muted)] py-3">
             No live on-call roster directory configured in production environment.
           </div>
         ) : (
@@ -172,21 +172,21 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
             {onCall.map((member) => (
               <div
                 key={member.id}
-                className="p-3.5 rounded-md bg-[#0B1120] border border-slate-800/80 space-y-1.5"
+                className="p-3.5 rounded-md bg-[var(--surface-secondary)] border border-[var(--border-subtle)] space-y-1.5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono text-cyan-400">
+                  <span className="text-[10px] font-mono text-[var(--accent-primary)]">
                     {bn ? member.roleTitleBn : member.roleTitleEn}
                   </span>
-                  <span className="text-[9px] font-mono text-amber-300 px-1.5 py-0.5 rounded bg-amber-950/50 border border-amber-800/40">
+                  <span className="text-[9px] font-mono text-[var(--status-warning)] px-1.5 py-0.5 rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)]">
                     {member.provenance}
                   </span>
                 </div>
-                <div className="text-sm font-semibold text-slate-100">{member.officerName}</div>
-                <div className="text-[11px] text-slate-400 truncate">{member.agencyOrUnit}</div>
-                <div className="pt-1 flex items-center justify-between text-[10px] font-mono text-slate-500 border-t border-slate-800/60">
+                <div className="text-sm font-semibold text-[var(--text-primary)]">{member.officerName}</div>
+                <div className="text-[11px] text-[var(--text-secondary)] truncate">{member.agencyOrUnit}</div>
+                <div className="pt-1 flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)] border-t border-[var(--border-subtle)]">
                   <span>{member.shiftHours}</span>
-                  <span className="text-slate-400">{member.contactSecure}</span>
+                  <span className="text-[var(--text-secondary)]">{member.contactSecure}</span>
                 </div>
               </div>
             ))}
@@ -198,19 +198,19 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left: Incident War-Rooms (5 Cols) */}
         <div className="xl:col-span-5 space-y-4">
-          <div className="bg-[#111827] border border-slate-800 rounded-lg p-5 space-y-4">
+          <div className="bg-[var(--surface)] border border-[var(--border-subtle)] rounded-lg p-5 space-y-4">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-                <Flame className="w-4 h-4 text-rose-400" />
+              <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                <Flame className="w-4 h-4 text-[var(--status-danger)]" />
                 <span>{bn ? 'ইনসিডেন্ট ওয়ার-রুম' : 'Incident War-Rooms'}</span>
               </div>
-              <span className="text-[10px] font-mono text-amber-300 bg-amber-950/50 px-2 py-0.5 rounded border border-amber-700/40">
+              <span className="text-[10px] font-mono text-[var(--status-warning)] bg-[var(--status-warning-bg)] px-2 py-0.5 rounded border border-[var(--status-warning-border)]">
                 {IS_PRODUCTION_BUILD ? 'NO LIVE FEED' : 'DEMO SCENARIO'}
               </span>
             </div>
 
             {dispatches.length === 0 ? (
-              <div className="text-xs font-mono text-slate-400 py-4">
+              <div className="text-xs font-mono text-[var(--text-muted)] py-4">
                 No live war-room dispatch feed connected in production.
               </div>
             ) : (
@@ -219,42 +219,44 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                   const isActive = disp.status === 'ACTIVE_WAR_ROOM';
                   const isSelected = activeWarRoomId === disp.id;
                   return (
-                    <div
+                    <button
                       key={disp.id}
-                      onClick={() => setActiveWarRoomId(disp.id)}
-                      className={`p-4 rounded-lg border transition-colors cursor-pointer space-y-2 ${
+                      type="button"
+                      onClick={() => setActiveWarRoomId(isSelected ? null : disp.id)}
+                      aria-expanded={isSelected}
+                      className={`w-full text-left p-4 rounded-lg border transition-colors cursor-pointer space-y-2 focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none ${
                         isSelected
-                          ? 'bg-rose-950/20 border-rose-500/60'
+                          ? 'bg-[var(--status-danger-bg)] border-[var(--status-danger-border)]'
                           : isActive
-                            ? 'bg-[#0B1120] border-rose-900/40 hover:border-rose-500/40'
-                            : 'bg-[#0B1120] border-slate-800 hover:border-slate-700'
+                            ? 'bg-[var(--surface-secondary)] border-[var(--status-danger-border)]/60 hover:border-[var(--status-danger-border)]'
+                            : 'bg-[var(--surface-secondary)] border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-mono font-bold text-rose-400">{disp.code}</span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-950/60 text-amber-300 border border-amber-700/40">
+                        <span className="text-xs font-mono font-bold text-[var(--status-danger)]">{disp.code}</span>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
                           {disp.provenance} · {disp.status}
                         </span>
                       </div>
 
-                      <div className="text-sm font-semibold text-slate-100 leading-snug">
+                      <div className="text-sm font-semibold text-[var(--text-primary)] leading-snug">
                         {bn ? disp.titleBn : disp.titleEn}
                       </div>
 
-                      <div className="flex items-center justify-between text-xs text-slate-400 font-mono pt-1">
+                      <div className="flex items-center justify-between text-xs text-[var(--text-muted)] font-mono pt-1">
                         <span>{disp.affectedSector}</span>
                         <span>{disp.participantsCount} {bn ? 'জন কমান্ডার' : 'in bridge'}</span>
                       </div>
 
                       {isSelected && (
-                        <div className="pt-2 border-t border-slate-800 space-y-2">
-                          <div className="text-xs text-slate-300 leading-relaxed">
-                            <span className="text-slate-400 font-mono">{bn ? 'কমান্ডার:' : 'Lead:'}</span>{' '}
+                        <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+                          <div className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                            <span className="text-[var(--text-muted)] font-mono">{bn ? 'কমান্ডার:' : 'Lead:'}</span>{' '}
                             {disp.leadCommander}
                           </div>
                         </div>
                       )}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -264,13 +266,13 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
 
         {/* Right: Tactical Bulletins & Direct Broadcast (7 Cols) */}
         <div className="xl:col-span-7 space-y-4">
-          <div className="bg-[#111827] border border-slate-800 rounded-lg p-5 space-y-3">
+          <div className="bg-[var(--surface)] border border-[var(--border-subtle)] rounded-lg p-5 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold text-slate-100 flex items-center gap-2">
-                <Bell className="w-4 h-4 text-cyan-400" />
+              <div className="text-sm font-semibold text-[var(--text-primary)] flex items-center gap-2">
+                <Bell className="w-4 h-4 text-[var(--accent-primary)]" />
                 <span>{bn ? 'ট্যাকটিক্যাল বুলেটিন সম্প্রচার' : 'Publish Server-Backed Tactical Advisory'}</span>
               </div>
-              <span className="text-[11px] font-mono text-emerald-400">
+              <span className="text-[11px] font-mono text-[var(--status-success)]">
                 REAL · TENANT-SCOPED API
               </span>
             </div>
@@ -284,12 +286,14 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder={bn ? 'বুলেটিনের শিরোনাম লিখুন...' : 'Advisory headline...'}
-                  className="sm:col-span-2 min-h-[38px] px-3 py-1.5 text-xs bg-[#0B1120] border border-slate-800 rounded text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500"
+                  aria-label={bn ? 'বুলেটিনের শিরোনাম' : 'Advisory headline'}
+                  className="sm:col-span-2 min-h-[38px] px-3 py-1.5 text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] rounded text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)]"
                 />
                 <select
                   value={newPriority}
                   onChange={(e) => setNewPriority(e.target.value as TacticalBulletin['priority'])}
-                  className="min-h-[38px] px-2.5 py-1.5 text-xs bg-[#0B1120] border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-cyan-500"
+                  aria-label={bn ? 'অগ্রাধিকার' : 'Priority'}
+                  className="min-h-[38px] px-2.5 py-1.5 text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] rounded text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)]"
                 >
                   <option value="P1_CRITICAL">P1 - CRITICAL THREAT</option>
                   <option value="P2_HIGH">P2 - HIGH PRIORITY</option>
@@ -304,14 +308,15 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                 value={newMessage}
                 onChange={(e) => setNewMessage(e.target.value)}
                 placeholder={bn ? 'অপারেশনাল দিকনির্দেশনা ও নির্দেশাবলি লিখুন...' : 'Operational guidance and mitigation instructions...'}
-                className="w-full p-2.5 text-xs bg-[#0B1120] border border-slate-800 rounded text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500 leading-relaxed"
+                aria-label={bn ? 'অপারেশনাল দিকনির্দেশনা' : 'Operational guidance'}
+                className="w-full p-2.5 text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] rounded text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--accent-primary)] leading-relaxed"
               />
 
               <div className="flex justify-end">
                 <button
                   type="submit"
                   disabled={posting}
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none"
+                  className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>
@@ -330,7 +335,7 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
 
           <div className="space-y-3">
             {bulletins.length === 0 ? (
-              <div className="p-6 rounded-lg border border-slate-800 bg-[#111827] text-center text-xs font-mono text-slate-400">
+              <div className="p-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] text-center text-xs font-mono text-[var(--text-muted)]">
                 {loading
                   ? 'Loading authoritative tenant bulletins...'
                   : bn
@@ -343,46 +348,46 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                 return (
                   <div
                     key={bulletin.id}
-                    className={`p-4 rounded-lg border bg-[#111827] space-y-2 ${
-                      isP1 ? 'border-rose-500/50' : 'border-slate-800'
+                    className={`p-4 rounded-lg border bg-[var(--surface)] space-y-2 ${
+                      isP1 ? 'border-[var(--status-danger-border)]' : 'border-[var(--border-subtle)]'
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span
-                          className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
+                          className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold border ${
                             isP1
-                              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                              ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
+                              : 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]'
                           }`}
                         >
                           {bulletin.priority}
                         </span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-700/40">
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
                           {bulletin.provenance} · {bulletin.environment}
                         </span>
                       </div>
-                      <span className="text-[11px] font-mono text-slate-400">
+                      <span className="text-[11px] font-mono text-[var(--text-muted)]">
                         {new Date(bulletin.createdAtIso).toLocaleString()}
                       </span>
                     </div>
 
-                    <h3 className="text-sm font-semibold text-slate-100 leading-snug">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)] leading-snug">
                       {bn ? bulletin.titleBn : bulletin.titleEn}
                     </h3>
 
-                    <p className="text-xs text-slate-300 leading-relaxed">
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                       {bn ? bulletin.messageBn : bulletin.messageEn}
                     </p>
 
-                    <div className="pt-2 flex items-center justify-between text-xs text-slate-400 border-t border-slate-800">
+                    <div className="pt-2 flex items-center justify-between text-xs text-[var(--text-muted)] border-t border-[var(--border-subtle)]">
                       <span className="text-[11px] font-mono">
                         {bulletin.authorOfficer} ({bulletin.department})
                       </span>
                       <button
                         type="button"
                         onClick={() => handleAcknowledge(bulletin.id)}
-                        className="inline-flex items-center gap-1.5 text-xs text-cyan-400 hover:text-cyan-300 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs text-[var(--accent-primary)] hover:underline cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>
@@ -402,3 +407,4 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
     </div>
   );
 };
+

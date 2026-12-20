@@ -1,31 +1,59 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --font-sans: "Plus Jakarta Sans", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
   --font-bn: "Hind Siliguri", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-canvas: #0a0f1e;
-  --color-surface: #111827;
-  --color-surface-raised: #162033;
-  --color-border-subtle: #1e293b;
-  --color-border-strong: #334155;
+  --color-canvas: #0b1220;
+  --color-surface: #111b2e;
+  --color-surface-raised: #162238;
+  --color-border-subtle: #1e2d45;
+  --color-border-strong: #2d4363;
   --color-accent-cyan: #06b6d4;
   --color-accent-emerald: #10b981;
+}
+
+:root,
+[data-theme="dark"] {
+  --background: #0b1220;
+  --surface: #111b2e;
+  --surface-secondary: #162238;
+  --border-subtle: #1e2d45;
+  --border-strong: #2d4363;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-primary: #3b82f6;
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --surface-secondary: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --accent-primary: #2563eb;
+  color-scheme: light;
 }
 
 @layer base {
   html,
   body {
-    background-color: #0a0f1e;
-    color: #f1f5f9;
+    background-color: var(--background);
+    color: var(--text-primary);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   :focus-visible {
-    outline: 2px solid #0284c7;
+    outline: 2px solid var(--accent-primary);
     outline-offset: 2px;
   }
 
@@ -42,41 +70,52 @@
 html[data-theme="light"],
 html[data-theme="light"] body,
 [data-theme="light"] .gs-console-shell {
-  background-color: #f8fafc;
-  color: #0f172a;
+  background-color: var(--background);
+  color: var(--text-primary);
   color-scheme: light;
 }
 
 [data-theme="light"] .gs-console-shell aside,
-[data-theme="light"] .gs-console-shell header {
-  background-color: #ffffff;
-  border-color: #cbd5e1;
-  color: #0f172a;
+[data-theme="light"] .gs-console-shell header,
+[data-theme="light"] .gs-console-shell nav[aria-label="Connected Console Portals"] {
+  background-color: var(--surface);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
 }
 
 [data-theme="light"] .gs-console-shell [class*="bg-[#0A0F1E]"],
 [data-theme="light"] .gs-console-shell [class*="bg-[#0D1426]"],
 [data-theme="light"] .gs-console-shell [class*="bg-[#111827]"],
 [data-theme="light"] .gs-console-shell [class*="bg-[#162033]"] {
-  background-color: #ffffff;
-  color: #0f172a;
-  border-color: #cbd5e1;
+  background-color: var(--surface);
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
 }
 
 [data-theme="light"] .gs-console-shell [class*="text-slate-100"],
 [data-theme="light"] .gs-console-shell [class*="text-slate-200"] {
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 [data-theme="light"] .gs-console-shell [class*="text-slate-300"],
 [data-theme="light"] .gs-console-shell [class*="text-slate-400"],
 [data-theme="light"] .gs-console-shell [class*="text-slate-500"] {
-  color: #334155;
+  color: var(--text-secondary);
 }
 
 [data-theme="light"] .gs-console-shell [class*="border-slate-800"],
 [data-theme="light"] .gs-console-shell [class*="border-slate-700"] {
-  border-color: #cbd5e1;
+  border-color: var(--border-strong);
+}
+
+[data-theme="light"] .gs-console-shell [class*="text-cyan-300"],
+[data-theme="light"] .gs-console-shell [class*="text-cyan-400"] {
+  color: #0369a1;
+}
+
+[data-theme="light"] .gs-console-shell [class*="text-emerald-300"],
+[data-theme="light"] .gs-console-shell [class*="text-emerald-400"] {
+  color: #047857;
 }
 
 @media (prefers-reduced-motion: reduce) {

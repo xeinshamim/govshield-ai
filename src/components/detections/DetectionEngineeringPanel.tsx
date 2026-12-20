@@ -57,6 +57,12 @@ import {
   SIEM_SEVERITY_VALUES,
 } from '../../shared/detectionSchema';
 import { BASELINE_CORRELATION_RULES, SiemSeverity } from '../../shared/siemSchema';
+import {
+  CodeViewer,
+  LoadingSkeleton,
+  ModalDialog,
+  WorkflowGuidanceBanner,
+} from '../ui/PlatformPrimitives';
 
 export type DetectionSubTab = 'library' | 'ai_builder' | 'test_runner' | 'coverage';
 
@@ -66,22 +72,22 @@ interface DetectionEngineeringPanelProps {
 }
 
 const STATUS_BADGE: Record<DetectionRuleStatus, string> = {
-  DRAFT: 'border-slate-600/60 bg-slate-800/70 text-slate-300',
-  VALIDATED: 'border-cyan-500/40 bg-cyan-500/15 text-cyan-300',
-  TESTED: 'border-indigo-500/40 bg-indigo-500/15 text-indigo-300',
-  PENDING_APPROVAL: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-  APPROVED: 'border-teal-500/40 bg-teal-500/15 text-teal-300',
-  DEPLOYED: 'border-emerald-500/45 bg-emerald-500/15 text-emerald-300',
-  ROLLED_BACK: 'border-orange-500/45 bg-orange-500/15 text-orange-300',
-  DEPRECATED: 'border-rose-500/45 bg-rose-500/15 text-rose-300',
+  DRAFT: 'border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-secondary)]',
+  VALIDATED: 'border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info)]',
+  TESTED: 'border-[var(--accent-primary)]/40 bg-[var(--accent-subtle)] text-[var(--accent-primary)]',
+  PENDING_APPROVAL: 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  APPROVED: 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
+  DEPLOYED: 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
+  ROLLED_BACK: 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  DEPRECATED: 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
 };
 
 const SEVERITY_BADGE: Record<SiemSeverity, string> = {
-  CRITICAL: 'border-rose-500/45 bg-rose-500/15 text-rose-300',
-  HIGH: 'border-orange-500/45 bg-orange-500/15 text-orange-300',
-  MEDIUM: 'border-amber-500/45 bg-amber-500/15 text-amber-300',
-  LOW: 'border-cyan-500/45 bg-cyan-500/15 text-cyan-300',
-  INFO: 'border-slate-600 bg-slate-800 text-slate-300',
+  CRITICAL: 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
+  HIGH: 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  MEDIUM: 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  LOW: 'border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info)]',
+  INFO: 'border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--text-secondary)]',
 };
 
 const LOGSOURCE_OPTIONS = [
@@ -663,26 +669,26 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="rounded-lg border border-cyan-500/30 bg-[#0F172A] p-4 sm:p-5">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">
+              <span className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-0.5 font-semibold text-[var(--status-success)]">
                 PHASE 4 · REAL PERSISTED
               </span>
-              <span className="rounded border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 text-cyan-300">
+              <span className="rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-2 py-0.5 text-[var(--status-info)]">
                 SIGMA / OCSF-1.1
               </span>
-              <span className="rounded border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-amber-300">
+              <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[var(--status-warning)]">
                 USER-SPACE ONLY (NO KERNEL eBPF)
               </span>
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-100">
+            <h2 className="text-lg sm:text-xl font-bold text-[var(--text-primary)]">
               {bn
                 ? 'ডিটেকশন ইঞ্জিনিয়ারিং ও গভর্নড AI সিগমা রুল ওয়ার্কবেঞ্চ'
                 : 'Detection Engineering & Governed AI Rule Workbench'}
             </h2>
-            <p className="text-xs text-slate-400 max-w-3xl">
+            <p className="text-xs text-[var(--text-secondary)] max-w-3xl">
               {bn
                 ? 'সিগমা YAML ভ্যালিডেশন, eBPF বিচ্ছিন্নকরণ, পজিটিভ/নেগেটিভ রিগ্রেশন টেস্টিং, ডুয়াল-কন্ট্রোল অনুমোদন এবং SHA-256 সাইন্ড রিলিজ ও রোলব্যাক।'
                 : 'Deterministic Sigma YAML validation, strict user-space eBPF separation, mandatory positive/negative test verification, dual-control approval, and SHA-256 signed release & rollback.'}
@@ -695,7 +701,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                 value={activeTenantId}
                 onChange={(e) => void handleSwitchTenant(e.target.value)}
                 aria-label="Active Tenant"
-                className="rounded-md border border-slate-700 bg-[#0B1120] px-3 py-1.5 text-xs text-slate-200 font-mono focus:border-cyan-500 focus:outline-none"
+                className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs text-[var(--text-primary)] font-mono focus:border-[var(--accent-primary)] focus:outline-none"
               >
                 {tenants.map((t) => (
                   <option key={t.tenantId} value={t.tenantId}>
@@ -708,7 +714,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
               type="button"
               disabled={loading || busy}
               onClick={() => void refreshAll()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               {bn ? 'রিফ্রেশ' : 'Refresh'}
@@ -718,41 +724,55 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
 
         {/* KPI Strip */}
         <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-md border border-slate-800 bg-[#0B1120] p-3">
-            <div className="text-[11px] font-mono text-slate-400">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
+            <div className="text-[11px] font-mono text-[var(--text-muted)]">
               {bn ? 'মোট সিগমা রুল' : 'TOTAL SIGMA RULES'}
             </div>
-            <div className="mt-1 text-2xl font-bold text-slate-100 font-mono">{kpis.totalRules}</div>
+            <div className="mt-1 text-2xl font-bold text-[var(--text-primary)] font-mono">{kpis.totalRules}</div>
           </div>
-          <div className="rounded-md border border-slate-800 bg-[#0B1120] p-3">
-            <div className="text-[11px] font-mono text-slate-400">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
+            <div className="text-[11px] font-mono text-[var(--text-muted)]">
               {bn ? 'ডিপ্লয়েড সাইন্ড রুল' : 'DEPLOYED SIGNED RULES'}
             </div>
-            <div className="mt-1 text-2xl font-bold text-emerald-400 font-mono">{kpis.deployedRules}</div>
+            <div className="mt-1 text-2xl font-bold text-[var(--status-success)] font-mono">{kpis.deployedRules}</div>
           </div>
-          <div className="rounded-md border border-slate-800 bg-[#0B1120] p-3">
-            <div className="text-[11px] font-mono text-slate-400">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
+            <div className="text-[11px] font-mono text-[var(--text-muted)]">
               {bn ? 'পাসিং টেস্ট রান' : 'PASSING TEST RUNS'}
             </div>
-            <div className="mt-1 text-2xl font-bold text-cyan-400 font-mono">{kpis.passingRuns}</div>
+            <div className="mt-1 text-2xl font-bold text-[var(--accent-primary)] font-mono">{kpis.passingRuns}</div>
           </div>
-          <div className="rounded-md border border-slate-800 bg-[#0B1120] p-3">
-            <div className="text-[11px] font-mono text-slate-400">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
+            <div className="text-[11px] font-mono text-[var(--text-muted)]">
               {bn ? 'MITRE কভারেজ (টেকনিক)' : 'UNIQUE MITRE TECHNIQUES'}
             </div>
-            <div className="mt-1 text-2xl font-bold text-indigo-300 font-mono">{kpis.uniqueMitreCount}</div>
+            <div className="mt-1 text-2xl font-bold text-[var(--status-info)] font-mono">{kpis.uniqueMitreCount}</div>
           </div>
         </div>
       </div>
 
+      <WorkflowGuidanceBanner
+        title={bn ? 'ডিটেকশন রুল গভর্নেন্স লাইফসাইকেল' : 'Detection Rule Governance Lifecycle'}
+        description={
+          bn
+            ? 'কোনো সিগমা বা AI-প্রস্তাবিত রুল সরাসরি প্রোডাকশনে যায় না। প্রতিটি ধাপ বাধ্যতামূলক অডিট প্রমাণ তৈরি করে।'
+            : 'Sigma and AI-drafted rules never auto-deploy; each stage records deterministic validation, test evidence, and dual-control authorization.'
+        }
+        steps={
+          bn
+            ? ['DRAFT খসড়া', 'YAML ভ্যালিডেশন', 'পজিটিভ/নেগেটিভ টেস্ট', 'ডুয়াল অনুমোদন', 'SHA-256 সাইন্ড ডিপ্লয়']
+            : ['Author Draft', 'Validate YAML', 'Run Tests', 'Dual-Control Approve', 'Signed Deploy']
+        }
+      />
+
       {/* Empty Tenant Guard */}
       {!loading && tenants.length === 0 && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-950/20 p-5 text-sm text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-5 text-sm text-[var(--status-warning)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="font-semibold text-amber-300">
+            <div className="font-semibold">
               {bn ? 'কোনো অ্যাক্সেসযোগ্য টেন্যান্ট পাওয়া যায়নি' : 'No Accessible Sovereign Tenant Found'}
             </div>
-            <p className="text-xs text-amber-200/80">
+            <p className="text-xs opacity-90">
               {bn
                 ? 'ডিটেকশন রুল সংরক্ষণ করতে প্রথমে একটি টেন্যান্ট ওয়ার্কস্পেস তৈরি করুন।'
                 : 'Provision a sovereign tenant workspace to author, test, and sign Sigma detection rules.'}
@@ -763,7 +783,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
               type="button"
               disabled={busy}
               onClick={() => void handleBootstrapDefaultTenant()}
-              className="rounded-md border border-cyan-500/40 bg-cyan-500/15 px-4 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer shrink-0"
+              className="rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer shrink-0"
             >
               {bn ? 'ন্যাশনাল SOC টেন্যান্ট তৈরি করুন' : 'Provision National SOC Tenant'}
             </button>
@@ -775,25 +795,27 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-md border border-rose-500/45 bg-rose-950/35 px-4 py-3 text-xs text-rose-200 flex items-start gap-2.5"
+          className="rounded-md border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-xs text-[var(--status-danger)] flex items-start gap-2.5"
         >
-          <XCircle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+          <XCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span className="flex-1">{errorMsg}</span>
         </div>
       )}
       {notice && (
         <div
           role="status"
-          className="rounded-md border border-emerald-500/45 bg-emerald-950/30 px-4 py-3 text-xs text-emerald-200 flex items-start gap-2.5"
+          className="rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-3 text-xs text-[var(--status-success)] flex items-start gap-2.5"
         >
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
           <span className="flex-1">{notice}</span>
         </div>
       )}
 
+      {loading && rules.length === 0 ? <LoadingSkeleton rows={5} /> : null}
+
       {/* Sub-navigation Tabs */}
       {activeTenantId && (
-        <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-3">
+        <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-3">
           {(
             [
               {
@@ -831,8 +853,8 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                 onClick={() => setSubTab(t.id)}
                 className={`inline-flex items-center gap-2 rounded-md border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'border-cyan-500/50 bg-cyan-500/15 text-cyan-200'
-                    : 'border-slate-800 bg-[#0F172A] text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
+                    : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -849,68 +871,60 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
       {activeTenantId && subTab === 'library' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs text-slate-400">
+            <div className="text-xs text-[var(--text-secondary)]">
               {bn
                 ? 'লাইফসাইকেল: DRAFT → VALIDATED → TESTED → PENDING_APPROVAL → APPROVED → DEPLOYED (সাইন্ড) → ROLLED_BACK'
                 : 'Enforced Lifecycle: DRAFT → VALIDATED → TESTED → PENDING_APPROVAL → APPROVED → DEPLOYED (Signed) → ROLLED_BACK'}
             </div>
             <button
               type="button"
-              onClick={() => setShowCreateForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/45 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+              onClick={() => setShowCreateForm(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
-              {showCreateForm
-                ? bn
-                  ? 'ফর্ম বন্ধ করুন'
-                  : 'Close Draft Form'
-                : bn
-                  ? 'নতুন DRAFT সিগমা রুল'
-                  : 'New DRAFT Sigma Rule'}
+              {bn ? 'নতুন DRAFT সিগমা রুল' : 'New DRAFT Sigma Rule'}
             </button>
           </div>
 
-          {showCreateForm && (
-            <form
-              onSubmit={(e) => void handleCreateDraft(e)}
-              className="rounded-lg border border-cyan-500/35 bg-[#0F172A] p-4 space-y-4"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-cyan-300">
-                  {bn ? 'নতুন সিগমা ডিটেকশন খসড়া তৈরি করুন' : 'Create New DRAFT Sigma Detection Rule'}
-                </h3>
-                <span className="text-[11px] font-mono text-slate-400">
-                  Initial status locked to DRAFT · eBPF forbidden
-                </span>
-              </div>
-
+          <ModalDialog
+            open={showCreateForm}
+            onClose={() => setShowCreateForm(false)}
+            title={bn ? 'নতুন সিগমা ডিটেকশন খসড়া তৈরি করুন' : 'Create New DRAFT Sigma Detection Rule'}
+            subtitle={
+              bn
+                ? 'প্রাথমিক অবস্থা DRAFT হিসেবে সংরক্ষিত হবে; কার্নেল eBPF এক্সিকিউশন অনুমোদিত নয়।'
+                : 'Initial status locked to DRAFT · User-space execution only (eBPF forbidden).'
+            }
+            maxWidthClass="max-w-3xl"
+          >
+            <form onSubmit={(e) => void handleCreateDraft(e)} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">Rule Code *</span>
+                  <span className="text-[var(--text-secondary)] font-medium">Rule Code *</span>
                   <input
                     type="text"
                     required
                     value={newRuleCode}
                     onChange={(e) => setNewRuleCode(e.target.value)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1120] px-2.5 py-1.5 font-mono text-xs text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)]"
                   />
                 </label>
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">Version *</span>
+                  <span className="text-[var(--text-secondary)] font-medium">Version *</span>
                   <input
                     type="text"
                     required
                     value={newVersion}
                     onChange={(e) => setNewVersion(e.target.value)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1120] px-2.5 py-1.5 font-mono text-xs text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)]"
                   />
                 </label>
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">Execution Engine</span>
+                  <span className="text-[var(--text-secondary)] font-medium">Execution Engine</span>
                   <select
                     value={newEngineType}
                     onChange={(e) => setNewEngineType(e.target.value as DetectionEngineType)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1120] px-2.5 py-1.5 font-mono text-xs text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)]"
                   >
                     {RULE_ENGINE_VALUES.map((eng) => (
                       <option key={eng} value={eng}>
@@ -920,31 +934,31 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                   </select>
                 </label>
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">Title (English) *</span>
+                  <span className="text-[var(--text-secondary)] font-medium">Title (English) *</span>
                   <input
                     type="text"
                     required
                     value={newTitleEn}
                     onChange={(e) => setNewTitleEn(e.target.value)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1120] px-2.5 py-1.5 text-xs text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                   />
                 </label>
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">Title (বাংলা)</span>
+                  <span className="text-[var(--text-secondary)] font-medium">Title (বাংলা)</span>
                   <input
                     type="text"
                     value={newTitleBn}
                     onChange={(e) => setNewTitleBn(e.target.value)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1120] px-2.5 py-1.5 text-xs text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                   />
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="space-y-1 text-xs">
-                    <span className="text-slate-300 font-medium">Severity</span>
+                    <span className="text-[var(--text-secondary)] font-medium">Severity</span>
                     <select
                       value={newSeverity}
                       onChange={(e) => setNewSeverity(e.target.value as SiemSeverity)}
-                      className="w-full rounded border border-slate-700 bg-[#0B1120] px-2 py-1.5 font-mono text-xs text-slate-100"
+                      className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1.5 font-mono text-xs text-[var(--text-primary)]"
                     >
                       {SIEM_SEVERITY_VALUES.map((sev) => (
                         <option key={sev} value={sev}>
@@ -954,23 +968,23 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                     </select>
                   </label>
                   <label className="space-y-1 text-xs">
-                    <span className="text-slate-300 font-medium">Confidence %</span>
+                    <span className="text-[var(--text-secondary)] font-medium">Confidence %</span>
                     <input
                       type="number"
                       min={0}
                       max={100}
                       value={newConfidence}
                       onChange={(e) => setNewConfidence(Number(e.target.value))}
-                      className="w-full rounded border border-slate-700 bg-[#0B1120] px-2 py-1.5 font-mono text-xs text-slate-100"
+                      className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1.5 font-mono text-xs text-[var(--text-primary)]"
                     />
                   </label>
                 </div>
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">MITRE Tactic</span>
+                  <span className="text-[var(--text-secondary)] font-medium">MITRE Tactic</span>
                   <select
                     value={newMitreTactic}
                     onChange={(e) => setNewMitreTactic(e.target.value)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1120] px-2.5 py-1.5 text-xs text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                   >
                     {MITRE_TACTIC_VALUES.map((tac) => (
                       <option key={tac} value={tac}>
@@ -980,70 +994,70 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                   </select>
                 </label>
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">MITRE Techniques (comma-sep)</span>
+                  <span className="text-[var(--text-secondary)] font-medium">MITRE Techniques (comma-sep)</span>
                   <input
                     type="text"
                     value={newMitreTechs}
                     onChange={(e) => setNewMitreTechs(e.target.value)}
                     placeholder="T1505.003, T1059.004"
-                    className="w-full rounded border border-slate-700 bg-[#0B1120] px-2.5 py-1.5 font-mono text-xs text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)]"
                   />
                 </label>
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">Suppression / False-Positive Notes</span>
+                  <span className="text-[var(--text-secondary)] font-medium">Suppression / False-Positive Notes</span>
                   <input
                     type="text"
                     value={newSuppressionNotes}
                     onChange={(e) => setNewSuppressionNotes(e.target.value)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1120] px-2.5 py-1.5 text-xs text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                   />
                 </label>
               </div>
 
               <label className="block space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">Sigma YAML Definition *</span>
+                <span className="text-[var(--text-secondary)] font-medium">Sigma YAML Definition *</span>
                 <textarea
                   rows={11}
                   required
                   value={newSigmaYaml}
                   onChange={(e) => setNewSigmaYaml(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-[#0B1120] p-3 font-mono text-xs text-cyan-100 leading-relaxed"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--code-bg)] p-3 font-mono text-xs text-[var(--code-text)] leading-relaxed"
                 />
               </label>
 
-              <div className="flex justify-end gap-2">
+              <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={() => setShowCreateForm(false)}
-                  className="rounded border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs text-slate-300 cursor-pointer"
+                  className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   {bn ? 'বাতিল' : 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex items-center gap-1.5 rounded border border-emerald-500/45 bg-emerald-500/15 px-4 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" />
                   {bn ? 'DRAFT রুল সংরক্ষণ করুন' : 'Persist DRAFT Rule'}
                 </button>
               </div>
             </form>
-          )}
+          </ModalDialog>
 
           {/* Split Rule List + Inspector */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
             {/* Rule List */}
-            <div className="xl:col-span-5 rounded-lg border border-slate-800 bg-[#0F172A] overflow-hidden">
-              <div className="border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-200">
+            <div className="xl:col-span-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden">
+              <div className="border-b border-[var(--border-subtle)] px-4 py-3 flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--text-primary)]">
                   {bn ? `টেন্যান্ট ডিটেকশন রুল (${rules.length})` : `Tenant Detection Rules (${rules.length})`}
                 </span>
-                <span className="text-[11px] font-mono text-slate-400">Server API · WORM Audited</span>
+                <span className="text-[11px] font-mono text-[var(--text-muted)]">Server API · WORM Audited</span>
               </div>
               {rules.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400 space-y-2">
-                  <Code2 className="h-6 w-6 text-slate-600 mx-auto" />
+                <div className="p-6 text-center text-xs text-[var(--text-muted)] space-y-2">
+                  <Code2 className="h-6 w-6 opacity-50 mx-auto" />
                   <p>
                     {bn
                       ? 'এখনও কোনো সিগমা রুল তৈরি হয়নি। উপরের বাটনে ক্লিক করে প্রথম DRAFT তৈরি করুন বা AI রুল বিল্ডার ব্যবহার করুন।'
@@ -1051,7 +1065,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-slate-800/80 max-h-[640px] overflow-y-auto">
+                <div className="divide-y divide-[var(--border-subtle)] max-h-[640px] overflow-y-auto">
                   {rules.map((r) => {
                     const active = r.id === selectedRuleId;
                     return (
@@ -1061,19 +1075,19 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                         onClick={() => setSelectedRuleId(r.id)}
                         className={`w-full text-left p-3.5 transition-colors cursor-pointer ${
                           active
-                            ? 'bg-cyan-500/10 ring-1 ring-inset ring-cyan-500/50'
-                            : 'hover:bg-slate-800/40'
+                            ? 'bg-[var(--accent-subtle)] ring-1 ring-inset ring-[var(--accent-primary)]'
+                            : 'hover:bg-[var(--surface-secondary)]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-xs font-semibold text-cyan-300 truncate">
-                            {r.ruleCode} <span className="text-slate-400">v{r.version}</span>
+                          <span className="font-mono text-xs font-semibold text-[var(--accent-primary)] truncate">
+                            {r.ruleCode} <span className="text-[var(--text-muted)]">v{r.version}</span>
                           </span>
                           <span className={`rounded border px-1.5 py-0.5 text-[11px] font-mono ${STATUS_BADGE[r.status]}`}>
                             {r.status}
                           </span>
                         </div>
-                        <div className="mt-1 text-xs font-medium text-slate-100 line-clamp-1">
+                        <div className="mt-1 text-xs font-medium text-[var(--text-primary)] line-clamp-1">
                           {bn ? r.titleBn || r.titleEn : r.titleEn}
                         </div>
                         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
@@ -1081,21 +1095,21 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                             {r.severity}
                           </span>
                           {r.aiAssisted && (
-                            <span className="rounded border border-purple-500/40 bg-purple-500/15 px-1.5 py-0.5 text-purple-300">
+                            <span className="rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-1.5 py-0.5 text-[var(--status-info)]">
                               AI-DRAFTED
                             </span>
                           )}
                           <span
                             className={`rounded border px-1.5 py-0.5 ${
                               r.lastTestPassed
-                                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                                : 'border-slate-700 bg-slate-800 text-slate-400'
+                                ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                                : 'border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--text-muted)]'
                             }`}
                           >
                             {r.lastTestPassed ? 'TESTS: PASS' : 'TESTS: PENDING'}
                           </span>
                           {r.mitreTechniques.slice(0, 2).map((m) => (
-                            <span key={m} className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-300">
+                            <span key={m} className="rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-1.5 py-0.5 text-[var(--text-secondary)]">
                               {m}
                             </span>
                           ))}
@@ -1108,22 +1122,22 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
             </div>
 
             {/* Selected Rule Inspector & Lifecycle Controls */}
-            <div className="xl:col-span-7 rounded-lg border border-slate-800 bg-[#0F172A] p-4 space-y-4">
+            <div className="xl:col-span-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-4">
               {!selectedRule ? (
-                <div className="p-8 text-center text-xs text-slate-400">
+                <div className="p-8 text-center text-xs text-[var(--text-muted)]">
                   {bn
                     ? 'বিস্তারিত দেখতে ও লাইফসাইকেল পরিচালনা করতে বাম পাশ থেকে একটি রুল নির্বাচন করুন।'
                     : 'Select a detection rule from the list to validate, test, dual-approve, sign, or rollback.'}
                 </div>
               ) : (
                 <>
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-sm font-bold text-cyan-300">
+                        <span className="font-mono text-sm font-bold text-[var(--accent-primary)]">
                           {selectedRule.ruleCode}
                         </span>
-                        <span className="text-xs font-mono text-slate-400">v{selectedRule.version}</span>
+                        <span className="text-xs font-mono text-[var(--text-muted)]">v{selectedRule.version}</span>
                         <span
                           className={`rounded border px-2 py-0.5 text-[10px] font-mono font-semibold ${STATUS_BADGE[selectedRule.status]}`}
                         >
@@ -1135,33 +1149,33 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           {selectedRule.severity}
                         </span>
                       </div>
-                      <h3 className="mt-1 text-sm font-semibold text-slate-100">
+                      <h3 className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
                         {bn ? selectedRule.titleBn || selectedRule.titleEn : selectedRule.titleEn}
                       </h3>
-                      <div className="mt-1 text-[11px] font-mono text-slate-400 space-y-0.5">
+                      <div className="mt-1 text-[11px] font-mono text-[var(--text-muted)] space-y-0.5 break-all">
                         <div>
-                          Digest SHA-256: <span className="text-slate-200">{selectedRule.ruleDigestSha256}</span>
+                          Digest SHA-256: <span className="text-[var(--text-primary)]">{selectedRule.ruleDigestSha256}</span>
                         </div>
                         {selectedRule.lastTestReportSha256 && (
                           <div>
                             Test Evidence SHA-256:{' '}
-                            <span className="text-cyan-300">{selectedRule.lastTestReportSha256}</span>
+                            <span className="text-[var(--accent-primary)]">{selectedRule.lastTestReportSha256}</span>
                           </div>
                         )}
                         {selectedRule.releaseSignatureSha256 && (
                           <div>
                             Release Signature SHA-256:{' '}
-                            <span className="text-emerald-300">{selectedRule.releaseSignatureSha256}</span>
+                            <span className="text-[var(--status-success)]">{selectedRule.releaseSignatureSha256}</span>
                           </div>
                         )}
                         {selectedRule.releaseWormUri && (
                           <div>
                             WORM Manifest URI:{' '}
-                            <span className="text-cyan-300">{selectedRule.releaseWormUri}</span>
+                            <span className="text-[var(--accent-primary)]">{selectedRule.releaseWormUri}</span>
                           </div>
                         )}
                         {selectedRule.rollbackReason && (
-                          <div className="text-orange-300">
+                          <div className="text-[var(--status-warning)]">
                             Rollback/Deprecation Reason: {selectedRule.rollbackReason}
                           </div>
                         )}
@@ -1175,7 +1189,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           setTestRuleId(selectedRule.id);
                           setSubTab('test_runner');
                         }}
-                        className="inline-flex items-center gap-1.5 rounded border border-indigo-500/45 bg-indigo-500/15 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-info)] hover:opacity-90 cursor-pointer"
                       >
                         <FlaskConical className="h-3.5 w-3.5" />
                         {bn ? 'টেস্ট রানারে খুলুন' : 'Open in Test Runner'}
@@ -1191,7 +1205,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           setNextVersionInput(suggested);
                           setShowVersionForm((v) => !v);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-cyan-500/40 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
                       >
                         <GitBranch className="h-3.5 w-3.5" />
                         {bn ? 'নতুন ভার্সন' : 'New Version'}
@@ -1202,9 +1216,9 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                   {showVersionForm && (
                     <form
                       onSubmit={(e) => void handleCreateRuleVersion(e)}
-                      className="rounded border border-cyan-500/35 bg-[#0B1120] p-3 space-y-2.5"
+                      className="rounded border border-[var(--accent-primary)]/40 bg-[var(--surface-secondary)] p-3 space-y-2.5"
                     >
-                      <div className="text-xs font-semibold text-cyan-300">
+                      <div className="text-xs font-semibold text-[var(--accent-primary)]">
                         {bn ? 'সেমান্টিক ভার্সন স্ন্যাপশট তৈরি করুন' : 'Create Semantic Version Snapshot'}
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1214,7 +1228,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           value={nextVersionInput}
                           onChange={(e) => setNextVersionInput(e.target.value)}
                           placeholder="1.0.1"
-                          className="rounded border border-slate-700 bg-[#0F172A] px-2.5 py-1.5 font-mono text-xs text-slate-100"
+                          className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)]"
                         />
                         <input
                           type="text"
@@ -1223,21 +1237,21 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           value={versionChangeNotes}
                           onChange={(e) => setVersionChangeNotes(e.target.value)}
                           placeholder={bn ? 'পরিবর্তনের কারণ...' : 'Change notes (min 4 chars)...'}
-                          className="sm:col-span-2 rounded border border-slate-700 bg-[#0F172A] px-2.5 py-1.5 text-xs text-slate-100"
+                          className="sm:col-span-2 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                         />
                       </div>
                       <div className="flex justify-end gap-2">
                         <button
                           type="button"
                           onClick={() => setShowVersionForm(false)}
-                          className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-300 cursor-pointer"
+                          className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] cursor-pointer"
                         >
                           {bn ? 'বাতিল' : 'Cancel'}
                         </button>
                         <button
                           type="submit"
                           disabled={busy}
-                          className="rounded border border-cyan-500/50 bg-cyan-500/20 px-3 py-1 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30 disabled:opacity-50 cursor-pointer"
+                          className="rounded border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
                         >
                           {bn ? 'ভার্সন সংরক্ষণ করুন' : 'Snapshot Version'}
                         </button>
@@ -1248,8 +1262,8 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                   {/* YAML Editor (editable in DRAFT/VALIDATED/TESTED or when bumping version) */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-200">Sigma YAML</span>
-                      <span className="text-[11px] font-mono text-slate-400">
+                      <span className="font-semibold text-[var(--text-primary)]">Sigma YAML</span>
+                      <span className="text-[11px] font-mono text-[var(--text-muted)]">
                         {showVersionForm || ['DRAFT', 'VALIDATED', 'TESTED'].includes(selectedRule.status)
                           ? 'Editable'
                           : 'Locked after submission/approval (use New Version to edit)'}
@@ -1260,7 +1274,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                       readOnly={!showVersionForm && !['DRAFT', 'VALIDATED', 'TESTED'].includes(selectedRule.status)}
                       value={editSigmaYaml}
                       onChange={(e) => setEditSigmaYaml(e.target.value)}
-                      className="w-full rounded border border-slate-700 bg-[#0B1120] p-3 font-mono text-xs text-cyan-100 leading-relaxed read-only:opacity-80"
+                      className="w-full rounded border border-[var(--border-strong)] bg-[var(--code-bg)] p-3 font-mono text-xs text-[var(--code-text)] leading-relaxed read-only:opacity-85"
                     />
                     <input
                       type="text"
@@ -1268,26 +1282,26 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                       value={editSuppressionNotes}
                       onChange={(e) => setEditSuppressionNotes(e.target.value)}
                       placeholder="Suppression / tuning notes..."
-                      className="w-full rounded border border-slate-700 bg-[#0B1120] px-3 py-1.5 text-xs text-slate-200 read-only:opacity-80"
+                      className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs text-[var(--text-primary)] read-only:opacity-85"
                     />
                   </div>
 
                   {selectedRule.versions && selectedRule.versions.length > 0 && (
-                    <div className="rounded border border-slate-800 bg-[#0B1120] p-3 space-y-2">
-                      <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                    <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 space-y-2">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
                         {bn ? `ভার্সন ইতিহাস (${selectedRule.versions.length})` : `Version History (${selectedRule.versions.length})`}
                       </div>
                       <div className="space-y-1.5 max-h-32 overflow-y-auto">
                         {selectedRule.versions.map((ver) => (
                           <div
                             key={`${ver.version}-${ver.createdAtMs}`}
-                            className="flex flex-wrap items-center justify-between gap-2 text-[11px] border-b border-slate-800/70 pb-1 last:border-b-0"
+                            className="flex flex-wrap items-center justify-between gap-2 text-[11px] border-b border-[var(--border-subtle)] pb-1 last:border-b-0"
                           >
                             <div className="flex items-center gap-2">
-                              <span className="font-mono font-semibold text-cyan-300">v{ver.version}</span>
-                              <span className="text-slate-300">{ver.changeNotes}</span>
+                              <span className="font-mono font-semibold text-[var(--accent-primary)]">v{ver.version}</span>
+                              <span className="text-[var(--text-secondary)]">{ver.changeNotes}</span>
                             </div>
-                            <span className="font-mono text-[10px] text-slate-500">
+                            <span className="font-mono text-[10px] text-[var(--text-muted)]">
                               {ver.ruleDigestSha256.slice(0, 12)} · {new Date(ver.createdAtMs).toISOString().slice(0, 16)}
                             </span>
                           </div>
@@ -1297,20 +1311,20 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                   )}
 
                   {lastValidation && (
-                    <div className="rounded border border-cyan-500/35 bg-cyan-950/20 p-3 text-xs space-y-1">
+                    <div className="rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] p-3 text-xs space-y-1">
                       <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                        <span className={lastValidation.valid ? 'text-emerald-300' : 'text-rose-300'}>
+                        <span className={lastValidation.valid ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'}>
                           VALID: {String(lastValidation.valid)}
                         </span>
-                        <span className={lastValidation.ebpfSeparated ? 'text-emerald-300' : 'text-rose-300'}>
+                        <span className={lastValidation.ebpfSeparated ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'}>
                           eBPF_SEPARATED: {String(lastValidation.ebpfSeparated)}
                         </span>
-                        <span className={lastValidation.redosSafe ? 'text-emerald-300' : 'text-rose-300'}>
+                        <span className={lastValidation.redosSafe ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'}>
                           REDOS_SAFE: {String(lastValidation.redosSafe)}
                         </span>
                       </div>
                       {lastValidation.warnings.length > 0 && (
-                        <div className="text-amber-300 text-[11px]">
+                        <div className="text-[var(--status-warning)] text-[11px]">
                           Warnings: {lastValidation.warnings.join(' | ')}
                         </div>
                       )}
@@ -1318,8 +1332,8 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                   )}
 
                   {/* Lifecycle Action Bar */}
-                  <div className="rounded-md border border-slate-800 bg-[#0B1120] p-3.5 space-y-3">
-                    <div className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                  <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5 space-y-3">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
                       {bn ? 'গভর্নড লাইফসাইকেল অ্যাকশন' : 'Governed Lifecycle Actions'}
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -1328,7 +1342,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           type="button"
                           disabled={busy}
                           onClick={() => void handleValidateSelected()}
-                          className="inline-flex items-center gap-1.5 rounded border border-cyan-500/45 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                         >
                           <ShieldCheck className="h-3.5 w-3.5" />
                           {bn ? 'সিগমা ভ্যালিডেট করুন' : 'Validate Sigma YAML'}
@@ -1340,7 +1354,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           type="button"
                           disabled={busy || !selectedRule.lastTestPassed}
                           onClick={() => void handleSubmitForApproval()}
-                          className="inline-flex items-center gap-1.5 rounded border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-warning)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                         >
                           <Lock className="h-3.5 w-3.5" />
                           {bn ? 'ডুয়াল অনুমোদনের জন্য জমা দিন' : 'Submit for Dual Approval'}
@@ -1352,7 +1366,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           type="button"
                           disabled={busy}
                           onClick={() => void handleApproveRule()}
-                          className="inline-flex items-center gap-1.5 rounded border border-teal-500/45 bg-teal-500/15 px-3 py-1.5 text-xs font-semibold text-teal-200 hover:bg-teal-500/25 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-info)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                         >
                           <KeyRound className="h-3.5 w-3.5" />
                           {bn ? 'ডুয়াল-কন্ট্রোল অনুমোদন দিন' : 'Dual-Control Approve'}
@@ -1364,7 +1378,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           type="button"
                           disabled={busy}
                           onClick={() => void handleSignAndDeploy()}
-                          className="inline-flex items-center gap-1.5 rounded border border-emerald-500/50 bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
                         >
                           <Shield className="h-3.5 w-3.5" />
                           {bn ? 'সাইন ও রিলিজ ডিপ্লয় করুন' : 'Sign & Deploy Release'}
@@ -1374,7 +1388,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
 
                     {/* Rollback / Deprecation Controls */}
                     {selectedRule.status !== 'DEPRECATED' && (
-                      <div className="pt-2 border-t border-slate-800/80 flex flex-col sm:flex-row gap-2">
+                      <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row gap-2">
                         <input
                           type="text"
                           value={rollbackReason}
@@ -1384,14 +1398,14 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                               ? 'রোলব্যাক বা বাতিলের কারণ লিখুন (কমপক্ষে ৪ অক্ষর)...'
                               : 'Mandatory reason for rollback or deprecation (min 4 chars)...'
                           }
-                          className="flex-1 rounded border border-slate-700 bg-[#0F172A] px-2.5 py-1.5 text-xs text-slate-200"
+                          className="flex-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                         />
                         {selectedRule.status === 'DEPLOYED' && (
                           <button
                             type="button"
                             disabled={busy || rollbackReason.trim().length < 4}
                             onClick={() => void handleRollbackOrDeprecate('ROLLED_BACK')}
-                            className="inline-flex items-center gap-1.5 rounded border border-orange-500/45 bg-orange-500/15 px-3 py-1.5 text-xs font-semibold text-orange-200 hover:bg-orange-500/25 disabled:opacity-40 cursor-pointer shrink-0"
+                            className="inline-flex items-center gap-1.5 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-warning)] hover:opacity-90 disabled:opacity-40 cursor-pointer shrink-0"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                             {bn ? 'রোলব্যাক' : 'Rollback'}
@@ -1401,7 +1415,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           type="button"
                           disabled={busy || rollbackReason.trim().length < 4}
                           onClick={() => void handleRollbackOrDeprecate('DEPRECATED')}
-                          className="inline-flex items-center gap-1.5 rounded border border-rose-500/45 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/25 disabled:opacity-40 cursor-pointer shrink-0"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-danger)] hover:opacity-90 disabled:opacity-40 cursor-pointer shrink-0"
                         >
                           <ShieldAlert className="h-3.5 w-3.5" />
                           {bn ? 'বাতিল (Deprecate)' : 'Deprecate'}
@@ -1423,16 +1437,16 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
           <form
             onSubmit={(e) => void handleGenerateAiDraft(e)}
-            className="xl:col-span-5 rounded-lg border border-slate-800 bg-[#0F172A] p-4 space-y-4"
+            className="xl:col-span-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-4"
           >
             <div className="space-y-1">
-              <div className="flex items-center gap-2 text-cyan-300 font-semibold text-sm">
+              <div className="flex items-center gap-2 text-[var(--accent-primary)] font-semibold text-sm">
                 <Sparkles className="h-4 w-4" />
                 <span>
                   {bn ? 'সভরেইন AI সিগমা রুল ড্রাফটার' : 'Sovereign AI Sigma Rule Drafter'}
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--text-secondary)]">
                 {bn
                   ? 'স্বয়ংক্রিয় PII রিড্যাকশন, ক্লাসিফিকেশন গেট (RESTRICTED/SECRET ব্লকড) এবং হিউম্যান ভেরিফিকেশন বাধ্যতামূলক।'
                   : 'Enforces pre-inference PII redaction, fail-closed classification blocking (RESTRICTED/SECRET denied), and draft-only output.'}
@@ -1440,7 +1454,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
             </div>
 
             <label className="block space-y-1 text-xs">
-              <span className="font-medium text-slate-300">
+              <span className="font-medium text-[var(--text-secondary)]">
                 {bn ? 'হুমকির বিবরণ বা আচরণগত সূচক *' : 'Threat Hypothesis / Behavior Description *'}
               </span>
               <textarea
@@ -1449,17 +1463,17 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                 minLength={12}
                 value={aiThreatDesc}
                 onChange={(e) => setAiThreatDesc(e.target.value)}
-                className="w-full rounded border border-slate-700 bg-[#0B1120] p-2.5 text-xs text-slate-100 leading-relaxed"
+                className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-2.5 text-xs text-[var(--text-primary)] leading-relaxed"
               />
             </label>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-slate-300">Target Logsource</span>
+                <span className="font-medium text-[var(--text-secondary)]">Target Logsource</span>
                 <select
                   value={aiLogSource}
                   onChange={(e) => setAiLogSource(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-[#0B1120] px-2.5 py-1.5 font-mono text-xs text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)]"
                 >
                   {LOGSOURCE_OPTIONS.map((ls) => (
                     <option key={ls} value={ls}>
@@ -1470,11 +1484,11 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-slate-300">Severity</span>
+                <span className="font-medium text-[var(--text-secondary)]">Severity</span>
                 <select
                   value={aiSeverity}
                   onChange={(e) => setAiSeverity(e.target.value as SiemSeverity)}
-                  className="w-full rounded border border-slate-700 bg-[#0B1120] px-2.5 py-1.5 font-mono text-xs text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)]"
                 >
                   {SIEM_SEVERITY_VALUES.map((sev) => (
                     <option key={sev} value={sev}>
@@ -1485,7 +1499,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="font-medium text-slate-300">Classification Tier</span>
+                <span className="font-medium text-[var(--text-secondary)]">Classification Tier</span>
                 <select
                   value={aiClassification}
                   onChange={(e) =>
@@ -1493,7 +1507,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                       e.target.value as (typeof DETECTION_CLASSIFICATION_VALUES)[number],
                     )
                   }
-                  className="w-full rounded border border-slate-700 bg-[#0B1120] px-2.5 py-1.5 font-mono text-xs text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-xs text-[var(--text-primary)]"
                 >
                   {DETECTION_CLASSIFICATION_VALUES.map((cls) => (
                     <option key={cls} value={cls}>
@@ -1505,8 +1519,8 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
             </div>
 
             {(aiClassification === 'RESTRICTED' || aiClassification === 'SECRET') && (
-              <div className="rounded border border-rose-500/45 bg-rose-950/30 p-3 text-xs text-rose-200 flex items-start gap-2">
-                <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+              <div className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 text-xs text-[var(--status-danger)] flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>
                   {bn
                     ? 'সতর্কতা: RESTRICTED এবং SECRET ডেটা এক্সটার্নাল AI গেটওয়েতে ফেইল-ক্লোজড (HTTP 403) নীতিতে ব্লক করা হয়।'
@@ -1518,7 +1532,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
             <button
               type="submit"
               disabled={busy}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-cyan-500/50 bg-cyan-500/20 px-4 py-2 text-xs font-semibold text-cyan-100 hover:bg-cyan-500/30 disabled:opacity-50 cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               {busy
@@ -1532,10 +1546,10 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
           </form>
 
           {/* AI Output + Governance Separation */}
-          <div className="xl:col-span-7 rounded-lg border border-slate-800 bg-[#0F172A] p-4 space-y-4">
+          <div className="xl:col-span-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-4">
             {!aiDraft ? (
-              <div className="p-10 text-center text-xs text-slate-400 space-y-2">
-                <Cpu className="h-7 w-7 text-slate-600 mx-auto" />
+              <div className="p-10 text-center text-xs text-[var(--text-muted)] space-y-2">
+                <Cpu className="h-7 w-7 opacity-50 mx-auto" />
                 <p>
                   {bn
                     ? 'বাম দিকের ফর্ম পূরণ করে একটি গভর্নড AI সিগমা রুল খসড়া তৈরি করুন। সব AI আউটপুট যাচাইকৃত তথ্য বনাম অনুমান হিসেবে আলাদা করে দেখানো হয়।'
@@ -1544,23 +1558,23 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
               </div>
             ) : (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-                      <span className="rounded border border-purple-500/40 bg-purple-500/15 px-2 py-0.5 text-purple-300">
+                      <span className="rounded border border-[var(--accent-primary)]/40 bg-[var(--accent-subtle)] px-2 py-0.5 text-[var(--accent-primary)]">
                         MODEL: {aiDraft.aiGovernance.modelId}
                       </span>
-                      <span className="rounded border border-cyan-500/40 bg-cyan-500/15 px-2 py-0.5 text-cyan-300">
+                      <span className="rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-2 py-0.5 text-[var(--status-info)]">
                         TIER: {aiDraft.aiGovernance.classificationTier}
                       </span>
-                      <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
+                      <span className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-0.5 text-[var(--status-success)]">
                         PII REDACTED: {aiDraft.aiGovernance.redactedEntitiesCount}
                       </span>
                     </div>
-                    <h3 className="mt-1.5 text-sm font-bold text-slate-100">
+                    <h3 className="mt-1.5 text-sm font-bold text-[var(--text-primary)]">
                       {bn ? aiDraft.titleBn : aiDraft.titleEn}
                     </h3>
-                    <div className="mt-1 text-[11px] font-mono text-slate-400">
+                    <div className="mt-1 text-[11px] font-mono text-[var(--text-muted)]">
                       In SHA-256: {aiDraft.aiGovernance.inputSha256.slice(0, 16)} · Out SHA-256:{' '}
                       {aiDraft.aiGovernance.outputSha256.slice(0, 16)}
                     </div>
@@ -1570,7 +1584,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                     type="button"
                     disabled={busy}
                     onClick={() => void handleSaveAiDraftAsRule()}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/50 bg-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--status-success-border)] bg-[var(--status-success)] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
                   >
                     <ShieldCheck className="h-4 w-4" />
                     {bn
@@ -1581,31 +1595,31 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
 
                 {/* Epistemic Separation */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                  <div className="rounded border border-emerald-500/30 bg-emerald-950/15 p-3 space-y-1">
-                    <div className="font-mono text-[10px] font-semibold text-emerald-300 uppercase">
+                  <div className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-3 space-y-1">
+                    <div className="font-mono text-[10px] font-semibold text-[var(--status-success)] uppercase">
                       Verified Facts
                     </div>
-                    <ul className="list-disc pl-4 space-y-1 text-slate-300">
+                    <ul className="list-disc pl-4 space-y-1 text-[var(--text-primary)]">
                       {aiDraft.verifiedFacts.map((f, i) => (
                         <li key={i}>{f}</li>
                       ))}
                     </ul>
                   </div>
-                  <div className="rounded border border-amber-500/30 bg-amber-950/15 p-3 space-y-1">
-                    <div className="font-mono text-[10px] font-semibold text-amber-300 uppercase">
+                  <div className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-3 space-y-1">
+                    <div className="font-mono text-[10px] font-semibold text-[var(--status-warning)] uppercase">
                       AI Hypotheses (Verify)
                     </div>
-                    <ul className="list-disc pl-4 space-y-1 text-slate-300">
+                    <ul className="list-disc pl-4 space-y-1 text-[var(--text-primary)]">
                       {aiDraft.aiHypotheses.map((h, i) => (
                         <li key={i}>{h}</li>
                       ))}
                     </ul>
                   </div>
-                  <div className="rounded border border-slate-700 bg-[#0B1120] p-3 space-y-1">
-                    <div className="font-mono text-[10px] font-semibold text-slate-400 uppercase">
+                  <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 space-y-1">
+                    <div className="font-mono text-[10px] font-semibold text-[var(--text-muted)] uppercase">
                       Unknowns / Tuning Gaps
                     </div>
-                    <ul className="list-disc pl-4 space-y-1 text-slate-400">
+                    <ul className="list-disc pl-4 space-y-1 text-[var(--text-secondary)]">
                       {aiDraft.unknowns.map((u, i) => (
                         <li key={i}>{u}</li>
                       ))}
@@ -1614,24 +1628,27 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                 </div>
 
                 {/* Validation Strip */}
-                <div className="flex flex-wrap items-center gap-3 rounded border border-slate-800 bg-[#0B1120] px-3 py-2 text-[11px] font-mono">
-                  <span className={aiDraft.validation.valid ? 'text-emerald-300' : 'text-amber-300'}>
+                <div className="flex flex-wrap items-center gap-3 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2 text-[11px] font-mono">
+                  <span className={aiDraft.validation.valid ? 'text-[var(--status-success)]' : 'text-[var(--status-warning)]'}>
                     SIGMA_VALID: {String(aiDraft.validation.valid)}
                   </span>
-                  <span className={aiDraft.validation.ebpfSeparated ? 'text-emerald-300' : 'text-rose-300'}>
+                  <span className={aiDraft.validation.ebpfSeparated ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'}>
                     eBPF_SEPARATED: {String(aiDraft.validation.ebpfSeparated)}
                   </span>
-                  <span className={aiDraft.validation.redosSafe ? 'text-emerald-300' : 'text-rose-300'}>
+                  <span className={aiDraft.validation.redosSafe ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'}>
                     REDOS_SAFE: {String(aiDraft.validation.redosSafe)}
                   </span>
-                  <span className="text-cyan-300">
+                  <span className="text-[var(--accent-primary)]">
                     SUGGESTED TESTS: {aiDraft.suggestedTestCases.length}
                   </span>
                 </div>
 
-                <pre className="rounded border border-slate-800 bg-[#0B1120] p-3 font-mono text-xs text-cyan-100 overflow-x-auto max-h-72">
-                  {aiDraft.sigmaYaml}
-                </pre>
+                <CodeViewer
+                  code={aiDraft.sigmaYaml}
+                  title={aiDraft.ruleCode}
+                  language="yaml"
+                  maxHeightClass="max-h-72"
+                />
               </>
             )}
           </div>
@@ -1643,28 +1660,28 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
       {/* =================================================================== */}
       {activeTenantId && subTab === 'test_runner' && (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          <div className="xl:col-span-6 rounded-lg border border-slate-800 bg-[#0F172A] p-4 space-y-3">
+          <div className="xl:col-span-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-100">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 {bn ? 'পজিটিভ ও নেগেটিভ টেস্ট ফিক্সচার' : 'Positive / Negative Test Fixtures'}
               </h3>
               <button
                 type="button"
                 onClick={() => setTestCasesJson(JSON.stringify(DEFAULT_SAMPLE_TEST_CASES, null, 2))}
-                className="rounded border border-slate-700 bg-[#111827] px-2.5 py-1 text-[11px] font-mono text-cyan-300 hover:border-cyan-500/40 cursor-pointer"
+                className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-[11px] font-mono text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
               >
                 {bn ? 'ডিফল্ট ২+ / ২- ফিক্সচার লোড' : 'Load Default 2+ / 2- Fixtures'}
               </button>
             </div>
 
             <label className="block space-y-1 text-xs">
-              <span className="font-medium text-slate-300">
+              <span className="font-medium text-[var(--text-secondary)]">
                 {bn ? 'টার্গেট সিগমা রুল নির্বাচন করুন' : 'Target Detection Rule'}
               </span>
               <select
                 value={testRuleId}
                 onChange={(e) => setTestRuleId(e.target.value)}
-                className="w-full rounded border border-slate-700 bg-[#0B1120] px-3 py-2 font-mono text-xs text-slate-100"
+                className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 font-mono text-xs text-[var(--text-primary)]"
               >
                 <option value="">{bn ? '-- রুল নির্বাচন করুন --' : '-- Select a saved rule --'}</option>
                 {rules.map((r) => (
@@ -1676,14 +1693,14 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
             </label>
 
             <label className="block space-y-1 text-xs">
-              <span className="font-medium text-slate-300">
+              <span className="font-medium text-[var(--text-secondary)]">
                 Test Cases JSON (min 1 expectedMatch: true + 1 expectedMatch: false)
               </span>
               <textarea
                 rows={15}
                 value={testCasesJson}
                 onChange={(e) => setTestCasesJson(e.target.value)}
-                className="w-full rounded border border-slate-700 bg-[#0B1120] p-3 font-mono text-[11px] text-slate-100 leading-relaxed"
+                className="w-full rounded border border-[var(--border-strong)] bg-[var(--code-bg)] p-3 font-mono text-[11px] text-[var(--code-text)] leading-relaxed"
               />
             </label>
 
@@ -1691,7 +1708,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
               type="button"
               disabled={busy || !testRuleId}
               onClick={() => void handleRunTestSuite()}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-indigo-500/50 bg-indigo-500/20 px-4 py-2 text-xs font-semibold text-indigo-100 hover:bg-indigo-500/30 disabled:opacity-40 cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-40 cursor-pointer"
             >
               <Play className="h-3.5 w-3.5" />
               {bn
@@ -1700,13 +1717,13 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
             </button>
           </div>
 
-          <div className="xl:col-span-6 rounded-lg border border-slate-800 bg-[#0F172A] p-4 space-y-4">
-            <h3 className="text-sm font-semibold text-slate-100">
+          <div className="xl:col-span-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-4">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               {bn ? 'টেস্ট ফলাফল ও প্রমাণ ডাইজেস্ট' : 'Verification Verdicts & Evidence Digest'}
             </h3>
 
             {!lastTestResult ? (
-              <div className="p-8 text-center text-xs text-slate-400">
+              <div className="p-8 text-center text-xs text-[var(--text-muted)]">
                 {bn
                   ? 'ফলাফল দেখতে একটি রুল নির্বাচন করে টেস্ট স্যুট রান করুন।'
                   : 'Execute the test suite to inspect per-case matches, filter exclusions, and the SHA-256 test report digest.'}
@@ -1716,49 +1733,49 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                 <div
                   className={`rounded-md border p-3 text-xs space-y-1 ${
                     lastTestResult.passed
-                      ? 'border-emerald-500/45 bg-emerald-950/25 text-emerald-200'
-                      : 'border-rose-500/45 bg-rose-950/25 text-rose-200'
+                      ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                      : 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]'
                   }`}
                 >
                   <div className="font-mono font-bold">
                     {lastTestResult.passed ? 'VERDICT: PASSED (0 FALSE POSITIVES)' : 'VERDICT: FAILED'}
                   </div>
                   <div>{lastTestResult.summary}</div>
-                  <div className="font-mono text-[11px] opacity-85">
+                  <div className="font-mono text-[11px] opacity-85 break-all">
                     Test Report SHA-256: {lastTestResult.testReportSha256}
                   </div>
                 </div>
 
-                <div className="overflow-x-auto rounded border border-slate-800">
+                <div className="overflow-x-auto rounded border border-[var(--border-subtle)]">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[#0B1120] font-mono text-[10px] uppercase text-slate-400">
+                    <thead className="bg-[var(--surface-secondary)] font-mono text-[10px] uppercase text-[var(--text-muted)]">
                       <tr>
-                        <th className="px-3 py-2">Case</th>
-                        <th className="px-3 py-2">Expected</th>
-                        <th className="px-3 py-2">Actual</th>
-                        <th className="px-3 py-2">Verdict</th>
-                        <th className="px-3 py-2">Tokens / Filter</th>
+                        <th scope="col" className="px-3 py-2">Case</th>
+                        <th scope="col" className="px-3 py-2">Expected</th>
+                        <th scope="col" className="px-3 py-2">Actual</th>
+                        <th scope="col" className="px-3 py-2">Verdict</th>
+                        <th scope="col" className="px-3 py-2">Tokens / Filter</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800">
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
                       {lastTestResult.outcomes.map((o) => (
-                        <tr key={o.id} className="bg-[#0F172A]">
-                          <td className="px-3 py-2 text-slate-200">
-                            <div className="font-mono text-[11px] text-cyan-300">{o.id}</div>
-                            <div className="text-[11px] text-slate-400">{o.label}</div>
+                        <tr key={o.id} className="bg-[var(--surface)]">
+                          <td className="px-3 py-2 text-[var(--text-primary)]">
+                            <div className="font-mono text-[11px] text-[var(--accent-primary)]">{o.id}</div>
+                            <div className="text-[11px] text-[var(--text-secondary)]">{o.label}</div>
                           </td>
-                          <td className="px-3 py-2 font-mono text-[11px]">
+                          <td className="px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)]">
                             {o.expectedMatch ? 'MATCH' : 'NO_MATCH'}
                           </td>
-                          <td className="px-3 py-2 font-mono text-[11px]">
+                          <td className="px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)]">
                             {o.actualMatch ? 'MATCH' : 'NO_MATCH'}
                           </td>
                           <td className="px-3 py-2 font-mono text-[11px]">
-                            <span className={o.passed ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
+                            <span className={o.passed ? 'text-[var(--status-success)] font-semibold' : 'text-[var(--status-danger)] font-semibold'}>
                               {o.passed ? 'PASS' : 'FAIL'}
                             </span>
                           </td>
-                          <td className="px-3 py-2 font-mono text-[10px] text-slate-400">
+                          <td className="px-3 py-2 font-mono text-[10px] text-[var(--text-muted)]">
                             {o.excludedByFilter
                               ? 'Excluded by Sigma filter'
                               : o.matchedTokens.length > 0
@@ -1782,44 +1799,44 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
       {activeTenantId && subTab === 'coverage' && (
         <div className="space-y-5">
           {/* MITRE Coverage Grid */}
-          <div className="rounded-lg border border-slate-800 bg-[#0F172A] p-4 space-y-3">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-100">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 {bn
                   ? 'MITRE ATT&CK কভারেজ ম্যাট্রিক্স (ফেজ ৩ বেসলাইন + ফেজ ৪ সাইন্ড ডিপ্লয়েড রুল)'
                   : 'Live MITRE ATT&CK Coverage (Phase 3 Baselines + Phase 4 Signed Deployed Rules)'}
               </h3>
-              <span className="text-[11px] font-mono text-cyan-300">
+              <span className="text-[11px] font-mono text-[var(--accent-primary)]">
                 {kpis.uniqueMitreCount} active techniques covered
               </span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {mitreMatrix.map((group) => (
-                <div key={group.tactic} className="rounded-md border border-slate-800 bg-[#0B1120] p-3 space-y-2">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-                    <span className="text-xs font-bold text-cyan-300">{group.tactic}</span>
-                    <span className="text-[10px] font-mono text-slate-400">{group.entries.length} rules</span>
+                <div key={group.tactic} className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 space-y-2">
+                  <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
+                    <span className="text-xs font-bold text-[var(--accent-primary)]">{group.tactic}</span>
+                    <span className="text-[10px] font-mono text-[var(--text-muted)]">{group.entries.length} rules</span>
                   </div>
                   <div className="space-y-2">
                     {group.entries.map((item) => (
-                      <div key={item.code} className="rounded border border-slate-800/80 bg-[#0F172A] p-2 text-xs">
+                      <div key={item.code} className="rounded border border-[var(--border-subtle)] bg-[var(--surface)] p-2 text-xs">
                         <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
-                          <span className="text-slate-200 font-semibold">{item.code}</span>
+                          <span className="text-[var(--text-primary)] font-semibold">{item.code}</span>
                           <span
                             className={
-                              item.source === 'SIGNED_P4' ? 'text-emerald-400' : 'text-cyan-400'
+                              item.source === 'SIGNED_P4' ? 'text-[var(--status-success)]' : 'text-[var(--accent-primary)]'
                             }
                           >
                             {item.source === 'SIGNED_P4' ? 'P4 SIGNED' : 'P3 BASELINE'}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[11px] text-slate-300 line-clamp-1">{item.title}</div>
+                        <div className="mt-0.5 text-[11px] text-[var(--text-secondary)] line-clamp-1">{item.title}</div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {item.techniques.map((tech) => (
                             <span
                               key={tech}
-                              className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] text-indigo-300"
+                              className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--status-info)]"
                             >
                               {tech}
                             </span>
@@ -1834,17 +1851,17 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
           </div>
 
           {/* Signed Releases Table */}
-          <div className="rounded-lg border border-slate-800 bg-[#0F172A] overflow-hidden">
-            <div className="border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-100">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden">
+            <div className="border-b border-[var(--border-subtle)] px-4 py-3 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 {bn ? 'ক্রিপ্টোগ্রাফিক সাইন্ড রিলিজ লেজার' : 'Cryptographic Signed Releases Ledger'}
               </h3>
-              <span className="text-[11px] font-mono text-emerald-400">
+              <span className="text-[11px] font-mono text-[var(--status-success)]">
                 {signedReleases.length} signed release(s)
               </span>
             </div>
             {signedReleases.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">
+              <div className="p-6 text-center text-xs text-[var(--text-muted)]">
                 {bn
                   ? 'এখনও কোনো সাইন্ড রিলিজ ডিপ্লয় হয়নি।'
                   : 'No signed detection releases deployed yet. Approve a tested rule to generate a release signature.'}
@@ -1852,19 +1869,19 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#0B1120] font-mono text-[10px] uppercase text-slate-400">
+                  <thead className="bg-[var(--surface-secondary)] font-mono text-[10px] uppercase text-[var(--text-muted)]">
                     <tr>
-                      <th className="px-4 py-2.5">Rule</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5">Approver UID</th>
-                      <th className="px-4 py-2.5">Deployer UID</th>
-                      <th className="px-4 py-2.5">Release Signature (SHA-256)</th>
+                      <th scope="col" className="px-4 py-2.5">Rule</th>
+                      <th scope="col" className="px-4 py-2.5">Status</th>
+                      <th scope="col" className="px-4 py-2.5">Approver UID</th>
+                      <th scope="col" className="px-4 py-2.5">Deployer UID</th>
+                      <th scope="col" className="px-4 py-2.5">Release Signature (SHA-256)</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {signedReleases.map((r) => (
                       <tr key={r.id}>
-                        <td className="px-4 py-2.5 font-mono text-cyan-300">
+                        <td className="px-4 py-2.5 font-mono text-[var(--accent-primary)]">
                           {r.ruleCode} v{r.version}
                         </td>
                         <td className="px-4 py-2.5">
@@ -1872,13 +1889,13 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                             {r.status}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-slate-300">
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
                           {r.approvedBy.slice(0, 14)}
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-slate-300">
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
                           {r.deployedBy.slice(0, 14)}
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-emerald-300">
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--status-success)]">
                           {r.releaseSignatureSha256.slice(0, 24)}…
                         </td>
                       </tr>
@@ -1890,45 +1907,45 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
           </div>
 
           {/* Immutable Rule Test Run History */}
-          <div className="rounded-lg border border-slate-800 bg-[#0F172A] overflow-hidden">
-            <div className="border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-100">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden">
+            <div className="border-b border-[var(--border-subtle)] px-4 py-3 flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 {bn ? 'ইমিউটেবল রুল টেস্ট হিস্ট্রি (WORM প্রমাণ)' : 'Immutable Rule Test Run Evidence History'}
               </h3>
-              <span className="text-[11px] font-mono text-slate-400">
+              <span className="text-[11px] font-mono text-[var(--text-muted)]">
                 {testRuns.length} append-only record(s)
               </span>
             </div>
             {testRuns.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">
+              <div className="p-6 text-center text-xs text-[var(--text-muted)]">
                 {bn ? 'কোনো টেস্ট রান রেকর্ড নেই।' : 'No test run evidence records persisted yet.'}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#0B1120] font-mono text-[10px] uppercase text-slate-400">
+                  <thead className="bg-[var(--surface-secondary)] font-mono text-[10px] uppercase text-[var(--text-muted)]">
                     <tr>
-                      <th className="px-4 py-2.5">Rule ID</th>
-                      <th className="px-4 py-2.5">Verdict</th>
-                      <th className="px-4 py-2.5">Positives</th>
-                      <th className="px-4 py-2.5">False Positives</th>
-                      <th className="px-4 py-2.5">Report SHA-256</th>
+                      <th scope="col" className="px-4 py-2.5">Rule ID</th>
+                      <th scope="col" className="px-4 py-2.5">Verdict</th>
+                      <th scope="col" className="px-4 py-2.5">Positives</th>
+                      <th scope="col" className="px-4 py-2.5">False Positives</th>
+                      <th scope="col" className="px-4 py-2.5">Report SHA-256</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {testRuns.map((tr) => (
                       <tr key={tr.id}>
-                        <td className="px-4 py-2.5 font-mono text-slate-200">{tr.ruleId}</td>
+                        <td className="px-4 py-2.5 font-mono text-[var(--text-primary)]">{tr.ruleId}</td>
                         <td className="px-4 py-2.5 font-mono">
-                          <span className={tr.passed ? 'text-emerald-400 font-semibold' : 'text-rose-400 font-semibold'}>
+                          <span className={tr.passed ? 'text-[var(--status-success)] font-semibold' : 'text-[var(--status-danger)] font-semibold'}>
                             {tr.passed ? 'PASS' : 'FAIL'}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-slate-300">
+                        <td className="px-4 py-2.5 font-mono text-[var(--text-secondary)]">
                           {tr.positiveMatched}/{tr.positiveExpected}
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-slate-300">{tr.falsePositives}</td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-cyan-300">
+                        <td className="px-4 py-2.5 font-mono text-[var(--text-secondary)]">{tr.falsePositives}</td>
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--accent-primary)]">
                           {tr.testReportSha256.slice(0, 24)}…
                         </td>
                       </tr>

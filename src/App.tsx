@@ -1,18 +1,28 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ThemeProvider } from './context/ThemeContext';
 import { SiteLayout } from './site/components/SiteLayout';
 import { HomePage } from './site/pages/HomePage';
 import { PlatformPage } from './site/pages/PlatformPage';
 import { SolutionsPage } from './site/pages/SolutionsPage';
+import { ProductsPage } from './site/pages/ProductsPage';
+import { CapabilitiesPage } from './site/pages/CapabilitiesPage';
 import { TechnologyPage } from './site/pages/TechnologyPage';
 import { IndustriesPage } from './site/pages/IndustriesPage';
+import { ResourcesPage } from './site/pages/ResourcesPage';
 import {
   CompanyPage,
   ContactPage,
   LegalPage,
   SecurityPage,
 } from './site/pages/SecurityCompanyContactPages';
+import {
+  DemoPage,
+  ResponsibleDisclosurePage,
+  SignInPage,
+} from './site/pages/DemoDisclosureSignInPages';
 import { SiteLocale, SitePageKey } from './localization/siteContent';
+import { CORPORATE_PRODUCTS, ProductSlug } from './localization/corporateCatalog';
 
 const CommandPortal = lazy(() =>
   import('./components/CommandPortal').then((m) => ({ default: m.CommandPortal })),
@@ -29,40 +39,71 @@ const HelpCenterPortal = lazy(() =>
 );
 
 const PortalLoadingFallback: React.FC = () => (
-  <div className="min-h-screen bg-[#0B1120] text-slate-300 flex items-center justify-center text-xs font-mono">
+  <div className="min-h-screen bg-[var(--gs-bg-canvas)] text-[var(--gs-text-secondary)] flex items-center justify-center text-xs font-mono">
     Loading secure module...
   </div>
 );
 
 interface ParsedRoute {
   isCommand: boolean;
+  commandSubpath?: string;
   isConsole: boolean;
+  consoleSubpath?: string;
   isDocs: boolean;
   locale: SiteLocale;
   pageKey: SitePageKey | 'not_found';
+  productSlug?: ProductSlug;
 }
 
 const VALID_SUBPAGES = new Set<SitePageKey>([
   'platform',
   'solutions',
+  'products',
+  'capabilities',
   'technology',
   'industries',
   'security',
+  'resources',
   'company',
   'contact',
+  'demo',
   'privacy',
   'terms',
+  'responsible-disclosure',
+  'sign-in',
 ]);
+
+const VALID_PRODUCT_SLUGS = new Set<ProductSlug>(CORPORATE_PRODUCTS.map((p) => p.slug));
 
 function parsePathname(pathname: string, fallbackLocale: SiteLocale): ParsedRoute {
   const clean = pathname.replace(/\/+$/, '') || '/';
 
   if (clean === '/command' || clean.startsWith('/command/')) {
-    return { isCommand: true, isConsole: false, isDocs: false, locale: fallbackLocale, pageKey: 'home' };
+    const commandSubpath = clean.startsWith('/command/')
+      ? clean.slice('/command/'.length).split('/')[0]
+      : undefined;
+    return {
+      isCommand: true,
+      commandSubpath,
+      isConsole: false,
+      isDocs: false,
+      locale: fallbackLocale,
+      pageKey: 'home',
+    };
   }
 
   if (clean === '/console' || clean.startsWith('/console/')) {
-    return { isCommand: false, isConsole: true, isDocs: false, locale: fallbackLocale, pageKey: 'home' };
+    const consoleSubpath = clean.startsWith('/console/')
+      ? clean.slice('/console/'.length).split('/')[0]
+      : undefined;
+    return {
+      isCommand: false,
+      isConsole: true,
+      consoleSubpath,
+      isDocs: false,
+      locale: fallbackLocale,
+      pageKey: 'home',
+    };
   }
 
   if (
@@ -76,12 +117,12 @@ function parsePathname(pathname: string, fallbackLocale: SiteLocale): ParsedRout
     return { isCommand: false, isConsole: false, isDocs: true, locale: fallbackLocale, pageKey: 'home' };
   }
 
-  if (clean === '/' || clean === '/bn') {
-    return { isCommand: false, isConsole: false, isDocs: false, locale: 'bn', pageKey: 'home' };
+  if (clean === '/' || clean === '/en') {
+    return { isCommand: false, isConsole: false, isDocs: false, locale: 'en', pageKey: 'home' };
   }
 
-  if (clean === '/en') {
-    return { isCommand: false, isConsole: false, isDocs: false, locale: 'en', pageKey: 'home' };
+  if (clean === '/bn') {
+    return { isCommand: false, isConsole: false, isDocs: false, locale: 'bn', pageKey: 'home' };
   }
 
   if (clean === '/privacy') {
@@ -92,15 +133,54 @@ function parsePathname(pathname: string, fallbackLocale: SiteLocale): ParsedRout
     return { isCommand: false, isConsole: false, isDocs: false, locale: fallbackLocale, pageKey: 'terms' };
   }
 
+  if (clean === '/responsible-disclosure') {
+    return {
+      isCommand: false,
+      isConsole: false,
+      isDocs: false,
+      locale: fallbackLocale,
+      pageKey: 'responsible-disclosure',
+    };
+  }
+
+  if (clean === '/sign-in') {
+    return {
+      isCommand: false,
+      isConsole: false,
+      isDocs: false,
+      locale: fallbackLocale,
+      pageKey: 'sign-in',
+    };
+  }
+
   const segments = clean.split('/').filter(Boolean);
-  if (segments.length === 2 && (segments[0] === 'bn' || segments[0] === 'en')) {
+  if (segments.length >= 2 && (segments[0] === 'bn' || segments[0] === 'en')) {
     const loc = segments[0] as SiteLocale;
-    if (segments[1] === 'docs' || segments[1] === 'manual' || segments[1] === 'help') {
-      return { isCommand: false, isConsole: false, isDocs: true, locale: loc, pageKey: 'home' };
+    if (segments.length === 2) {
+      if (segments[1] === 'docs' || segments[1] === 'manual' || segments[1] === 'help') {
+        return { isCommand: false, isConsole: false, isDocs: true, locale: loc, pageKey: 'home' };
+      }
+      if (segments[1] === 'about') {
+        return { isCommand: false, isConsole: false, isDocs: false, locale: loc, pageKey: 'company' };
+      }
+      const sub = segments[1] as SitePageKey;
+      if (VALID_SUBPAGES.has(sub)) {
+        return { isCommand: false, isConsole: false, isDocs: false, locale: loc, pageKey: sub };
+      }
     }
-    const sub = segments[1] as SitePageKey;
-    if (VALID_SUBPAGES.has(sub)) {
-      return { isCommand: false, isConsole: false, isDocs: false, locale: loc, pageKey: sub };
+
+    if (segments.length === 3 && segments[1] === 'products') {
+      const slug = segments[2] as ProductSlug;
+      if (VALID_PRODUCT_SLUGS.has(slug)) {
+        return {
+          isCommand: false,
+          isConsole: false,
+          isDocs: false,
+          locale: loc,
+          pageKey: 'products',
+          productSlug: slug,
+        };
+      }
     }
   }
 
@@ -108,18 +188,18 @@ function parsePathname(pathname: string, fallbackLocale: SiteLocale): ParsedRout
 }
 
 export default function App() {
-  const [preferredLocale, setPreferredLocale] = useState<SiteLocale>('bn');
+  const [preferredLocale, setPreferredLocale] = useState<SiteLocale>('en');
   const [pathname, setPathname] = useState<string>(() => {
     const current = window.location.pathname;
-    return current === '/' || current === '' ? '/bn' : current;
+    return current === '/' || current === '' ? '/en' : current;
   });
 
   useEffect(() => {
     if (window.location.pathname === '/' || window.location.pathname === '') {
-      window.history.replaceState(null, '', '/bn');
+      window.history.replaceState(null, '', '/en');
     }
     const handlePopState = () => {
-      setPathname(window.location.pathname || '/bn');
+      setPathname(window.location.pathname || '/en');
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -144,8 +224,12 @@ export default function App() {
   const handleSwitchLocale = useCallback(
     (nextLocale: SiteLocale) => {
       setPreferredLocale(nextLocale);
-      if (parsed.pageKey === 'privacy' || parsed.pageKey === 'terms') {
-        navigate(`/${nextLocale}/${parsed.pageKey}`);
+      if (parsed.isDocs) {
+        navigate(`/${nextLocale}/docs`);
+        return;
+      }
+      if (parsed.pageKey === 'products' && parsed.productSlug) {
+        navigate(`/${nextLocale}/products/${parsed.productSlug}`);
         return;
       }
       if (parsed.pageKey === 'home' || parsed.pageKey === 'not_found') {
@@ -154,12 +238,12 @@ export default function App() {
       }
       navigate(`/${nextLocale}/${parsed.pageKey}`);
     },
-    [navigate, parsed.pageKey],
+    [navigate, parsed.isDocs, parsed.pageKey, parsed.productSlug],
   );
 
-  if (parsed.isDocs) {
-    return (
-      <ErrorBoundary>
+  const renderRoute = () => {
+    if (parsed.isDocs) {
+      return (
         <Suspense fallback={<PortalLoadingFallback />}>
           <HelpCenterPortal
             initialLocale={parsed.locale}
@@ -172,43 +256,58 @@ export default function App() {
             }}
           />
         </Suspense>
-      </ErrorBoundary>
-    );
-  }
+      );
+    }
 
-  if (parsed.isCommand) {
-    return (
-      <ErrorBoundary>
+    if (parsed.isCommand) {
+      return (
         <Suspense fallback={<PortalLoadingFallback />}>
-          <CommandPortal onReturnToWebsite={navigate} />
+          <CommandPortal
+            initialSubpath={parsed.commandSubpath}
+            onReturnToWebsite={navigate}
+          />
         </Suspense>
-      </ErrorBoundary>
-    );
-  }
+      );
+    }
 
-  if (parsed.isConsole) {
-    return (
-      <ErrorBoundary>
+    if (parsed.isConsole) {
+      return (
         <Suspense fallback={<PortalLoadingFallback />}>
           <EnterpriseConsolePortal
             initialLocale={preferredLocale}
+            initialSubpath={parsed.consoleSubpath}
             onReturnToWebsite={() => navigate(`/${preferredLocale}`)}
-            onOpenDocs={() => navigate('/docs')}
+            onOpenDocs={() => navigate(`/${preferredLocale}/docs`)}
           />
         </Suspense>
-      </ErrorBoundary>
-    );
-  }
+      );
+    }
 
-  const activeLocale = parsed.locale;
-  const layoutKey: SitePageKey = parsed.pageKey === 'not_found' ? 'home' : parsed.pageKey;
+    const activeLocale = parsed.locale;
+    const layoutKey: SitePageKey = parsed.pageKey === 'not_found' ? 'home' : parsed.pageKey;
 
-  return (
-    <ErrorBoundary>
+    const matchedProduct = parsed.productSlug
+      ? CORPORATE_PRODUCTS.find((p) => p.slug === parsed.productSlug)
+      : undefined;
+
+    const customTitle = matchedProduct
+      ? `${matchedProduct.name[activeLocale]} — GovShield AI`
+      : undefined;
+    const customDescription = matchedProduct
+      ? matchedProduct.tagline[activeLocale]
+      : undefined;
+    const canonicalSuffixOverride = matchedProduct
+      ? `/products/${matchedProduct.slug}`
+      : undefined;
+
+    return (
       <SiteLayout
         locale={activeLocale}
         pageKey={layoutKey}
         isNotFound={parsed.pageKey === 'not_found'}
+        customTitle={customTitle}
+        customDescription={customDescription}
+        canonicalSuffixOverride={canonicalSuffixOverride}
         onNavigate={navigate}
         onSwitchLocale={handleSwitchLocale}
       >
@@ -219,45 +318,75 @@ export default function App() {
         {parsed.pageKey === 'solutions' && (
           <SolutionsPage locale={activeLocale} onNavigate={navigate} />
         )}
+        {parsed.pageKey === 'products' && (
+          <ProductsPage
+            locale={activeLocale}
+            selectedSlug={parsed.productSlug}
+            onNavigate={navigate}
+          />
+        )}
+        {parsed.pageKey === 'capabilities' && (
+          <CapabilitiesPage locale={activeLocale} onNavigate={navigate} />
+        )}
         {parsed.pageKey === 'technology' && <TechnologyPage locale={activeLocale} />}
         {parsed.pageKey === 'industries' && (
           <IndustriesPage locale={activeLocale} onNavigate={navigate} />
         )}
-        {parsed.pageKey === 'security' && <SecurityPage locale={activeLocale} />}
-        {parsed.pageKey === 'company' && <CompanyPage locale={activeLocale} />}
-        {parsed.pageKey === 'contact' && <ContactPage locale={activeLocale} />}
+        {parsed.pageKey === 'security' && (
+          <SecurityPage locale={activeLocale} onNavigate={navigate} />
+        )}
+        {parsed.pageKey === 'resources' && (
+          <ResourcesPage locale={activeLocale} onNavigate={navigate} />
+        )}
+        {parsed.pageKey === 'company' && (
+          <CompanyPage locale={activeLocale} onNavigate={navigate} />
+        )}
+        {parsed.pageKey === 'contact' && (
+          <ContactPage locale={activeLocale} onNavigate={navigate} />
+        )}
+        {parsed.pageKey === 'demo' && <DemoPage locale={activeLocale} onNavigate={navigate} />}
         {parsed.pageKey === 'privacy' && <LegalPage locale={activeLocale} type="privacy" />}
         {parsed.pageKey === 'terms' && <LegalPage locale={activeLocale} type="terms" />}
+        {parsed.pageKey === 'responsible-disclosure' && (
+          <ResponsibleDisclosurePage locale={activeLocale} onNavigate={navigate} />
+        )}
+        {parsed.pageKey === 'sign-in' && <SignInPage locale={activeLocale} onNavigate={navigate} />}
         {parsed.pageKey === 'not_found' && (
           <div className="max-w-[700px] mx-auto px-4 py-24 text-center space-y-5">
-            <div className="text-xs font-mono text-cyan-400">404</div>
-            <h1 className="text-2xl font-bold text-slate-100">
+            <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">404</div>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">
               {activeLocale === 'bn' ? 'পৃষ্ঠাটি খুঁজে পাওয়া যায়নি' : 'Page Not Found'}
             </h1>
-            <p className="text-sm text-slate-400">
+            <p className="text-sm text-[var(--text-secondary)]">
               {activeLocale === 'bn'
                 ? 'অনুরোধকৃত URL-টি পাওয়া যায়নি। নিচের বাটনে ক্লিক করে হোমপেজে ফিরে যান।'
                 : 'The requested URL could not be found. Return to the GovShield AI homepage below.'}
             </p>
-            <div className="flex items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => navigate('/bn')}
-                className="px-4 py-2 text-sm font-semibold rounded-md bg-cyan-500 text-slate-950 hover:bg-cyan-400 cursor-pointer"
-              >
-                বাংলা হোম (/bn)
-              </button>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"
                 onClick={() => navigate('/en')}
-                className="px-4 py-2 text-sm font-semibold rounded-md bg-[#162033] border border-slate-700 text-slate-200 hover:border-cyan-500 cursor-pointer"
+                className="px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
               >
                 English Home (/en)
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/bn')}
+                className="px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
+              >
+                বাংলা হোম (/bn)
               </button>
             </div>
           </div>
         )}
       </SiteLayout>
-    </ErrorBoundary>
+    );
+  };
+
+  return (
+    <ThemeProvider>
+      <ErrorBoundary>{renderRoute()}</ErrorBoundary>
+    </ThemeProvider>
   );
 }

@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Anchor,
-  Compass,
   Plus,
   RefreshCw,
   Satellite,
@@ -14,6 +13,13 @@ import {
 } from '../../lib/sectorStore';
 import { LiveConsoleModuleProps } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  MetricTile,
+  StatusBadge,
+} from '../ui/PlatformPrimitives';
 
 interface GroundStationSpec {
   id: string;
@@ -46,7 +52,6 @@ function computeGeoLookAngles(stationLatDeg: number, stationLonDeg: number, satL
   const slantRangeKm = Math.sqrt(Re * Re + Rs * Rs - 2 * Re * Rs * cosGamma);
   const elevationRad = Math.atan2(cosGamma - Re / Rs, Math.sin(gamma));
   const azBase = Math.atan2(Math.tan(Math.abs(dLon)), Math.sin(lat));
-  // Southern sky, East of station -> azimuth in [90, 180)
   const azimuthDeg = satLonDeg >= stationLonDeg ? 180 - radToDeg(azBase) : 180 + radToDeg(azBase);
   const oneWayRttMs = ((slantRangeKm * 2) / 299792.458) * 1000;
 
@@ -141,7 +146,7 @@ export const SatelliteMaritimeView: React.FC<LiveConsoleModuleProps> = ({
         passiveOnlyEnforced: true,
       });
       await loadData(tenantId);
-      setActionMsg(`Persisted passive orbital link snapshot ${res.observationId} to Firestore.`);
+      setActionMsg(`Persisted passive orbital link snapshot ${res.observationId} to immutable telemetry ledger.`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to record link snapshot.');
     } finally {
@@ -162,47 +167,60 @@ export const SatelliteMaritimeView: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-slate-800 bg-[#0F172A] p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Satellite className="h-4 w-4 text-cyan-400" />
-            <h2 className="text-base font-bold text-slate-100">
-              {bn ? 'বঙ্গবন্ধু-১ স্যাটেলাইট ও মেরিটাইম লিংক কমান্ড (লাইভ)' : 'Bangabandhu-1 Satellite & Maritime Link Telemetry (Live)'}
+            <Satellite className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
+              {bn ? 'জিওস্টেশনারি অরবিটাল লিংক জ্যামিতি ও প্যাসিভ মেরিটাইম টেলিমেট্রি' : 'Geostationary Orbital Look-Angle & Passive Maritime Telemetry'}
             </h2>
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--text-secondary)]">
             {bn
-              ? 'প্রকৃত গোলকীয় ত্রিকোণমিতি (Spherical Trigonometry) ভিত্তিক Azimuth/Elevation/Slant Range গণনা এবং প্যাসিভ টেলিমেট্রি সংরক্ষণ।'
-              : 'Real geostationary spherical trigonometry (Azimuth, Elevation, Slant Range, Speed-of-Light RTT) + Firestore passive telemetry logging.'}
+              ? 'প্রকৃত গোলকীয় ত্রিকোণমিতি (Spherical Trigonometry) ভিত্তিক Azimuth/Elevation/Slant Range গণনা এবং অপরিবর্তনীয় প্যাসিভ টেলিমেট্রি সংরক্ষণ।'
+              : 'Real geostationary spherical trigonometry (Azimuth, Elevation, Slant Range, Speed-of-Light RTT) with immutable passive telemetry logging.'}
           </p>
         </div>
         <button
           type="button"
           onClick={() => void loadData(tenantId)}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-[#162033] px-3 py-1.5 text-xs text-slate-200 cursor-pointer"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50 transition-colors"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
         </button>
       </div>
 
       {errorMsg && (
-        <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">{errorMsg}</div>
+        <ErrorState
+          title={bn ? 'স্যাটেলাইট টেলিমেট্রি ত্রুটি' : 'Satellite & Maritime Error'}
+          message={errorMsg}
+          retryLabel={bn ? 'পুনরায় চেষ্টা' : 'Retry'}
+          onRetry={() => void loadData(tenantId)}
+        />
       )}
       {actionMsg && (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs text-emerald-200">{actionMsg}</div>
+        <div
+          role="status"
+          className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-3 text-xs text-[var(--status-success)] font-medium"
+        >
+          {actionMsg}
+        </div>
       )}
 
       {/* Ground Station & Orbital Calculator */}
-      <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-4">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <div>
-            <label className="text-slate-400 block mb-1">Ground / Maritime Terminal</label>
+            <label htmlFor="sat-ground-station" className="text-[var(--text-secondary)] font-medium block mb-1">
+              Ground / Maritime Terminal
+            </label>
             <select
+              id="sat-ground-station"
               value={selectedStationId}
               onChange={(e) => setSelectedStationId(e.target.value)}
-              className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-slate-200"
+              className="w-full min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             >
               {BD_GROUND_STATIONS.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -212,15 +230,18 @@ export const SatelliteMaritimeView: React.FC<LiveConsoleModuleProps> = ({
             </select>
           </div>
           <div>
-            <label className="text-slate-400 block mb-1">Orbital Slot (°E Longitude)</label>
+            <label htmlFor="sat-orbital-slot" className="text-[var(--text-secondary)] font-medium block mb-1">
+              Orbital Slot (°E Longitude)
+            </label>
             <input
+              id="sat-orbital-slot"
               type="number"
               step="0.1"
               min="60"
               max="160"
               value={satLonDeg}
               onChange={(e) => setSatLonDeg(Number(e.target.value) || 119.1)}
-              className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-3 py-2 font-mono text-slate-100"
+              className="w-full min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </div>
           <div className="flex items-end">
@@ -228,70 +249,94 @@ export const SatelliteMaritimeView: React.FC<LiveConsoleModuleProps> = ({
               type="button"
               disabled={recording}
               onClick={() => void handleLogPassiveStationTelemetry()}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded bg-cyan-500 hover:bg-cyan-400 py-2 font-bold text-slate-950 cursor-pointer disabled:opacity-50"
+              className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] py-2 font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{recording ? 'Logging...' : 'Persist Passive Telemetry Snapshot'}</span>
             </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-          <div className="p-3 rounded bg-[#0A0F1E] border border-slate-800">
-            <div className="text-slate-400 flex items-center gap-1"><Compass className="w-3.5 h-3.5 text-cyan-400" /> Azimuth</div>
-            <div className="text-lg font-mono font-bold text-cyan-300 mt-1">{lookAngles.azimuthDeg}°</div>
-          </div>
-          <div className="p-3 rounded bg-[#0A0F1E] border border-slate-800">
-            <div className="text-slate-400">Elevation Angle</div>
-            <div className="text-lg font-mono font-bold text-emerald-400 mt-1">{lookAngles.elevationDeg}°</div>
-          </div>
-          <div className="p-3 rounded bg-[#0A0F1E] border border-slate-800">
-            <div className="text-slate-400">Slant Range</div>
-            <div className="text-lg font-mono font-bold text-slate-100 mt-1">{lookAngles.slantRangeKm.toLocaleString()} km</div>
-          </div>
-          <div className="p-3 rounded bg-[#0A0F1E] border border-slate-800">
-            <div className="text-slate-400">Physics Propagation RTT</div>
-            <div className="text-lg font-mono font-bold text-indigo-300 mt-1">{lookAngles.roundTripPropagationMs} ms</div>
-          </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <MetricTile
+            label="Azimuth"
+            value={`${lookAngles.azimuthDeg}°`}
+            sourceLabel={selectedStation.role}
+            tone="default"
+          />
+          <MetricTile
+            label="Elevation Angle"
+            value={`${lookAngles.elevationDeg}°`}
+            sourceLabel="Spherical Trig"
+            tone="nominal"
+          />
+          <MetricTile
+            label="Slant Range"
+            value={`${lookAngles.slantRangeKm.toLocaleString()} km`}
+            sourceLabel="Geo Orbit 42,164 km"
+            tone="default"
+          />
+          <MetricTile
+            label="Physics Propagation RTT"
+            value={`${lookAngles.roundTripPropagationMs} ms`}
+            sourceLabel="Speed of Light"
+            tone="default"
+          />
         </div>
       </div>
 
       {/* Maritime & Registered Infra Nodes */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase text-slate-300">
-            <Anchor className="w-4 h-4 text-cyan-400" />
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase text-[var(--text-secondary)]">
+            <Anchor className="w-4 h-4 text-[var(--accent-primary)]" aria-hidden="true" />
             <span>Registered Tenant Maritime / Infra Assets ({assets.length})</span>
           </div>
-          {assets.length === 0 ? (
-            <div className="text-xs text-slate-400">No tenant digitalAssets registered yet.</div>
+          {loading ? (
+            <LoadingSkeleton rows={3} />
+          ) : assets.length === 0 ? (
+            <EmptyState
+              title="No Maritime or Infra Assets"
+              description="No tenant digitalAssets registered yet."
+            />
           ) : (
             <div className="space-y-2 max-h-60 overflow-y-auto">
               {assets.map((a) => (
-                <div key={a.id} className="p-2.5 rounded bg-[#0A0F1E] border border-slate-800 flex items-center justify-between text-xs">
+                <div
+                  key={a.id}
+                  className="p-2.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] flex items-center justify-between text-xs"
+                >
                   <div>
-                    <div className="font-mono text-cyan-300 font-semibold">{a.canonicalIdentifier}</div>
-                    <div className="text-[11px] text-slate-400">{a.organizationName}</div>
+                    <div className="font-mono text-[var(--accent-primary)] font-semibold">{a.canonicalIdentifier}</div>
+                    <div className="text-[11px] text-[var(--text-muted)]">{a.organizationName}</div>
                   </div>
-                  <span className="font-mono text-[10px] text-emerald-400">{a.verificationStatus}</span>
+                  <StatusBadge label={a.verificationStatus} tone="nominal" />
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-3">
-          <div className="text-xs font-semibold uppercase text-slate-300">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
+          <div className="text-xs font-semibold uppercase text-[var(--text-secondary)]">
             Persisted Passive Telemetry Snapshots ({telemetry.length})
           </div>
-          {telemetry.length === 0 ? (
-            <div className="text-xs text-slate-400">Click "Persist Passive Telemetry Snapshot" above to log measurements to Firestore.</div>
+          {loading ? (
+            <LoadingSkeleton rows={3} />
+          ) : telemetry.length === 0 ? (
+            <EmptyState
+              title="No Orbital Telemetry Snapshots"
+              description='Click "Persist Passive Telemetry Snapshot" above to log measurements to Firestore.'
+            />
           ) : (
             <div className="space-y-2 max-h-60 overflow-y-auto">
               {telemetry.slice(0, 8).map((obs) => (
-                <div key={obs.id} className="p-2.5 rounded bg-[#0A0F1E] border border-slate-800 text-xs">
-                  <div className="font-semibold text-slate-200">{obs.facilityName}</div>
-                  <div className="font-mono text-[11px] text-cyan-300">{obs.metricValue}</div>
+                <div
+                  key={obs.id}
+                  className="p-2.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-xs"
+                >
+                  <div className="font-semibold text-[var(--text-primary)]">{obs.facilityName}</div>
+                  <div className="font-mono text-[11px] text-[var(--accent-primary)]">{obs.metricValue}</div>
                 </div>
               ))}
             </div>

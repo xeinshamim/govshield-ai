@@ -22,7 +22,7 @@ services:
       - govshield_internal
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-govshield}
-      POSTGRES_USER: ${POSTGRES_USER:-govshield_app}
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-govshield_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
     volumes:
       - timescaledb_data:/var/lib/postgresql/data
@@ -30,7 +30,7 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-govshield_app} -d ${POSTGRES_DB:-govshield}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_ADMIN_USER:-govshield_admin} -d ${POSTGRES_DB:-govshield}"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -117,7 +117,7 @@ services:
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://timescaledb:5432/${KC_POSTGRES_DB:-govshield}
-      KC_DB_USERNAME: ${POSTGRES_USER:-govshield_app}
+      KC_DB_USERNAME: ${POSTGRES_ADMIN_USER:-govshield_admin}
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
       KC_DB_SCHEMA: ${KC_DB_SCHEMA:-keycloak}
       KC_HOSTNAME: ${KC_HOSTNAME:-https://auth.govshield.local}
@@ -194,7 +194,8 @@ services:
       GOVSHIELD_TESTING: "0"
       GOVSHIELD_DEPLOYMENT_PROFILE: ${GOVSHIELD_DEPLOYMENT_PROFILE:-connected}
       GOVSHIELD_REGION: ${GOVSHIELD_REGION:-bd_primary}
-      GOVSHIELD_DATABASE_URL: postgresql://${POSTGRES_USER:-govshield_app}:${POSTGRES_PASSWORD}@timescaledb:5432/${POSTGRES_DB:-govshield}
+      # Least-privilege NOBYPASSRLS runtime role (migration 014)
+      GOVSHIELD_DATABASE_URL: postgresql://${POSTGRES_RUNTIME_USER:-govshield_runtime}:${POSTGRES_RUNTIME_PASSWORD:?POSTGRES_RUNTIME_PASSWORD must be set}@timescaledb:5432/${POSTGRES_DB:-govshield}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
       GOVSHIELD_NATS_URL: ${GOVSHIELD_NATS_URL:-nats://nats:4222}
       GOVSHIELD_NATS_TOKEN: ${GOVSHIELD_NATS_TOKEN:?GOVSHIELD_NATS_TOKEN must be set}

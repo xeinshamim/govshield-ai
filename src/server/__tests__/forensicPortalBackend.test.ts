@@ -279,7 +279,7 @@ test('Portal 2 Forensic Backend: WORM evidence acquisition, custody ledger, time
       sealedExport.dossierRecord.dossierSha256,
     );
 
-    const dossierCheck = store.verifyExportDossierWorm(tenantA, sealedExport.dossierRecord.dossierId);
+    const dossierCheck = await store.verifyExportDossierWorm(tenantA, sealedExport.dossierRecord.dossierId);
     assert.equal(dossierCheck.wormVerification.verified, true);
     assert.equal(dossierCheck.canonicalDigestMatch, true);
 
@@ -311,7 +311,7 @@ test('Portal 2 Forensic Backend: WORM evidence acquisition, custody ledger, time
       () => store.listEvidence(tenantB, forensicCase.id),
       (err) => err instanceof ForensicDomainError && err.statusCode === 404,
     );
-    assert.throws(
+    await assert.rejects(
       () => store.verifyExportDossierWorm(tenantB, sealedExport.dossierRecord.dossierId),
       (err) => err instanceof ForensicDomainError && err.statusCode === 404,
     );

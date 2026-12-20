@@ -471,16 +471,18 @@ export class ForensicStudioStoreService {
       2,
     );
 
-    const wormMeta = this.wormStore.putWormObject({
+    const wormMeta = await this.wormStore.putWormObjectAsync({
       tenantId: params.tenantId,
       objectKey: wormObjectKey,
       content: artifactPayload,
       actorUid: params.actorUid,
       legalHold: true,
     });
-    const wormVerification = this.wormStore.verifyWormObjectIntegrity({
+    const wormVerification = await this.wormStore.verifyWormObjectIntegrityAsync({
       tenantId: params.tenantId,
       objectKey: wormObjectKey,
+      expectedSha256: wormMeta.sha256,
+      versionId: wormMeta.s3VersionId,
     });
     if (!wormVerification.verified) {
       throw new ForensicDomainError(500, 'worm-verification-failed', wormVerification.detail);
@@ -1097,16 +1099,18 @@ export class ForensicStudioStoreService {
     const nowMs = Date.now();
     const dossierId = `dos_${nowMs}_${crypto.randomBytes(4).toString('hex')}`;
     const wormObjectKey = `forensics/${forensicCase.id}/dossiers/${dossierId}.json`;
-    const wormMeta = this.wormStore.putWormObject({
+    const wormMeta = await this.wormStore.putWormObjectAsync({
       tenantId: params.tenantId,
       objectKey: wormObjectKey,
       content: JSON.stringify(pkgResult.result, null, 2),
       actorUid: params.actorUid,
       legalHold: true,
     });
-    const wormVerification = this.wormStore.verifyWormObjectIntegrity({
+    const wormVerification = await this.wormStore.verifyWormObjectIntegrityAsync({
       tenantId: params.tenantId,
       objectKey: wormObjectKey,
+      expectedSha256: wormMeta.sha256,
+      versionId: wormMeta.s3VersionId,
     });
 
     const dossierRecord: ForensicExportDossierRecord = {
@@ -1172,14 +1176,14 @@ export class ForensicStudioStoreService {
       .sort((a, b) => Date.parse(b.createdAtIso) - Date.parse(a.createdAtIso));
   }
 
-  public verifyExportDossierWorm(
+  public async verifyExportDossierWorm(
     tenantId: string,
     dossierId: string,
-  ): {
+  ): Promise<{
     dossier: ForensicExportDossierRecord;
     wormVerification: ReturnType<typeof wormObjectStore.verifyWormObjectIntegrity>;
     canonicalDigestMatch: boolean;
-  } {
+  }> {
     this.assertPersistenceAllowed();
     const dossier = this.state.dossiers.find(
       (d) => d.dossierId === dossierId && d.tenantId === tenantId,
@@ -1192,11 +1196,11 @@ export class ForensicStudioStoreService {
       );
     }
 
-    const wormVerification = this.wormStore.verifyWormObjectIntegrity({
+    const wormVerification = await this.wormStore.verifyWormObjectIntegrityAsync({
       tenantId,
       objectKey: dossier.wormObjectKey,
     });
-    const { content } = this.wormStore.getWormObject({
+    const { content } = await this.wormStore.getWormObjectAsync({
       tenantId,
       objectKey: dossier.wormObjectKey,
     });

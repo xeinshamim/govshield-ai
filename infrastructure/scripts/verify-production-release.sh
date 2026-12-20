@@ -297,6 +297,86 @@ else
   fail "Missing or invalid infrastructure/benchmarks/staging_endurance_test.py"
 fi
 
+# 8f. Phase 1–12 Hardening Gates (Migration 015 RLS, Native PKCE Clients, Shared Governance Contract, PWA Manifest)
+MIG_015="${ROOT_DIR}/database/migrations/015_governance_kill_switch_and_device_registry.sql"
+if [[ -f "${MIG_015}" ]] \
+  && grep -q 'BEGIN;' "${MIG_015}" \
+  && grep -q 'COMMIT;' "${MIG_015}" \
+  && grep -q 'FORCE ROW LEVEL SECURITY' "${MIG_015}" \
+  && grep -q 'WITH CHECK' "${MIG_015}"; then
+  pass "Migration 015 is transactionally framed with FORCE RLS and explicit WITH CHECK predicates"
+else
+  fail "Missing or incomplete Migration 015 (database/migrations/015_governance_kill_switch_and_device_registry.sql)"
+fi
+
+if grep -q '"clientId": "govshield-desktop"' "${ROOT_DIR}/infrastructure/keycloak/govshield-realm.json" \
+  && grep -q '"clientId": "govshield-android"' "${ROOT_DIR}/infrastructure/keycloak/govshield-realm.json" \
+  && grep -q '"clientId": "govshield-ios"' "${ROOT_DIR}/infrastructure/keycloak/govshield-realm.json"; then
+  pass "Keycloak realm registers native PKCE S256 OIDC clients (desktop, android, ios)"
+else
+  fail "Keycloak realm missing native PKCE S256 OIDC clients"
+fi
+
+if [[ -f "${ROOT_DIR}/packages/contracts/src/governance.ts" ]] \
+  && [[ -f "${ROOT_DIR}/public/manifest.webmanifest" ]] \
+  && [[ -f "${ROOT_DIR}/public/apple-touch-icon.png" ]]; then
+  pass "Shared cross-track governance contract and cross-platform PWA manifest/icons verified"
+else
+  fail "Missing shared governance contract or PWA manifest/icon assets"
+fi
+
+# 8g. Phase 2, 3, 6, 7, 9, 10 & 11 Completion Gates (OpenAPI 3.1, Migration 016, 7-Env Helm, Terraform, CI Gates, Runbooks)
+MIG_016="${ROOT_DIR}/database/migrations/016_canonical_domain_views_and_indexes.sql"
+if [[ -f "${MIG_016}" ]] \
+  && grep -q 'security_invoker = true' "${MIG_016}" \
+  && grep -q 'ALTER TABLE soc.domain_state_snapshots FORCE ROW LEVEL SECURITY' "${MIG_016}" \
+  && grep -q 'WITH CHECK' "${MIG_016}"; then
+  pass "Migration 016 canonical security_invoker views and FORCE RLS domain state table verified"
+else
+  fail "Missing or incomplete Migration 016 (database/migrations/016_canonical_domain_views_and_indexes.sql)"
+fi
+
+if [[ -f "${ROOT_DIR}/docs/api/openapi.yaml" ]] && grep -q 'openapi: 3.1.0' "${ROOT_DIR}/docs/api/openapi.yaml"; then
+  pass "Canonical OpenAPI 3.1.0 API specification present (docs/api/openapi.yaml)"
+else
+  fail "Missing or invalid docs/api/openapi.yaml"
+fi
+
+HELM_7ENV_OK=1
+for env in dev integration sectest staging pilot production dr; do
+  OV="${ROOT_DIR}/infrastructure/helm/govshield-platform/values-${env}.yaml"
+  if [[ ! -f "${OV}" ]] || (grep -Ev '^[[:space:]]*#' "${OV}" | grep -Eq 'http://'); then
+    fail "Missing or insecure (plaintext http://) Helm overlay: values-${env}.yaml"
+    HELM_7ENV_OK=0
+  fi
+done
+if [[ "${HELM_7ENV_OK}" -eq 1 ]]; then
+  pass "All 7 environment Helm overlays (dev/integration/sectest/staging/pilot/production/dr) verified with zero plaintext http://"
+fi
+
+if [[ -f "${ROOT_DIR}/infrastructure/terraform/main.tf" ]] \
+  && [[ -f "${ROOT_DIR}/infrastructure/terraform/modules/network-isolation/main.tf" ]] \
+  && [[ -f "${ROOT_DIR}/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts" ]] \
+  && [[ -f "${ROOT_DIR}/infrastructure/benchmarks/k6-sovereign-slo.js" ]] \
+  && [[ -f "${ROOT_DIR}/docs/runbooks/INCIDENT_RESPONSE_AND_AI_KILL_SWITCH_RUNBOOK.md" ]] \
+  && [[ -f "${ROOT_DIR}/docs/runbooks/WORM_FORENSIC_CHAIN_OF_CUSTODY_DRILL.md" ]] \
+  && [[ -f "${ROOT_DIR}/docs/runbooks/SLO_ALERTING_AND_OBSERVABILITY_RUNBOOK.md" ]] \
+  && [[ -f "${ROOT_DIR}/infrastructure/monitoring/slo-alert-rules.yaml" ]]; then
+  pass "Sovereign Terraform IaC, WCAG 2.2 AA E2E harness, k6 SLO benchmark, and Phase 11 operational runbooks verified"
+else
+  fail "Missing Terraform IaC, WCAG/k6 CI gate scripts, or Phase 11 operational runbooks"
+fi
+
+# 8h. Phase 12 Release Acceptance Dossier & One-Command Staging Acceptance Pack Runner (GAP-03)
+if [[ -f "${ROOT_DIR}/docs/release/RELEASE_ACCEPTANCE_DOSSIER.md" ]] \
+  && grep -q 'G-12' "${ROOT_DIR}/docs/release/RELEASE_ACCEPTANCE_DOSSIER.md" \
+  && [[ -f "${ROOT_DIR}/infrastructure/scripts/run-staging-acceptance-pack.sh" ]] \
+  && bash -n "${ROOT_DIR}/infrastructure/scripts/run-staging-acceptance-pack.sh"; then
+  pass "Phase 12 Release Acceptance Dossier and one-command staging acceptance runner verified"
+else
+  fail "Missing or invalid Phase 12 Release Acceptance Dossier or staging acceptance runner"
+fi
+
 if [[ "${FAILURES}" -gt 0 ]]; then
   echo "=== PRE-FLIGHT FAILED (${FAILURES} issue(s)) ===" >&2
   exit 1

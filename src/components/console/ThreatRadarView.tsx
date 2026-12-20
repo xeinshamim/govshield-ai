@@ -210,18 +210,20 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-slate-800 bg-[#0F172A] p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Radio className={`h-4 w-4 text-cyan-400 ${autoPoll ? 'animate-pulse' : ''}`} />
-            <h2 className="text-base font-bold text-slate-100">
+          <div className="flex flex-wrap items-center gap-2">
+            <Radio className={`h-4 w-4 ${autoPoll ? 'text-[var(--status-success)]' : 'text-[var(--accent-primary)]'}`} />
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
               {bn ? 'বাংলাদেশ লাইভ সাইবার থ্রেট র‍্যাডার' : 'Bangladesh Live Cyber Threat Radar'}
             </h2>
-            <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-mono font-semibold text-emerald-400 border border-emerald-500/30">
-              LIVE TELEMETRY ({events.length} EVENTS · {alerts.length} ALERTS)
+            <span className="rounded bg-[var(--status-success-bg)] px-2 py-0.5 text-[10px] font-mono font-semibold text-[var(--status-success)] border border-[var(--status-success-border)]">
+              {bn
+                ? `লাইভ টেলিমেট্রি (${events.length} ইভেন্ট · ${alerts.length} অ্যালার্ট)`
+                : `LIVE TELEMETRY (${events.length} EVENTS · ${alerts.length} ALERTS)`}
             </span>
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--text-secondary)]">
             {bn
               ? 'ফায়ারস্টোর digitalAssets ও OCSF-1.1 securityEvents থেকে সরাসরি নোড ম্যাপিং ও রিয়েল-টাইম কোরিলেশন।'
               : 'Live topological mapping of registered tenant digitalAssets against ingested OCSF-1.1 securityEvents and securityAlerts.'}
@@ -233,7 +235,7 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             onClick={() => void loadRadarData(tenantId)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#162033] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-cyan-500 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -242,67 +244,98 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
           <button
             type="button"
             onClick={() => setAutoPoll((p) => !p)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#162033] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-cyan-500 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
           >
-            {autoPoll ? <Pause className="h-3.5 w-3.5 text-amber-400" /> : <Play className="h-3.5 w-3.5 text-emerald-400" />}
-            <span>{autoPoll ? 'Stop 15s Poll' : 'Auto-Poll (15s)'}</span>
+            {autoPoll ? (
+              <Pause className="h-3.5 w-3.5 text-[var(--status-warning)]" />
+            ) : (
+              <Play className="h-3.5 w-3.5 text-[var(--status-success)]" />
+            )}
+            <span>
+              {autoPoll
+                ? bn
+                  ? '১৫সে পোলিং বন্ধ করুন'
+                  : 'Stop 15s Poll'
+                : bn
+                  ? 'অটো-পোল (১৫সে)'
+                  : 'Auto-Poll (15s)'}
+            </span>
           </button>
 
           <button
             type="button"
             disabled={probing}
             onClick={() => void handleLiveTelemetryProbe()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400 cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
           >
             <Zap className="h-3.5 w-3.5" />
-            <span>{probing ? 'Ingesting...' : bn ? 'লাইভ OCSF প্রোব চালান' : 'Ingest Live OCSF Probe'}</span>
+            <span>
+              {probing
+                ? bn
+                  ? 'ইনজেস্ট হচ্ছে...'
+                  : 'Ingesting...'
+                : bn
+                  ? 'লাইভ OCSF প্রোব চালান'
+                  : 'Ingest Live OCSF Probe'}
+            </span>
           </button>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">{errorMsg}</div>
+        <div role="alert" className="rounded-lg border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 text-xs text-[var(--status-danger)]">
+          {errorMsg}
+        </div>
       )}
       {actionMsg && (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs text-emerald-200">{actionMsg}</div>
+        <div role="status" className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-3 text-xs text-[var(--status-success)]">
+          {actionMsg}
+        </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: SVG BD Grid */}
-        <div className="lg:col-span-7 rounded-lg border border-slate-800 bg-[#0B1020] p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
-          <div className="flex items-center justify-between border-b border-slate-800/80 pb-3 z-10">
+        {/* Left: Theme-Aware SVG BD Grid */}
+        <div className="lg:col-span-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3 z-10">
             <div className="flex items-center gap-2">
-              <Crosshair className="h-4 w-4 text-cyan-400" />
-              <span className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-300">
+              <Crosshair className="h-4 w-4 text-[var(--accent-primary)]" />
+              <span className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                 {bn ? 'লাইভ ন্যাশনাল অ্যাসেট গ্রিড' : 'Live Sovereign Asset Grid (BD)'}
               </span>
             </div>
-            <span className="text-[11px] font-mono text-cyan-400">{radarNodes.length} Active Asset Node(s)</span>
+            <span className="text-[11px] font-mono text-[var(--accent-primary)]">
+              {radarNodes.length} {bn ? 'টি সক্রিয় নোড' : 'Active Asset Node(s)'}
+            </span>
           </div>
 
-          <div className="relative w-full aspect-[4/3] my-4 rounded-md border border-slate-800/60 bg-[#070B14] p-2 flex items-center justify-center">
+          <div className="relative w-full aspect-[4/3] my-4 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-2 flex items-center justify-center">
             <svg
               viewBox="0 0 100 100"
-              className="absolute inset-0 w-full h-full text-slate-800/60 stroke-cyan-500/30 fill-[#0D1528]/80 pointer-events-none"
+              className="absolute inset-0 w-full h-full pointer-events-none"
+              style={{ fill: 'var(--surface)', stroke: 'var(--accent-primary)' }}
+              aria-hidden="true"
             >
               <polygon
                 points="30,15 48,12 60,18 78,22 85,32 78,42 85,55 82,75 70,88 55,85 45,90 35,80 32,68 22,60 20,40 24,25"
                 strokeWidth="0.8"
+                strokeOpacity="0.45"
                 strokeDasharray="2 1"
               />
-              <line x1="50" y1="12" x2="50" y2="85" strokeWidth="0.3" stroke="rgba(6,182,212,0.2)" strokeDasharray="1 1" />
-              <line x1="20" y1="50" x2="85" y2="50" strokeWidth="0.3" stroke="rgba(6,182,212,0.2)" strokeDasharray="1 1" />
+              <line x1="50" y1="12" x2="50" y2="85" strokeWidth="0.35" strokeOpacity="0.3" strokeDasharray="1 1" />
+              <line x1="20" y1="50" x2="85" y2="50" strokeWidth="0.35" strokeOpacity="0.3" strokeDasharray="1 1" />
             </svg>
 
             {radarNodes.length === 0 ? (
               <div className="z-20 text-center space-y-2 p-4">
-                <p className="text-xs text-slate-300">No digitalAssets registered for this tenant yet.</p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  {bn ? 'এই টেন্যান্টে এখনো কোনো digitalAssets নিবন্ধিত হয়নি।' : 'No digitalAssets registered for this tenant yet.'}
+                </p>
                 <button
                   type="button"
                   onClick={() => onNavigateTab('asset_registry')}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-cyan-600 text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-semibold cursor-pointer"
                 >
-                  <span>Register Assets (Phase 2)</span>
+                  <span>{bn ? 'অ্যাসেট নিবন্ধন করুন (ফেজ ২)' : 'Register Assets (Phase 2)'}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -320,22 +353,22 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
                   >
                     <div className="relative flex items-center justify-center">
                       <span
-                        className={`relative inline-flex items-center justify-center h-4 w-4 rounded-full border shadow-md transition-transform ${
+                        className={`relative inline-flex items-center justify-center h-4 w-4 rounded-full border-2 shadow-md transition-transform ${
                           isSelected
-                            ? 'h-5 w-5 bg-cyan-400 border-white scale-125'
+                            ? 'h-5 w-5 bg-[var(--accent-primary)] border-white scale-125'
                             : node.threatLevel === 'high'
-                              ? 'bg-rose-500 border-rose-200'
+                              ? 'bg-red-500 border-white'
                               : node.threatLevel === 'elevated'
-                                ? 'bg-amber-500 border-amber-200'
-                                : 'bg-emerald-500 border-emerald-200'
+                                ? 'bg-amber-500 border-white'
+                                : 'bg-emerald-500 border-white'
                         }`}
                       />
                     </div>
                     <div
-                      className={`mt-1 rounded px-1.5 py-0.5 text-[9px] font-mono whitespace-nowrap border ${
+                      className={`mt-1 rounded px-1.5 py-0.5 text-[9px] font-mono whitespace-nowrap border shadow-xs ${
                         isSelected
-                          ? 'bg-cyan-500 text-slate-950 border-cyan-400 font-bold'
-                          : 'bg-[#0A0F1E]/90 text-slate-300 border-slate-700/80'
+                          ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)] font-bold'
+                          : 'bg-[var(--surface)] text-[var(--text-primary)] border-[var(--border-strong)]'
                       }`}
                     >
                       {node.asset.canonicalIdentifier.slice(0, 18)}
@@ -347,41 +380,43 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
           </div>
 
           {selectedNode && (
-            <div className="rounded border border-slate-800 bg-[#111827] p-3 flex flex-wrap items-center justify-between gap-2 text-xs z-10">
+            <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 flex flex-wrap items-center justify-between gap-2 text-xs z-10">
               <div>
-                <div className="font-mono text-cyan-300 font-bold">{selectedNode.asset.canonicalIdentifier}</div>
-                <div className="text-slate-400">
-                  {selectedNode.asset.organizationName} · {selectedNode.coords.division} · Status: {selectedNode.asset.verificationStatus}
+                <div className="font-mono text-[var(--accent-primary)] font-bold">{selectedNode.asset.canonicalIdentifier}</div>
+                <div className="text-[var(--text-secondary)]">
+                  {selectedNode.asset.organizationName} · {selectedNode.coords.division} · {bn ? 'অবস্থা:' : 'Status:'}{' '}
+                  {selectedNode.asset.verificationStatus}
                 </div>
               </div>
               <span
-                className={`px-2 py-0.5 rounded font-mono text-[11px] font-semibold ${
+                className={`px-2 py-0.5 rounded font-mono text-[11px] font-semibold border ${
                   selectedNode.openAlertCount > 0
-                    ? 'bg-rose-500/20 text-rose-300'
-                    : 'bg-emerald-500/20 text-emerald-300'
+                    ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
+                    : 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]'
                 }`}
               >
-                {selectedNode.openAlertCount} Open Alert(s)
+                {selectedNode.openAlertCount} {bn ? 'টি খোলা অ্যালার্ট' : 'Open Alert(s)'}
               </span>
             </div>
           )}
         </div>
 
         {/* Right: Live OCSF-1.1 Telemetry Stream */}
-        <div className="lg:col-span-5 rounded-lg border border-slate-800 bg-[#111827] p-4 flex flex-col space-y-3">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+        <div className="lg:col-span-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 flex flex-col space-y-3">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-2.5">
             <div className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-emerald-400" />
-              <span className="text-xs font-semibold text-slate-200">
+              <Activity className="h-4 w-4 text-[var(--status-success)]" />
+              <span className="text-xs font-semibold text-[var(--text-primary)]">
                 {bn ? 'লাইভ OCSF-1.1 ইভেন্ট স্ট্রিম' : 'Live OCSF-1.1 Security Events'}
               </span>
             </div>
             <select
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value)}
-              className="rounded border border-slate-700 bg-[#0A0F1E] px-2 py-1 text-[11px] text-slate-200"
+              aria-label={bn ? 'তীব্রতা ফিল্টার' : 'Filter event severity'}
+              className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
             >
-              <option value="ALL">All Severities</option>
+              <option value="ALL">{bn ? 'সকল তীব্রতা' : 'All Severities'}</option>
               <option value="CRITICAL">CRITICAL</option>
               <option value="HIGH">HIGH</option>
               <option value="MEDIUM">MEDIUM</option>
@@ -391,40 +426,40 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
 
           <div className="space-y-2 max-h-[430px] overflow-y-auto pr-1">
             {filteredEvents.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-800 rounded">
+              <div className="p-6 text-center text-xs text-[var(--text-secondary)] border border-dashed border-[var(--border-strong)] rounded">
                 {bn
                   ? 'এখনো কোনো OCSF-1.1 ইভেন্ট ইনজেস্ট হয়নি। উপরের প্রোব বাটন বা SIEM ট্যাব ব্যবহার করুন।'
                   : 'No securityEvents found. Click "Ingest Live OCSF Probe" above or open SOC Core SIEM.'}
               </div>
             ) : (
               filteredEvents.map((ev) => (
-                <div key={ev.id} className="p-3 rounded border border-slate-800 bg-[#0A0F1E] space-y-1.5 text-xs">
+                <div key={ev.id} className="p-3 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
                         ev.severity === 'CRITICAL'
-                          ? 'bg-rose-500/20 text-rose-300'
+                          ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
                           : ev.severity === 'HIGH'
-                            ? 'bg-amber-500/20 text-amber-300'
-                            : 'bg-cyan-500/20 text-cyan-300'
+                            ? 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]'
+                            : 'bg-[var(--accent-primary-subtle)] text-[var(--accent-primary)] border-[var(--accent-primary)]/35'
                       }`}
                     >
                       {ev.severity}
                     </span>
-                    <span className="text-[10px] font-mono text-slate-400">
+                    <span className="text-[10px] font-mono text-[var(--text-muted)]">
                       {new Date(ev.occurredAtMs).toISOString().slice(11, 19)} UTC
                     </span>
                   </div>
-                  <div className="font-semibold text-slate-200 line-clamp-1">{ev.summary}</div>
-                  <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                  <div className="font-semibold text-[var(--text-primary)] line-clamp-1">{ev.summary}</div>
+                  <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-secondary)]">
                     <span>
                       {ev.sourceIp} → {ev.targetAsset}
                     </span>
-                    <span className="text-emerald-400 flex items-center gap-1">
+                    <span className="text-[var(--status-success)] flex items-center gap-1">
                       {ev.quarantineStatus === 'QUARANTINED' ? (
-                        <AlertTriangle className="w-3 h-3 text-amber-400" />
+                        <AlertTriangle className="w-3 h-3 text-[var(--status-warning)]" />
                       ) : (
-                        <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                        <CheckCircle2 className="w-3 h-3 text-[var(--status-success)]" />
                       )}
                       {ev.outcome}
                     </span>

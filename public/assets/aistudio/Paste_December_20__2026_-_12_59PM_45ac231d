@@ -1,0 +1,186 @@
+GOVSHIELD AI — PHASE 0 COMPLETE SOURCE CODE AUDIT & MASTER IMPLEMENTATION PLAN
+Field	Value
+Phase Name	Phase 0 — Complete Source Code Audit & Master Implementation Plan
+Phase Objective	Perform a read-only, evidence-based repository audit against the GovShield AI Master Engineering Document (v1.0) and establish a prioritized, dependency-ordered Phase 1–12 implementation plan without modifying any source code.
+Files Inspected	Root runtime (server.ts, package.json, vite.config.ts, src/App.tsx, src/index.css, src/server/* [25 modules + db/, storage/, __tests__/], src/components/console/* [29 views], src/components/*, src/site/*, firestore.rules); Track A (services/api/app/*, services/ingest/*, apps/console/*, apps/corporate-web/*, agents/linux-endpoint/*, agents/windows-endpoint/*, packages/contracts/*); Database (database/migrations/001–014); Infrastructure & CI/CD (infrastructure/helm/govshield-platform/*, infrastructure/keycloak/*, infrastructure/scripts/*, .github/workflows/*, .gitlab-ci.yml, Makefile).
+Files Added / Modified / Removed	None (0 files added, 0 modified, 0 removed — Audit Only).
+Architecture / API / DB / Security Impact	None (Read-only inspection and live test verification).
+Tests Executed	npm test (root + console + corporate-web), python3 -m unittest (services/api), tsc --noEmit, vite build, npx eslint firestore.rules, npm audit --omit=dev, bash infrastructure/scripts/verify-production-release.sh.
+Tests Passed / Failed	155/155 automated unit/contract tests passed (59 root server + 11 console BFF + 9 corporate-web + 76 FastAPI Python) + 28/28 release pre-flight checks passed + 0 TypeScript/ESLint/Vite/prod-audit errors (0 failed).
+External Toolchain Limitations	go, psql, helm, and docker are not installed in this container (node v22.24.0, npm 10.9.9, python3 3.11.2 are available). Go builds/tests, live PostgreSQL RLS execution, Helm template rendering, container builds, live Keycloak OIDC, and MinIO S3 Object Lock are marked NOT VERIFIABLE / BLOCKED BY EXTERNAL DEPENDENCY in this sandbox.
+Rollback Plan	Not applicable (no files or state modified in Phase 0).
+Final Status	PLAN READY / AWAITING APPROVAL
+1. Executive Audit Summary & Dual-Track Architecture Finding
+Direct inspection reveals that the repository currently operates as a Dual-Track Architecture:
+Track A — Canonical Sovereign On-Premises Production Stack (aligned with ADRs 008/014/015):
+services/api (FastAPI 0.115.12, Python 3.11, PostgreSQL RLS, Redis fail-closed revocation, NATS JetStream consumer + correlator, Merkle audit chain) — 21 routes.
+services/ingest (Go 1.23, NATS JetStream producer, per-event rate limiter) — 5 routes.
+apps/console (Next.js ^15.3.3, React ^19.0.1, port 3001) — BFF with PKCE S256, AES-256-GCM HttpOnly session cookie, nonce CSP — 16 API routes, single src/app/page.tsx dashboard.
+apps/corporate-web (Next.js ^15.3.3, React ^19.0.1, port 3000) — bilingual public portal — 11 pages + 2 API routes.
+agents/linux-endpoint (Go 1.23 + eBPF sensor) & agents/windows-endpoint (Go 1.23 + WiX MSI + GPO + passive Sysmon).
+Track B — Root Hybrid Sovereign Command Portal & Live Preview Runtime:
+Root server.ts (Express ^4.21.2, port 3000) + Vite ^8.3.0 + React ^19.0.1 + Tailwind CSS ^4.3.3 + Firebase Auth/Firestore + optional PostgreSQL (src/server/db/pgClient.ts) + MinIO WORM (src/server/storage/wormObjectStore.ts).
+Serves 4 integrated portals (Corporate Website, National Command Portal, Enterprise SOC & Operations Console with 29 specialist views, and Documentation / Help Center) backed by 118 /api/v1/* Express endpoints in src/server/v1Router.ts.
+Critical Verified Fact: Earlier documentation cited 146/146 tests and 25/25 pre-flight checks. Live execution in this audit verifies 155/155 unit/contract tests and 28/28 release pre-flight checks currently pass, while revealing concrete architectural, IAM, persistence, AI kill-switch, cross-platform client, and deployment gaps documented below.
+2. Current vs. Target System Architecture
+2.1 Verified Current Architecture (Dual-Track)
+Code
+┌────────────────────────────────────────────────────────────┐
+                         │                TRACK B (Root Runtime :3000)                │
+                         │  Vite React 19 SPA (4 Portals, 29 Console Views)           │
+                         │    └─► Express server.ts (118 /api/v1/* routes)            │
+                         │          ├─► Firebase Auth / Firestore (deployed rules)    │
+                         │          ├─► Local .govshield-data/*.json (default stores) │
+                         │          └─► Optional pgClient + MinIO WORM adapter        │
+                         └────────────────────────────────────────────────────────────┘
+
+                         ┌────────────────────────────────────────────────────────────┐
+                         │         TRACK A (Sovereign On-Prem Production Stack)       │
+                         │  apps/corporate-web (Next.js 15 :3000) [PORT COLLISION!]   │
+                         │  apps/console       (Next.js 15 :3001, 16 BFF routes,      │
+                         │                      1 page; missing backchannel-logout)   │
+                         │    └─► services/api (FastAPI, 21 routes, Keycloak JWKS)    │
+                         │          ├─► PostgreSQL 16 + TimescaleDB (001–014 + RLS)   │
+                         │          ├─► Redis 7 (revocation, rate limits)             │
+                         │          └─► NATS JetStream ◄── services/ingest (Go, 5 rts)│
+                         │                                      ▲                     │
+                         │                         agents/{linux,windows}-endpoint    │
+                         └────────────────────────────────────────────────────────────┘
+2.2 Target Converged Sovereign Architecture (Preserving All 4 Portals & Routes)
+Code
+Public DMZ                    Sovereign App Tier                     Data & Event Core
+  ──────────                    ──────────────────                     ─────────────────
+  Corporate Web (Next.js)       Unified Portal Shell (Web/Desktop/     PostgreSQL + TimescaleDB
+  & Public Docs                  Mobile via Tauri 2 / Flutter)         (001-014 + additive 015+)
+       │                                │                              (NOBYPASSRLS + RLS GUC)
+       │ (strictly isolated)            ▼                              MinIO WORM (Object Lock)
+       ▼                        BFF / API Gateway (OIDC PKCE +         Redis (Revocation/Cache)
+  Public Contact API            Backchannel Logout + RBAC/ABAC)        NATS JetStream
+                                        │                                      ▲
+                                ┌───────┴────────┐                             │
+                                ▼                ▼                     Go Ingest Service
+                        Core Domain API    Governed AI Gateway         ◄── Linux / Windows /
+                        (Single Source     (Kill Switch + Redaction    macOS Endpoint Agents
+                         of Truth DB)       + Dual-Control Gate)
+3. Repository & Application Inventory (Portals, Workspaces & Routes)
+3.1 Existing 4 Portals & 9 Target Workspace Mapping
+Experience / Workspace	Actual Location(s)	Classification	Verified Finding
+1. Corporate Website	src/site/* (/en/*, /bn/*) AND apps/corporate-web/src/app/* (11 pages)	DUPLICATED	Implemented in both root SPA and standalone Next.js app; both default to port 3000.
+2. Documentation Portal	src/App.tsx (/docs/*, /manual/*, /help/*) + src/server/docsService.ts	IMPLEMENTED AND VERIFIED	Operational inside root SPA; not mirrored in Track A apps/console.
+3. National Command Portal	src/components/CommandPortal.tsx (/command/*)	IMPLEMENTED AND VERIFIED	Operational in root SPA with live ops, threat radar, and national posture views.
+4. SOC Analyst Console	src/components/console/EnterpriseConsolePortal.tsx (LiveAlertsWorkbench, ThreatRadarView, NetworkTopologyView, SoarPlaybooksView, CirtThreatFeedView, etc.) + apps/console/src/app/page.tsx	IMPLEMENTED BUT NEEDS IMPROVEMENT	Rich 29-view Track B console vs single-page Track A BFF console; Track B persists to local JSON unless PostgreSQL repositories are wired.
+5. AI Forensic Studio	src/components/console/ForensicDossierView.tsx + src/server/forensicService.ts + forensicStoreService.ts + wormObjectStore.ts	IMPLEMENTED BUT NEEDS IMPROVEMENT	Chain-of-custody + SHA-256 + WORM adapter implemented; Track B metadata still defaults to .govshield-data/*.json.
+6. AI Rule Builder & Detection	src/components/console/AiRuleBuilderView.tsx + LiveSigmaRulesView.tsx + src/server/detectionService.ts + services/api/app/detection/*	IMPLEMENTED BUT NEEDS IMPROVEMENT	Sigma validation, shadow testing, and dual-control approval exist; lacks runtime AI kill switch and unified PostgreSQL persistence in Track B.
+7. Executive CISO & Governance	src/components/console/CisoExecutiveView.tsx, LiveComplianceLicenseView.tsx, DualControlApprovalsView.tsx, LivePilotReadinessView.tsx, PqcInventoryView.tsx, SupplyChainSbomView.tsx	IMPLEMENTED BUT NEEDS IMPROVEMENT	Extensive Track B UI & APIs; Track A lacks equivalent multi-view workspace UI.
+8. Agency Portal (Dedicated)	Partial tenant scoping inside EnterpriseConsolePortal / LiveTenantEmptyState.tsx	PARTIALLY IMPLEMENTED	No dedicated Agency Portal navigation/workspace boundary separating ministry self-service from national SOC views.
+9. Administration Workspace	Partial RBAC/audit views in DualControlApprovalsView + identityGovernanceService.ts	PARTIALLY IMPLEMENTED	Backend RBAC/tenant/audit endpoints exist in Track B, but dedicated Platform Admin & IAM governance workspace is incomplete.
+Desktop / Mobile Clients	None (apps/desktop/, apps/mobile/ do not exist)	NOT IMPLEMENTED	No Tauri 2 desktop app, no Flutter mobile/tablet app, no native Keycloak client definitions.
+Endpoint Agents	agents/linux-endpoint (Go+eBPF), agents/windows-endpoint (Go+MSI+GPO+Sysmon); no agents/macos-endpoint	PARTIALLY IMPLEMENTED	Linux & Windows source exists (NOT VERIFIABLE locally without go); macOS agent is NOT IMPLEMENTED.
+3.2 Backend API & BFF Surface Inventory
+Surface	Path	Count	Auth & Security Posture
+Track B Express API	src/server/v1Router.ts + server.ts	118 /api/v1/* routes	Firebase/JWT auth middleware, RBAC taxonomy adapter, rate limiter, RFC 7807 problemDetails.ts, fail-closed Postgres gate.
+Track A FastAPI Core	services/api/app/main.py	21 REST/SSE routes	Keycloak OIDC JWKS verification, fail-closed Redis revocation, PostgreSQL RLS session GUC, backchannel logout (POST /api/v1/auth/backchannel-logout), Merkle audit chain.
+Track A Go Ingest	services/ingest/cmd/ingest/main.go	5 routes (:8081 ingest + :9091 admin)	/v0/ingest, /v0/ingest/batch, /healthz, /readyz, /metrics; per-event rate limiting (NOT VERIFIABLE locally without go).
+Track A Console BFF	apps/console/src/app/api/*	16 routes	PKCE S256, AES-256-GCM HttpOnly session cookie, nonce CSP. GAP: Missing /api/auth/backchannel-logout/route.ts despite Keycloak realm config pointing to it.
+Track A Corporate Web	apps/corporate-web/src/app/api/*	2 routes	/api/contact, /api/health.
+4. Database Schema, Migration Integrity & ERD Audit
+4.1 Migration Ledger Integrity (database/migrations/001–014)
+Migrations 001–013 are preserved intact alongside additive hardening migration 014. Verified verbatim SHA-256 checksums:
+#	Migration File	SHA-256 (Full Verified Hash)	Status
+001	001_initial_sovereign_schema.sql	5b3ff84f196ae5e48caaf030be2dfeea5adf629c40277abccfc6dcfdf9c99bfb	Preserved Intact
+002	002_human_approvals_and_rls.sql	9179e3569e8dbe8663965b9099e26485e88522d6a860ac6706bf2bcdf6331ead	Preserved Intact
+003	003_master_enterprise_schema.sql	808d75d7297f2248707e0b81574110109ed4ded1edc84ae45c854ed1a5ce616c	Preserved Intact
+004	004_security_audit_hardening.sql	4fc41952091892b089aee98eb34b555ed7e1f41affac92c3fd4e0cb4e06339f5	Preserved Intact
+005	005_phase1_foundation_hardening.sql	d410cd15ddf24ed6be360f0b1a337d2ce079f15768d62807fbc66bfb6ff8b7a3	Preserved Intact
+006	006_national_asset_registry.sql	a24d35d6967a8120484f2735559a1771c180ab4ac6d6d048d573d725b410a60	Preserved Intact
+007	007_soc_core_siem.sql	d81e67edd527df5572588558e29fd0a3d959029826f184f43513bba11efdf561	Preserved Intact
+008	008_detection_rule_lifecycle.sql	d8e0e5a494293d829c7594c60579019c61730e86313a40c4d55eadd522ad11cc	Preserved Intact
+009	009_forensics_soar_governance.sql	e60398ebbc15ef200bd0243463ffc0fa6a7dcdcf8ef6cf6d2ceafa82ce96cdac	Preserved Intact
+010	010_portal_workflows_and_artifacts.sql	cd6435cae1056b18e4c5c016063468505c5d69f43212a161f793a69aed586975	Preserved Intact
+011	011_security_cases_and_asm.sql	eb1998ed1e63ea61405b25360d192c0ca52f81ec6befc62b60750aa14eaeb58e	Preserved Intact
+012	012_timescaledb_retention_and_migration_ledger.sql	359f6ecab1a3a1d386176a94631bb9f12fa7a598fa42469fa6885c29efd689ec	Preserved Intact
+013	013_fix_migration_010_rls_and_guc.sql	e378231e2b07acfb63b88c0cc3b7dd0e699d8555353396f6f3d575080b0156a1	Preserved Intact
+014	014_harden_rls_immutability_and_runtime_role.sql	d29512fbd3aabe033e6cbf1044856cc95b68669e5942cbe93c2e82311cc13aa8	Additive Hardening
+4.2 Logical ERD & Identified Schema Duplication Debt (51 Table Definitions)
+Code
+tenants / organizations (001, 003) ──┬──► users / roles / permissions (003)
+                                       ├──► agents (001) & national_asset_registry (006)
+                                       ├──► security_events (001)  [OVERLAP: soc_security_events (007)]
+                                       ├──► security_alerts (001)  [OVERLAP: alerts (003)]
+                                       ├──► detection_rules (001)  [OVERLAP: detection_rules_registry (008)]
+                                       ├──► incidents (003)        [OVERLAP: soc_security_incidents (011)]
+                                       ├──► evidence_records (003) [OVERLAP: evidence_vault_records (009)]
+                                       ├──► human_approvals (002)  [OVERLAP: approval_requests (003)]
+                                       ├──► soar_playbooks (009), threat_intel_indicators (009)
+                                       ├──► portal_workflows (010), asm_findings & ai_audit (011)
+                                       └──► audit_logs (001, immutable trigger 014) + schema_migrations (012)
+Database Execution Status: BLOCKED BY EXTERNAL DEPENDENCY in this sandbox (psql not installed). Live replay of 001–014 and verify_postgres_rls_isolation.sql must run in PostgreSQL 16 + TimescaleDB CI/staging.
+Schema Convergence Rule: Do not alter 001–013; reconcile overlapping tables via additive views / expand-contract migration 015+ in Phase 6.
+5. Dependency, Security, Theme & Infrastructure Audit
+5.1 Dependency & Vulnerability Baseline
+Root (package.json): React ^19.0.1 (deduped via vite.config.ts resolve.dedupe), Vite ^8.3.0, Express ^4.21.2, Tailwind ^4.3.3, Firebase SDK. npm audit --omit=dev: 0 vulnerabilities.
+Track A Console & Corporate Web: Next.js ^15.3.3, React ^19.0.1, Tailwind v4.
+Track A FastAPI (services/api/requirements.txt): FastAPI 0.115.12, Pydantic 2.11.3, PyJWT 2.14.0, psycopg 3.2.6, redis 5.2.1, nats-py 2.10.0.
+Track A Go Services/Agents: Go 1.23, nats.go v1.37.0 (go toolchain unavailable locally).
+5.2 UI/UX & Theme Token Consistency (src/index.css)
+Status: IMPLEMENTED BUT NEEDS IMPROVEMENT
+Semantic Light & Dark CSS custom properties (#0b1220, #111b2e, #f8fafc, #ffffff, #f1f5f9, #0f172a, #475569, #e2e8f0, #10b981, #3b82f6, #f59e0b, #ef4444, Plus Jakarta Sans / Hind Siliguri / JetBrains Mono) are implemented and functional across both themes.
+Identified Gaps:
+Minor Dark Mode hex drift: --surface-secondary: #162238 (Master Spec: #172338) and --border-subtle: #1e2d45 (Master Spec: #334155).
+Missing standardized cross-portal primitives: PermissionGate, ReauthenticationDialog, SessionExpiryDialog, OfflineIndicator.
+Formal WCAG 2.2 AA automated accessibility test suite (axe/Playwright) not yet wired into CI.
+5.3 Infrastructure, Helm & CI/CD Audit
+Helm Chart (infrastructure/helm/govshield-platform/, v0.6.0): 14 templates (deployments, correlator, pgbouncer, networkpolicies, namespace-psa, external-secrets, hpa, pdb, ingress, dr-backup-cronjob, serviceaccounts, services, NOTES.txt, _helpers.tpl) + 6 values overlays (values.yaml, production, airgapped, multidc, gcc, south-asia).
+Gap: Missing explicit 7-environment overlays (dev, integration, sectest, staging, pilot, production, dr) and Terraform/IaC state structure. helm lint/helm template is NOT VERIFIABLE locally without helm.
+CI/CD (.github/workflows/ + .gitlab-ci.yml + Makefile): 3 GitHub Actions workflows (ci-platform.yml, cd-release-rollback.yml, devsecops-pipeline.yml).
+Gap: Missing automated DAST, Playwright E2E + accessibility gate, and k6/load performance gate stages from the 15-stage sovereign pipeline blueprint.
+6. Feature Completeness Matrix (Strict 8-Label Classification)
+Domain / Capability	Classification	Evidence & Notes
+Root Express + Vite Build & Type Safety	IMPLEMENTED AND VERIFIED	tsc --noEmit, vite build, npm audit --omit=dev (0 CVEs), 79/79 JS/TS tests pass.
+FastAPI Core API + Auth + Merkle Audit	IMPLEMENTED AND VERIFIED	76/76 Python tests pass (services/api/tests).
+Firestore Rules & Static Security Lint	IMPLEMENTED AND VERIFIED	npx eslint firestore.rules passes; deployed live.
+Release Pre-Flight Gate Script	IMPLEMENTED AND VERIFIED	verify-production-release.sh passes 28/28 checks.
+Light / Dark Theme Token System	IMPLEMENTED BUT NEEDS IMPROVEMENT	Functional across portals; minor dark-token hex drift + missing PermissionGate/SessionExpiryDialog/ReauthenticationDialog/OfflineIndicator.
+Track B PostgreSQL Repository Persistence	IMPLEMENTED BUT NEEDS IMPROVEMENT	Fail-closed Postgres check exists, but 7 store services still persist to .govshield-data/*.json.
+Keycloak Backchannel Logout (apps/console)	PARTIALLY IMPLEMENTED	Configured in govshield-realm.json and handled in services/api, but missing apps/console/src/app/api/auth/backchannel-logout/route.ts.
+Corporate Web & Console Portal Convergence	DUPLICATED	Corporate Web exists in both src/site/* and apps/corporate-web (both on port 3000); Console exists in both Track B (29 views) and Track A (1 page).
+Database Schema Domain Unification (001–014)	DUPLICATED	Overlapping tables across 001/003 vs 007–011; requires additive view/contract reconciliation without touching 001–013.
+Dedicated Agency & Admin Workspaces	PARTIALLY IMPLEMENTED	Backend RBAC/tenant controls exist; dedicated workspace UX boundaries are incomplete.
+Endpoint Agents (Linux, Windows, macOS)	PARTIALLY IMPLEMENTED	Linux & Windows agents exist (NOT VERIFIABLE without go); macOS agent is NOT IMPLEMENTED.
+Runtime AI Kill Switch & Per-Model Controls	NOT IMPLEMENTED	Zero kill-switch flags/endpoints found in src/server/sovereignAiGateway.ts or services/api/app/ai/.
+Cross-Platform Desktop (Tauri 2) & Mobile (Flutter)	NOT IMPLEMENTED	Neither apps/desktop/ nor apps/mobile/ nor native Keycloak clients exist.
+7-Environment Helm/IaC & 15-Stage CI/CD	IMPLEMENTED BUT NEEDS IMPROVEMENT	Helm v0.6.0 & 3 GH workflows exist; missing 7-env overlays, DAST, E2E, and load-test gates.
+Go Ingest/Agents, Live PG RLS, Helm, Docker, Live DR	BLOCKED BY EXTERNAL DEPENDENCY / NOT VERIFIABLE	go, psql, helm, docker unavailable in this container; must verify in CI/staging.
+7. Technical Debt, Security Risks & Production Readiness Gap Registers
+7.1 Top Technical Debt Register
+TD-01 (High): Dual-track divergence between Track B (118 Express routes + .govshield-data/*.json) and Track A (21 FastAPI routes + PostgreSQL RLS).
+TD-02 (High): Overlapping database tables across migrations 001/003 and 007–011 (security_events vs soc_security_events, detection_rules vs detection_rules_registry, alerts vs security_alerts, evidence_records vs evidence_vault_records).
+TD-03 (Medium): Dev port collision on :3000 between root server.ts and apps/corporate-web.
+TD-04 (Medium): apps/console has only a single-page dashboard (page.tsx) compared to 29 rich views in Track B src/components/console/.
+TD-05 (Low): Minor dark-surface CSS token variance (#162238 vs #172338, #1e2d45 vs #334155).
+7.2 Security Risk Register
+SEC-01 (High — Broken Session Revocation Path): Keycloak realm points backchannel.logout.url to https://console.govshield.local/api/auth/backchannel-logout, which does not exist in apps/console/src/app/api/auth/. Compromised Keycloak sessions will not immediately clear BFF cookies.
+SEC-02 (High — Missing AI Kill Switch): Neither sovereignAiGateway.ts nor services/api/app/ai/ implements a fail-closed runtime AI kill switch (global, per-model, per-feature, RAG, external-egress) with audit logging and dual-control override.
+SEC-03 (High — Local JSON Store Fallback): Running Track B without GOVSHIELD_STORAGE_BACKEND=postgres writes operational security data to local filesystem JSON files (.govshield-data/), lacking PostgreSQL RLS tenant isolation and transactional durability.
+SEC-04 (Medium — Unverified Live RLS & Go Binaries): Migrations 001–014 RLS isolation (verify_postgres_rls_isolation.sql) and Go ingest/agent binaries cannot be dynamically tested in this sandbox due to missing psql/go.
+SEC-05 (Medium — Missing Re-Authentication & Session Expiry UX): High-impact dual-control actions lack a dedicated ReauthenticationDialog and proactive SessionExpiryDialog in the shared UI layer.
+8. Prioritized Master Implementation Plan (Phases 1–12)
+Each phase is scoped to be independently testable, backward-compatible, and non-destructive to migrations 001–013 and the existing 4 portals.
+Phase	Objective & Key Deliverables	Primary Affected Files	Dependencies & Verification
+Phase 1	Architecture Governance, Port De-Conflict & Baseline Docs — Document canonical Track A/B convergence ADR, resolve :3000 port collision (corporate-web configurable port 3002 in dev while preserving prod), establish migration SHA-256 ledger lock test.	docs/adr/, apps/corporate-web/package.json, docs/architecture/, src/server/__tests__/	No breaking changes. Verify npm test + verify-production-release.sh.
+Phase 2	Shared Contracts & Unified API Client Hardening — Sync packages/contracts/ schemas across Express/FastAPI/Next.js BFF, enforce RFC 7807 Problem Details + OpenAPI drift tests.	packages/contracts/*, src/server/problemDetails.ts, docs/api/openapi.yaml	Depends on Phase 1. Verify contract unit tests + OpenAPI schema validation.
+Phase 3	Design System Token Exactness & Shared Security UX Primitives — Align dark-mode CSS tokens (#172338, #334155), add PermissionGate, ReauthenticationDialog, SessionExpiryDialog, OfflineIndicator, and responsive/a11y polish across all 4 portals.	src/index.css, src/components/ui/PlatformPrimitives.tsx, src/components/ui/SecurityDialogs.tsx (new), src/components/console/*	Independent; preserves all existing routes and Light/Dark parity. Verify tsc, vite build, unit/a11y tests.
+Phase 4	Cross-Platform Client & macOS Agent Foundations — Scaffold apps/desktop (Tauri 2 wrapper), apps/mobile (Flutter/PWA-ready mobile spec), agents/macos-endpoint, and native Keycloak client configs (govshield-desktop, govshield-android, govshield-ios).	apps/desktop/, apps/mobile/, agents/macos-endpoint/, infrastructure/keycloak/govshield-realm.json	Native binary builds require macOS/Rust/Flutter toolchains in CI (BLOCKED locally for binary compile, verifiable for config/manifests).
+Phase 5	IAM, Session Security & Backchannel Logout Hardening (SEC-01) — Implement apps/console/src/app/api/auth/backchannel-logout/route.ts with Keycloak logout-token JWT verification + Redis session/jti revocation, step-up MFA re-auth contract, and RBAC/ABAC parity tests.	apps/console/src/app/api/auth/backchannel-logout/route.ts (new), apps/console/src/lib/session.ts, services/api/app/core/auth.py, src/server/authMiddleware.ts	High security priority. Verify Console BFF + FastAPI + Express auth tests (100% pass).
+Phase 6	Database & Persistence Convergence (TD-01, TD-02, SEC-03) — Add additive migration 015_canonical_domain_views_and_indexes.sql (leaving 001–013 untouched) and PostgreSQL repository implementations for Track B stores (soc, forensics, detection, governance, cases, ops, identity) with RLS GUC wrapping.	database/migrations/015_*.sql (new), src/server/db/repositories/* (new), src/server/*StoreService.ts	Depends on Phase 2. Verify repository contract tests locally + live PostgreSQL RLS verification in CI.
+Phase 7	Workspace Completeness (Agency Portal & Admin Workspace + Track A Console Parity) — Add dedicated Agency Self-Service Portal & Platform Administration workspace views with PermissionGate enforcement, and expand apps/console beyond single-page view.	src/components/console/, src/components/agency/ (new), src/components/admin/ (new), apps/console/src/app/*	Depends on Phases 3, 5, 6. Verify routing, RBAC visibility, and Light/Dark rendering.
+Phase 8	AI Governance & Runtime AI Kill Switch (SEC-02) — Implement fail-closed runtime AI Kill Switch (global, per-model, per-feature, RAG, external-egress) with dual-control activation, audit trail, prompt-injection regression suite, and redaction verification across both sovereignAiGateway.ts and services/api/app/ai/.	src/server/sovereignAiGateway.ts, src/server/v1Router.ts, services/api/app/ai/*, services/api/app/main.py	High security priority. Verify Express + FastAPI unit/security tests proving fail-closed behavior.
+Phase 9	7-Environment Helm Overlays, Network Isolation & IaC — Add explicit Helm overlays (dev, integration, sectest, staging, pilot, production, dr), verify public DMZ vs sovereign SOC NetworkPolicies, and add IaC/secrets templates.	infrastructure/helm/govshield-platform/values-*.yaml, infrastructure/terraform/ (new)	Helm template/lint verified in CI (helm not in local container).
+Phase 10	15-Stage DevSecOps CI/CD & Automated Quality Gates — Extend .github/workflows/ with migration checksum lock, Playwright E2E + WCAG 2.2 AA accessibility check, DAST, SBOM/signing, and performance benchmark gates.	.github/workflows/*.yml, infrastructure/scripts/verify-production-release.sh	Depends on Phases 5–9.
+Phase 11	SOC, Forensics, SOAR & Operational Runbooks — Complete incident response, WORM evidence chain-of-custody verification drills, DR failover/restore runbooks, and SLO/alerting dashboards.	docs/runbooks/, infrastructure/monitoring/	Depends on Phases 6–10.
+Phase 12	Production Readiness Acceptance Sign-Off — Execute full staging verification matrix (Go, PG RLS, Keycloak live OIDC, MinIO Object Lock, DR restore, penetration/load tests) and produce final release dossier.	docs/release/	Requires external staging environment (go, psql, helm, docker, Keycloak, MinIO).
+9. Approval Gate — Awaiting Your Direction
+No files have been modified in Phase 0. Please review the audit findings and implementation plan above, and confirm:
+Do you approve the Phase 0 Audit & Phase 1–12 Implementation Plan?
+Which phase(s) would you like me to execute first?
+Recommended High-Impact Security & Engineering Sequence: Phase 5 (Backchannel Logout & IAM Hardening) + Phase 8 (Runtime AI Kill Switch & AI Governance) + Phase 3 (Design Token Alignment & Security UX Primitives), followed by Phase 6 (PostgreSQL Persistence Convergence) and Phase 1/7.

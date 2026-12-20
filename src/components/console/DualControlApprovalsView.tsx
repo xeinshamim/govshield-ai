@@ -7,7 +7,6 @@ import {
   FileCheck,
   UserCheck,
   RefreshCw,
-  AlertTriangle,
 } from 'lucide-react';
 import {
   ApprovalRequestRecord,
@@ -22,6 +21,14 @@ import { DigitalAssetRecord, listDigitalAssets } from '../../lib/registryStore';
 import { VulnAssetCriticality } from '../../shared/threatVulnSchema';
 import { LiveConsoleModuleProps } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import {
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  ModalDialog,
+  StatusBadge,
+  WorkflowGuidanceBanner,
+} from '../ui/PlatformPrimitives';
 
 function mapCriticality(c: DigitalAssetRecord['criticality']): VulnAssetCriticality {
   if (c === 'CRITICAL_CII') return 'CRITICAL_CII';
@@ -195,18 +202,16 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-slate-800 bg-[#0F172A] p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-cyan-400" />
-            <h2 className="text-base font-bold text-slate-100">
+          <div className="flex flex-wrap items-center gap-2">
+            <Users className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
               {bn ? 'ফোর-আইজ ডুয়াল-কন্ট্রোল অনুমোদন ইঞ্জিন' : 'Four-Eyes Dual-Control Approval Queue'}
             </h2>
-            <span className="rounded bg-purple-500/20 px-2 py-0.5 text-[10px] font-mono text-purple-300 border border-purple-500/30">
-              LIVE · {tenantName}
-            </span>
+            <StatusBadge label={`LIVE · ${tenantName}`} tone="info" />
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--text-secondary)]">
             {bn
               ? 'উচ্চ-ঝুঁকিপূর্ণ SOAR কনটেইনমেন্ট ও উৎপাদন পরিবেশের পরিবর্তনের আগে ড্রাই-রান SHA-256 ডাইজেস্ট ও দ্বিতীয় কর্মকর্তার অনুমোদন।'
               : 'Live Firestore & Phase 7 dual-control tickets cryptographically bound to dry-run blast-radius SHA-256 digests.'}
@@ -218,244 +223,269 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             onClick={() => void refreshData(tenantId)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs text-slate-200 hover:border-cyan-500 cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
           <button
             type="button"
-            onClick={() => setShowNewModal((p) => !p)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400 transition-colors shadow-sm cursor-pointer"
+            onClick={() => setShowNewModal(true)}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer"
           >
-            <Lock className="h-3.5 w-3.5" />
+            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{bn ? 'নতুন অনুমোদন টিকিট' : 'New 4-Eyes Ticket'}</span>
           </button>
         </div>
       </div>
 
+      <WorkflowGuidanceBanner
+        title={bn ? '৪-আইজ সেপারেশন অব ডিউটিস নীতি' : 'Four-Eyes Separation of Duties Policy'}
+        description={
+          bn
+            ? 'অনুরোধকারী নিজেই নিজের টিকিট অনুমোদন করতে পারেন না; দ্বিতীয় যাচাইকৃত কর্মকর্তা ড্রাই-রান ব্লাস্ট-রেডিয়াস SHA-256 মিলিয়ে স্বাক্ষর করেন।'
+            : 'Requesters cannot self-approve dual-control tickets; an independent reviewing officer verifies the dry-run SHA-256 blast-radius digest before live execution.'
+        }
+        steps={
+          bn
+            ? ['ড্রাই-রান ব্লাস্ট যাচাই', 'টিকিট সাবমিট', 'দ্বিতীয় কর্মকর্তার অনুমোদন', 'WORM লেজার সিল']
+            : ['Pre-Flight Dry-Run', 'Submit Ticket', 'Second-Officer Review', 'WORM Audit Seal']
+        }
+      />
+
       {errorMsg && (
-        <div className="rounded-md border border-rose-500/40 bg-rose-950/20 px-4 py-2.5 text-xs text-rose-300 flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
+        <ErrorState
+          title={bn ? 'অনুমোদন কিউ ত্রুটি' : 'Dual-Control Queue Error'}
+          message={errorMsg}
+          retryLabel={bn ? 'পুনরায় লোড' : 'Reload'}
+          onRetry={() => void refreshData(tenantId)}
+        />
       )}
 
       {actionMsg && (
-        <div className="rounded-md border border-emerald-500/40 bg-emerald-950/20 px-4 py-2.5 text-xs text-emerald-300 flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
+        <div
+          role="status"
+          className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-2.5 text-xs text-[var(--status-success)] font-medium flex items-center gap-2"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{actionMsg}</span>
         </div>
       )}
 
-      {showNewModal && (
-        <div className="rounded-lg border border-cyan-500/40 bg-[#0F172A] p-5 space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <div className="text-sm font-bold text-cyan-300 flex items-center gap-2">
-              <Lock className="h-4 w-4" />
-              <span>{bn ? 'নতুন ডুয়াল-কন্ট্রোল অ্যাকশন সাবমিট (অটো ড্রাই-রানসহ)' : 'Submit Dual-Control Ticket (Runs Dry-Run First)'}</span>
+      <ModalDialog
+        open={showNewModal}
+        title={bn ? 'নতুন ডুয়াল-কন্ট্রোল অ্যাকশন সাবমিট (অটো ড্রাই-রানসহ)' : 'Submit Dual-Control Ticket (Runs Dry-Run First)'}
+        subtitle={
+          bn
+            ? 'সাবমিট করার আগে প্লেবুক ও অ্যাসেটের ওপর ব্লাস্ট-রেডিয়াস ড্রাই-রান যাচাই করা হবে।'
+            : 'Executes a safety-gated blast-radius dry-run before issuing the approval ticket.'
+        }
+        onClose={() => setShowNewModal(false)}
+        closeLabel={bn ? 'বন্ধ' : 'Close'}
+      >
+        {playbooks.length === 0 || assets.length === 0 ? (
+          <div className="text-xs text-[var(--status-warning)] space-y-3">
+            <div>
+              {bn
+                ? 'টিকিট তৈরির জন্য কমপক্ষে ১টি SOAR প্লেবুক এবং ১টি রেজিস্টার্ড ডিজিটাল অ্যাসেট প্রয়োজন।'
+                : 'At least 1 SOAR playbook and 1 registered digital asset are required.'}
             </div>
-            <button
-              type="button"
-              onClick={() => setShowNewModal(false)}
-              className="text-slate-400 hover:text-white text-xs font-mono cursor-pointer"
-            >
-              Close [✕]
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNewModal(false);
+                  onNavigateTab('soar_approvals');
+                }}
+                className="min-h-[34px] rounded-md border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-3 py-1 text-[11px] font-mono font-semibold text-[var(--accent-primary)] cursor-pointer"
+              >
+                Open Phase 7 SOAR
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNewModal(false);
+                  onNavigateTab('asset_registry');
+                }}
+                className="min-h-[34px] rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-3 py-1 text-[11px] font-mono font-semibold text-[var(--status-success)] cursor-pointer"
+              >
+                Open Phase 2 Registry
+              </button>
+            </div>
           </div>
-
-          {playbooks.length === 0 || assets.length === 0 ? (
-            <div className="text-xs text-amber-300 space-y-2">
-              <div>
-                {bn
-                  ? 'টিকিট তৈরির জন্য কমপক্ষে ১টি SOAR প্লেবুক এবং ১টি রেজিস্টার্ড ডিজিটাল অ্যাসেট প্রয়োজন।'
-                  : 'At least 1 SOAR playbook and 1 registered digital asset are required.'}
+        ) : (
+          <form onSubmit={(e) => void handleSubmitNew(e)} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label htmlFor="dual-playbook-select" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                  {bn ? 'SOAR প্লেবুক' : 'SOAR Playbook'}
+                </label>
+                <select
+                  id="dual-playbook-select"
+                  value={selectedPlaybookId}
+                  onChange={(e) => setSelectedPlaybookId(e.target.value)}
+                  className="w-full min-h-[38px] rounded-md bg-[var(--surface-secondary)] border border-[var(--border-strong)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+                >
+                  {playbooks.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.titleEn} ({p.riskTier})
+                    </option>
+                  ))}
+                </select>
               </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab('soar_approvals')}
-                  className="rounded border border-cyan-500/40 bg-cyan-500/15 px-3 py-1 text-[11px] font-mono text-cyan-300 cursor-pointer"
+
+              <div className="space-y-1">
+                <label htmlFor="dual-asset-select" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                  {bn ? 'টার্গেট অ্যাসেট' : 'Target Registered Asset'}
+                </label>
+                <select
+                  id="dual-asset-select"
+                  value={selectedAssetId}
+                  onChange={(e) => setSelectedAssetId(e.target.value)}
+                  className="w-full min-h-[38px] rounded-md bg-[var(--surface-secondary)] border border-[var(--border-strong)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 >
-                  Open Phase 7 SOAR
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onNavigateTab('asset_registry')}
-                  className="rounded border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-[11px] font-mono text-emerald-300 cursor-pointer"
-                >
-                  Open Phase 2 Registry
-                </button>
+                  {assets.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.canonicalIdentifier} ({a.criticality})
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
-          ) : (
-            <form onSubmit={(e) => void handleSubmitNew(e)} className="space-y-3">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="text-[11px] font-mono text-slate-400">
-                    {bn ? 'SOAR প্লেবুক' : 'SOAR Playbook'}
-                  </label>
-                  <select
-                    value={selectedPlaybookId}
-                    onChange={(e) => setSelectedPlaybookId(e.target.value)}
-                    className="w-full mt-1 rounded bg-[#090E1A] border border-slate-700 px-3 py-2 text-xs text-slate-200"
-                  >
-                    {playbooks.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.titleEn} ({p.riskTier})
-                      </option>
-                    ))}
-                  </select>
-                </div>
 
-                <div>
-                  <label className="text-[11px] font-mono text-slate-400">
-                    {bn ? 'টার্গেট অ্যাসেট' : 'Target Registered Asset'}
-                  </label>
-                  <select
-                    value={selectedAssetId}
-                    onChange={(e) => setSelectedAssetId(e.target.value)}
-                    className="w-full mt-1 rounded bg-[#090E1A] border border-slate-700 px-3 py-2 text-xs text-slate-200"
-                  >
-                    {assets.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.canonicalIdentifier} ({a.criticality})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+            <div className="space-y-1">
+              <label htmlFor="dual-justification" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                {bn ? 'বাধ্যতামূলক কারিগরি ব্যাখ্যা' : 'Technical Justification'}
+              </label>
+              <textarea
+                id="dual-justification"
+                value={newJustification}
+                onChange={(e) => setNewJustification(e.target.value)}
+                rows={3}
+                placeholder="Specify incident/alert reference and why containment is justified..."
+                className="w-full rounded-md bg-[var(--surface-secondary)] border border-[var(--border-strong)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+                required
+              />
+            </div>
 
-              <div>
-                <label className="text-[11px] font-mono text-slate-400">
-                  {bn ? 'বাধ্যতামূলক কারিগরি ব্যাখ্যা' : 'Technical Justification'}
-                </label>
-                <textarea
-                  value={newJustification}
-                  onChange={(e) => setNewJustification(e.target.value)}
-                  rows={2}
-                  placeholder="Specify incident/alert reference and why containment is justified..."
-                  className="w-full mt-1 rounded bg-[#090E1A] border border-slate-700 px-3 py-2 text-xs text-slate-200 placeholder-slate-500"
-                  required
-                />
-              </div>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowNewModal(false)}
+                className="min-h-[36px] px-3.5 py-1.5 text-xs font-medium rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-primary)] cursor-pointer"
+              >
+                {bn ? 'বাতিল' : 'Cancel'}
+              </button>
+              <button
+                type="submit"
+                disabled={busyId === 'NEW'}
+                className="min-h-[36px] px-4 py-1.5 text-xs font-semibold rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white disabled:opacity-50 cursor-pointer transition-colors"
+              >
+                {busyId === 'NEW'
+                  ? bn ? 'ড্রাই-রান ও সাবমিট চলছে...' : 'Running Dry-Run & Submitting...'
+                  : bn ? 'ড্রাই-রান যাচাই করে সাবমিট করুন' : 'Dry-Run & Submit Ticket'}
+              </button>
+            </div>
+          </form>
+        )}
+      </ModalDialog>
 
-              <div className="flex justify-end gap-2 pt-1">
-                <button
-                  type="submit"
-                  disabled={busyId === 'NEW'}
-                  className="px-4 py-1.5 text-xs font-bold rounded bg-cyan-500 text-slate-950 hover:bg-cyan-400 disabled:opacity-50 cursor-pointer"
-                >
-                  {busyId === 'NEW'
-                    ? bn ? 'ড্রাই-রান ও সাবমিট চলছে...' : 'Running Dry-Run & Submitting...'
-                    : bn ? 'ড্রাই-রান যাচাই করে সাবমিট করুন' : 'Dry-Run & Submit Ticket'}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      )}
-
-      <div className="rounded-lg border border-slate-800 bg-[#0F172A] overflow-hidden">
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-          <div className="text-xs font-mono uppercase tracking-wider text-slate-300">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden">
+        <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             {bn ? 'লাইভ অনুমোদন কিউ' : 'Tenant Dual-Control Approval Tickets'}
           </div>
-          <div className="text-[11px] font-mono text-cyan-400">
+          <div className="text-[11px] font-mono font-semibold text-[var(--accent-primary)]">
             Pending: {requests.filter((r) => r.status === 'PENDING').length} / {requests.length}
           </div>
         </div>
 
-        {requests.length === 0 ? (
-          <div className="p-8 text-center text-xs text-slate-400 space-y-2">
-            <div>
-              {bn
-                ? 'এই টেন্যান্টে এখনো কোনো ডুয়াল-কন্ট্রোল অনুমোদন টিকিট নেই।'
-                : 'No dual-control approval tickets exist in this tenant yet.'}
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowNewModal(true)}
-              className="rounded border border-cyan-500/40 bg-cyan-500/15 px-3 py-1 text-[11px] font-mono text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
-            >
-              {bn ? 'প্রথম টিকিট তৈরি করুন' : 'Create First Approval Ticket'}
-            </button>
+        {loading ? (
+          <div className="p-5">
+            <LoadingSkeleton rows={3} />
+          </div>
+        ) : requests.length === 0 ? (
+          <div className="p-6">
+            <EmptyState
+              title={bn ? 'এই টেন্যান্টে এখনো কোনো অনুমোদন টিকিট নেই' : 'No Dual-Control Tickets Yet'}
+              description={
+                bn
+                  ? 'এই টেন্যান্টে এখনো কোনো ডুয়াল-কন্ট্রোল অনুমোদন টিকিট নেই।'
+                  : 'No dual-control approval tickets exist in this tenant yet.'
+              }
+              actionLabel={bn ? 'প্রথম টিকিট তৈরি করুন' : 'Create First Approval Ticket'}
+              onAction={() => setShowNewModal(true)}
+            />
           </div>
         ) : (
-          <div className="divide-y divide-slate-800">
+          <div className="divide-y divide-[var(--border-subtle)]">
             {requests.map((req) => {
               const isPending = req.status === 'PENDING';
               const selfBlocked = req.requestedByUid === currentUid && !isPlatformAdmin;
+              const statusTone =
+                isPending ? 'warning' : req.status === 'APPROVED' ? 'nominal' : 'critical';
+
               return (
-                <div key={req.id} className="p-4 sm:p-5 space-y-3 hover:bg-[#111A2E]/40 transition-colors">
+                <div key={req.id} className="p-4 sm:p-5 space-y-3 hover:bg-[var(--surface-secondary)]/60 transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono text-xs text-slate-400">{req.id}</span>
-                      <span className="font-semibold text-sm text-slate-100">{req.playbookTitle}</span>
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-cyan-300">
-                        {req.riskTier}
-                      </span>
+                      <span className="font-mono text-xs text-[var(--text-muted)]">{req.id}</span>
+                      <span className="font-semibold text-sm text-[var(--text-primary)]">{req.playbookTitle}</span>
+                      <StatusBadge label={req.riskTier} tone="info" />
                     </div>
-
-                    <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-mono font-semibold w-fit ${
-                        isPending
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                          : req.status === 'APPROVED'
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                            : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                      }`}
-                    >
-                      {req.status}
-                    </span>
+                    <StatusBadge label={req.status} tone={statusTone} />
                   </div>
 
-                  <div className="text-xs text-slate-300 bg-[#090E1A] p-3 rounded border border-slate-800/80 space-y-1">
-                    <div className="text-[11px] font-mono text-cyan-400">
-                      Target: <code className="text-slate-200">{req.targetAssetIdentifier}</code>
+                  <div className="text-xs text-[var(--text-primary)] bg-[var(--surface-secondary)] p-3 rounded-md border border-[var(--border-subtle)] space-y-1">
+                    <div className="text-[11px] font-mono text-[var(--accent-primary)]">
+                      Target: <code className="text-[var(--text-primary)]">{req.targetAssetIdentifier}</code>
                     </div>
                     <div>{req.justification}</div>
-                    <div className="text-[11px] text-slate-400">{req.blastRadiusSummary}</div>
+                    <div className="text-[11px] text-[var(--text-secondary)]">{req.blastRadiusSummary}</div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-400">
-                    <div className="flex items-center gap-2">
-                      <UserCheck className="h-3.5 w-3.5 text-cyan-400" />
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <UserCheck className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
                       <span>
-                        Requested by: <strong className="text-slate-200 font-mono">{req.requestedByUid}</strong>
+                        Requested by: <strong className="text-[var(--text-primary)] font-mono">{req.requestedByUid}</strong>
                       </span>
-                      <span className="text-slate-500">· {new Date(req.createdAtMs).toISOString()}</span>
+                      <span className="text-[var(--text-muted)]">· {new Date(req.createdAtMs).toISOString()}</span>
                     </div>
                     {req.approverUid && (
-                      <div className="flex items-center gap-1.5 text-emerald-400 font-mono">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      <div className="flex items-center gap-1.5 text-[var(--status-success)] font-mono font-semibold">
+                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Approver: {req.approverUid}</span>
                       </div>
                     )}
                   </div>
 
-                  <div className="text-[10px] font-mono text-slate-500 flex items-center gap-1.5">
-                    <FileCheck className="h-3 w-3 text-cyan-400" />
+                  <div className="text-[10px] font-mono text-[var(--text-muted)] flex items-center gap-1.5">
+                    <FileCheck className="h-3 w-3 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
                     <span>Dry-Run SHA-256:</span>
-                    <span className="text-cyan-300/80 break-all">{req.dryRunDigestSha256}</span>
+                    <span className="text-[var(--text-secondary)] break-all">{req.dryRunDigestSha256}</span>
                   </div>
 
                   {isPending && (
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2 pt-2 border-t border-slate-800/80">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                      <label htmlFor={`decision-note-${req.id}`} className="sr-only">
+                        {bn ? 'অনুমোদন বা প্রত্যাখ্যান নোট' : 'Review decision notes'}
+                      </label>
                       <input
+                        id={`decision-note-${req.id}`}
                         type="text"
                         value={decisionNotesById[req.id] || ''}
                         onChange={(e) =>
                           setDecisionNotesById((prev) => ({ ...prev, [req.id]: e.target.value }))
                         }
                         placeholder={bn ? 'অনুমোদন/প্রত্যাখ্যান নোট লিখুন...' : 'Review decision notes...'}
-                        className="flex-1 rounded bg-[#090E1A] border border-slate-700 px-2.5 py-1 text-xs text-slate-200"
+                        className="flex-1 min-h-[34px] rounded-md bg-[var(--surface-secondary)] border border-[var(--border-strong)] px-3 py-1 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
                       />
                       <button
                         type="button"
                         disabled={busyId === req.id}
                         onClick={() => void handleDecision(req, 'REJECTED')}
-                        className="px-3 py-1 rounded text-xs font-semibold text-rose-300 border border-rose-900/40 bg-rose-950/20 hover:bg-rose-900/30 cursor-pointer disabled:opacity-50"
+                        className="min-h-[34px] px-3 py-1 rounded-md text-xs font-semibold text-[var(--status-danger)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] hover:opacity-90 cursor-pointer disabled:opacity-50"
                       >
                         {bn ? 'প্রত্যাখ্যান' : 'Reject'}
                       </button>
@@ -464,9 +494,9 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
                         disabled={busyId === req.id || selfBlocked}
                         title={selfBlocked ? 'Four-eyes separation prohibits self-approval' : ''}
                         onClick={() => void handleDecision(req, 'APPROVED')}
-                        className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 cursor-pointer disabled:opacity-40"
+                        className="inline-flex min-h-[34px] items-center gap-1.5 px-3.5 py-1 rounded-md text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 cursor-pointer disabled:opacity-40 transition-colors"
                       >
-                        <Check className="h-3.5 w-3.5" />
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{bn ? 'অনুমোদন দিন' : 'Approve (2nd Officer)'}</span>
                       </button>
                     </div>
@@ -480,3 +510,4 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
     </div>
   );
 };
+

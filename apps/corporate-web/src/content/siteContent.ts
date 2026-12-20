@@ -25,13 +25,14 @@ export const SITE_BRAND = {
     en: 'Defending Digital Sovereignty.',
   },
   supportingStatement: {
-    bn: 'স্বয়ংক্রিয় ইন্টেলিজেন্স। সার্বভৌম ইনফ্রাস্ট্রাকচার। বিশ্বস্ত সাইবার প্রতিরক্ষা।',
-    en: 'Autonomous Intelligence. Sovereign Infrastructure. Trusted Cyber Defense.',
+    bn: 'মানব-অনুমোদিত AI। সার্বভৌম ইনফ্রাস্ট্রাকচার। বিশ্বস্ত সাইবার প্রতিরক্ষা।',
+    en: 'Human-Authorized Intelligence. Sovereign Infrastructure. Trusted Cyber Defense.',
   },
   email: 'info@govshield.ai',
   securityEmail: 'security@govshield.ai',
-  heroImage: '/images/hero-sovereign-defense.jpg',
-  airgapImage: '/images/airgap-vault-topology.jpg',
+  heroImage: '/images/hero-sovereign-defense.webp',
+  airgapImage: '/images/airgap-vault-topology.webp',
+  ogImage: '/images/og-govshield-hero.jpg',
 } as const;
 
 export const ROUTE_SEO: Record<SitePageKey, { title: BiText; description: BiText }> = {
@@ -42,7 +43,7 @@ export const ROUTE_SEO: Record<SitePageKey, { title: BiText; description: BiText
     },
     description: {
       bn: 'ব্যাংক, সরকারি প্রতিষ্ঠান ও ক্রিটিক্যাল ইনফ্রাস্ট্রাকচারের জন্য অন-প্রেমিস ও এয়ার-গ্যাপড সার্বভৌম সাইবার প্রতিরক্ষা প্ল্যাটফর্ম।',
-      en: 'Sovereign on-premises and air-gapped autonomous cyber defense platform engineered for banks, government institutions, and critical infrastructure.',
+      en: 'Sovereign on-premises and air-gapped human-authorized cyber defense platform engineered for banks, government institutions, and critical infrastructure.',
     },
   },
   platform: {
@@ -153,27 +154,27 @@ export const CORE_MODULES: CoreModuleSpec[] = [
     id: 'endpoint',
     index: '01',
     name: 'GOVSHIELD ENDPOINT',
-    stage: { bn: 'আর্কিটেকচার নির্ধারিত · ফেজ ৩ বিল্ড', en: 'Architecture Defined · Phase 3 Build' },
+    stage: { bn: 'ইমপ্লিমেন্টেড ও টেস্টেড · স্টেজিং গেট পেন্ডিং', en: 'Implemented & Tested · Staging Gate Pending' },
     headline: {
       bn: 'নিরাপদ এন্ডপয়েন্ট টেলিমেট্রি ও এজেন্ট ম্যানেজমেন্ট',
       en: 'Secure Endpoint Telemetry & Agent Management',
     },
     summary: {
-      bn: 'লিনাক্স-ফার্স্ট (Ubuntu/RHEL) Go ও eBPF ভিত্তিক লাইটওয়েট এজেন্ট যা নেটওয়ার্ক বিচ্ছিন্ন হলেও লোকাল রিং বাফারে ইভেন্ট সংরক্ষণ করে।',
-      en: 'Linux-first (Ubuntu/RHEL) Go and eBPF endpoint agent with local ring-buffer store-and-forward so telemetry is never lost during network interruptions.',
+      bn: 'লিনাক্স-ফার্স্ট (Ubuntu/RHEL) Go ও eBPF এজেন্ট এবং প্যাসিভ Windows ইভেন্ট কালেক্টর, যা নেটওয়ার্ক বিচ্ছিন্ন হলেও বাউন্ডেড লোকাল রিং বাফারে ইভেন্ট সংরক্ষণ করে।',
+      en: 'Linux-first (Ubuntu/RHEL) Go and eBPF endpoint agent paired with a passive Windows event collector, using a bounded local ring-buffer store-and-forward queue during disconnects.',
     },
     capabilities: [
       { bn: 'ফাইল ইন্টিগ্রিটি (FIM), প্রসেস এক্সিকিউশন ও নেটওয়ার্ক মেটাডেটা', en: 'File integrity (FIM), process execution, and network metadata' },
       { bn: 'প্রতি-এজেন্ট mTLS সার্টিফিকেট ও সাইনড কনফিগারেশন', en: 'Per-agent mTLS identity and cryptographically signed configuration' },
       { bn: 'ডিজাইন টার্গেট: CPU < ২% এবং RAM < ১০০ MB', en: 'Design target: <2% CPU and <100 MB RAM budget' },
     ],
-    techLine: 'Go · eBPF · mTLS · Ring Buffer',
+    techLine: 'Go · eBPF (Linux) · Passive Windows Collector · mTLS',
   },
   {
     id: 'ingest',
     index: '02',
     name: 'GOVSHIELD INGEST',
-    stage: { bn: 'আর্কিটেকচার নির্ধারিত · ফেজ ৩ বিল্ড', en: 'Architecture Defined · Phase 3 Build' },
+    stage: { bn: 'ইমপ্লিমেন্টেড ও টেস্টেড · স্টেজিং গেট পেন্ডিং', en: 'Implemented & Tested · Staging Gate Pending' },
     headline: {
       bn: 'নির্ভরযোগ্য ইভেন্ট কালেকশন ও প্রসেসিং পাইপলাইন',
       en: 'Reliable Event Collection & Processing',
@@ -193,7 +194,7 @@ export const CORE_MODULES: CoreModuleSpec[] = [
     id: 'detect',
     index: '03',
     name: 'GOVSHIELD DETECT',
-    stage: { bn: 'আর্কিটেকচার নির্ধারিত · ফেজ ৩ বিল্ড', en: 'Architecture Defined · Phase 3 Build' },
+    stage: { bn: 'ইমপ্লিমেন্টেড ও টেস্টেড · স্টেজিং গেট পেন্ডিং', en: 'Implemented & Tested · Staging Gate Pending' },
     headline: {
       bn: 'ডিফেনসিভ থ্রেট ডিটেকশন ও অ্যালার্ট কোরিলেশন',
       en: 'Defensive Threat Detection & Alert Correlation',
@@ -213,7 +214,7 @@ export const CORE_MODULES: CoreModuleSpec[] = [
     id: 'intelligence',
     index: '04',
     name: 'GOVSHIELD INTELLIGENCE',
-    stage: { bn: 'আর্কিটেকচার নির্ধারিত · ফেজ ৩ বিল্ড', en: 'Architecture Defined · Phase 3 Build' },
+    stage: { bn: 'ইমপ্লিমেন্টেড ও টেস্টেড · স্টেজিং গেট পেন্ডিং', en: 'Implemented & Tested · Staging Gate Pending' },
     headline: {
       bn: 'লোকাল-হোস্টেড AI নিরাপত্তা বিশ্লেষণ ও বাইলিঙ্গুয়াল রিপোর্টিং',
       en: 'Locally Hosted AI-Assisted Security Analysis',
@@ -253,7 +254,7 @@ export const ARCHITECTURE_LAYERS: ArchitectureLayer[] = [
       en: 'Low-overhead Linux agents collect file integrity, process execution, and network connection telemetry over per-agent mTLS.',
     },
     guarantees: [
-      { bn: 'নেটওয়ার্ক বিচ্ছিন্ন অবস্থায় লোকাল রিং বাফারে ডেটা সুরক্ষিত', en: 'Zero data loss during disconnects via local store-and-forward buffer' },
+      { bn: 'নেটওয়ার্ক বিচ্ছিন্ন অবস্থায় বাউন্ডেড লোকাল রিং-বাফার ও ডিস্ক স্পুলে টেলিমেট্রি সুরক্ষিত', en: 'Resilient local store-and-forward ring buffer & bounded disk spool during disconnects' },
       { bn: 'সাইনড কনফিগ ও ভেরিফায়েড অফলাইন আপডেট', en: 'Cryptographically signed configurations and verified updates' },
     ],
   },
@@ -277,7 +278,7 @@ export const ARCHITECTURE_LAYERS: ArchitectureLayer[] = [
     step: '03',
     name: { bn: 'ডিটেকশন ও লোকাল AI লেয়ার', en: 'Detection & Local AI Layer' },
     components: 'Python FastAPI · Sigma Engine · Local vLLM / Ollama',
-    adr: 'ADR-001 / Phase 7',
+    adr: 'ADR-006',
     description: {
       bn: 'Sigma নিয়ম ও MITRE ATT&CK কোরিলেশন অ্যালার্ট তৈরি করে এবং লোকাল LLM প্রাইভেট ইনফ্রাস্ট্রাকচারেই বাংলা ও ইংরেজি বিশ্লেষণ প্রস্তুত করে।',
       en: 'Sigma rules correlate alerts against MITRE ATT&CK while a local LLM drafts bilingual evidence-grounded summaries inside the customer perimeter.',
@@ -550,8 +551,8 @@ export const LEADERSHIP_ROLES = [
     role: { bn: 'কোর ইঞ্জিনিয়ারিং ও সাইবার থ্রেট স্কোয়াড', en: 'Core Engineering & Cyber Threat Squad' },
     focus: { bn: 'Backend/AI, Frontend/DevOps, Threat Analysis, QA ও Compliance', en: 'Backend/AI, Frontend/DevOps, Threat Analysis, QA & Compliance' },
     summary: {
-      bn: '৫ জন কোর ইঞ্জিনিয়ার থেকে শুরু করে ১২ মাসে ৮+ জন বিশেষজ্ঞের সমন্বিত দল—ডিটেকশন ইঞ্জিনিয়ারিং, পাইলট সাপোর্ট ও ISO 27001 প্রস্তুতিতে নিয়োজিত।',
-      en: 'Structured team scaling from 5 core builders to 8+ specialists by Month 12 across detection engineering, QA automation, pilot operations, and ISO 27001 readiness.',
+      bn: 'ডিটেকশন ইঞ্জিনিয়ারিং, সিকিউর ব্যাকএন্ড আর্কিটেকচার, QA অটোমেশন, পাইলট অপারেশনস এবং ISO/IEC 27001 প্রস্তুতিতে নিবেদিত সমন্বিত বিশেষজ্ঞ দল।',
+      en: 'Dedicated cross-functional engineering squad spanning detection engineering, secure backend systems, QA automation, pilot operations, and ISO/IEC 27001 readiness.',
     },
   },
 ];
@@ -623,7 +624,7 @@ export const ADR_DECISIONS = [
     title: { bn: 'Keycloak OIDC + RBAC/ABAC + বাধ্যতামূলক MFA', en: 'Keycloak OIDC + RBAC/ABAC + Mandatory MFA' },
     rationale: {
       bn: 'এন্টারপ্রাইজ ও সরকারি ডিরেক্টরির সাথে স্ট্যান্ডার্ড ফেডারেশন এবং কনসোল অ্যাক্সেসে শক্তিশালী মাল্টি-ফ্যাক্টর নিয়ন্ত্রণ।',
-      en: 'Standard institutional federation with strict role/attribute access control and MFA across the future enterprise console.',
+      en: 'Standard institutional federation with strict role/attribute access control and MFA across the authenticated enterprise console.',
     },
   },
   {

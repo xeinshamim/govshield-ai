@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
+import { AgencyWorkspaceView } from "@/components/AgencyWorkspaceView";
 import { AlertsWorkbench } from "@/components/AlertsWorkbench";
 import { AuditChainVerifier } from "@/components/AuditChainVerifier";
 import { AuthGate } from "@/components/AuthGate";
 import { ComplianceLicensingView } from "@/components/ComplianceLicensingView";
 import { ConsoleShell } from "@/components/ConsoleShell";
 import { PilotReportView } from "@/components/PilotReportView";
+import { PlatformAdminView } from "@/components/PlatformAdminView";
 import { RulesInspector } from "@/components/RulesInspector";
 import { SessionPanel } from "@/components/SessionPanel";
 import {
@@ -15,9 +17,9 @@ import {
   type ConsoleSection,
 } from "@/context/ConsoleSessionContext";
 
-function AuthenticatedWorkspace() {
+function AuthenticatedWorkspace({ initialSection = "alerts" }: { initialSection?: ConsoleSection }) {
   const { isAuthenticated } = useConsoleSession();
-  const [activeSection, setActiveSection] = useState<ConsoleSection>("alerts");
+  const [activeSection, setActiveSection] = useState<ConsoleSection>(initialSection);
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -66,15 +68,27 @@ function AuthenticatedWorkspace() {
           onRefreshingChange={setRefreshing}
         />
       )}
+      {activeSection === "agency" && (
+        <AgencyWorkspaceView
+          refreshSignal={refreshSignal}
+          onRefreshingChange={setRefreshing}
+        />
+      )}
+      {activeSection === "admin" && (
+        <PlatformAdminView
+          refreshSignal={refreshSignal}
+          onRefreshingChange={setRefreshing}
+        />
+      )}
       {activeSection === "session" && <SessionPanel />}
     </ConsoleShell>
   );
 }
 
-export function ConsoleApp() {
+export function ConsoleApp({ initialSection = "alerts" }: { initialSection?: ConsoleSection } = {}) {
   return (
     <ConsoleSessionProvider>
-      <AuthenticatedWorkspace />
+      <AuthenticatedWorkspace initialSection={initialSection} />
     </ConsoleSessionProvider>
   );
 }

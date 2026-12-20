@@ -55,15 +55,35 @@ export class PostgresClientManager {
     return this.pool;
   }
 
+  public isLocalFallbackAllowed(): boolean {
+    const backend = (process.env.GOVSHIELD_STORAGE_BACKEND || '').trim().toLowerCase();
+    if (backend === 'postgres') {
+      return false;
+    }
+    if (process.env.NODE_ENV !== 'production') {
+      return true;
+    }
+    return (
+      process.env.GOVSHIELD_ALLOW_LOCAL_PERSISTENCE === 'true' ||
+      process.env.GOVSHIELD_ALLOW_LOCAL_JSON_STORE === 'true'
+    );
+  }
+
+  public assertProductionStorageReady(): void {
+    if (!this.isConfigured() && !this.isLocalFallbackAllowed()) {
+      throw new Error(
+        'Production Security Failure: DATABASE_URL (PostgreSQL/TimescaleDB) is required when GOVSHIELD_STORAGE_BACKEND=postgres or in production without explicit local persistence waiver. Fail-closed enforced.',
+      );
+    }
+  }
+
   public async queryParameterized<T extends QueryResultRow = QueryResultRow>(
     sql: string,
     params: readonly unknown[] = [],
   ): Promise<QueryResult<T>> {
     const pool = this.getPool();
     if (!pool) {
-      if (process.env.NODE_ENV === 'production' && process.env.GOVSHIELD_ALLOW_LOCAL_PERSISTENCE !== 'true') {
-        throw new Error('Production Security Failure: DATABASE_URL (PostgreSQL/TimescaleDB) is required in production mode. Fail-closed enforced.');
-      }
+      this.assertProductionStorageReady();
       throw new Error('PostgreSQL connection string (DATABASE_URL / GOVSHIELD_DATABASE_URL) is not configured.');
     }
     return pool.query<T>(sql, [...params]);
@@ -83,9 +103,7 @@ export class PostgresClientManager {
 
     const pool = this.getPool();
     if (!pool) {
-      if (process.env.NODE_ENV === 'production' && process.env.GOVSHIELD_ALLOW_LOCAL_PERSISTENCE !== 'true') {
-        throw new Error('Production Security Failure: DATABASE_URL (PostgreSQL/TimescaleDB) is required in production mode. Fail-closed enforced.');
-      }
+      this.assertProductionStorageReady();
       throw new Error('PostgreSQL connection string (DATABASE_URL / GOVSHIELD_DATABASE_URL) is not configured.');
     }
 
@@ -111,9 +129,7 @@ export class PostgresClientManager {
 
   public async getHealthStatus(): Promise<PostgresHealthStatus> {
     if (!this.isConfigured()) {
-      const localAllowed =
-        process.env.NODE_ENV !== 'production' ||
-        process.env.GOVSHIELD_ALLOW_LOCAL_PERSISTENCE === 'true';
+      const localAllowed = this.isLocalFallbackAllowed();
       return {
         configured: false,
         connected: false,
@@ -122,7 +138,7 @@ export class PostgresClientManager {
         latencyMs: null,
         detail: localAllowed
           ? 'DATABASE_URL unset; sandbox file-backed persistence active for local/preview mode.'
-          : 'FATAL: DATABASE_URL required in production mode. Fail-closed.',
+          : 'FATAL: DATABASE_URL required in production/postgres mode. Fail-closed.',
       };
     }
 

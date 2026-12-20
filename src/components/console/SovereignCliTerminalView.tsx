@@ -22,6 +22,7 @@ import {
   scanSbomLive,
 } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import { StatusBadge } from '../ui/PlatformPrimitives';
 
 interface CommandOutput {
   id: string;
@@ -277,18 +278,16 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-slate-800 bg-[#0F172A] p-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <Terminal className="h-4 w-4 text-cyan-400" />
-            <h2 className="text-sm font-bold text-slate-100">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Terminal className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
               {bn ? 'সভরেইন লাইভ অপারেটর সিএলআই টার্মিনাল' : 'Sovereign Live Operator CLI'}
             </h2>
-            <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-mono text-emerald-300 border border-emerald-500/30">
-              REAL API SHELL
-            </span>
+            <StatusBadge label="REAL API SHELL" tone="nominal" />
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)]">
             {bn
               ? 'সকল কমান্ড সরাসরি ব্যাকএন্ড API এবং টেন্যান্ট ফায়ারস্টোর ডাটার উপর বাস্তব কাজ সম্পাদন করে।'
               : 'Every command executes real backend API calls and live tenant-scoped Firestore queries.'}
@@ -302,7 +301,7 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
               type="button"
               disabled={running}
               onClick={() => void executeCommand(c)}
-              className="px-2 py-1 rounded bg-[#162033] border border-slate-700/80 text-[10px] font-mono text-cyan-300 hover:border-cyan-500 hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+              className="min-h-[30px] px-2.5 py-1 rounded-md bg-[var(--surface-secondary)] border border-[var(--border-strong)] text-[11px] font-mono text-[var(--accent-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
             >
               $ {c}
             </button>
@@ -310,20 +309,21 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
         </div>
       </div>
 
-      <div className="rounded-lg border border-slate-800 bg-[#070B14] shadow-2xl overflow-hidden font-mono text-xs">
-        <div className="flex items-center justify-between px-4 py-2.5 bg-[#0D1426] border-b border-slate-800">
-          <div className="flex items-center gap-2">
+      {/* Interactive CLI terminal intentionally maintains dark console contrast in both Light and Dark themes */}
+      <div className="gs-dark-terminal rounded-lg border border-[var(--border-strong)] bg-[#070B14] text-slate-100 shadow-lg overflow-hidden font-mono text-xs">
+        <div className="gs-dark-terminal flex items-center justify-between px-4 py-2.5 bg-[#0D1426] border-b border-slate-800">
+          <div className="flex items-center gap-2 min-w-0">
             <Terminal className="h-3.5 w-3.5 text-cyan-400 shrink-0" aria-hidden="true" />
-            <span className="text-xs text-slate-300">
+            <span className="text-xs text-slate-200 truncate">
               {verifiedSession?.identity.email || 'operator'}@{tenantId}: ~
             </span>
           </div>
           <button
             type="button"
             onClick={() => setHistory([])}
-            className="text-xs text-slate-300 hover:text-white cursor-pointer"
+            className="text-xs text-slate-300 hover:text-white cursor-pointer shrink-0"
           >
-            Clear Screen
+            {bn ? 'স্ক্রিন ক্লিয়ার' : 'Clear Screen'}
           </button>
         </div>
 
@@ -333,11 +333,11 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
               <div className="flex items-center gap-2 text-cyan-400">
                 <span className="text-emerald-400 font-bold">govshield@live:~$</span>
                 <span className="text-slate-100 font-semibold">{item.command}</span>
-                <span className="text-[10px] text-slate-600 ml-auto">{item.timestamp}</span>
+                <span className="text-[10px] text-slate-400 ml-auto">{item.timestamp}</span>
               </div>
               <div
                 className={`pl-4 space-y-0.5 leading-relaxed whitespace-pre-wrap break-all ${
-                  item.isError ? 'text-rose-400' : 'text-slate-300'
+                  item.isError ? 'text-rose-400' : 'text-slate-200'
                 }`}
               >
                 {item.output.map((line, lIdx) => (
@@ -348,10 +348,11 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
           ))}
 
           <div className="flex items-center gap-2 text-cyan-400 pt-1">
-            <span className="text-emerald-400 font-bold shrink-0">
+            <label htmlFor="sovereign-cli-input" className="text-emerald-400 font-bold shrink-0">
               {running ? 'running...' : 'govshield@live:~$'}
-            </span>
+            </label>
             <input
+              id="sovereign-cli-input"
               type="text"
               disabled={running}
               value={inputVal}
@@ -361,8 +362,9 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
                   void executeCommand(inputVal);
                 }
               }}
+              aria-label={bn ? 'অপারেটর সিএলআই কমান্ড ইনপুট' : 'Operator CLI command input'}
               placeholder="type live command (e.g. status, verify-worm, tls bangladesh.gov.bd, asn AS17494)..."
-              className="flex-1 bg-transparent text-slate-100 focus:outline-hidden placeholder-slate-600 text-xs"
+              className="flex-1 bg-transparent text-slate-100 focus:outline-none placeholder:text-slate-500 text-xs"
               autoFocus
             />
           </div>

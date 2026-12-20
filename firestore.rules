@@ -52,16 +52,35 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/tenants/$(tenantId));
     }
 
-    function isTenantMember(tenantId) {
+    function isTenantOwner(tenantId) {
       return isVerified() &&
-        exists(/databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid)).data.status == 'ACTIVE';
+        exists(/databases/$(database)/documents/tenants/$(tenantId)) &&
+        get(/databases/$(database)/documents/tenants/$(tenantId)).data.ownerId == request.auth.uid;
+    }
+
+    function isTenantMember(tenantId) {
+      return isVerified() && (
+        (
+          exists(/databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid)).data.status == 'ACTIVE'
+        ) || (
+          isTenantOwner(tenantId) &&
+          !exists(/databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid))
+        )
+      );
     }
 
     function isTenantAdmin(tenantId) {
       return isPlatformAdmin() || (
-        isTenantMember(tenantId) &&
-        get(/databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid)).data.role in ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN']
+        isTenantMember(tenantId) && (
+          (
+            exists(/databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid)).data.role in ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN']
+          ) || (
+            isTenantOwner(tenantId) &&
+            !exists(/databases/$(database)/documents/tenants/$(tenantId)/memberships/$(request.auth.uid))
+          )
+        )
       );
     }
 
@@ -2386,7 +2405,7 @@ service cloud.firestore {
 
     // --- Collection: /tenants/{tenantId} (Phases 1–3) ---
     match /tenants/{tenantId} {
-      allow get: if isValidId(tenantId) && (isPlatformAdmin() || isTenantMember(tenantId));
+      allow get: if isValidId(tenantId) && (isPlatformAdmin() || isTenantOwner(tenantId) || isTenantMember(tenantId));
 
       allow list: if isPlatformAdmin() || (
         isVerified() && resource.data.ownerId == request.auth.uid
@@ -3083,7 +3102,7 @@ service cloud.firestore {
               existing().lastTestPassed == true &&
               isValidSha256(existing().lastTestReportSha256) &&
               incoming().approvedBy == request.auth.uid &&
-              (request.auth.uid != existing().createdBy || isPlatformAdmin()) &&
+              request.auth.uid != existing().createdBy &&
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'status',
                 'approvedBy',
@@ -3223,7 +3242,7 @@ service cloud.firestore {
                 (incoming().humanSignOffStatus == 'REJECTED' && incoming().status == 'ANALYZING')
               ) &&
               incoming().signedOffBy == request.auth.uid &&
-              (request.auth.uid != existing().createdBy || isPlatformAdmin()) &&
+              request.auth.uid != existing().createdBy &&
               incoming().signOffNotes.size() >= 6 &&
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'status',
@@ -3350,7 +3369,7 @@ service cloud.firestore {
           existing().reviewStatus == 'PENDING_REVIEW' &&
           incoming().reviewStatus in ['APPROVED', 'REJECTED'] &&
           incoming().reviewedBy == request.auth.uid &&
-          (request.auth.uid != existing().createdBy || isPlatformAdmin()) &&
+          request.auth.uid != existing().createdBy &&
           incoming().reviewNotes.size() >= 4 &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'reviewStatus',
@@ -3539,7 +3558,7 @@ service cloud.firestore {
               isTenantAdmin(tenantId) &&
               incoming().status == 'RISK_ACCEPTED' &&
               incoming().riskAcceptedBy == request.auth.uid &&
-              (request.auth.uid != existing().createdBy || isPlatformAdmin()) &&
+              request.auth.uid != existing().createdBy &&
               incoming().riskAcceptanceReason.size() >= 8 &&
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'status',
@@ -3720,7 +3739,7 @@ service cloud.firestore {
               isTenantAdmin(tenantId) &&
               incoming().status in ['APPROVED', 'REJECTED'] &&
               incoming().approverUid == request.auth.uid &&
-              (request.auth.uid != existing().requestedByUid || isPlatformAdmin()) &&
+              request.auth.uid != existing().requestedByUid &&
               incoming().decisionNotes.size() >= 6 &&
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'status',
@@ -3908,7 +3927,7 @@ service cloud.firestore {
               isTenantAdmin(tenantId) &&
               incoming().status == 'VERIFIED' &&
               incoming().approvedByUid == request.auth.uid &&
-              (request.auth.uid != existing().createdBy || isPlatformAdmin()) &&
+              request.auth.uid != existing().createdBy &&
               incoming().signOffNotes.size() >= 6 &&
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'status',

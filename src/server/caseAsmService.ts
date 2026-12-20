@@ -276,7 +276,7 @@ export class CaseAsmService {
     const dossierObjectKey = `cases/${c.id}.court-dossier.json`;
 
     // Commit to immutable WORM vault
-    wormObjectStore.putWormObject({
+    await wormObjectStore.putWormObjectAsync({
       tenantId: input.tenantId,
       objectKey: dossierObjectKey,
       content: Buffer.from(dossierPayload, 'utf8'),

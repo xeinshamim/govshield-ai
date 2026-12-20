@@ -18,7 +18,9 @@ import {
 import {
   createSovereignTenant,
   fetchVerifiedSession,
+  type FirestoreAdminAuthority,
   listAccessibleTenants,
+  resolveFirestoreTenantAdmin,
   TenantRecord,
   VerifiedSessionResponse,
 } from '../../lib/foundationStore';
@@ -68,6 +70,12 @@ import {
   VulnStatus,
 } from '../../shared/threatVulnSchema';
 import { SiemSeverity } from '../../shared/siemSchema';
+import {
+  EmptyState,
+  LoadingSkeleton,
+  ModalDialog,
+  WorkflowGuidanceBanner,
+} from '../ui/PlatformPrimitives';
 
 export type IntelVulnSubTab = 'feeds_iocs' | 'correlation' | 'vulnerabilities' | 'campaigns';
 
@@ -77,26 +85,26 @@ interface ThreatIntelVulnPanelProps {
 }
 
 const PRIORITY_BADGE: Record<VulnPriorityTier, string> = {
-  P1_EMERGENCY: 'border-rose-500/50 bg-rose-500/20 text-rose-200',
-  P2_URGENT: 'border-orange-500/45 bg-orange-500/15 text-orange-200',
-  P3_SCHEDULED: 'border-amber-500/45 bg-amber-500/15 text-amber-200',
-  P4_MONITOR: 'border-cyan-500/40 bg-cyan-500/15 text-cyan-200',
+  P1_EMERGENCY: 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
+  P2_URGENT: 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  P3_SCHEDULED: 'border-[var(--status-warning-border)] bg-[var(--surface-secondary)] text-[var(--status-warning)]',
+  P4_MONITOR: 'border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info)]',
 };
 
 const TLP_BADGE: Record<TlpLevel, string> = {
-  TLP_CLEAR: 'border-slate-500/50 bg-slate-800 text-slate-200',
-  TLP_GREEN: 'border-emerald-500/45 bg-emerald-500/15 text-emerald-300',
-  TLP_AMBER: 'border-amber-500/45 bg-amber-500/15 text-amber-300',
-  TLP_AMBER_STRICT: 'border-orange-500/50 bg-orange-500/15 text-orange-300',
-  TLP_RED: 'border-rose-500/55 bg-rose-950/60 text-rose-200',
+  TLP_CLEAR: 'border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-primary)]',
+  TLP_GREEN: 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
+  TLP_AMBER: 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  TLP_AMBER_STRICT: 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  TLP_RED: 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
 };
 
 const SEVERITY_BADGE: Record<SiemSeverity, string> = {
-  CRITICAL: 'border-rose-500/45 bg-rose-500/15 text-rose-300',
-  HIGH: 'border-orange-500/45 bg-orange-500/15 text-orange-300',
-  MEDIUM: 'border-amber-500/45 bg-amber-500/15 text-amber-300',
-  LOW: 'border-cyan-500/45 bg-cyan-500/15 text-cyan-300',
-  INFO: 'border-slate-600 bg-slate-800 text-slate-300',
+  CRITICAL: 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
+  HIGH: 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  MEDIUM: 'border-[var(--status-warning-border)] bg-[var(--surface-secondary)] text-[var(--status-warning)]',
+  LOW: 'border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info)]',
+  INFO: 'border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-secondary)]',
 };
 
 function triggerJsonDownload(filename: string, payload: unknown): void {
@@ -124,6 +132,11 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
 
   const [subTab, setSubTab] = useState<IntelVulnSubTab>(initialSubTab);
   const [session, setSession] = useState<VerifiedSessionResponse | null>(null);
+  const [fsAuthority, setFsAuthority] = useState<FirestoreAdminAuthority>({
+    isFirestorePlatformAdmin: false,
+    isFirestoreTenantAdmin: false,
+    membershipRole: null,
+  });
   const [tenants, setTenants] = useState<TenantRecord[]>([]);
   const [activeTenantId, setActiveTenantId] = useState<string>('');
   const activeTenantIdRef = useRef<string>('');
@@ -248,8 +261,23 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
       setActiveTenantId(chosenTenant);
 
       if (chosenTenant) {
+        const tenantRec = accessible.find((t) => t.tenantId === chosenTenant);
+        const resolvedFs = await resolveFirestoreTenantAdmin(chosenTenant);
+        const isOwnerWithoutMembership =
+          Boolean(tenantRec) &&
+          tenantRec?.ownerId === sess.identity.uid &&
+          resolvedFs.membershipRole === null;
+        setFsAuthority({
+          ...resolvedFs,
+          isFirestoreTenantAdmin: resolvedFs.isFirestoreTenantAdmin || isOwnerWithoutMembership,
+        });
         await loadTenantIntelData(chosenTenant);
       } else {
+        setFsAuthority({
+          isFirestorePlatformAdmin: false,
+          isFirestoreTenantAdmin: false,
+          membershipRole: null,
+        });
         setFeeds([]);
         setIocs([]);
         setVulns([]);
@@ -278,6 +306,16 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
     setErrorMsg(null);
     setLoading(true);
     try {
+      const tenantRec = tenants.find((t) => t.tenantId === tenantId);
+      const resolvedFs = await resolveFirestoreTenantAdmin(tenantId);
+      const isOwnerWithoutMembership =
+        Boolean(tenantRec) &&
+        tenantRec?.ownerId === session?.identity.uid &&
+        resolvedFs.membershipRole === null;
+      setFsAuthority({
+        ...resolvedFs,
+        isFirestoreTenantAdmin: resolvedFs.isFirestoreTenantAdmin || isOwnerWithoutMembership,
+      });
       await loadTenantIntelData(tenantId);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to switch tenant.');
@@ -491,9 +529,37 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
     nextStatus: VulnStatus,
   ) => {
     if (!activeTenantId) return;
-    setBusy(true);
     setErrorMsg(null);
     setNotice(null);
+
+    if (nextStatus === 'RISK_ACCEPTED') {
+      if (!fsAuthority.isFirestoreTenantAdmin) {
+        setErrorMsg(
+          bn
+            ? `ঝুঁকি গ্রহণ (RISK_ACCEPTED) করতে টেন্যান্ট ${activeTenantId}-এ সক্রিয় ORG_ADMIN বা PLATFORM_SUPER_ADMIN অনুমোদন প্রয়োজন।`
+            : `Accepting vulnerability risk (RISK_ACCEPTED) requires active ORG_ADMIN or PLATFORM_SUPER_ADMIN authority in tenant ${activeTenantId}.`,
+        );
+        return;
+      }
+      if (v.createdBy === currentUid) {
+        setErrorMsg(
+          bn
+            ? 'কঠোর ৪-আইজ নীতি: নিজের তৈরি করা ভলনারেবিলিটির ঝুঁকি নিজে গ্রহণ করা যায় না (কোনো রোলের ছাড় নেই)। দ্বিতীয় একজন অ্যাডমিন দিয়ে অনুমোদন করুন।'
+            : 'Strict Four-Eyes Policy: Creators cannot accept risk on their own vulnerability findings (no role exemption). Have a second admin approve it.',
+        );
+        return;
+      }
+      if ((riskReasonMap[v.id] || '').trim().length < 8) {
+        setErrorMsg(
+          bn
+            ? 'ঝুঁকি গ্রহণের জন্য ন্যূনতম ৮ অক্ষরের কারণ লিখুন।'
+            : 'Risk acceptance requires at least 8 characters of justification.',
+        );
+        return;
+      }
+    }
+
+    setBusy(true);
     try {
       await updateVulnerabilityWorkflow({
         tenantId: activeTenantId,
@@ -510,7 +576,14 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
           : `Updated ${v.cveId} status to ${nextStatus}.`,
       );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update vulnerability status.');
+      const raw = err instanceof Error ? err.message : 'Failed to update vulnerability status.';
+      setErrorMsg(
+        raw.includes('Missing or insufficient permissions')
+          ? bn
+            ? 'অনুমোদন নীতি এই আপডেটটি প্রত্যাখ্যান করেছে। RISK_ACCEPTED-এর জন্য সক্রিয় ORG_ADMIN বা Platform Super Admin অনুমোদন ও ভিন্ন রিভিউয়ার আবশ্যক।'
+            : `Authorization policy denied updating ${v.cveId}. Ensure active tenant membership, or for RISK_ACCEPTED ensure active ORG_ADMIN or Platform Super Admin authority and an independent reviewer.`
+          : raw,
+      );
     } finally {
       setBusy(false);
     }
@@ -566,29 +639,29 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
   return (
     <div className="space-y-5">
       {/* Header Banner */}
-      <div className="rounded-lg border border-slate-800 bg-[#0D1426] p-4 sm:p-5">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-              <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-semibold text-emerald-300">
+              <span className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-0.5 font-semibold text-[var(--status-success)]">
                 PHASE 6 · REAL PERSISTED
               </span>
-              <span className="rounded border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 text-cyan-300">
+              <span className="rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-2 py-0.5 font-semibold text-[var(--status-info)]">
                 STIX 2.1 · TLP GOVERNANCE
               </span>
-              <span className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-amber-300">
+              <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 font-semibold text-[var(--status-warning)]">
                 CVSS · EPSS · KEV · CII SLA
               </span>
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-100 flex items-center gap-2">
-              <Radio className="h-5 w-5 text-cyan-400 shrink-0" />
+            <h2 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] flex items-center gap-2">
+              <Radio className="h-5 w-5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
               <span>
                 {bn
                   ? 'থ্রেট ইন্টেলিজেন্স (STIX 2.1) ও ভালনারেবিলিটি ম্যানেজমেন্ট'
                   : 'Threat Intelligence (STIX 2.1) & Vulnerability Management'}
               </span>
             </h2>
-            <p className="text-xs text-slate-400 max-w-3xl">
+            <p className="text-xs text-[var(--text-secondary)] max-w-3xl">
               {bn
                 ? 'BGD-CIRT ও STIX 2.1 IOC ইনজেশন, SHA-256 ডিডুপ্লিকেশন, অ্যাসেট ও OCSF ইভেন্ট কোরিলেশন, CII ঝুঁকি স্কোরিং এবং SLA প্যাচিং ক্যাম্পেইন ট্র্যাকিং।'
                 : 'STIX 2.1 indicator ingestion with SHA-256 deduplication, TLP-governed sharing, live correlation against Phase 2 assets and Phase 3 OCSF events, and CVSS/EPSS/KEV/CII vulnerability SLA orchestration.'}
@@ -601,7 +674,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                 aria-label="Select Tenant Workspace"
                 value={activeTenantId}
                 onChange={(e) => void handleSwitchTenant(e.target.value)}
-                className="rounded-md border border-slate-700 bg-[#0A0F1E] px-3 py-1.5 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
+                className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
               >
                 {tenants.map((t) => (
                   <option key={t.tenantId} value={t.tenantId}>
@@ -614,9 +687,9 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleBootstrapDefaultTenant()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {bn ? 'ডিফল্ট SOC টেন্যান্ট তৈরি করুন' : 'Provision Default SOC Tenant'}
               </button>
             ) : null}
@@ -625,9 +698,9 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
               type="button"
               disabled={loading || busy}
               onClick={() => void refreshAll()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/40 hover:text-cyan-300 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-50 cursor-pointer"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               {bn ? 'রিফ্রেশ' : 'Refresh'}
             </button>
           </div>
@@ -635,57 +708,76 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
 
         {/* KPI Strip */}
         <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-md border border-slate-800 bg-[#0A0F1E] p-3">
-            <div className="text-[11px] font-mono text-slate-400">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
+            <div className="text-[11px] font-mono text-[var(--text-secondary)]">
               {bn ? 'থ্রেট ফিড' : 'REGISTERED FEEDS'}
             </div>
-            <div className="mt-1 text-xl font-bold text-slate-100">{feeds.length}</div>
+            <div className="mt-1 text-xl font-bold text-[var(--text-primary)] tabular-nums">{feeds.length}</div>
           </div>
-          <div className="rounded-md border border-slate-800 bg-[#0A0F1E] p-3">
-            <div className="text-[11px] font-mono text-slate-400">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
+            <div className="text-[11px] font-mono text-[var(--text-secondary)]">
               {bn ? 'সক্রিয় STIX IOC' : 'ACTIVE STIX IOCS'}
             </div>
-            <div className="mt-1 text-xl font-bold text-cyan-300">{activeIocCount}</div>
+            <div className="mt-1 text-xl font-bold text-[var(--accent-primary)] tabular-nums">{activeIocCount}</div>
           </div>
-          <div className="rounded-md border border-slate-800 bg-[#0A0F1E] p-3">
-            <div className="text-[11px] font-mono text-slate-400">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
+            <div className="text-[11px] font-mono text-[var(--text-secondary)]">
               {bn ? 'P1 জরুরি CVE' : 'OPEN P1 EMERGENCY CVES'}
             </div>
-            <div className="mt-1 text-xl font-bold text-rose-300">{p1VulnCount}</div>
+            <div className="mt-1 text-xl font-bold text-[var(--status-danger)] tabular-nums">{p1VulnCount}</div>
           </div>
-          <div className="rounded-md border border-slate-800 bg-[#0A0F1E] p-3">
-            <div className="text-[11px] font-mono text-slate-400">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
+            <div className="text-[11px] font-mono text-[var(--text-secondary)]">
               {bn ? 'রিমেডিয়েশন ক্যাম্পেইন' : 'REMEDIATION CAMPAIGNS'}
             </div>
-            <div className="mt-1 text-xl font-bold text-emerald-300">{campaigns.length}</div>
+            <div className="mt-1 text-xl font-bold text-[var(--status-success)] tabular-nums">{campaigns.length}</div>
           </div>
         </div>
       </div>
 
+      <WorkflowGuidanceBanner
+        title={bn ? 'থ্রেট ইন্টেল ও ভালনারেবিলিটি ওয়ার্কফ্লো' : 'Threat Intel & Vulnerability Workflow'}
+        description={
+          bn
+            ? 'সক্রিয় STIX 2.1 ফিড নিবন্ধন করুন, IOC ইনজেস্ট করে লাইভ অ্যাসেট ও SIEM ইভেন্টের সাথে কোরিলেট করুন এবং CII ঝুঁকি স্কোরিংসহ প্যাচ ক্যাম্পেইন পরিচালনা করুন।'
+            : 'Register an active STIX 2.1 feed, deduplicate indicators under TLP governance, correlate against live assets/OCSF telemetry, and enforce CVE patching SLAs.'
+        }
+        steps={
+          bn
+            ? ['ফিড নিবন্ধন', 'STIX 2.1 ইনজেস্ট', 'IOC কোরিলেশন', 'CVE স্কোরিং ও SLA']
+            : ['Register Feed', 'Ingest STIX 2.1', 'Correlate Telemetry', 'Score CVEs & SLA']
+        }
+      />
+
       {/* Feedback Banners */}
       {errorMsg && (
-        <div className="rounded-md border border-rose-500/45 bg-rose-950/35 px-4 py-3 text-xs text-rose-200 flex items-start gap-2.5">
-          <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+        <div role="alert" className="rounded-md border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-xs text-[var(--status-danger)] flex items-start gap-2.5">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="flex-1">{errorMsg}</div>
         </div>
       )}
       {notice && (
-        <div className="rounded-md border border-emerald-500/40 bg-emerald-950/30 px-4 py-3 text-xs text-emerald-200 flex items-start gap-2.5">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+        <div role="status" className="rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-3 text-xs text-[var(--status-success)] flex items-start gap-2.5">
+          <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="flex-1">{notice}</div>
         </div>
       )}
 
-      {!activeTenantId ? (
-        <div className="rounded-lg border border-slate-800 bg-[#0D1426] p-6 text-center text-xs text-slate-400">
-          {bn
-            ? 'কোনো সক্রিয় টেন্যান্ট পাওয়া যায়নি। প্রথমে Phase 1 ফাউন্ডেশনে একটি টেন্যান্ট তৈরি করুন।'
-            : 'No accessible sovereign tenant found. Provision or join a tenant in Phase 1 Foundation first.'}
-        </div>
+      {loading && feeds.length === 0 && vulns.length === 0 ? (
+        <LoadingSkeleton rows={5} />
+      ) : !activeTenantId ? (
+        <EmptyState
+          title={bn ? 'কোনো সক্রিয় টেন্যান্ট নেই' : 'No Accessible Tenant Workspace'}
+          description={
+            bn
+              ? 'কোনো সক্রিয় টেন্যান্ট পাওয়া যায়নি। প্রথমে Phase 1 ফাউন্ডেশনে একটি টেন্যান্ট তৈরি করুন।'
+              : 'No accessible sovereign tenant found. Provision or join a tenant in Phase 1 Foundation first.'
+          }
+        />
       ) : (
         <>
           {/* Sub-Tabs */}
-          <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-2">
+          <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2">
             {[
               {
                 id: 'feeds_iocs' as const,
@@ -721,11 +813,11 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   onClick={() => setSubTab(tab.id)}
                   className={`inline-flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'border-cyan-500/45 bg-cyan-500/15 text-cyan-200'
-                      : 'border-slate-800 bg-[#0D1426] text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                      ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{bn ? tab.labelBn : tab.labelEn}</span>
                 </button>
               );
@@ -736,13 +828,13 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
           {subTab === 'feeds_iocs' && (
             <div className="space-y-4">
               {/* Threat Feeds Section */}
-              <div className="rounded-lg border border-slate-800 bg-[#0D1426] p-4 space-y-3">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-bold text-slate-100">
+                    <h3 className="text-sm font-bold text-[var(--text-primary)]">
                       {bn ? 'নিবন্ধিত থ্রেট ইন্টেলিজেন্স ফিড' : 'Registered Threat Intelligence Feeds'}
                     </h3>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       {bn
                         ? 'কেবল Tenant Admin / Platform Admin নতুন ফিড নিবন্ধন বা বাতিল করতে পারবেন।'
                         : 'Only Tenant Admins / Platform Admins can register or revoke sovereign intelligence feeds.'}
@@ -750,39 +842,50 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setShowFeedForm((p) => !p)}
-                    className="inline-flex items-center gap-1.5 rounded border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+                    onClick={() => setShowFeedForm(true)}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     {bn ? 'নতুন ফিড নিবন্ধন' : 'Register Threat Feed'}
                   </button>
                 </div>
 
-                {showFeedForm && (
+                <ModalDialog
+                  open={showFeedForm}
+                  onClose={() => setShowFeedForm(false)}
+                  title={bn ? 'নতুন থ্রেট ইন্টেলিজেন্স ফিড নিবন্ধন' : 'Register Sovereign Threat Intelligence Feed'}
+                  subtitle={
+                    bn
+                      ? 'STIX 2.1 / TAXII 2.1 সোর্স এবং ডিফল্ট TLP সীমা নির্ধারণ করুন।'
+                      : 'Configure source type, endpoint reference, trust score, and default TLP marking.'
+                  }
+                  closeLabel={bn ? 'বন্ধ করুন' : 'Close'}
+                  maxWidthClass="max-w-2xl"
+                >
                   <form
                     onSubmit={(e) => void handleCreateFeed(e)}
-                    className="rounded-md border border-slate-800 bg-[#0A0F1E] p-3.5 space-y-3"
+                    className="space-y-3"
                   >
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div>
-                        <label className="block text-[11px] text-slate-400 mb-1">
+                        <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                           {bn ? 'ফিডের নাম' : 'Feed Name'}
                         </label>
                         <input
                           required
                           value={feedName}
                           onChange={(e) => setFeedName(e.target.value)}
-                          className="w-full rounded border border-slate-700 bg-[#0D1426] px-2.5 py-1.5 text-xs text-slate-100"
+                          className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-slate-400 mb-1">
+                        <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                           {bn ? 'সোর্সের ধরন' : 'Source Type'}
                         </label>
                         <select
                           value={feedSourceType}
                           onChange={(e) => setFeedSourceType(e.target.value as ThreatFeedSourceType)}
-                          className="w-full rounded border border-slate-700 bg-[#0D1426] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                          className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                         >
                           {THREAT_FEED_SOURCE_TYPES.map((s) => (
                             <option key={s} value={s}>
@@ -792,13 +895,13 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[11px] text-slate-400 mb-1">
+                        <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                           {bn ? 'ডিফল্ট TLP' : 'Default TLP'}
                         </label>
                         <select
                           value={feedTlp}
                           onChange={(e) => setFeedTlp(e.target.value as TlpLevel)}
-                          className="w-full rounded border border-slate-700 bg-[#0D1426] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                          className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                         >
                           {TLP_LEVEL_VALUES.map((tlp) => (
                             <option key={tlp} value={tlp}>
@@ -810,18 +913,18 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="md:col-span-2">
-                        <label className="block text-[11px] text-slate-400 mb-1">
+                        <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                           {bn ? 'TAXII / অ্যাডভাইজরি রেফারেন্স URI' : 'TAXII / Advisory Endpoint Reference'}
                         </label>
                         <input
                           required
                           value={feedEndpoint}
                           onChange={(e) => setFeedEndpoint(e.target.value)}
-                          className="w-full rounded border border-slate-700 bg-[#0D1426] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                          className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-slate-400 mb-1">
+                        <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                           {bn ? 'ট্রাস্ট স্কোর (০–১০০)' : 'Trust Score (0–100)'}
                         </label>
                         <input
@@ -830,47 +933,47 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                           max={100}
                           value={feedTrust}
                           onChange={(e) => setFeedTrust(Number(e.target.value))}
-                          className="w-full rounded border border-slate-700 bg-[#0D1426] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                          className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                         />
                       </div>
                     </div>
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
                       <button
                         type="button"
                         onClick={() => setShowFeedForm(false)}
-                        className="rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-300 cursor-pointer"
+                        className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] cursor-pointer"
                       >
                         {bn ? 'বাতিল' : 'Cancel'}
                       </button>
                       <button
                         type="submit"
                         disabled={busy}
-                        className="rounded border border-emerald-500/45 bg-emerald-500/20 px-4 py-1.5 text-xs font-semibold text-emerald-200 cursor-pointer"
+                        className="rounded-md border border-[var(--status-success)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
                       >
                         {bn ? 'ফিড সংরক্ষণ করুন' : 'Save Feed'}
                       </button>
                     </div>
                   </form>
-                )}
+                </ModalDialog>
 
                 {feeds.length > 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                     {feeds.map((f) => (
                       <div
                         key={f.id}
-                        className="rounded border border-slate-800 bg-[#0A0F1E] p-3 flex items-center justify-between gap-3 text-xs"
+                        className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 flex items-center justify-between gap-3 text-xs"
                       >
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-slate-100 truncate">{f.name}</span>
-                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${TLP_BADGE[f.defaultTlp]}`}>
+                            <span className="font-semibold text-[var(--text-primary)] truncate">{f.name}</span>
+                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${TLP_BADGE[f.defaultTlp]}`}>
                               {f.defaultTlp}
                             </span>
-                            <span className="font-mono text-[10px] text-emerald-300">
+                            <span className="font-mono text-[10px] font-semibold text-[var(--status-success)]">
                               {f.status}
                             </span>
                           </div>
-                          <div className="text-[11px] font-mono text-slate-400 truncate">
+                          <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate tabular-nums">
                             {f.sourceType} · Trust {f.trustScore}/100 · Ingested {f.ingestedCount}
                           </div>
                         </div>
@@ -886,7 +989,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                 actorRole,
                               }).then(() => loadTenantIntelData(activeTenantId))
                             }
-                            className="rounded border border-slate-700 px-2.5 py-1 text-[11px] font-mono text-slate-300 hover:border-cyan-500/40 cursor-pointer shrink-0"
+                            className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-mono text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer shrink-0 disabled:opacity-50"
                           >
                             {f.status === 'ACTIVE' ? 'Pause' : 'Resume'}
                           </button>
@@ -900,11 +1003,11 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
               {/* STIX 2.1 Bundle Ingestion Panel */}
               <form
                 onSubmit={(e) => void handleIngestStix(e)}
-                className="rounded-lg border border-slate-800 bg-[#0D1426] p-4 space-y-3"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-mono font-bold text-cyan-300 flex items-center gap-1.5">
-                    <Upload className="h-4 w-4" />
+                  <div className="text-xs font-mono font-bold text-[var(--accent-primary)] flex items-center gap-1.5">
+                    <Upload className="h-4 w-4" aria-hidden="true" />
                     <span>
                       {bn
                         ? 'STIX 2.1 বান্ডেল ইনজেশন ও SHA-256 ডিডুপ্লিকেশন'
@@ -914,7 +1017,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setStixJsonInput(SAMPLE_STIX_BUNDLE_JSON)}
-                    className="text-[11px] font-mono text-cyan-400 hover:underline cursor-pointer"
+                    className="text-[11px] font-mono font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
                   >
                     {bn ? 'নমুনা BGD-CIRT STIX 2.1 বান্ডেল ভরুন' : 'Load Sample BGD-CIRT STIX 2.1 Bundle'}
                   </button>
@@ -922,14 +1025,14 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
+                    <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                       {bn ? 'লক্ষ্য সক্রিয় ফিড' : 'Target ACTIVE Feed'}
                     </label>
                     <select
                       required
                       value={ingestFeedId}
                       onChange={(e) => setIngestFeedId(e.target.value)}
-                      className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                      className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                     >
                       <option value="">{bn ? 'ফিড নির্বাচন করুন...' : 'Select feed...'}</option>
                       {feeds.map((f) => (
@@ -940,13 +1043,13 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
+                    <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                       {bn ? 'TLP স্তর' : 'TLP Marking'}
                     </label>
                     <select
                       value={ingestTlp}
                       onChange={(e) => setIngestTlp(e.target.value as TlpLevel)}
-                      className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                      className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                     >
                       {TLP_LEVEL_VALUES.map((t) => (
                         <option key={t} value={t}>
@@ -956,7 +1059,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
+                    <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                       {bn ? 'মেয়াদ (দিন)' : 'Indicator TTL (Days)'}
                     </label>
                     <input
@@ -965,7 +1068,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       max={365}
                       value={ingestTtlDays}
                       onChange={(e) => setIngestTtlDays(Number(e.target.value))}
-                      className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                      className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                     />
                   </div>
                 </div>
@@ -975,7 +1078,8 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   required
                   value={stixJsonInput}
                   onChange={(e) => setStixJsonInput(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-[#090D1A] p-2.5 text-[11px] font-mono text-slate-200"
+                  aria-label={bn ? 'STIX 2.1 JSON বান্ডেল' : 'STIX 2.1 JSON bundle payload'}
+                  className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--code-bg)] p-3 text-[11px] font-mono text-[var(--code-text)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -984,7 +1088,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       aria-label="Max TLP Export Boundary"
                       value={exportMaxTlp}
                       onChange={(e) => setExportMaxTlp(e.target.value as TlpLevel)}
-                      className="rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-200"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                     >
                       {TLP_LEVEL_VALUES.map((t) => (
                         <option key={t} value={t}>
@@ -996,9 +1100,9 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       type="button"
                       disabled={busy || activeIocCount === 0}
                       onClick={() => void handleExportStix()}
-                      className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-cyan-500/40 disabled:opacity-40 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-40 cursor-pointer"
                     >
-                      <Download className="h-3.5 w-3.5" />
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
                       {bn ? 'STIX 2.1 এক্সপোর্ট' : 'Export STIX 2.1 (.json)'}
                     </button>
                   </div>
@@ -1006,9 +1110,9 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   <button
                     type="submit"
                     disabled={busy || !ingestFeedId}
-                    className="inline-flex items-center gap-1.5 rounded border border-emerald-500/45 bg-emerald-500/20 px-4 py-1.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/30 disabled:opacity-45 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--status-success)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-45 cursor-pointer"
                   >
-                    <Upload className="h-3.5 w-3.5" />
+                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                     {bn ? 'পার্স, ডিডুপ ও সংরক্ষণ করুন' : 'Parse, Deduplicate & Persist IOCs'}
                   </button>
                 </div>
@@ -1016,41 +1120,41 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
 
               {/* IOC Table */}
               {iocs.length > 0 && (
-                <div className="overflow-x-auto rounded-lg border border-slate-800 bg-[#0D1426]">
+                <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-800 bg-[#0A0F1E] font-mono text-[11px] text-slate-400">
+                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] font-mono text-[11px] text-[var(--text-secondary)]">
                       <tr>
-                        <th className="px-3 py-2.5">{bn ? 'ইন্ডিকেটর (IOC)' : 'Indicator (IOC)'}</th>
-                        <th className="px-3 py-2.5">Severity / TLP</th>
-                        <th className="px-3 py-2.5">MITRE & Actor</th>
-                        <th className="px-3 py-2.5">{bn ? 'স্ট্যাটাস' : 'Status'}</th>
-                        <th className="px-3 py-2.5">{bn ? 'অ্যাকশন' : 'Actions'}</th>
+                        <th scope="col" className="px-3 py-2.5">{bn ? 'ইন্ডিকেটর (IOC)' : 'Indicator (IOC)'}</th>
+                        <th scope="col" className="px-3 py-2.5">Severity / TLP</th>
+                        <th scope="col" className="px-3 py-2.5">MITRE &amp; Actor</th>
+                        <th scope="col" className="px-3 py-2.5">{bn ? 'স্ট্যাটাস' : 'Status'}</th>
+                        <th scope="col" className="px-3 py-2.5">{bn ? 'অ্যাকশন' : 'Actions'}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/80">
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
                       {iocs.map((i) => (
-                        <tr key={i.id} className="hover:bg-slate-900/40">
+                        <tr key={i.id} className="hover:bg-[var(--surface-secondary)]/70 transition-colors">
                           <td className="px-3 py-2.5">
-                            <div className="font-mono font-semibold text-cyan-200 break-all">
+                            <div className="font-mono font-semibold text-[var(--accent-primary)] break-all">
                               [{i.iocType}] {i.canonicalValue}
                             </div>
-                            <div className="text-[11px] text-slate-400 truncate max-w-sm">
+                            <div className="text-[11px] text-[var(--text-secondary)] truncate max-w-sm">
                               {i.description}
                             </div>
                           </td>
                           <td className="px-3 py-2.5 space-x-1 whitespace-nowrap">
-                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${SEVERITY_BADGE[i.severity]}`}>
+                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${SEVERITY_BADGE[i.severity]}`}>
                               {i.severity} ({i.confidence}%)
                             </span>
-                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${TLP_BADGE[i.tlpLevel]}`}>
+                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${TLP_BADGE[i.tlpLevel]}`}>
                               {i.tlpLevel}
                             </span>
                           </td>
-                          <td className="px-3 py-2.5 font-mono text-[11px] text-slate-300">
+                          <td className="px-3 py-2.5 font-mono text-[11px] text-[var(--text-primary)]">
                             <div>{i.threatActor}</div>
-                            <div className="text-slate-500">{i.mitreTechniques.join(', ') || '—'}</div>
+                            <div className="text-[var(--text-muted)]">{i.mitreTechniques.join(', ') || '—'}</div>
                           </td>
-                          <td className="px-3 py-2.5 font-mono text-[11px] text-emerald-300">
+                          <td className="px-3 py-2.5 font-mono text-[11px] font-semibold text-[var(--status-success)]">
                             {i.status}
                           </td>
                           <td className="px-3 py-2.5 whitespace-nowrap space-x-1.5">
@@ -1066,7 +1170,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                     actorRole,
                                   }).then(() => loadTenantIntelData(activeTenantId))
                                 }
-                                className="rounded border border-amber-500/40 px-2 py-0.5 text-[10px] font-mono text-amber-200 hover:bg-amber-500/15 cursor-pointer"
+                                className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[10px] font-mono font-semibold text-[var(--status-warning)] hover:opacity-85 cursor-pointer"
                               >
                                 FP
                               </button>
@@ -1083,7 +1187,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                     actorRole,
                                   }).then(() => loadTenantIntelData(activeTenantId))
                                 }
-                                className="rounded border border-rose-500/40 px-2 py-0.5 text-[10px] font-mono text-rose-200 hover:bg-rose-500/15 cursor-pointer"
+                                className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-[10px] font-mono font-semibold text-[var(--status-danger)] hover:opacity-85 cursor-pointer"
                               >
                                 Revoke
                               </button>
@@ -1101,14 +1205,14 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
           {/* SUB-TAB 2: DETERMINISTIC IOC CORRELATION */}
           {subTab === 'correlation' && (
             <div className="space-y-4">
-              <div className="rounded-lg border border-slate-800 bg-[#0D1426] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-slate-100">
+                  <h3 className="text-sm font-bold text-[var(--text-primary)]">
                     {bn
                       ? 'ডিটারমিনিস্টিক IOC বনাম অ্যাসেট ও OCSF ইভেন্ট কোরিলেশন'
                       : 'Deterministic IOC Correlation (Phase 2 Assets + Phase 3 OCSF Events)'}
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[var(--text-secondary)] tabular-nums">
                     {bn
                       ? `বর্তমান স্কোপ: ${activeIocCount} সক্রিয় IOC · ${assets.length} ডিজিটাল অ্যাসেট · ${events.length} OCSF ইভেন্ট`
                       : `Live Tenant Scope: ${activeIocCount} active IOCs · ${assets.length} registered Digital Assets · ${events.length} OCSF-1.1 Security Events`}
@@ -1118,39 +1222,39 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   type="button"
                   disabled={busy || activeIocCount === 0}
                   onClick={() => void handleRunCorrelation()}
-                  className="inline-flex items-center gap-2 rounded-md border border-cyan-500/45 bg-cyan-500/20 px-4 py-2 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30 disabled:opacity-45 cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-2 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-45 cursor-pointer shrink-0"
                 >
-                  <Crosshair className="h-4 w-4" />
+                  <Crosshair className="h-4 w-4" aria-hidden="true" />
                   {bn ? 'লাইভ কোরিলেশন চালান' : 'Run Live IOC Correlation'}
                 </button>
               </div>
 
               {correlationResult && (
-                <div className="rounded-lg border border-slate-800 bg-[#0D1426] p-4 space-y-3">
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-                    <span className={correlationResult.matchCount > 0 ? 'text-rose-300 font-bold' : 'text-emerald-300 font-bold'}>
+                    <span className={correlationResult.matchCount > 0 ? 'text-[var(--status-danger)] font-bold' : 'text-[var(--status-success)] font-bold'}>
                       {correlationResult.matchCount > 0
                         ? `MATCHES FOUND: ${correlationResult.matchCount}`
                         : 'ZERO IOC MATCHES DETECTED ACROSS CURRENT TENANT TELEMETRY'}
                     </span>
-                    <span className="text-slate-400">Correlated At: {correlationResult.correlatedAt}</span>
+                    <span className="text-[var(--text-muted)]">Correlated At: {correlationResult.correlatedAt}</span>
                   </div>
 
                   {correlationResult.matches.map((m) => (
                     <div
                       key={m.matchId}
-                      className="rounded border border-rose-500/35 bg-rose-950/20 p-3 text-xs space-y-1"
+                      className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 text-xs space-y-1"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
-                        <span className="font-bold text-rose-200">
+                        <span className="font-bold text-[var(--status-danger)]">
                           [{m.targetScope}] {m.iocType}: {m.canonicalValue}
                         </span>
-                        <span className={`rounded border px-1.5 py-0.5 text-[10px] ${SEVERITY_BADGE[m.severity]}`}>
+                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${SEVERITY_BADGE[m.severity]}`}>
                           {m.severity} · {m.confidence}%
                         </span>
                       </div>
-                      <div className="text-slate-200">Target: {m.targetLabel}</div>
-                      <div className="text-[11px] text-slate-400">{m.matchReason}</div>
+                      <div className="text-[var(--text-primary)]">Target: {m.targetLabel}</div>
+                      <div className="text-[11px] text-[var(--text-secondary)]">{m.matchReason}</div>
                     </div>
                   ))}
                 </div>
@@ -1163,12 +1267,12 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-100">
+                  <h3 className="text-sm font-bold text-[var(--text-primary)]">
                     {bn
                       ? 'জাতীয় CII ভালনারেবিলিটি ঝুঁকি স্কোরিং ও SLA রেজিস্টার'
                       : 'National CII Vulnerability Prioritization & SLA Register'}
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     {bn
                       ? 'AUTHORIZED_SCAN ফাইন্ডিংয়ের জন্য Phase 2 অনুমোদন গ্র্যান্ট বাধ্যতামূলক; RISK_ACCEPTED কেবল স্বাধীন অ্যাডমিন অনুমোদনে সম্ভব।'
                       : 'AUTHORIZED_SCAN findings enforce Phase 2 Authorization Grant linkage; RISK_ACCEPTED enforces independent admin separation of duties.'}
@@ -1176,63 +1280,74 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowVulnForm((p) => !p)}
-                  className="inline-flex items-center gap-1.5 rounded border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+                  onClick={() => setShowVulnForm(true)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   {bn ? 'CVE ফাইন্ডিং নিবন্ধন ও স্কোর' : 'Register & Score CVE Finding'}
                 </button>
               </div>
 
-              {showVulnForm && (
+              <ModalDialog
+                open={showVulnForm}
+                onClose={() => setShowVulnForm(false)}
+                title={bn ? 'CVE ফাইন্ডিং নিবন্ধন ও CII ঝুঁকি স্কোরিং' : 'Register & Score CVE Finding'}
+                subtitle={
+                  bn
+                    ? 'CVSS, EPSS, KEV এবং CII ক্রিটিক্যালিটির ভিত্তিতে স্বয়ংক্রিয় অগ্রাধিকার ও SLA হিসাব।'
+                    : 'Computes deterministic CII risk tier and remediation SLA from CVSS, EPSS, and KEV flags.'
+                }
+                closeLabel={bn ? 'বন্ধ করুন' : 'Close'}
+                maxWidthClass="max-w-2xl"
+              >
                 <form
                   onSubmit={(e) => void handleCreateVuln(e)}
-                  className="rounded-lg border border-slate-800 bg-[#0D1426] p-4 space-y-3"
+                  className="space-y-3"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">CVE ID</label>
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">CVE ID</label>
                       <input
                         required
                         value={vulnCveId}
                         onChange={(e) => setVulnCveId(e.target.value)}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-[11px] text-slate-400 mb-1">
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'ভালনারেবিলিটি শিরোনাম' : 'Vulnerability Title'}
                       </label>
                       <input
                         required
                         value={vulnTitle}
                         onChange={(e) => setVulnTitle(e.target.value)}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'আক্রান্ত সফটওয়্যার / প্রোডাক্ট' : 'Affected Product / Component'}
                       </label>
                       <input
                         required
                         value={vulnProduct}
                         onChange={(e) => setVulnProduct(e.target.value)}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'লক্ষ্য ডিজিটাল অ্যাসেট' : 'Target Digital Asset'}
                       </label>
                       {assets.length > 0 ? (
                         <select
                           value={vulnAssetId}
                           onChange={(e) => setVulnAssetId(e.target.value)}
-                          className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                          className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                         >
                           {assets.map((a) => (
                             <option key={a.id} value={a.id}>
@@ -1245,18 +1360,18 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                           required
                           value={vulnManualAsset}
                           onChange={(e) => setVulnManualAsset(e.target.value)}
-                          className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                          className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                         />
                       )}
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'ডিসকভারি সোর্স' : 'Discovery Source'}
                       </label>
                       <select
                         value={vulnSource}
                         onChange={(e) => setVulnSource(e.target.value as VulnDiscoverySource)}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                       >
                         {VULN_DISCOVERY_SOURCES.map((s) => (
                           <option key={s} value={s}>
@@ -1269,7 +1384,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
 
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-3 items-center">
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">CVSS (0–10)</label>
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">CVSS (0–10)</label>
                       <input
                         type="number"
                         step="0.1"
@@ -1277,29 +1392,29 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         max={10}
                         value={vulnCvss}
                         onChange={(e) => setVulnCvss(Number(e.target.value))}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">EPSS %</label>
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">EPSS %</label>
                       <input
                         type="number"
                         min={0}
                         max={100}
                         value={vulnEpss}
                         onChange={(e) => setVulnEpss(Number(e.target.value))}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                       />
                     </div>
                     {assets.length === 0 && (
                       <div>
-                        <label className="block text-[11px] text-slate-400 mb-1">Criticality</label>
+                        <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Criticality</label>
                         <select
                           value={vulnCriticality}
                           onChange={(e) =>
                             setVulnCriticality(e.target.value as VulnAssetCriticality)
                           }
-                          className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                          className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                         >
                           {ASSET_CRITICALITY_VALUES.map((c) => (
                             <option key={c} value={c}>
@@ -1309,7 +1424,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         </select>
                       </div>
                     )}
-                    <label className="flex items-center gap-2 text-xs text-slate-200 pt-4 cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] pt-4 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={vulnKev}
@@ -1317,7 +1432,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       />
                       <span>KEV Listed</span>
                     </label>
-                    <label className="flex items-center gap-2 text-xs text-slate-200 pt-4 cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-[var(--text-primary)] pt-4 cursor-pointer">
                       <input
                         type="checkbox"
                         checked={vulnInternet}
@@ -1329,7 +1444,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
 
                   {vulnSource === 'AUTHORIZED_SCAN' && (
                     <div>
-                      <label className="block text-[11px] text-amber-300 mb-1">
+                      <label className="block text-[11px] font-medium text-[var(--status-warning)] mb-1">
                         {bn
                           ? 'বাধ্যতামূলক Phase 2 অনুমোদন গ্র্যান্ট আইডি (Fail-Closed)'
                           : 'Required Phase 2 Authorization Grant ID (Fail-Closed)'}
@@ -1339,7 +1454,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                           required
                           value={vulnGrantId}
                           onChange={(e) => setVulnGrantId(e.target.value)}
-                          className="w-full rounded border border-amber-500/40 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                          className="w-full rounded border border-[var(--status-warning-border)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                         >
                           <option value="">Select approved grant...</option>
                           {grants.map((g) => (
@@ -1354,81 +1469,86 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                           value={vulnGrantId}
                           onChange={(e) => setVulnGrantId(e.target.value)}
                           placeholder="grant_..."
-                          className="w-full rounded border border-amber-500/40 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                          className="w-full rounded border border-[var(--status-warning-border)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                         />
                       )}
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-[11px] text-slate-400 mb-1">
+                    <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                       {bn ? 'রিমেডিয়েশন নোট' : 'Initial Remediation Notes'}
                     </label>
                     <input
                       value={vulnNotes}
                       onChange={(e) => setVulnNotes(e.target.value)}
-                      className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs text-slate-100"
+                      className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                     />
                   </div>
 
-                  <div className="flex justify-end gap-2">
+                  <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
                     <button
                       type="button"
                       onClick={() => setShowVulnForm(false)}
-                      className="rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-300 cursor-pointer"
+                      className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] cursor-pointer"
                     >
                       {bn ? 'বাতিল' : 'Cancel'}
                     </button>
                     <button
                       type="submit"
                       disabled={busy}
-                      className="rounded border border-emerald-500/45 bg-emerald-500/20 px-4 py-1.5 text-xs font-semibold text-emerald-200 cursor-pointer"
+                      className="rounded-md border border-[var(--status-success)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
                     >
                       {bn ? 'ঝুঁকি স্কোর ও সংরক্ষণ করুন' : 'Score Risk & Register CVE'}
                     </button>
                   </div>
                 </form>
-              )}
+              </ModalDialog>
 
               {vulns.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-slate-800 bg-[#0D1426] p-8 text-center text-xs text-slate-400">
-                  {bn
-                    ? 'এই টেন্যান্টে এখনও কোনো ভালনারেবিলিটি ফাইন্ডিং নিবন্ধিত হয়নি।'
-                    : 'No vulnerability findings registered in this tenant yet.'}
-                </div>
+                <EmptyState
+                  title={bn ? 'কোনো CVE ফাইন্ডিং নেই' : 'No Vulnerability Findings'}
+                  description={
+                    bn
+                      ? 'এই টেন্যান্টে এখনও কোনো ভালনারেবিলিটি ফাইন্ডিং নিবন্ধিত হয়নি।'
+                      : 'No vulnerability findings registered in this tenant yet.'
+                  }
+                  actionLabel={bn ? 'CVE ফাইন্ডিং নিবন্ধন ও স্কোর' : 'Register & Score CVE Finding'}
+                  onAction={() => setShowVulnForm(true)}
+                />
               ) : (
                 <div className="space-y-3">
                   {vulns.map((v) => (
                     <div
                       key={v.id}
-                      className="rounded-lg border border-slate-800 bg-[#0D1426] p-4 space-y-2.5"
+                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-2.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs font-bold text-cyan-200">
+                          <span className="font-mono text-xs font-bold text-[var(--accent-primary)]">
                             {v.cveId}
                           </span>
                           <span className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${PRIORITY_BADGE[v.priorityTier]}`}>
                             {v.priorityTier} · Risk {v.riskScore}/100
                           </span>
-                          <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+                          <span className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
                             {v.status}
                           </span>
                           {v.kevListed && (
-                            <span className="rounded border border-rose-500/50 bg-rose-950/60 px-1.5 py-0.5 font-mono text-[10px] text-rose-200">
+                            <span className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--status-danger)]">
                               KEV
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] font-mono text-slate-400">
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
                           SLA Due: {formatDateShort(v.slaDueAtMs)} · CVSS {(v.cvssTenths / 10).toFixed(1)} · EPSS {v.epssPercentile}%
                         </div>
                       </div>
 
-                      <div className="text-xs font-semibold text-slate-100">
-                        {v.titleEn} — <span className="font-mono text-slate-400">{v.assetIdentifier} ({v.assetCriticality})</span>
+                      <div className="text-xs font-semibold text-[var(--text-primary)]">
+                        {v.titleEn} — <span className="font-mono text-[var(--text-secondary)]">{v.assetIdentifier} ({v.assetCriticality})</span>
                       </div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-[var(--text-secondary)]">
                         {v.affectedProduct} · Source: <span className="font-mono">{v.discoverySource}</span>
                         {v.remediationNotes ? ` · ${v.remediationNotes}` : ''}
                       </div>
@@ -1442,7 +1562,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                               type="button"
                               disabled={busy}
                               onClick={() => void handleVulnStatusChange(v, st)}
-                              className="rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1 text-[10px] font-mono text-slate-200 hover:border-cyan-500/40 cursor-pointer"
+                              className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-[10px] font-mono text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
                             >
                               → {st}
                             </button>
@@ -1460,15 +1580,27 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                   ? 'ঝুঁকি গ্রহণের কারণ (≥৮ অক্ষর)...'
                                   : 'Risk acceptance reason (min 8 chars)...'
                               }
-                              className="rounded border border-amber-500/35 bg-[#0A0F1E] px-2 py-1 text-[11px] text-slate-100 w-56"
+                              aria-label={bn ? 'ঝুঁকি গ্রহণের কারণ' : 'Risk acceptance reason'}
+                              className="rounded border border-[var(--status-warning-border)] bg-[var(--surface-secondary)] px-2 py-1 text-[11px] text-[var(--text-primary)] w-56"
                             />
                             <button
                               type="button"
-                              disabled={busy || (v.createdBy === currentUid && !isPlatformAdmin)}
+                              disabled={
+                                busy ||
+                                v.createdBy === currentUid ||
+                                !fsAuthority.isFirestoreTenantAdmin
+                              }
+                              title={
+                                v.createdBy === currentUid
+                                  ? 'Four-Eyes Policy: creators cannot self-accept risk (no role exemption in Firestore Rules)'
+                                  : !fsAuthority.isFirestoreTenantAdmin
+                                    ? 'Requires active Firestore ORG_ADMIN or PLATFORM_SUPER_ADMIN authority'
+                                    : 'Accept risk with audited rationale'
+                              }
                               onClick={() => void handleVulnStatusChange(v, 'RISK_ACCEPTED')}
-                              className="inline-flex items-center gap-1 rounded border border-amber-500/45 bg-amber-500/15 px-2.5 py-1 text-[10px] font-mono font-semibold text-amber-200 hover:bg-amber-500/25 disabled:opacity-40 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1 text-[10px] font-mono font-semibold text-[var(--status-warning)] hover:opacity-85 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                             >
-                              <Lock className="h-3 w-3" />
+                              <Lock className="h-3 w-3" aria-hidden="true" />
                               Accept Risk
                             </button>
                           </div>
@@ -1476,7 +1608,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       </div>
 
                       {v.riskAcceptedBy && (
-                        <div className="text-[11px] font-mono text-amber-300">
+                        <div className="text-[11px] font-mono text-[var(--status-warning)]">
                           Risk accepted by {v.riskAcceptedBy}: {v.riskAcceptanceReason}
                         </div>
                       )}
@@ -1492,12 +1624,12 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-100">
+                  <h3 className="text-sm font-bold text-[var(--text-primary)]">
                     {bn
                       ? 'সমন্বিত SLA রিমেডিয়েশন ক্যাম্পেইন'
                       : 'Coordinated SLA Remediation Campaigns'}
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     {bn
                       ? 'মাল্টি-অ্যাসেট CVE প্যাচিং স্প্রিন্ট ও যাচাইকরণ অগ্রগতি ট্র্যাক করুন।'
                       : 'Coordinate multi-asset CVE patching sprints and verify SLA completion.'}
@@ -1505,49 +1637,60 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowCampForm((p) => !p)}
-                  className="inline-flex items-center gap-1.5 rounded border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 cursor-pointer"
+                  onClick={() => setShowCampForm(true)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
                 >
-                  <Plus className="h-3.5 w-3.5" />
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   {bn ? 'নতুন ক্যাম্পেইন তৈরি করুন' : 'Create Remediation Campaign'}
                 </button>
               </div>
 
-              {showCampForm && (
+              <ModalDialog
+                open={showCampForm}
+                onClose={() => setShowCampForm(false)}
+                title={bn ? 'নতুন SLA রিমেডিয়েশন ক্যাম্পেইন' : 'Create Coordinated SLA Remediation Campaign'}
+                subtitle={
+                  bn
+                    ? 'টার্গেট CVE ও অ্যাসেট জুড়ে প্যাচিং উইন্ডো নির্ধারণ করুন।'
+                    : 'Schedule multi-asset CVE patching targets and SLA accountability window.'
+                }
+                closeLabel={bn ? 'বন্ধ করুন' : 'Close'}
+                maxWidthClass="max-w-2xl"
+              >
                 <form
                   onSubmit={(e) => void handleCreateCampaign(e)}
-                  className="rounded-lg border border-slate-800 bg-[#0D1426] p-4 space-y-3"
+                  className="space-y-3"
                 >
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'শিরোনাম (ইংরেজি)' : 'Campaign Title (EN)'}
                       </label>
                       <input
                         required
                         value={campTitleEn}
                         onChange={(e) => setCampTitleEn(e.target.value)}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'শিরোনাম (বাংলা)' : 'Campaign Title (BN)'}
                       </label>
                       <input
                         value={campTitleBn}
                         onChange={(e) => setCampTitleBn(e.target.value)}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">Priority Tier</label>
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Priority Tier</label>
                       <select
                         value={campPriority}
                         onChange={(e) => setCampPriority(e.target.value as VulnPriorityTier)}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                       >
                         {VULN_PRIORITY_TIERS.map((t) => (
                           <option key={t} value={t}>
@@ -1557,73 +1700,78 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">Owner Team</label>
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Owner Team</label>
                       <input
                         required
                         value={campOwner}
                         onChange={(e) => setCampOwner(e.target.value)}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">SLA Window (Days)</label>
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">SLA Window (Days)</label>
                       <input
                         type="number"
                         min={1}
                         max={365}
                         value={campSlaDays}
                         onChange={(e) => setCampSlaDays(Number(e.target.value))}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                       />
                     </div>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                         Target CVEs (comma-separated)
                       </label>
                       <input
                         value={campCves}
                         onChange={(e) => setCampCves(e.target.value)}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-slate-400 mb-1">
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
                         Target Assets (comma-separated)
                       </label>
                       <input
                         value={campAssets}
                         onChange={(e) => setCampAssets(e.target.value)}
-                        className="w-full rounded border border-slate-700 bg-[#0A0F1E] px-2.5 py-1.5 text-xs font-mono text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                       />
                     </div>
                   </div>
-                  <div className="flex justify-end gap-2">
+                  <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
                     <button
                       type="button"
                       onClick={() => setShowCampForm(false)}
-                      className="rounded border border-slate-700 px-3 py-1.5 text-xs text-slate-300 cursor-pointer"
+                      className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] cursor-pointer"
                     >
                       {bn ? 'বাতিল' : 'Cancel'}
                     </button>
                     <button
                       type="submit"
                       disabled={busy}
-                      className="rounded border border-emerald-500/45 bg-emerald-500/20 px-4 py-1.5 text-xs font-semibold text-emerald-200 cursor-pointer"
+                      className="rounded-md border border-[var(--status-success)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
                     >
                       {bn ? 'ক্যাম্পেইন তৈরি করুন' : 'Create Campaign'}
                     </button>
                   </div>
                 </form>
-              )}
+              </ModalDialog>
 
               {campaigns.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-slate-800 bg-[#0D1426] p-8 text-center text-xs text-slate-400">
-                  {bn
-                    ? 'এখনও কোনো রিমেডিয়েশন ক্যাম্পেইন তৈরি করা হয়নি।'
-                    : 'No remediation campaigns scheduled yet.'}
-                </div>
+                <EmptyState
+                  title={bn ? 'কোনো ক্যাম্পেইন নেই' : 'No Remediation Campaigns'}
+                  description={
+                    bn
+                      ? 'এখনও কোনো রিমেডিয়েশন ক্যাম্পেইন তৈরি করা হয়নি।'
+                      : 'No remediation campaigns scheduled yet.'
+                  }
+                  actionLabel={bn ? 'নতুন ক্যাম্পেইন তৈরি করুন' : 'Create Remediation Campaign'}
+                  onAction={() => setShowCampForm(true)}
+                />
               ) : (
                 <div className="space-y-3">
                   {campaigns.map((c) => {
@@ -1631,31 +1779,31 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                     return (
                       <div
                         key={c.id}
-                        className="rounded-lg border border-slate-800 bg-[#0D1426] p-4 space-y-2.5"
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-bold text-slate-100">
+                            <span className="text-sm font-bold text-[var(--text-primary)]">
                               {bn && c.titleBn ? c.titleBn : c.titleEn}
                             </span>
-                            <span className={`rounded border px-2 py-0.5 font-mono text-[10px] ${PRIORITY_BADGE[c.priorityTier]}`}>
+                            <span className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${PRIORITY_BADGE[c.priorityTier]}`}>
                               {c.priorityTier}
                             </span>
-                            <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
+                            <span className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 font-mono text-[10px] text-[var(--accent-primary)]">
                               {c.status}
                             </span>
                           </div>
-                          <span className="text-[11px] font-mono text-slate-400">
+                          <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
                             Owner: {c.ownerLabel} · SLA: {formatDateShort(c.slaDueAtMs)}
                           </span>
                         </div>
 
-                        <div className="w-full h-2 rounded bg-slate-800 overflow-hidden">
-                          <div className="h-full bg-emerald-400 transition-all" style={{ width: `${pct}%` }} />
+                        <div className="w-full h-2 rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] overflow-hidden">
+                          <div className="h-full bg-[var(--status-success)] transition-all" style={{ width: `${pct}%` }} />
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <div className="font-mono text-[11px] text-slate-400">
+                          <div className="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
                             Progress: {c.completedCount}/{c.totalCount} ({pct}%) · CVEs: {c.targetCveIds.join(', ') || '—'}
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -1676,7 +1824,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                     actorRole,
                                   }).then(() => loadTenantIntelData(activeTenantId))
                                 }
-                                className="rounded border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[10px] font-mono text-cyan-200 cursor-pointer"
+                                className="rounded border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-2.5 py-1 text-[10px] font-mono font-semibold text-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
                               >
                                 +1 Patched
                               </button>
@@ -1697,7 +1845,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                     actorRole,
                                   }).then(() => loadTenantIntelData(activeTenantId))
                                 }
-                                className="rounded border border-slate-700 bg-[#0A0F1E] px-2 py-1 text-[10px] font-mono text-slate-300 hover:border-emerald-500/40 cursor-pointer"
+                                className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[10px] font-mono text-[var(--text-primary)] hover:border-[var(--status-success)] cursor-pointer disabled:opacity-50"
                               >
                                 → {st}
                               </button>

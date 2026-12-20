@@ -8,10 +8,84 @@ export interface OidcSessionPayload {
   refreshToken?: string;
   idToken?: string;
   expiresAtEpochSec: number;
+  issuedAtEpochSec?: number;
   sub: string;
+  sid?: string;
+  jti?: string;
   role: string;
   tenantId: string | null;
   mfaVerified: boolean;
+}
+
+const revokedSids = new Map<string, number>();
+const revokedSubCutoffs = new Map<string, number>();
+
+function pruneRevokedMaps(nowSec: number): void {
+  for (const [sid, exp] of revokedSids.entries()) {
+    if (exp <= nowSec) revokedSids.delete(sid);
+  }
+}
+
+export function revokeConsoleSessionSid(sid: string, ttlSeconds = 86400): void {
+  const clean = sid.trim();
+  if (!clean) return;
+  const nowSec = Math.floor(Date.now() / 1000);
+  pruneRevokedMaps(nowSec);
+  revokedSids.set(clean, nowSec + Math.max(60, ttlSeconds));
+}
+
+export function revokeConsoleSessionSub(sub: string, revokedAfterEpochSec?: number): void {
+  const clean = sub.trim();
+  if (!clean) return;
+  const cutoff =
+    typeof revokedAfterEpochSec === "number" && Number.isFinite(revokedAfterEpochSec)
+      ? Math.floor(revokedAfterEpochSec)
+      : Math.floor(Date.now() / 1000);
+  revokedSubCutoffs.set(clean, cutoff);
+}
+
+export function clearConsoleSessionRevocationsForTests(): void {
+  revokedSids.clear();
+  revokedSubCutoffs.clear();
+}
+
+export function decodeJwtPayloadUnsafe(jwt: string): Record<string, unknown> | null {
+  const parts = jwt.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const json = Buffer.from(parts[1], "base64url").toString("utf8");
+    const parsed = JSON.parse(json);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isConsoleSessionRevoked(session: OidcSessionPayload): boolean {
+  const nowSec = Math.floor(Date.now() / 1000);
+  pruneRevokedMaps(nowSec);
+
+  const tokenClaims = decodeJwtPayloadUnsafe(session.accessToken);
+  const sid =
+    session.sid ||
+    (typeof tokenClaims?.sid === "string" ? tokenClaims.sid : undefined);
+  if (sid && revokedSids.has(sid)) {
+    return true;
+  }
+
+  const subCutoff = revokedSubCutoffs.get(session.sub);
+  if (typeof subCutoff === "number") {
+    const issuedAt =
+      typeof session.issuedAtEpochSec === "number"
+        ? session.issuedAtEpochSec
+        : typeof tokenClaims?.iat === "number"
+          ? tokenClaims.iat
+          : 0;
+    if (issuedAt <= subCutoff) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export interface PkceTransactionPayload {
@@ -120,6 +194,9 @@ export function extractSessionFromRequest(
   }
   const nowSec = Math.floor(Date.now() / 1000);
   if (typeof session.expiresAtEpochSec === "number" && nowSec >= session.expiresAtEpochSec) {
+    return null;
+  }
+  if (isConsoleSessionRevoked(session)) {
     return null;
   }
   return session;

@@ -1,0 +1,71 @@
+# GovShield AI Platform — Environment 2/7: Integration Overlay (values-integration.yaml)
+deploymentProfile: connected
+environment: integration
+region: bd_primary
+
+global:
+  imagePullPolicy: IfNotPresent
+
+secretsManagement:
+  provider: vault-external-secrets
+  externalSecrets:
+    enabled: true
+    refreshInterval: "30m"
+
+nats:
+  streamReplicas: 3
+  tls:
+    enabled: true
+    secretName: govshield-nats-tls
+    mountPath: /etc/govshield/nats-tls
+
+networkPolicy:
+  enabled: true
+  zeroEgress: true
+  monitoringNamespace: monitoring
+  ingressNamespace: ingress-nginx
+  vaultEnabled: true
+  otelEnabled: true
+
+api:
+  replicaCount: 2
+  env:
+    natsUrl: "tls://govshield-nats:4222"
+    oidcIssuer: "https://auth-int.govshield.local/realms/govshield"
+    oidcJwksUrl: "https://govshield-keycloak:8443/realms/govshield/protocol/openid-connect/certs"
+    oidcAudience: "govshield-api"
+
+ingest:
+  replicaCount: 2
+  mtls:
+    enabled: true
+    optional: false
+    secretName: govshield-ingest-mtls
+    mountPath: /etc/govshield/mtls
+  env:
+    listenAddr: ":8081"
+    adminListenAddr: ":9091"
+    natsUrl: "tls://govshield-nats:4222"
+
+console:
+  replicaCount: 2
+  env:
+    allowedUpstreamHosts: "govshield-api"
+    keycloakIssuer: "https://auth-int.govshield.local/realms/govshield"
+    keycloakInternalIssuer: "https://govshield-keycloak:8443/realms/govshield"
+    keycloakClientId: "govshield-console"
+    oidcRedirectUri: "https://console-int.govshield.local/api/auth/callback"
+
+pgbouncer:
+  enabled: true
+  replicaCount: 2
+  poolMode: transaction
+
+correlator:
+  enabled: true
+  replicaCount: 2
+  env:
+    natsUrl: "tls://govshield-nats:4222"
+
+drBackup:
+  enabled: false

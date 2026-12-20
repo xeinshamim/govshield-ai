@@ -1,0 +1,32 @@
+# GovShield AI — Phase 0 Audit & Phases 1–12 Master Execution Ledger
+
+- **Updated:** 2026-12-19 (All Code-Implementable Phases Completed; Native Desktop/Mobile/macOS Excluded per User Scope)
+- **Preservation Verification:** All 4 primary portals, all existing routes/APIs, authentication providers, and PostgreSQL migrations `001–015` preserved untouched; additive forward migration `016` introduced cleanly.
+- **Explicitly Excluded per User Request:** `apps/desktop/` (Tauri 2 wrapper), `apps/mobile/` (Flutter app), `agents/macos-endpoint/` (macOS sensor).
+
+---
+
+## 1. Phase-by-Phase Execution & Evidence Matrix (Phase 0 – Phase 12)
+
+| Phase | Domain | Implemented Source Artifacts | Verification Status | Remaining External / Staging Dependencies |
+| :--- | :--- | :--- | :--- | :--- |
+| **Phase 0** | Repository Audit & Live Baseline | `docs/audit/PRODUCTION_ACCEPTANCE_CHECKLIST.md`, `database/verify_migration_checksums.sh` (`001–016`) | **PASS (LOCAL)** | Live cluster/CI run for `go`, `psql`, `helm`, `docker` |
+| **Phase 1** | Requirements, Governance, Policy Register & L1–L5 Classification | `src/server/governancePolicyService.ts` (24 sovereign policies, L1–L5 matrix, Risk Register), `/api/v1/governance/*` | **PASS (LOCAL)** | Formal legal/regulatory sign-off by national authority |
+| **Phase 2** | Hybrid Architecture, OpenAPI 3.1 & Contracts | `docs/api/openapi.yaml` (OpenAPI 3.1.0 + RFC 9457 Problem Details + drift test), `docs/adr/ADR-001`..`ADR-017`, `packages/contracts/src/governance.ts`, de-conflicted dev ports (`:3000`, `:3001`, `:3002`) | **PASS (LOCAL)** | Architecture board formal sign-off |
+| **Phase 3** | Shared UI/UX Shell, Themes, Security UX & WCAG 2.2 AA Harness | `src/index.css` (`#172338`, `#334155`), `src/components/ui/SecurityDialogs.tsx` (`PermissionGate`, `ReauthenticationDialog`, `SessionExpiryDialog`, `OfflineIndicator`, `ClassificationBanner`, `PWAInstallButton`), `playwright.config.ts`, `tests/e2e/wcag-a11y-and-portal-smoke.spec.ts` | **PASS (LOCAL)** | Live Chromium Playwright WCAG 2.2 AA CI run |
+| **Phase 4** | Cross-Platform Web/PWA & Native OIDC Foundation | `public/manifest.webmanifest`, PNG icons, `usePWAInstall.ts`, `deviceRegistryService.ts`, `/api/v1/devices*`, Keycloak native PKCE `S256` clients (`govshield-desktop`, `govshield-android`, `govshield-ios`) | **PASS (LOCAL)** *(Native Tauri/Flutter/macOS apps excluded per user scope)* | Native binary builds if later re-scoped |
+| **Phase 5** | Identity, MFA, RBAC/ABAC, Session Logout & Back-Channel Revocation | `apps/console/src/app/api/auth/backchannel-logout/route.ts`, `oidcSession.ts`, `criticalActionAuthService.ts`, multi-instance revocation across Express & FastAPI | **PASS (LOCAL)** | Live Keycloak + Redis staging E2E drill |
+| **Phase 6** | PostgreSQL Persistence Convergence & Additive Migrations `015–016` | `database/migrations/015_*.sql`, `database/migrations/016_canonical_domain_views_and_indexes.sql` (6 `security_invoker` canonical views + `FORCE RLS` `soc.domain_state_snapshots`), `src/server/db/repositories/` (`BaseTenantRepository`, `DomainStateRepository`, `WriteThroughPersistenceAdapter`, `trackBRepositories`), GAP-01 closed across `GovernancePolicyService`, `DeviceRegistryService`, `AiKillSwitchService`, `CriticalActionAuthService`, and `IdentityGovernanceService` (`postgresWriteThroughConvergence.test.ts`) | **PASS (LOCAL)** | Live PostgreSQL 16 + TimescaleDB `001–016` replay & `NOBYPASSRLS` test run |
+| **Phase 7** | Multi-Workspace Parity (Track B & Track A `apps/console`) | Track B `AgencySelfServiceWorkspace`, `PlatformAdminWorkspace`, `GovernancePolicyRiskPanel`; Track A `apps/console/src/app/[section]/page.tsx`, `AgencyWorkspaceView.tsx`, `PlatformAdminView.tsx`, `/api/console/ai-kill-switch/route.ts` | **PASS (LOCAL)** | Staging UAT with SOC & ministry pilot operators |
+| **Phase 8** | AI Governance & Runtime Emergency Kill Switch | `src/server/aiKillSwitchService.ts`, `sovereignAiGateway.ts`, `services/api/app/ai/kill_switch.py`, `services/api/app/ai/service.py` (5-level fail-closed kill switch, job abort, dual control, audit chain) | **PASS (LOCAL)** | Live Redis multi-replica failover test |
+| **Phase 9** | 7-Environment Helm Overlays & Sovereign Terraform IaC | `infrastructure/helm/govshield-platform/values-{dev,integration,sectest,staging,pilot,production,dr}.yaml`, `infrastructure/terraform/` (`versions.tf`, `variables.tf`, `main.tf`, `outputs.tf`, `modules/network-isolation/`, `modules/sovereign-data-tier/`) | **PASS (STATIC)** | Live `helm template` & `terraform plan/apply` in CI/staging |
+| **Phase 10** | 15-Stage DevSecOps CI/CD & Automated Quality Gates | `.github/workflows/devsecops-pipeline.yml` (SAST, migration checksum lock, OpenAPI/unit tests, 7-env Helm & Terraform validate, Playwright WCAG 2.2 AA, OWASP ZAP DAST, k6 SLO benchmark, Syft SBOM, Trivy, Cosign), `infrastructure/benchmarks/k6-sovereign-slo.js` | **PASS (STATIC)** | Live GitHub Actions / GitLab CI execution |
+| **Phase 11** | SOC, Forensics, SLO Alerting & Operational Runbooks | `docs/runbooks/INCIDENT_RESPONSE_AND_AI_KILL_SWITCH_RUNBOOK.md`, `WORM_FORENSIC_CHAIN_OF_CUSTODY_DRILL.md`, `SLO_ALERTING_AND_OBSERVABILITY_RUNBOOK.md`, `PRODUCTION_LAUNCH_GATES_AND_DR_DRILL.md`, `infrastructure/monitoring/slo-alert-rules.yaml` | **PASS (LOCAL)** | Live Prometheus/Alertmanager firing & timed DR restore drills |
+| **Phase 12** | Production Release Acceptance (Dossier, One-Command Runner, External Staging & Independent VAPT) | `docs/release/RELEASE_ACCEPTANCE_DOSSIER.md`, `infrastructure/scripts/run-staging-acceptance-pack.sh`, `src/server/__tests__/releaseAcceptancePack.test.ts`, `docs/audit/PRODUCTION_ACCEPTANCE_CHECKLIST.md` & this ledger | **PASS (DOSSIER & RUNNER); EXTERNAL STAGING / VAPT PENDING** | Live staging cluster, `go`/`psql`/`helm`/`docker` CI runs, 60m endurance soak, independent VAPT, and formal Go-Live sign-off |
+
+---
+
+## 2. Rollback & Recovery Summary
+- **Database:** Migrations `015` and `016` are strictly additive (`CREATE TABLE IF NOT EXISTS`, `CREATE OR REPLACE VIEW ... WITH (security_invoker = true)`) and leave Migrations `001–014` untouched.
+- **AI Safety:** Set `GOVSHIELD_AI_KILL_SWITCH=true` (hard override) or activate `POST /api/v1/ai/kill-switch/activate` to halt AI execution immediately while preserving deterministic SOC/forensic operations.
+- **Identity & Sessions:** Trigger `POST /api/v1/auth/logout` or Keycloak Back-Channel Logout to revoke compromised sessions immediately across all API and Console BFF replicas.

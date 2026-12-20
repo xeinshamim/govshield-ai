@@ -128,7 +128,9 @@ def is_jti_revoked(jti: str | None) -> bool:
             if redis_client.exists(f"{_REVOCATION_KEY_PREFIX}{clean}"):
                 return True
         except Exception:
-            pass
+            # Fail closed in production/runtime when distributed revocation store is unreachable
+            if os.environ.get("GOVSHIELD_TESTING") != "1":
+                return True
     return False
 
 
@@ -169,7 +171,9 @@ def is_sid_revoked(sid: str | None) -> bool:
             if redis_client.exists(f"{_REVOCATION_SID_KEY_PREFIX}{clean}"):
                 return True
         except Exception:
-            pass
+            # Fail closed in production/runtime when distributed session revocation store is unreachable
+            if os.environ.get("GOVSHIELD_TESTING") != "1":
+                return True
     return False
 
 

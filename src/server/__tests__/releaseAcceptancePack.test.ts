@@ -1,0 +1,121 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+
+const ROOT_DIR = process.cwd();
+const DOSSIER_PATH = path.join(ROOT_DIR, 'docs/release/RELEASE_ACCEPTANCE_DOSSIER.md');
+const RUNNER_PATH = path.join(ROOT_DIR, 'infrastructure/scripts/run-staging-acceptance-pack.sh');
+
+test('Option C (GAP-03) — Phase 12 Release Acceptance Dossier covers all 12 gates, honest status, rollback triggers, and multi-authority sign-off', () => {
+  assert.equal(fs.existsSync(DOSSIER_PATH), true, 'RELEASE_ACCEPTANCE_DOSSIER.md must exist');
+  const content = fs.readFileSync(DOSSIER_PATH, 'utf8');
+
+  // Honest baseline status (never falsely claims live production certification locally)
+  assert.match(content, /READY FOR INTERNAL LAB/);
+  assert.match(content, /BLOCKED PENDING LIVE STAGING EXECUTION/);
+
+  // All 12 release gates G-01 through G-12 must be documented
+  for (let i = 1; i <= 12; i += 1) {
+    const gateTag = `G-${String(i).padStart(2, '0')}`;
+    assert.ok(content.includes(gateTag), `Dossier missing release gate ${gateTag}`);
+  }
+
+  // Mandatory rollback triggers, evidence bundle custody, and formal sign-off roles
+  assert.match(content, /SHA256SUMS\.txt/);
+  assert.match(content, /manifest\.json/);
+  assert.match(content, /Mandatory Automatic Rollback Triggers/);
+  assert.match(content, /Chief Information Security Officer \(CISO\)/);
+  assert.match(content, /Government Release Authority/);
+  assert.match(content, /Independent VAPT Lead/);
+});
+
+test('Option C (GAP-03) — Staging acceptance pack runner executes --mode local, produces tamper-evident SHA256SUMS + manifest.json, and never fabricates live staging passes', () => {
+  assert.equal(fs.existsSync(RUNNER_PATH), true, 'run-staging-acceptance-pack.sh must exist');
+
+  // Syntax check
+  execFileSync('bash', ['-n', RUNNER_PATH], { cwd: ROOT_DIR });
+
+  // Rejects unknown arguments with exit code 2
+  const badArgRes = spawnSync('bash', [RUNNER_PATH, '--unknown-flag'], {
+    cwd: ROOT_DIR,
+    encoding: 'utf8',
+  });
+  assert.equal(badArgRes.status, 2);
+
+  // Execute --mode local --skip-tests --skip-build into an isolated temp directory
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-accept-local-'));
+  try {
+    const runRes = spawnSync(
+      'bash',
+      [RUNNER_PATH, '--mode', 'local', '--skip-tests', '--skip-build', '--output-dir', outDir],
+      { cwd: ROOT_DIR, encoding: 'utf8' },
+    );
+    assert.equal(runRes.status, 0, `Local acceptance pack failed: ${runRes.stderr || runRes.stdout}`);
+
+    const manifestPath = path.join(outDir, 'manifest.json');
+    const sumsPath = path.join(outDir, 'SHA256SUMS.txt');
+    assert.equal(fs.existsSync(manifestPath), true);
+    assert.equal(fs.existsSync(sumsPath), true);
+
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+      mode: string;
+      verdict: string;
+      summary: { pass: number; fail: number; skipped: number; blocked: number };
+      gates: Array<{ id: string; status: string }>;
+    };
+
+    assert.equal(manifest.mode, 'local');
+    assert.equal(manifest.verdict, 'LOCAL_BASELINE_PASSED_STAGING_PENDING');
+    assert.equal(manifest.summary.fail, 0);
+    assert.equal(manifest.summary.blocked, 0);
+    assert.ok(manifest.summary.pass >= 3, 'Expected env discovery, migration checksums, and release preflight to pass');
+
+    // Live staging gates must honestly be marked SKIPPED_LOCAL_MODE, never PASS
+    const pgGate = manifest.gates.find((g) => g.id === 'g03_live_pg16_rls');
+    const helmGate = manifest.gates.find((g) => g.id === 'g07_helm_7env_validate');
+    assert.equal(pgGate?.status, 'SKIPPED_LOCAL_MODE');
+    assert.equal(helmGate?.status, 'SKIPPED_LOCAL_MODE');
+
+    // Cryptographic integrity check of the entire evidence bundle
+    execFileSync('sha256sum', ['-c', 'SHA256SUMS.txt'], { cwd: outDir });
+  } finally {
+    fs.rmSync(outDir, { recursive: true, force: true });
+  }
+});
+
+test('Option C (GAP-03) — Staging acceptance pack runner fails closed in --mode staging when required live dependencies are absent', () => {
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-accept-staging-'));
+  try {
+    const cleanEnv: NodeJS.ProcessEnv = {
+      ...process.env,
+      DATABASE_URL: '',
+      GOVSHIELD_DATABASE_URL: '',
+      STAGING_API_URL: '',
+    };
+    const res = spawnSync(
+      'bash',
+      [RUNNER_PATH, '--mode', 'staging', '--skip-tests', '--skip-build', '--output-dir', outDir],
+      { cwd: ROOT_DIR, env: cleanEnv, encoding: 'utf8' },
+    );
+
+    assert.notEqual(res.status, 0, 'Staging mode must fail closed when live staging dependencies are missing');
+    const manifest = JSON.parse(fs.readFileSync(path.join(outDir, 'manifest.json'), 'utf8')) as {
+      mode: string;
+      verdict: string;
+      summary: { blocked: number };
+      gates: Array<{ id: string; status: string }>;
+    };
+    assert.equal(manifest.mode, 'staging');
+    assert.equal(manifest.verdict, 'STAGING_BLOCKED_MISSING_DEPENDENCIES');
+    assert.ok(manifest.summary.blocked >= 1);
+    assert.equal(
+      manifest.gates.find((g) => g.id === 'g09_staging_api_health')?.status,
+      'BLOCKED_MISSING_DEPENDENCY',
+    );
+  } finally {
+    fs.rmSync(outDir, { recursive: true, force: true });
+  }
+});

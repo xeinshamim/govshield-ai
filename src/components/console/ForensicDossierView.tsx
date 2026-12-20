@@ -5,7 +5,6 @@ import {
   Scale,
   FileCheck,
   RefreshCw,
-  AlertTriangle,
   ShieldCheck,
 } from 'lucide-react';
 import {
@@ -23,6 +22,14 @@ import {
 } from '../../lib/forensicStore';
 import { LiveConsoleModuleProps } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import {
+  CodeViewer,
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  SeverityBadge,
+  StatusBadge,
+} from '../ui/PlatformPrimitives';
 
 export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
   tenantId,
@@ -139,43 +146,41 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-slate-800 bg-[#0F172A] p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Scale className="h-4 w-4 text-cyan-400" />
-            <h2 className="text-base font-bold text-slate-100">
+          <div className="flex flex-wrap items-center gap-2">
+            <Scale className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
               {bn
                 ? 'ডিজিটাল ফরেনসিক কেস ও কোর্ট এভিডেন্স ডজিয়ার'
                 : 'Digital Forensic Case & Court Evidence Dossier'}
             </h2>
-            <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-mono text-emerald-300 border border-emerald-500/30">
-              LIVE PHASE 5 · {tenantName}
-            </span>
+            <StatusBadge label={`LIVE · ${tenantName}`} tone="nominal" />
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--text-secondary)]">
             {bn
               ? 'SHA-256 ইমিউটেবল এভিডেন্স ম্যানিফেস্ট, যাচাইকৃত চেইন-অব-কাস্টডি ও কোর্ট-অ্যাডমিসিবল JSON ডজিয়ার এক্সপোর্ট।'
               : 'Live Firestore forensic cases with SHA-256 chain-of-custody verification and signed court dossier export.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => void loadCases(tenantId)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs text-slate-200 hover:border-cyan-500 cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50 transition-colors"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
           <button
             type="button"
             disabled={!selectedCase || isExporting || custodyEvents.length === 0}
             onClick={() => void handleExportDossier()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400 disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>
               {isExporting
                 ? bn ? 'ডজিয়ার তৈরি হচ্ছে...' : 'Sealing & Exporting...'
@@ -186,41 +191,44 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
       </div>
 
       {errorMsg && (
-        <div className="rounded-md border border-rose-500/40 bg-rose-950/20 px-4 py-2.5 text-xs text-rose-300 flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
+        <ErrorState
+          title={bn ? 'ফরেনসিক ডজিয়ার ত্রুটি' : 'Forensic Dossier Error'}
+          message={errorMsg}
+          retryLabel={bn ? 'পুনরায় লোড' : 'Reload'}
+          onRetry={() => void loadCases(tenantId)}
+        />
       )}
 
       {exportSuccess && (
-        <div className="p-3 bg-emerald-950/20 border border-emerald-500/40 rounded-md flex items-center justify-between text-xs text-emerald-300">
+        <div
+          role="status"
+          className="p-3 bg-[var(--status-success-bg)] border border-[var(--status-success-border)] rounded-lg flex items-center justify-between text-xs text-[var(--status-success)] font-medium"
+        >
           <span className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{exportSuccess}</span>
           </span>
           <span className="font-mono text-[10px]">SHA-256 SEALED</span>
         </div>
       )}
 
-      {cases.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-slate-800 bg-[#0F172A] p-8 text-center text-xs text-slate-400 space-y-3">
-          <div>
-            {bn
+      {loading ? (
+        <LoadingSkeleton rows={4} />
+      ) : cases.length === 0 ? (
+        <EmptyState
+          title={bn ? 'কোনো ফরেনসিক মামলা তৈরি হয়নি' : 'No Forensic Cases Opened'}
+          description={
+            bn
               ? 'এই টেন্যান্টে এখনো কোনো ফরেনসিক মামলা তৈরি করা হয়নি। ফেজ ৫ ফরেনসিক স্টুডিও থেকে নতুন মামলা ও এভিডেন্স ম্যানিফেস্ট যোগ করুন।'
-              : 'No forensic cases opened in this tenant yet. Open Phase 5 Forensic Studio to open a case and seal evidence manifests.'}
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigateTab('forensic_custody')}
-            className="rounded border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-[11px] font-mono text-cyan-300 hover:bg-cyan-500/25 cursor-pointer"
-          >
-            {bn ? 'ফেজ ৫ ফরেনসিক স্টুডিও খুলুন' : 'Open Phase 5 Forensic Studio'}
-          </button>
-        </div>
+              : 'No forensic cases opened in this tenant yet. Open Phase 5 Forensic Studio to open a case and seal evidence manifests.'
+          }
+          actionLabel={bn ? 'ফেজ ৫ ফরেনসিক স্টুডিও খুলুন' : 'Open Phase 5 Forensic Studio'}
+          onAction={() => onNavigateTab('forensic_custody')}
+        />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 space-y-3">
-            <div className="text-xs font-mono uppercase tracking-wider text-slate-400 px-1">
+            <div className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] px-1">
               {bn ? 'সক্রিয় ফরেনসিক মামলাসমূহ' : 'Tenant Forensic Cases'} ({cases.length})
             </div>
 
@@ -234,20 +242,18 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
                     onClick={() => setSelectedCaseId(c.id)}
                     className={`w-full p-3.5 rounded-lg border text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? 'border-cyan-500/60 bg-cyan-950/20 text-cyan-300'
-                        : 'border-slate-800 bg-[#111827] text-slate-300 hover:border-slate-700'
+                        ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--text-primary)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                     }`}
                   >
                     <div className="flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-cyan-400 font-bold">{c.caseCode}</span>
-                      <span className="rounded bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5">
-                        {c.status}
-                      </span>
+                      <span className="text-[var(--accent-primary)] font-bold">{c.caseCode}</span>
+                      <StatusBadge label={c.status} tone="nominal" />
                     </div>
-                    <div className="text-xs font-bold text-slate-100 mt-1">
+                    <div className="text-xs font-bold text-[var(--text-primary)] mt-1">
                       {bn && c.titleBn ? c.titleBn : c.titleEn}
                     </div>
-                    <div className="text-[11px] font-mono text-slate-400 mt-1">
+                    <div className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
                       Evidence: {c.evidenceCount} · Custody: {c.custodyEventCount} · {c.classificationTier}
                     </div>
                   </button>
@@ -257,78 +263,94 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
           </div>
 
           {selectedCase && (
-            <div className="lg:col-span-8 rounded-lg border border-slate-800 bg-[#0F172A] p-5 space-y-5">
-              <div className="border-b border-slate-800 pb-3 flex items-center justify-between gap-3">
+            <div className="lg:col-span-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-5">
+              <div className="border-b border-[var(--border-subtle)] pb-3 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="text-xs font-mono text-cyan-400">
-                    {selectedCase.caseCode} · {selectedCase.classificationTier} · {selectedCase.severity}
+                  <div className="flex items-center gap-2 text-xs font-mono text-[var(--accent-primary)]">
+                    <span>
+                      {selectedCase.caseCode} · {selectedCase.classificationTier}
+                    </span>
+                    <SeverityBadge level={selectedCase.severity} bn={bn} />
                   </div>
-                  <h3 className="text-sm font-bold text-slate-100 mt-0.5">
+                  <h3 className="text-sm font-bold text-[var(--text-primary)] mt-0.5">
                     {bn && selectedCase.titleBn ? selectedCase.titleBn : selectedCase.titleEn}
                   </h3>
                 </div>
                 {custodyVerification && (
                   <span
-                    className={`rounded px-2 py-0.5 text-[10px] font-mono border flex items-center gap-1 ${
+                    className={`rounded-md px-2.5 py-1 text-[10px] font-mono border flex items-center gap-1 font-semibold ${
                       custodyVerification.status === 'VERIFIED'
-                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                        : 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+                        ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]'
+                        : 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
                     }`}
                   >
-                    <ShieldCheck className="h-3 w-3" />
+                    <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                     CUSTODY {custodyVerification.status} ({custodyVerification.checkedCount})
                   </span>
                 )}
               </div>
 
-              <div className="rounded-md border border-slate-800 bg-[#090E1A] p-4 space-y-2 text-xs">
-                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-                  <FileCheck className="h-3.5 w-3.5" />
+              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4 space-y-2 text-xs">
+                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--accent-primary)] flex items-center gap-1.5">
+                  <FileCheck className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{bn ? 'কাস্টডি ও স্বাক্ষর প্রোফাইল' : 'Case Custody & Sign-Off Metadata'}</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px] text-slate-300">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px] text-[var(--text-secondary)]">
                   <div>Lead UID: {selectedCase.leadInvestigatorUid}</div>
                   <div>Sign-off Status: {selectedCase.humanSignOffStatus}</div>
                   <div className="sm:col-span-2">
                     Custody Root SHA-256:{' '}
-                    <span className="text-cyan-300 break-all">
+                    <span className="text-[var(--accent-primary)] break-all">
                       {custodyVerification?.custodyRootSha256 || 'No custody events recorded yet'}
                     </span>
                   </div>
                   {selectedCase.exportPackageSha256 && (
                     <div className="sm:col-span-2">
                       Sealed Export SHA-256:{' '}
-                      <span className="text-emerald-300 break-all">{selectedCase.exportPackageSha256}</span>
+                      <span className="text-[var(--status-success)] break-all">{selectedCase.exportPackageSha256}</span>
                     </div>
                   )}
                 </div>
               </div>
 
               <div className="space-y-2">
-                <div className="text-xs font-mono uppercase tracking-wider text-slate-400">
+                <div className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
                   {bn ? 'সিলকৃত এভিডেন্স ম্যানিফেস্ট' : 'Sealed Evidence Manifests'} ({manifests.length})
                 </div>
                 {manifests.length === 0 ? (
-                  <div className="rounded border border-dashed border-slate-800 p-4 text-xs text-slate-500">
-                    {bn ? 'এই মামলায় কোনো এভিডেন্স ম্যানিফেস্ট এখনো যোগ হয়নি।' : 'No evidence manifests sealed for this case yet.'}
-                  </div>
+                  <EmptyState
+                    title={bn ? 'কোনো এভিডেন্স ম্যানিফেস্ট নেই' : 'No Evidence Manifests Sealed'}
+                    description={
+                      bn
+                        ? 'এই মামলায় কোনো এভিডেন্স ম্যানিফেস্ট এখনো যোগ হয়নি।'
+                        : 'No evidence manifests sealed for this case yet.'
+                    }
+                  />
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {manifests.map((ev) => (
-                      <div key={ev.id} className="rounded border border-slate-800 bg-[#070B14] p-3 text-xs space-y-1">
-                        <div className="flex items-center justify-between font-mono text-[11px]">
-                          <span className="text-cyan-400 font-bold">
+                      <div
+                        key={ev.id}
+                        className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5 text-xs space-y-2"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                          <span className="text-[var(--accent-primary)] font-bold">
                             {ev.evidenceCode} · {ev.label}
                           </span>
-                          <span className="text-slate-400">{ev.artifactType} ({ev.sizeBytes}B)</span>
+                          <span className="text-[var(--text-muted)]">
+                            {ev.artifactType} ({ev.sizeBytes}B)
+                          </span>
                         </div>
-                        <div className="font-mono text-[10px] text-slate-500 break-all">
+                        <div className="font-mono text-[10px] text-[var(--text-muted)] break-all">
                           Host: {ev.sourceHost} | Content SHA-256: {ev.contentSha256}
                         </div>
                         {ev.excerpt && (
-                          <pre className="mt-1 rounded bg-[#0B1120] p-2 text-[10px] font-mono text-slate-300 overflow-x-auto">
-                            {ev.excerpt}
-                          </pre>
+                          <CodeViewer
+                            code={ev.excerpt}
+                            title={ev.evidenceCode}
+                            language={ev.artifactType}
+                            maxHeightClass="max-h-48"
+                          />
                         )}
                       </div>
                     ))}

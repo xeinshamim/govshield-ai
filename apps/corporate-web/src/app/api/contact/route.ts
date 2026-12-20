@@ -5,21 +5,57 @@ import { contactSubmissionSchema } from '@/lib/contactSchema';
 import { contactRateLimiter } from '@/lib/rateLimit';
 
 function getClientIp(request: NextRequest): string {
-  const realIp = request.headers.get('x-real-ip')?.trim();
-  if (realIp) return realIp;
+  // Prefer proxy-appended right-most X-Forwarded-For hop (set by trusted ingress),
+  // rather than blindly trusting client-injectable X-Real-IP headers.
+  const trustCf = process.env.TRUST_CF_CONNECTING_IP === 'true';
+  const cfIp = trustCf ? request.headers.get('cf-connecting-ip')?.trim() : undefined;
+  if (cfIp) return cfIp;
+
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded && forwarded.trim().length > 0) {
     const parts = forwarded
       .split(',')
       .map((part) => part.trim())
       .filter(Boolean);
-    return parts[parts.length - 1] || 'unknown';
+    const lastHop = parts[parts.length - 1];
+    if (lastHop) {
+      return lastHop;
+    }
   }
+
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
+
   return 'unknown';
 }
 
+function getAllowedHosts(request: NextRequest): Set<string> {
+  const allowed = new Set<string>();
+  const configuredOrigins = [
+    process.env.PUBLIC_SITE_ORIGIN,
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.APP_URL,
+  ];
+  for (const raw of configuredOrigins) {
+    if (!raw?.trim()) continue;
+    try {
+      allowed.add(new URL(raw.trim()).host);
+    } catch {
+      // Ignore malformed env values
+    }
+  }
+  if (request.nextUrl?.host) {
+    allowed.add(request.nextUrl.host);
+  }
+  const hostHeader = request.headers.get('host')?.trim();
+  if (hostHeader) {
+    allowed.add(hostHeader);
+  }
+  return allowed;
+}
+
 export async function POST(request: NextRequest) {
-  // 1. CSRF custom-header & same-origin check
+  // 1. CSRF custom-header & same-origin check (never trust spoofable x-forwarded-host)
   if (request.headers.get('x-govshield-request') !== '1') {
     return NextResponse.json(
       { ok: false, error: 'Invalid request origin header.' },
@@ -28,14 +64,11 @@ export async function POST(request: NextRequest) {
   }
 
   const origin = request.headers.get('origin');
-  const forwardedHostHeader = request.headers.get('x-forwarded-host');
-  const expectedHost =
-    (forwardedHostHeader ? forwardedHostHeader.split(',')[0]?.trim() : undefined) ||
-    request.headers.get('host');
-  if (origin && expectedHost) {
+  const allowedHosts = getAllowedHosts(request);
+  if (origin) {
     try {
       const originHost = new URL(origin).host;
-      if (originHost !== expectedHost) {
+      if (allowedHosts.size > 0 && !allowedHosts.has(originHost)) {
         return NextResponse.json(
           { ok: false, error: 'Cross-origin form submissions are not permitted.' },
           { status: 403 },
@@ -188,7 +221,9 @@ export async function POST(request: NextRequest) {
   }
 
   // MED-07: Fail closed in production when SMTP is unconfigured unless explicitly opted in
-  const allowLogOnly = process.env.ALLOW_CONTACT_LOG_ONLY === 'true';
+  const allowLogOnly =
+    process.env.ALLOW_CONTACT_LOG_ONLY === 'true' ||
+    process.env.GOVSHIELD_ALLOW_CONTACT_DEV_FALLBACK === 'true';
   if (process.env.NODE_ENV === 'production' && !allowLogOnly) {
     console.error(
       JSON.stringify({

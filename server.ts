@@ -16,11 +16,14 @@ import {
 } from './src/server/sovereignAiGateway.ts';
 import {
   attachCorrelationId,
+  authorizeTenantAccess,
   type AuthenticatedRequest,
+  requireAnyRole,
   requirePlatformAdmin,
   requireVerifiedAuth,
 } from './src/server/authMiddleware.ts';
 import { sendProblem } from './src/server/problemDetails.ts';
+import { caseAsmService } from './src/server/caseAsmService.ts';
 
 import { distributedRateLimiter } from './src/server/rateLimiter.ts';
 import { pgClientManager } from './src/server/db/pgClient.ts';
@@ -78,13 +81,11 @@ function getBaseUrl(req: Request): string {
   if (envUrl && envUrl !== 'MY_APP_URL' && /^https?:\/\//i.test(envUrl)) {
     return envUrl.replace(/\/+$/, '');
   }
+  if (process.env.NODE_ENV === 'production') {
+    return 'https://govshield.ai';
+  }
   const proto = req.headers['x-forwarded-proto'] === 'https' ? 'https' : req.protocol || 'http';
-  const rawHost =
-    (typeof req.headers['x-forwarded-host'] === 'string'
-      ? req.headers['x-forwarded-host'].split(',')[0]
-      : undefined) ||
-    req.headers.host ||
-    `localhost:${PORT}`;
+  const rawHost = req.headers.host || `localhost:${PORT}`;
   const candidateHost = rawHost.trim();
   const safeHost = /^[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(candidateHost)
     ? candidateHost
@@ -93,43 +94,78 @@ function getBaseUrl(req: Request): string {
 }
 
 const SITEMAP_PATHS = [
-  '/bn',
   '/en',
-  '/bn/platform',
+  '/bn',
   '/en/platform',
-  '/bn/solutions',
+  '/bn/platform',
   '/en/solutions',
-  '/bn/technology',
+  '/bn/solutions',
+  '/en/products',
+  '/bn/products',
+  '/en/products/soc-analyst-console',
+  '/bn/products/soc-analyst-console',
+  '/en/products/ai-forensic-studio',
+  '/bn/products/ai-forensic-studio',
+  '/en/products/ai-rule-builder',
+  '/bn/products/ai-rule-builder',
+  '/en/products/executive-ciso',
+  '/bn/products/executive-ciso',
+  '/en/capabilities',
+  '/bn/capabilities',
   '/en/technology',
-  '/bn/industries',
+  '/bn/technology',
   '/en/industries',
-  '/bn/security',
+  '/bn/industries',
   '/en/security',
-  '/bn/company',
+  '/bn/security',
+  '/en/resources',
+  '/bn/resources',
   '/en/company',
-  '/bn/contact',
+  '/bn/company',
   '/en/contact',
-  '/privacy',
-  '/terms',
+  '/bn/contact',
+  '/en/demo',
+  '/bn/demo',
+  '/en/responsible-disclosure',
+  '/bn/responsible-disclosure',
+  '/en/privacy',
+  '/bn/privacy',
+  '/en/terms',
+  '/bn/terms',
+  '/en/docs',
+  '/bn/docs',
 ];
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '128kb' }));
+
+  // Block internal AI Studio attachment directory from ever being served publicly
+  app.use('/assets/aistudio', (_req: Request, res: Response) => {
+    res.status(404).type('text/plain').send('Not Found');
+  });
 
   // Baseline HTTP security & honest Trust Zone demarcation headers
   app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
     if (process.env.NODE_ENV === 'production') {
       res.setHeader('X-Frame-Options', 'DENY');
+      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
       res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
       res.setHeader(
         'Content-Security-Policy',
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
       );
+    }
+
+    if (req.path === '/sw.js' || req.path === '/manifest.webmanifest') {
+      res.setHeader('Cache-Control', 'no-cache');
     }
 
     const reqPath = req.path;
@@ -154,21 +190,54 @@ async function startServer() {
 
   app.use('/api', attachCorrelationId);
 
-  app.get('/api/health', async (_req: Request, res: Response) => {
+  app.get('/api/health/live', (_req: Request, res: Response) => {
+    res.status(200).json({
+      status: 'alive',
+      service: 'govshield-platform-web',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  const computeReadinessSnapshot = async () => {
     const [rateLimiter, database] = await Promise.all([
       distributedRateLimiter.getHealthStatus(),
       pgClientManager.getHealthStatus(),
     ]);
     const wormStorage = wormObjectStore.getHealthStatus();
     const healthy = rateLimiter.healthy && database.mode !== 'UNAVAILABLE' && wormStorage.healthy;
-    res.json({
+    return { healthy, rateLimiter, database, wormStorage };
+  };
+
+  // Minimal public readiness probe (no internal DB/storage topology disclosure)
+  const handlePublicReadinessHealth = async (_req: Request, res: Response) => {
+    const { healthy } = await computeReadinessSnapshot();
+    res.status(healthy ? 200 : 503).json({
       status: healthy ? 'ok' : 'degraded',
       service: 'govshield-platform-web',
-      rateLimiter,
-      database,
-      wormStorage,
+      timestamp: new Date().toISOString(),
     });
-  });
+  };
+
+  app.get('/api/health', handlePublicReadinessHealth);
+  app.get('/api/health/ready', handlePublicReadinessHealth);
+
+  // Detailed storage, rate-limiter & database readiness diagnostics (Platform Admin only)
+  app.get(
+    '/api/health/details',
+    requireVerifiedAuth,
+    requirePlatformAdmin,
+    async (_req: AuthenticatedRequest, res: Response) => {
+      const { healthy, rateLimiter, database, wormStorage } = await computeReadinessSnapshot();
+      res.status(healthy ? 200 : 503).json({
+        status: healthy ? 'ok' : 'degraded',
+        service: 'govshield-platform-web',
+        timestamp: new Date().toISOString(),
+        rateLimiter,
+        database,
+        wormStorage,
+      });
+    },
+  );
 
   // Prometheus / OpenMetrics scraping endpoint (authenticated via static scrape token OR Platform Admin JWT)
   const requireMetricsAuth = (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
@@ -216,10 +285,24 @@ async function startServer() {
     res.type('text/plain').send(body);
   });
 
+  // RFC 9116: /.well-known/security.txt
+  app.get('/.well-known/security.txt', (req: Request, res: Response) => {
+    const baseUrl = getBaseUrl(req);
+    const body = [
+      'Contact: mailto:security@govshield.ai',
+      `Policy: ${baseUrl}/en/responsible-disclosure`,
+      `Canonical: ${baseUrl}/.well-known/security.txt`,
+      'Preferred-Languages: en, bn',
+      'Expires: 2027-12-31T23:59:59.000Z',
+      '',
+    ].join('\n');
+    res.type('text/plain; charset=utf-8').send(body);
+  });
+
   // SEO: sitemap.xml
   app.get('/sitemap.xml', (req: Request, res: Response) => {
     const baseUrl = escapeXml(getBaseUrl(req));
-    const lastmod = '2026-12-12';
+    const lastmod = '2026-12-20';
     const urls = SITEMAP_PATHS.map(
       (p) =>
         `  <url>\n    <loc>${baseUrl}${p}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${p === '/bn' || p === '/en' ? 'weekly' : 'monthly'}</changefreq>\n    <priority>${p === '/bn' || p === '/en' ? '1.0' : '0.8'}</priority>\n  </url>`,
@@ -419,13 +502,39 @@ async function startServer() {
   });
 
   // Sovereign National Cyber AI Gateway Endpoint (Phase 1 Hardened)
-  app.post('/api/ai/analyze', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const AI_ANALYZE_ROLES = [
+    'PLATFORM_SUPER_ADMIN',
+    'ORG_ADMIN',
+    'SOC_MANAGER',
+    'SOC_ANALYST',
+    'FORENSIC_INVESTIGATOR',
+    'DETECTION_ENGINEER',
+  ] as const;
+
+  app.post(
+    '/api/ai/analyze',
+    requireVerifiedAuth,
+    requireAnyRole(AI_ANALYZE_ROLES),
+    async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
     const uid = req.authIdentity!.uid;
+    const requestedTenant =
+      typeof req.body?.tenantId === 'string' && req.body.tenantId.trim()
+        ? req.body.tenantId.trim()
+        : '';
+
+    if (requestedTenant && !authorizeTenantAccess(req, res, requestedTenant, [...AI_ANALYZE_ROLES])) {
+      return;
+    }
+
+    const verifiedTenantId =
+      requestedTenant ||
+      Object.keys(req.authIdentity!.tenantRoles)[0] ||
+      'tenant-bd-sovereign-pilot';
 
     const rateCheck = await checkAiRateLimit(
       uid,
-      typeof req.body?.tenantId === 'string' ? req.body.tenantId : 'global',
+      verifiedTenantId,
       req.ip,
     );
     if (!rateCheck.allowed) {
@@ -474,7 +583,31 @@ async function startServer() {
         executionSnapshot: parsed.data.executionSnapshot,
         declaredClassification: parsed.data.declaredClassification,
         apiKey: process.env.GEMINI_API_KEY,
+        tenantId: verifiedTenantId,
+        actorUid: uid,
       });
+
+      const decisionTypeMap: Record<
+        string,
+        'THREAT_TRIAGE_ASSIST' | 'FORENSIC_SUMMARY' | 'SIGMA_RULE_DRAFT' | 'VULN_EXPLOIT_ASSESS'
+      > = {
+        siem: 'THREAT_TRIAGE_ASSIST',
+        forensics: 'FORENSIC_SUMMARY',
+        sigma: 'SIGMA_RULE_DRAFT',
+        threat: 'THREAT_TRIAGE_ASSIST',
+      };
+      caseAsmService.auditAiInference(
+        {
+          tenantId: verifiedTenantId,
+          decisionType: decisionTypeMap[parsed.data.mode] ?? 'THREAT_TRIAGE_ASSIST',
+          promptContext: parsed.data.contextText.slice(0, 10_000),
+          modelGeneratedOutput: JSON.stringify(inferenceResult).slice(0, 10_000),
+          groundedTelemetryIds: [correlationId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128)],
+          claimedMitreTechniques: [],
+          humanApproverUid: '',
+        },
+        uid,
+      );
 
       res.status(200).json({
         provenance: 'REAL',
@@ -522,6 +655,58 @@ async function startServer() {
     }
   });
 
+  // Fail-closed RFC 9457 JSON 404 for unknown /api/* routes (never fall through to SPA HTML)
+  app.use('/api', (req: AuthenticatedRequest, res: Response) => {
+    sendProblem(res, {
+      status: 404,
+      typeSlug: 'api-route-not-found',
+      title: 'Not Found',
+      detail: `API endpoint ${req.method} ${req.originalUrl} does not exist.`,
+      instance: req.originalUrl,
+      correlationId: req.correlationId ?? `GS-${crypto.randomUUID()}`,
+    });
+  });
+
+  const KNOWN_EXACT_ROUTES = new Set<string>([
+    '/',
+    ...SITEMAP_PATHS,
+    '/en/sign-in',
+    '/bn/sign-in',
+    '/en/about',
+    '/bn/about',
+    '/en/manual',
+    '/bn/manual',
+    '/en/help',
+    '/bn/help',
+    '/docs',
+    '/privacy',
+    '/terms',
+    '/responsible-disclosure',
+    '/sign-in',
+    '/manual',
+    '/help',
+  ]);
+
+  const isKnownSpaRoute = (reqPath: string): boolean => {
+    const clean = reqPath.replace(/\/+$/, '') || '/';
+    if (KNOWN_EXACT_ROUTES.has(clean)) return true;
+    if (
+      clean === '/console' ||
+      clean.startsWith('/console/') ||
+      clean === '/command' ||
+      clean.startsWith('/command/') ||
+      clean === '/docs' ||
+      clean.startsWith('/docs/') ||
+      clean === '/manual' ||
+      clean.startsWith('/manual/') ||
+      clean === '/help' ||
+      clean.startsWith('/help/')
+    ) {
+      return true;
+    }
+    return false;
+  };
+
   let viteServer: { close: () => Promise<void> } | null = null;
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -540,8 +725,9 @@ async function startServer() {
   } else {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));
-    app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+    app.get('*', (req: Request, res: Response) => {
+      const status = isKnownSpaRoute(req.path) ? 200 : 404;
+      res.status(status).sendFile(path.join(distPath, 'index.html'));
     });
   }
 

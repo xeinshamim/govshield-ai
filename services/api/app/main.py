@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.ai.kill_switch import ai_kill_switch_registry
 from app.ai.service import SovereignAiAdvisor
 from app.approvals.workflow import HumanApprovalRegistry, PostgresHumanApprovalRegistry
 from app.core.config import PlatformSettings, load_settings
@@ -1034,3 +1035,105 @@ async def oidc_backchannel_logout(request: Request) -> JSONResponse:
             "timestamp": datetime.now(timezone.utc).isoformat(),
         },
     )
+
+
+class AiKillSwitchGlobalRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    disabled: bool
+    reason: str = Field(..., min_length=8, max_length=500)
+    approval_id: str | None = Field(default=None, max_length=128)
+    break_glass: bool = False
+
+
+class AiKillSwitchScopedRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    scope: Literal["EXTERNAL_EGRESS", "MODEL", "FEATURE", "AGENCY"]
+    target: str = Field(..., min_length=1, max_length=128)
+    disabled: bool
+    reason: str = Field(..., min_length=8, max_length=500)
+    approved_alternative_model: str | None = Field(default=None, max_length=128)
+
+
+@app.get("/api/v1/ai/kill-switch/status")
+def get_ai_kill_switch_status(
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    """Any authenticated SOC/platform actor can inspect AI kill switch status."""
+    return {
+        "viewer_role": actor.role,
+        "state": ai_kill_switch_registry.snapshot(),
+    }
+
+
+@app.post("/api/v1/ai/kill-switch/global")
+def update_global_ai_kill_switch(
+    body: AiKillSwitchGlobalRequest,
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    if actor.role != "platform_superadmin" or not actor.mfa_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Global AI Emergency Kill Switch requires MFA-verified platform_superadmin.",
+        )
+    if body.disabled and not body.break_glass and not body.approval_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Global AI shutdown requires a verified dual-control approval_id or explicit break_glass=true.",
+        )
+    try:
+        state = ai_kill_switch_registry.set_global_shutdown(
+            disabled=body.disabled,
+            actor_sub=actor.sub,
+            reason=body.reason,
+            approval_id=body.approval_id,
+            break_glass=body.break_glass,
+        )
+        return {"updated": True, "state": state}
+    except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/ai/kill-switch/scoped")
+def update_scoped_ai_kill_switch(
+    body: AiKillSwitchScopedRequest,
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    is_national = actor.role == "platform_superadmin" and actor.mfa_verified
+    is_governance = actor.role in ("platform_superadmin", "soc_supervisor") and actor.mfa_verified
+    is_agency_admin = actor.role == "agency_admin"
+
+    if body.scope == "EXTERNAL_EGRESS" and not is_national:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="External AI egress controls require MFA-verified platform_superadmin.",
+        )
+    if body.scope in ("MODEL", "FEATURE") and not is_governance:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Model and feature AI isolation require MFA-verified platform_superadmin or soc_supervisor.",
+        )
+    if body.scope == "AGENCY":
+        if not is_national and not (is_agency_admin and actor.tenant_id == body.target.strip()):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Agency administrators may only restrict AI access for their own assigned agency.",
+            )
+
+    try:
+        state = ai_kill_switch_registry.set_scoped_control(
+            scope=body.scope,
+            target=body.target,
+            disabled=body.disabled,
+            actor_sub=actor.sub,
+            reason=body.reason,
+            is_national_admin=is_national,
+            approved_alternative_model=body.approved_alternative_model,
+        )
+        return {"updated": True, "state": state}
+    except PermissionError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+

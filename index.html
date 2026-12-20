@@ -1,57 +1,82 @@
 <!doctype html>
-<html lang="bn" class="dark">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GovShield AI Technologies — ডিজিটাল সার্বভৌমত্বের সুরক্ষায় | Defending Digital Sovereignty</title>
+    <meta name="theme-color" content="#080C14" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="GovShield" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>GovShield AI — Intelligent Enterprise Cyber Defense Platform</title>
     <meta
       name="description"
-      content="GovShield AI Technologies builds sovereign, on-premises and air-gapped autonomous cyber defense for banks, government institutions, and critical infrastructure."
+      content="A unified cybersecurity platform for threat intelligence, security operations, digital forensics, detection engineering, and cyber resilience."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="GovShield AI Technologies" />
-    <meta property="og:locale" content="bn_BD" />
-    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="bn_BD" />
     <meta
       property="og:title"
-      content="GovShield AI Technologies — Defending Digital Sovereignty"
+      content="GovShield AI — Sovereign On-Premises Cyber Defense & Human-Authorized SOC Platform"
     />
     <meta
       property="og:description"
-      content="Autonomous Intelligence. Sovereign Infrastructure. Trusted Cyber Defense for banks, government agencies, and critical infrastructure."
+      content="A unified cybersecurity platform for threat intelligence, security operations, digital forensics and cyber resilience."
     />
-    <meta property="og:image" content="/src/assets/images/hero_sovereign_defense_1797067149060.jpg" />
+    <meta property="og:url" content="https://govshield.ai/" />
+    <meta property="og:image" content="https://govshield.ai/assets/og-govshield-hero.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GovShield AI — Sovereign Enterprise Cyber Defense Platform" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="GovShield AI Technologies — Defending Digital Sovereignty" />
+    <meta name="twitter:title" content="GovShield AI — Intelligent Enterprise Cyber Defense Platform" />
     <meta
       name="twitter:description"
-      content="Sovereign on-premises and air-gapped cyber defense architecture for banks, government, and critical national infrastructure."
+      content="A unified cybersecurity platform for threat intelligence, security operations, digital forensics and cyber resilience."
     />
-    <meta name="twitter:image" content="/src/assets/images/hero_sovereign_defense_1797067149060.jpg" />
-    <link rel="alternate" hreflang="bn" href="/bn" />
-    <link rel="alternate" hreflang="en" href="/en" />
-    <link rel="alternate" hreflang="x-default" href="/bn" />
+    <meta name="twitter:image" content="https://govshield.ai/assets/og-govshield-hero.jpg" />
+    <link rel="alternate" hreflang="en" href="https://govshield.ai/en" />
+    <link rel="alternate" hreflang="bn" href="https://govshield.ai/bn" />
+    <link rel="alternate" hreflang="x-default" href="https://govshield.ai/en" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "GovShield AI Technologies",
-        "alternateName": "GovShield AI",
-        "description": "Sovereign autonomous cyber defense platform designed for on-premises and air-gapped deployment across banks, government agencies, and critical infrastructure.",
-        "url": "https://govshield.ai",
-        "email": "info@govshield.ai",
-        "areaServed": ["BD", "South Asia", "Gulf"],
-        "knowsAbout": [
-          "Sovereign Cybersecurity",
-          "Air-Gapped On-Premises Defense",
-          "Endpoint Telemetry",
-          "Sigma Threat Detection",
-          "Local AI Security Analysis"
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "GovShield AI Technologies",
+            "alternateName": "GovShield AI",
+            "description": "Enterprise cybersecurity technology platform focused on security operations, threat intelligence, digital forensics, detection engineering, security governance, and cyber resilience.",
+            "url": "https://govshield.ai",
+            "email": "info@govshield.ai",
+            "knowsAbout": [
+              "Security Operations",
+              "Threat Intelligence",
+              "Digital Forensics",
+              "Detection Engineering",
+              "Security Governance",
+              "Critical Infrastructure Protection",
+              "Cyber Resilience"
+            ]
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "GovShield AI Platform",
+            "applicationCategory": "SecurityApplication",
+            "operatingSystem": "Web, Linux",
+            "description": "Unified on-premises and air-gapped cybersecurity platform comprising SOC Analyst Console, AI Forensic Studio, AI Rule Builder, and Executive CISO & Governance."
+          }
         ]
       }
     </script>
+    <script src="/theme-init.js"></script>
   </head>
-  <body class="bg-[#0B1120] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+  <body class="bg-[var(--background)] text-[var(--text-primary)] antialiased selection:bg-emerald-500/25 selection:text-[var(--text-primary)]">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

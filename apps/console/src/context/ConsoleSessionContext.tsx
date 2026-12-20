@@ -16,7 +16,15 @@ import {
 } from "@/lib/contracts";
 import { CONSOLE_DICTIONARY, type ConsoleDictionary, type ConsoleLocale } from "@/lib/i18n";
 
-export type ConsoleSection = "alerts" | "rules" | "audit" | "pilots" | "compliance" | "session";
+export type ConsoleSection =
+  | "alerts"
+  | "rules"
+  | "audit"
+  | "pilots"
+  | "compliance"
+  | "agency"
+  | "admin"
+  | "session";
 export type ConsoleAuthMode = "sso_cookie" | "manual_bearer" | null;
 
 interface ConsoleSessionContextValue {

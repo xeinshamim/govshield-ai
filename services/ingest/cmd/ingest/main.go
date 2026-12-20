@@ -508,6 +508,17 @@ func newIngestMux(
 			return
 		}
 
+		// Charge remaining per-event rate-limit tokens (1 token was already checked pre-decode)
+		if len(events) > 1 && !rl.Allow(rateLimitKey(id, r), len(events)-1, now) {
+			metrics.rejectedRate.Add(1)
+			w.Header().Set("Retry-After", "1")
+			writeJSON(w, http.StatusTooManyRequests, map[string]any{
+				"accepted": false,
+				"error":    "ingest batch rate limit exceeded for event volume",
+			})
+			return
+		}
+
 		// Validate all events and mTLS bindings before publishing any record
 		for i := range events {
 			if err := events[i].Validate(); err != nil {

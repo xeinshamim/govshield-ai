@@ -19,14 +19,21 @@ if [[ ! -d "${MIGRATIONS_DIR}" ]]; then
 fi
 
 if [[ "${GOVSHIELD_PRE_MIGRATION_BACKUP:-0}" == "1" ]]; then
-  BACKUP_DIR="${GOVSHIELD_MIGRATION_BACKUP_DIR:-/tmp/govshield-pre-migration-backups}"
-  mkdir -p "${BACKUP_DIR}"
+  BACKUP_DIR="${GOVSHIELD_MIGRATION_BACKUP_DIR:-/var/backups/govshield/migrations}"
+  if ! mkdir -p "${BACKUP_DIR}" 2>/dev/null; then
+    BACKUP_DIR="/tmp/govshield-pre-migration-backups"
+    mkdir -p "${BACKUP_DIR}"
+  fi
   SNAP_FILE="${BACKUP_DIR}/pre-migrate-$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
   echo "[GovShield Migrate] Taking pre-migration pg_dump snapshot -> ${SNAP_FILE}..."
   pg_dump "${DB_URL}" --no-owner --no-privileges | gzip -c > "${SNAP_FILE}"
+  chmod 0600 "${SNAP_FILE}"
   sha256sum "${SNAP_FILE}" > "${SNAP_FILE}.sha256"
   echo "[GovShield Migrate] Pre-migration snapshot verified ($(cat "${SNAP_FILE}.sha256"))."
 fi
+
+# Dedicated 64-bit PostgreSQL advisory lock key for serialized GovShield migrations
+MIGRATION_LOCK_KEY="847291042026"
 
 echo "[GovShield Migrate] Ensuring schema_migrations ledger exists..."
 psql "${DB_URL}" -v ON_ERROR_STOP=1 -q <<'SQL'
@@ -40,6 +47,13 @@ SQL
 
 APPLIED_COUNT=0
 SKIPPED_COUNT=0
+TMP_PLAN="$(mktemp)"
+trap 'rm -f "${TMP_PLAN}"' EXIT
+
+{
+  echo "\\set ON_ERROR_STOP on"
+  echo "SELECT pg_advisory_lock(${MIGRATION_LOCK_KEY});"
+} > "${TMP_PLAN}"
 
 for file in $(ls "${MIGRATIONS_DIR}"/*.sql | sort); do
   version="$(basename "${file}")"
@@ -60,12 +74,32 @@ for file in $(ls "${MIGRATIONS_DIR}"/*.sql | sort); do
     continue
   fi
 
-  echo "[GovShield Migrate] APPLY: ${version} (sha256=${checksum:0:12}...)"
-  psql "${DB_URL}" -v ON_ERROR_STOP=1 -f "${file}"
-  psql "${DB_URL}" -v ON_ERROR_STOP=1 -q -c \
-    "INSERT INTO schema_migrations (version, checksum_sha256) VALUES ('${version}', '${checksum}') ON CONFLICT (version) DO NOTHING;"
+  echo "[GovShield Migrate] QUEUE APPLY: ${version} (sha256=${checksum:0:12}...)"
+  {
+    echo "\\echo '[GovShield Migrate] APPLYING ${version}...'"
+    if grep -Eqi '^[[:space:]]*BEGIN[[:space:]]*;' "${file}"; then
+      # File already manages its own transaction block
+      echo "\\i '${file}'"
+      echo "INSERT INTO schema_migrations (version, checksum_sha256) VALUES ('${version}', '${checksum}') ON CONFLICT (version) DO NOTHING;"
+    else
+      # Wrap non-transactional migration + ledger insert atomically
+      echo "BEGIN;"
+      echo "\\i '${file}'"
+      echo "INSERT INTO schema_migrations (version, checksum_sha256) VALUES ('${version}', '${checksum}') ON CONFLICT (version) DO NOTHING;"
+      echo "COMMIT;"
+    fi
+  } >> "${TMP_PLAN}"
   APPLIED_COUNT=$((APPLIED_COUNT + 1))
 done
+
+{
+  echo "SELECT pg_advisory_unlock(${MIGRATION_LOCK_KEY});"
+} >> "${TMP_PLAN}"
+
+if [[ "${APPLIED_COUNT}" -gt 0 ]]; then
+  echo "[GovShield Migrate] Executing ${APPLIED_COUNT} migration(s) under PostgreSQL advisory lock ${MIGRATION_LOCK_KEY}..."
+  psql "${DB_URL}" -v ON_ERROR_STOP=1 -f "${TMP_PLAN}"
+fi
 
 echo "[GovShield Migrate] Verifying zero locked-out FORCE RLS tables..."
 ORPHAN_RLS="$(psql "${DB_URL}" -v ON_ERROR_STOP=1 -tAc \

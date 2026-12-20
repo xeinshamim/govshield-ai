@@ -23,6 +23,25 @@ import { DetectionTestCase } from '../../shared/detectionSchema';
 import { SiemSeverity } from '../../shared/siemSchema';
 import { LiveConsoleModuleProps } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import {
+  CodeViewer,
+  EmptyState,
+  ErrorState,
+  LoadingSkeleton,
+  SeverityBadge,
+  StatusBadge,
+  WorkflowGuidanceBanner,
+} from '../ui/PlatformPrimitives';
+
+const RULE_STATUS_TONE: Record<string, 'nominal' | 'warning' | 'critical' | 'info' | 'neutral'> = {
+  DRAFT: 'neutral',
+  VALIDATED: 'info',
+  TESTED: 'info',
+  PENDING_APPROVAL: 'warning',
+  APPROVED: 'nominal',
+  DEPLOYED: 'nominal',
+  REJECTED: 'critical',
+};
 
 export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
   tenantId,
@@ -203,163 +222,247 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-slate-800 bg-[#0F172A] p-4 sm:p-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-cyan-400" />
-            <h2 className="text-base font-bold text-slate-100">
+            <Cpu className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <h2 className="text-base font-bold text-[var(--text-primary)]">
               {bn ? 'গভর্নড AI সিগমা রুল বিল্ডার (লাইভ)' : 'Governed Sovereign AI Sigma Rule Builder (Live)'}
             </h2>
           </div>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[var(--text-secondary)]">
             {bn
-              ? 'Gemini দিয়ে সিগমা রুল ড্রাফট তৈরি → ReDoS/eBPF বিচ্ছিন্নতা যাচাই → পজিটিভ/নেগেটিভ টেস্ট → ডুয়াল-কন্ট্রোল সাইনড রিলিজ।'
-              : 'Live Gemini Sigma drafting with ReDoS & kernel-eBPF separation checks, automated test runs, and 4-eyes signed deployment.'}
+              ? 'AI সহায়তায় সিগমা রুল ড্রাফট তৈরি → ReDoS/eBPF বিচ্ছিন্নতা যাচাই → পজিটিভ/নেগেটিভ টেস্ট → ডুয়াল-কন্ট্রোল সাইনড রিলিজ।'
+              : 'Live AI Sigma drafting with ReDoS & kernel-eBPF separation checks, automated test runs, and 4-eyes signed deployment.'}
           </p>
         </div>
         <button
           type="button"
           onClick={() => void loadRules(tenantId)}
           disabled={loadingRules}
-          className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-[#162033] px-3 py-1.5 text-xs text-slate-200 cursor-pointer"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loadingRules ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loadingRules ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
         </button>
       </div>
 
+      <WorkflowGuidanceBanner
+        title={bn ? 'AI ডিটেকশন গভর্নেন্স পাইপলাইন' : 'Governed AI Detection Lifecycle'}
+        description={
+          bn
+            ? 'AI-জেনারেটেড সিগমা রুল কখনো সরাসরি প্রোডাকশনে প্রয়োগ হয় না; প্রতিটি ধাপ মানব বিশ্লেষক ও SHA-256 অডিট দ্বারা নিয়ন্ত্রিত।'
+            : 'AI-drafted Sigma rules are strictly quarantined as experimental drafts until schema checks, fixture tests, and dual-control human approval pass.'
+        }
+        steps={
+          bn
+            ? ['ড্রাফট তৈরি', 'ReDoS/eBPF যাচাই', 'টেস্ট কেস রান', '৪-চোখের অনুমোদন', 'সাইনড ডিপ্লয়']
+            : ['Synthesize Draft', 'Validate ReDoS & eBPF', 'Run Test Fixtures', '4-Eyes Approval', 'Signed Release']
+        }
+      />
+
       {errorMsg && (
-        <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">{errorMsg}</div>
+        <ErrorState
+          title={bn ? 'অপারেশন ত্রুটি' : 'Detection Builder Error'}
+          message={errorMsg}
+          retryLabel={bn ? 'পুনরায় লোড' : 'Reload'}
+          onRetry={() => void loadRules(tenantId)}
+        />
       )}
       {actionMsg && (
-        <div className="rounded-lg border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs text-emerald-200">{actionMsg}</div>
+        <div
+          role="status"
+          className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-3 text-xs text-[var(--status-success)] font-medium"
+        >
+          {actionMsg}
+        </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <form onSubmit={(e) => void handleGenerateAiRule(e)} className="lg:col-span-5 rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300 uppercase">
-            <Sparkles className="w-4 h-4" />
-            <span>{bn ? 'হুমকির বিবরণ লিখুন' : 'Synthesize Sigma Rule via Gemini'}</span>
+        <form
+          onSubmit={(e) => void handleGenerateAiRule(e)}
+          className="lg:col-span-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4"
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-primary)] uppercase tracking-wider">
+            <Sparkles className="w-4 h-4" aria-hidden="true" />
+            <span>{bn ? 'হুমকির বিবরণ লিখুন' : 'Synthesize Sigma Rule'}</span>
           </div>
-          <textarea
-            rows={4}
-            value={threatDescription}
-            onChange={(e) => setThreatDescription(e.target.value)}
-            className="w-full rounded border border-slate-700 bg-[#0A0F1E] p-3 text-xs text-slate-100"
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <input
-              type="text"
-              value={targetLogSource}
-              onChange={(e) => setTargetLogSource(e.target.value)}
-              className="rounded border border-slate-700 bg-[#0A0F1E] px-3 py-1.5 text-xs text-slate-200"
+          <div className="space-y-1.5">
+            <label htmlFor="ai-threat-desc" className="block text-xs font-medium text-[var(--text-secondary)]">
+              {bn ? 'হুমকি আচরণের বিবরণ' : 'Threat Behavior Description'}
+            </label>
+            <textarea
+              id="ai-threat-desc"
+              rows={4}
+              value={threatDescription}
+              onChange={(e) => setThreatDescription(e.target.value)}
+              className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
-            <select
-              value={desiredSeverity}
-              onChange={(e) => setDesiredSeverity(e.target.value as SiemSeverity)}
-              className="rounded border border-slate-700 bg-[#0A0F1E] px-3 py-1.5 text-xs text-slate-200"
-            >
-              <option value="CRITICAL">CRITICAL</option>
-              <option value="HIGH">HIGH</option>
-              <option value="MEDIUM">MEDIUM</option>
-              <option value="LOW">LOW</option>
-            </select>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label htmlFor="ai-log-source" className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                {bn ? 'টার্গেট লগ সোর্স' : 'Target Log Source'}
+              </label>
+              <input
+                id="ai-log-source"
+                type="text"
+                value={targetLogSource}
+                onChange={(e) => setTargetLogSource(e.target.value)}
+                className="w-full min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="ai-severity" className="block text-[11px] font-medium text-[var(--text-secondary)]">
+                {bn ? 'প্রত্যাশিত তীব্রতা' : 'Desired Severity'}
+              </label>
+              <select
+                id="ai-severity"
+                value={desiredSeverity}
+                onChange={(e) => setDesiredSeverity(e.target.value as SiemSeverity)}
+                className="w-full min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+              >
+                <option value="CRITICAL">CRITICAL</option>
+                <option value="HIGH">HIGH</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="LOW">LOW</option>
+              </select>
+            </div>
           </div>
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded bg-cyan-500 hover:bg-cyan-400 py-2 text-xs font-bold text-slate-950 cursor-pointer disabled:opacity-50"
+            className="w-full min-h-[40px] rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
           >
-            {busy ? 'Calling Sovereign AI Gateway...' : bn ? 'Gemini দিয়ে সিগমা ড্রাফট তৈরি করুন' : 'Generate Governed Sigma Draft'}
+            {busy
+              ? bn ? 'AI গেটওয়ে প্রক্রিয়া চলছে...' : 'Calling Sovereign AI Gateway...'
+              : bn ? 'সিগমা ড্রাফট তৈরি করুন' : 'Generate Governed Sigma Draft'}
           </button>
         </form>
 
-        <div className="lg:col-span-7 rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-3">
+        <div className="lg:col-span-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
           {aiDraft ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
                 <div>
-                  <div className="font-mono text-xs font-bold text-cyan-400">{aiDraft.ruleCode}</div>
-                  <div className="text-sm font-semibold text-slate-100">{bn ? aiDraft.titleBn : aiDraft.titleEn}</div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-[var(--accent-primary)]">{aiDraft.ruleCode}</span>
+                    <SeverityBadge level={aiDraft.severity} bn={bn} />
+                  </div>
+                  <div className="text-sm font-semibold text-[var(--text-primary)] mt-0.5">
+                    {bn ? aiDraft.titleBn : aiDraft.titleEn}
+                  </div>
                 </div>
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => void handleSaveDraftToFirestore()}
-                  className="rounded bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white cursor-pointer"
+                  className="min-h-[36px] rounded-md bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
                 >
-                  Save DRAFT to Firestore
+                  {bn ? 'ফায়ারস্টোরে DRAFT সেভ করুন' : 'Save DRAFT to Firestore'}
                 </button>
               </div>
-              <pre className="rounded bg-[#0A0F1E] border border-slate-800 p-3 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-64">
-                {aiDraft.sigmaYaml}
-              </pre>
-              <div className="text-[11px] text-slate-400 font-mono">
-                Validation: valid={String(aiDraft.validation.valid)} · eBPF Separated={String(aiDraft.validation.ebpfSeparated)} · Model={aiDraft.aiGovernance.modelId}
+              <CodeViewer
+                code={aiDraft.sigmaYaml}
+                title={aiDraft.ruleCode}
+                language="YAML · Sigma"
+                maxHeightClass="max-h-64"
+              />
+              <div className="text-[11px] text-[var(--text-muted)] font-mono flex flex-wrap gap-2">
+                <span>Validation: valid={String(aiDraft.validation.valid)}</span>
+                <span aria-hidden="true">·</span>
+                <span>eBPF Separated={String(aiDraft.validation.ebpfSeparated)}</span>
+                <span aria-hidden="true">·</span>
+                <span>Model={aiDraft.aiGovernance.modelId}</span>
               </div>
             </>
           ) : (
-            <div className="h-full min-h-[220px] flex items-center justify-center text-xs text-slate-500 border border-dashed border-slate-800 rounded">
-              Generate a governed AI Sigma draft on the left to inspect its YAML, eBPF-separation proof, and test fixtures.
-            </div>
+            <EmptyState
+              title={bn ? 'কোনো ড্রাফট এখনো তৈরি হয়নি' : 'No Sigma Draft Generated Yet'}
+              description={
+                bn
+                  ? 'বাম দিকের ফর্ম থেকে একটি হুমকির বিবরণ দিয়ে গভর্নড সিগমা ড্রাফট তৈরি করে YAML ও eBPF নিরাপত্তা প্রমাণ দেখুন।'
+                  : 'Generate a governed AI Sigma draft on the left to inspect its YAML, eBPF-separation proof, and test fixtures.'
+              }
+            />
           )}
         </div>
       </div>
 
       {/* Persisted Rule Lifecycle Table */}
-      <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-            Tenant Detection Rules Pipeline ({rules.length})
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+            {bn ? `টেন্যান্ট ডিটেকশন রুলস পাইপলাইন (${rules.length})` : `Tenant Detection Rules Pipeline (${rules.length})`}
           </h3>
           <button
             type="button"
             onClick={() => onNavigateTab('detection_workbench')}
-            className="text-xs text-cyan-400 hover:underline cursor-pointer"
+            className="text-xs font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
           >
-            Full Phase 4 Workbench →
+            {bn ? 'পূর্ণ ফেজ ৪ ওয়ার্কবেঞ্চ →' : 'Full Phase 4 Workbench →'}
           </button>
         </div>
 
-        <div className="space-y-2">
-          {rules.map((r) => (
-            <div key={r.id} className="p-3 rounded bg-[#0A0F1E] border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div>
-                <div className="font-mono font-bold text-cyan-300">
-                  {r.ruleCode} v{r.version} · [{r.status}]
+        {loadingRules ? (
+          <LoadingSkeleton rows={3} />
+        ) : rules.length === 0 ? (
+          <EmptyState
+            title={bn ? 'কোনো সিগমা রুল সংরক্ষিত নেই' : 'No Detection Rules Persisted'}
+            description={
+              bn
+                ? 'উপরের AI ড্রাফটিং প্যানেল থেকে একটি DRAFT রুল সংরক্ষণ করুন অথবা ডিটেকশন ওয়ার্কবেঞ্চে যান।'
+                : 'Save an AI-synthesized Sigma draft above or create one in the Detection Engineering Workbench.'
+            }
+          />
+        ) : (
+          <div className="space-y-2.5">
+            {rules.map((r) => (
+              <div
+                key={r.id}
+                className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-bold text-[var(--accent-primary)]">
+                      {r.ruleCode} v{r.version}
+                    </span>
+                    <StatusBadge label={r.status} tone={RULE_STATUS_TONE[r.status] || 'neutral'} />
+                    <SeverityBadge level={r.severity} bn={bn} />
+                  </div>
+                  <div className="text-[var(--text-primary)] font-medium">{bn && r.titleBn ? r.titleBn : r.titleEn}</div>
                 </div>
-                <div className="text-slate-300">{r.titleEn}</div>
-              </div>
-              {['DRAFT', 'VALIDATED', 'TESTED', 'PENDING_APPROVAL', 'APPROVED'].includes(r.status) ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleAdvanceRuleStage(r)}
-                  className="inline-flex items-center gap-1.5 rounded bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer"
-                >
-                  <Play className="w-3 h-3" />
-                  <span>
-                    {r.status === 'DRAFT'
-                      ? 'Validate'
-                      : r.status === 'VALIDATED'
-                        ? 'Run Tests'
-                        : r.status === 'TESTED'
-                          ? 'Submit Approval'
-                          : r.status === 'PENDING_APPROVAL'
-                            ? 'Approve'
-                            : 'Sign & Deploy'}
+                {['DRAFT', 'VALIDATED', 'TESTED', 'PENDING_APPROVAL', 'APPROVED'].includes(r.status) ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleAdvanceRuleStage(r)}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+                  >
+                    <Play className="w-3 h-3" aria-hidden="true" />
+                    <span>
+                      {r.status === 'DRAFT'
+                        ? bn ? 'যাচাই করুন' : 'Validate'
+                        : r.status === 'VALIDATED'
+                          ? bn ? 'টেস্ট চালান' : 'Run Tests'
+                          : r.status === 'TESTED'
+                            ? bn ? 'অনুমোদনে পাঠান' : 'Submit Approval'
+                            : r.status === 'PENDING_APPROVAL'
+                              ? bn ? 'অনুমোদন' : 'Approve'
+                              : bn ? 'সাইন ও ডিপ্লয়' : 'Sign & Deploy'}
+                    </span>
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-mono text-[11px] font-semibold">
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{r.status}</span>
                   </span>
-                </button>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-emerald-400 font-mono text-[11px]">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  {r.status}
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

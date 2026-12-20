@@ -1,0 +1,87 @@
+# GovShield AI Platform — Environment 4/7: Production-Mirror Staging Overlay (values-staging.yaml)
+deploymentProfile: connected
+environment: staging
+region: bd_primary
+
+global:
+  imagePullPolicy: IfNotPresent
+
+secretsManagement:
+  provider: vault-external-secrets
+  externalSecrets:
+    enabled: true
+    refreshInterval: "15m"
+  vault:
+    address: "https://govshield-vault:8200"
+    kvMount: "secret"
+    k8sAuthMount: "kubernetes"
+    role: "govshield-api-staging"
+    secretPath: "govshield/staging/core"
+
+nats:
+  streamReplicas: 3
+  tls:
+    enabled: true
+    secretName: govshield-nats-tls
+    mountPath: /etc/govshield/nats-tls
+
+networkPolicy:
+  enabled: true
+  zeroEgress: true
+  monitoringNamespace: monitoring
+  ingressNamespace: ingress-nginx
+  vaultEnabled: true
+  otelEnabled: true
+
+api:
+  replicaCount: 3
+  env:
+    natsUrl: "tls://govshield-nats:4222"
+    oidcIssuer: "https://auth-staging.govshield.local/realms/govshield"
+    oidcJwksUrl: "https://govshield-keycloak:8443/realms/govshield/protocol/openid-connect/certs"
+    oidcAudience: "govshield-api"
+
+ingest:
+  replicaCount: 3
+  mtls:
+    enabled: true
+    optional: false
+    secretName: govshield-ingest-mtls
+    mountPath: /etc/govshield/mtls
+  env:
+    listenAddr: ":8081"
+    adminListenAddr: ":9091"
+    natsUrl: "tls://govshield-nats:4222"
+
+console:
+  replicaCount: 2
+  env:
+    allowedUpstreamHosts: "govshield-api"
+    keycloakIssuer: "https://auth-staging.govshield.local/realms/govshield"
+    keycloakInternalIssuer: "https://govshield-keycloak:8443/realms/govshield"
+    keycloakClientId: "govshield-console"
+    oidcRedirectUri: "https://console-staging.govshield.local/api/auth/callback"
+
+pgbouncer:
+  enabled: true
+  replicaCount: 2
+  poolMode: transaction
+  maxClientConn: 1000
+  defaultPoolSize: 40
+  reservePoolSize: 10
+
+correlator:
+  enabled: true
+  replicaCount: 3
+  env:
+    natsUrl: "tls://govshield-nats:4222"
+    consumerConcurrency: 16
+    batchSize: 128
+
+drBackup:
+  enabled: true
+  schedule: "0 */6 * * *"
+  encryptionMode: "age"
+  minioAliasUrl: "https://govshield-minio:9000"
+  keycloakUrl: "https://govshield-keycloak:8443"
+  natsUrl: "tls://govshield-nats:4222"

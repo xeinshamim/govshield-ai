@@ -14,46 +14,49 @@ export const TechnologyPage: React.FC<TechnologyPageProps> = ({ locale }) => {
   const bn = locale === 'bn';
 
   return (
-    <div className="divide-y divide-slate-800/80">
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-12 pb-14 space-y-4">
-        <div className="text-xs font-mono text-cyan-400">
-          {bn ? 'টেকনোলজি ও আর্কিটেকচার ডিসিশন' : 'Technology & Architecture Decisions'}
+    <div>
+      {/* Dark Executive Header */}
+      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-4">
+          <div className="text-xs font-mono text-emerald-400">
+            {bn ? 'টেকনোলজি ও আর্কিটেকচার ডিসিশন' : 'Technology & Architecture Decisions'}
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-tight text-balance">
+            {bn
+              ? 'কম ফুটপ্রিন্ট, উচ্চ নির্ভরযোগ্যতা এবং অন-প্রেমিস ইঞ্জিনিয়ারিং স্ট্যাক'
+              : 'Low-Footprint, High-Reliability On-Premises Engineering Stack'}
+          </h1>
+          <p className="text-base text-slate-300 max-w-[65ch] leading-relaxed text-pretty">
+            {bn
+              ? 'GovShield AI-এর প্রতিটি প্রযুক্তি নির্বাচন নথিভুক্ত ADR (Architecture Decision Record)-এর মাধ্যমে নিয়ন্ত্রিত—যাতে বিচ্ছিন্ন সার্ভার থেকে হাই-অ্যাভেইলেবিলিটি ক্লাস্টার পর্যন্ত স্থিতিশীল অপারেশন বজায় থাকে।'
+              : 'Every core technology choice in GovShield AI is governed by documented Architecture Decision Records (ADRs) designed for single-site air-gapped estates through HA Kubernetes clusters.'}
+          </p>
         </div>
-        <h1 className="text-3xl sm:text-4xl font-bold text-slate-100 max-w-3xl">
-          {bn
-            ? 'কম ফুটপ্রিন্ট, উচ্চ নির্ভরযোগ্যতা এবং সম্পূর্ণ অন-প্রেমিস ইঞ্জিনিয়ারিং স্ট্যাক'
-            : 'Low-Footprint, High-Reliability On-Premises Engineering Stack'}
-        </h1>
-        <p className="text-base text-slate-300 max-w-3xl leading-relaxed">
-          {bn
-            ? 'GovShield AI-এর প্রতিটি প্রযুক্তি নির্বাচন নথিভুক্ত ADR (Architecture Decision Record)-এর মাধ্যমে নিয়ন্ত্রিত—যাতে এয়ার-গ্যাপড সার্ভার থেকে ৩-নোড হাই-অ্যাভেইলেবিলিটি ক্লাস্টার পর্যন্ত স্থিতিশীল পারফরম্যান্স নিশ্চিত করা যায়।'
-            : 'Every technology selection in GovShield AI is governed by formal Architecture Decision Records (ADRs) engineered for low-footprint air-gapped VMs through 3-node HA Kubernetes clusters.'}
-        </p>
       </section>
 
       {/* Approved Stack Table */}
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 space-y-6">
-        <h2 className="text-2xl font-bold text-slate-100">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-6">
+        <h2 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
           {bn ? 'অনুমোদিত এন্টারপ্রাইজ টেকনোলজি স্ট্যাক' : 'Approved Enterprise Technology Stack'}
         </h2>
-        <div className="bg-[#111827] border border-slate-800 rounded-lg overflow-hidden">
+        <div className="bg-[var(--surface)] border border-[var(--border-subtle)] gs-card-elevated rounded-lg overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-slate-800 text-xs text-slate-400 bg-[#0F172A]/60">
-                  <th className="py-3 px-6 font-semibold w-56">{bn ? 'লেয়ার' : 'Layer'}</th>
-                  <th className="py-3 px-6 font-semibold">{bn ? 'অনুমোদিত প্রযুক্তি' : 'Approved Technologies'}</th>
-                  <th className="py-3 px-6 font-semibold">{bn ? 'ইঞ্জিনিয়ারিং ভূমিকা' : 'Engineering Role'}</th>
+                <tr className="border-b border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] bg-[var(--surface-secondary)]">
+                  <th scope="col" className="py-3.5 px-6 font-semibold w-56">{bn ? 'লেয়ার' : 'Layer'}</th>
+                  <th scope="col" className="py-3.5 px-6 font-semibold">{bn ? 'অনুমোদিত প্রযুক্তি' : 'Technologies'}</th>
+                  <th scope="col" className="py-3.5 px-6 font-semibold">{bn ? 'ইঞ্জিনিয়ারিং ভূমিকা' : 'Engineering Role'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800 text-sm">
+              <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
                 {APPROVED_STACK_GROUPS.map((g, idx) => (
-                  <tr key={idx} className="hover:bg-[#162033]/50">
-                    <td className="py-4 px-6 font-semibold text-slate-100 whitespace-nowrap">
+                  <tr key={idx} className="hover:bg-[var(--surface-secondary)]/70">
+                    <td className="py-4 px-6 font-semibold text-[var(--text-primary)] whitespace-nowrap">
                       {g.layer[locale]}
                     </td>
-                    <td className="py-4 px-6 font-mono text-xs text-cyan-300">{g.stack}</td>
-                    <td className="py-4 px-6 text-slate-300">{g.note[locale]}</td>
+                    <td className="py-4 px-6 font-mono text-xs text-[var(--accent-primary)]">{g.stack}</td>
+                    <td className="py-4 px-6 text-[var(--text-secondary)]">{g.note[locale]}</td>
                   </tr>
                 ))}
               </tbody>
@@ -63,53 +66,61 @@ export const TechnologyPage: React.FC<TechnologyPageProps> = ({ locale }) => {
       </section>
 
       {/* ADR-001 through ADR-005 */}
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 space-y-6">
-        <div className="space-y-1.5">
-          <div className="text-xs font-mono text-cyan-400">ADR-001 → ADR-005</div>
-          <h2 className="text-2xl font-bold text-slate-100">
-            {bn ? 'কোর আর্কিটেকচারাল ডিসিশন রেকর্ড' : 'Core Architecture Decision Records'}
-          </h2>
-        </div>
+      <section className="bg-[var(--surface)] border-y border-[var(--border-subtle)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-6">
+          <div className="space-y-1.5">
+            <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">ADR-001 → ADR-005</div>
+            <h2 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
+              {bn ? 'কোর আর্কিটেকচারাল ডিসিশন রেকর্ড' : 'Core Architecture Decision Records'}
+            </h2>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {ADRS.map((adr) => (
-            <article key={adr.id} className="bg-[#111827] border border-slate-800 rounded-lg p-6 space-y-2.5">
-              <div className="flex items-center justify-between gap-2 text-xs font-mono">
-                <span className="text-cyan-400 font-semibold">{adr.code}</span>
-                <span className="text-emerald-400">{adr.decision[locale]}</span>
-              </div>
-              <h3 className="text-base font-bold text-slate-100">{adr.title[locale]}</h3>
-              <p className="text-sm text-slate-300 leading-relaxed">{adr.rationale[locale]}</p>
-            </article>
-          ))}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {ADRS.map((adr) => (
+              <article
+                key={adr.id}
+                className="bg-[var(--surface-secondary)] border border-[var(--border-subtle)] gs-card-elevated rounded-lg p-6 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs font-mono">
+                  <span className="text-[var(--accent-primary)] font-semibold">{adr.code}</span>
+                  <span className="text-[var(--status-success)] font-medium">{adr.decision[locale]}</span>
+                </div>
+                <h3 className="text-base font-bold text-[var(--text-primary)]">{adr.title[locale]}</h3>
+                <p className="text-sm text-[var(--text-secondary)] leading-relaxed text-pretty">{adr.rationale[locale]}</p>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* Performance Acceptance Targets (Explicitly labeled as engineering targets) */}
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 space-y-6">
-        <div className="space-y-1.5 max-w-3xl">
-          <div className="text-xs font-mono text-amber-400">
-            {bn ? 'পরিমাপযোগ্য প্রকৌশল লক্ষ্যমাত্রা (Design Targets)' : 'Measurable Engineering Acceptance Targets'}
+      {/* Formal Engineering Targets (Transparently Distinguished from Measured Claims) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-6">
+        <div className="space-y-2 max-w-[65ch]">
+          <div className="text-xs font-mono font-semibold text-[var(--status-warning)]">
+            {bn ? 'পরিমাপযোগ্য ইঞ্জিনিয়ারিং টার্গেট (Design Targets)' : 'Formal Engineering Acceptance Targets'}
           </div>
-          <h2 className="text-2xl font-bold text-slate-100">
-            {bn ? 'পারফরম্যান্স ও রিকভারি বেঞ্চমার্ক লক্ষ্যমাত্রা' : 'Performance & Recovery Acceptance Targets'}
+          <h2 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight">
+            {bn ? 'পারফরম্যান্স ও রিকভারি বেঞ্চমার্ক লক্ষ্যমাত্রা' : 'Performance & Recovery Design Targets'}
           </h2>
-          <p className="text-sm text-slate-400">
+          <p className="text-sm text-[var(--text-secondary)] leading-relaxed text-pretty">
             {bn
-              ? 'নিচের মানগুলো আমাদের আনুষ্ঠানিক ইঞ্জিনিয়ারিং গ্রহণযোগ্যতা লক্ষ্যমাত্রা—যেগুলো ডকুমেন্টেড হার্ডওয়্যার ও সিন্থেটিক ডেটাসেটে বেঞ্চমার্ক করে প্রমাণিত হলেই কেবল অর্জিত হিসেবে প্রকাশিত হবে।'
-              : 'The figures below represent formal engineering acceptance targets to be measured on documented hardware with synthetic datasets before release—never reported as achieved prior to verification.'}
+              ? 'নিচের মানগুলো আনুষ্ঠানিক ইঞ্জিনিয়ারিং লক্ষ্যমাত্রা। এগুলো প্রোডাকশন দাবি নয়—ডকুমেন্টেড স্টেজিং হার্ডওয়্যারে স্বাধীন বেঞ্চমার্ক সম্পন্ন হলেই কেবল যাচাইকৃত ফলাফল প্রকাশ করা হবে।'
+              : 'The figures below are formal engineering design targets rather than claimed production SLAs. Independent staging benchmarks on documented hardware govern production readiness sign-off.'}
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {PERFORMANCE_TARGETS.map((item, idx) => (
-            <div key={idx} className="bg-[#111827] border border-slate-800 rounded-lg p-5 space-y-1.5">
-              <div className="text-xs text-slate-400">{item.metric[locale]}</div>
-              <div className="text-2xl font-bold font-mono tabular-nums text-slate-100">
+            <div
+              key={idx}
+              className="bg-[var(--surface)] border border-[var(--border-subtle)] gs-card-elevated rounded-lg p-5 space-y-1.5"
+            >
+              <div className="text-xs text-[var(--text-muted)]">{item.metric[locale]}</div>
+              <div className="text-2xl font-bold font-mono tabular-nums text-[var(--text-primary)]">
                 {item.target}
               </div>
-              <div className="text-[11px] font-mono text-slate-400">
-                {bn ? 'টার্গেট · ধাপ ৪ ও ৮-এ বেঞ্চমার্ক' : 'Target · Benchmarked in Phase 4 & 8'}
+              <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                {bn ? 'ইঞ্জিনিয়ারিং টার্গেট · স্টেজিং ভেরিফিকেশন গেট' : 'Engineering target · Staging verification gate'}
               </div>
             </div>
           ))}

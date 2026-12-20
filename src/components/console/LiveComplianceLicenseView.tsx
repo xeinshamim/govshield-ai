@@ -20,6 +20,12 @@ import {
   LiveConsoleModuleProps,
 } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import {
+  ErrorState,
+  LoadingSkeleton,
+  StatusBadge,
+  WorkflowGuidanceBanner,
+} from '../ui/PlatformPrimitives';
 
 export const LiveComplianceLicenseView: React.FC<LiveConsoleModuleProps> = ({
   tenantId,
@@ -109,115 +115,139 @@ export const LiveComplianceLicenseView: React.FC<LiveConsoleModuleProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-100">
-            {bn ? 'ISO/IEC 27001 এভিডেন্স ও ক্রিপ্টোগ্রাফিক অ্যাটাস্টেশন (লাইভ)' : 'ISO/IEC 27001 Evidence & Cryptographic Attestation (Live)'}
-          </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <Award className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
+              {bn ? 'ISO/IEC 27001 এভিডেন্স ও ক্রিপ্টোগ্রাফিক অ্যাটাস্টেশন (লাইভ)' : 'ISO/IEC 27001 Evidence & Cryptographic Attestation (Live)'}
+            </h1>
+          </div>
+          <p className="text-xs text-[var(--text-secondary)]">
             {bn
               ? 'লাইভ ফায়ারস্টোর এভিডেন্স কাউন্ট থেকে গণনাকৃত Annex A স্কোর ও সার্ভার-স্বাক্ষরিত HMAC টোকেন।'
               : 'Live Annex A control verification computed from persisted tenant evidence with server HMAC-SHA256 attestation.'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={handleDownloadAttestation}
             disabled={!attestation}
-            className="inline-flex items-center gap-1.5 rounded bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
           >
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{bn ? 'স্বাক্ষরিত JSON ডাউনলোড' : 'Export Signed Attestation'}</span>
           </button>
           <button
             type="button"
             onClick={() => void loadCompliance(tenantId)}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 cursor-pointer"
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
           </button>
         </div>
       </div>
 
+      <WorkflowGuidanceBanner
+        title={bn ? 'এভিডেন্স-ভিত্তিক ISO 27001 Annex A মূল্যায়ন' : 'Evidence-Backed ISO/IEC 27001 Verification'}
+        description={
+          bn
+            ? 'কোনো স্থির শতাংশ নয়—প্রতিটি কন্ট্রোল ডোমেইনের স্কোর সরাসরি যাচাইকৃত অ্যাসেট, অ্যালার্ট, WORM চেইন এবং ডিপ্লয়কৃত রুলস থেকে গণনা করা হয়।'
+            : 'Every Annex A domain score is dynamically calculated from persisted tenant artifacts, verified WORM audit chains, and signed server attestations.'
+        }
+      />
+
       {errorMsg && (
-        <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">
-          {errorMsg}
-        </div>
+        <ErrorState
+          title={bn ? 'কমপ্লায়েন্স মূল্যায়ন ত্রুটি' : 'Compliance Evaluation Error'}
+          message={errorMsg}
+          retryLabel={bn ? 'পুনরায় চেষ্টা' : 'Retry'}
+          onRetry={() => void loadCompliance(tenantId)}
+        />
       )}
 
-      {attestation && (
-        <>
-          <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <span className="text-[10px] font-mono text-cyan-400 uppercase flex items-center gap-1.5">
-                <Award className="w-3.5 h-3.5" />
-                <span>Verified Tenant Attestation Receipt ({tenantName || tenantId})</span>
-              </span>
-              <div className="text-sm font-bold text-slate-100 font-mono">
-                SHA256: {attestation.attestationPayloadSha256.slice(0, 32)}...
+      {loading && !attestation ? (
+        <LoadingSkeleton rows={4} />
+      ) : (
+        attestation && (
+          <>
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <span className="text-[11px] font-mono text-[var(--accent-primary)] uppercase flex items-center gap-1.5 font-semibold">
+                  <Award className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Verified Tenant Attestation Receipt ({tenantName || tenantId})</span>
+                </span>
+                <div className="text-sm font-bold text-[var(--text-primary)] font-mono">
+                  SHA256: {attestation.attestationPayloadSha256.slice(0, 32)}...
+                </div>
+                <div className="text-xs text-[var(--text-secondary)]">
+                  Issued: <code className="font-mono text-[var(--accent-primary)]">{attestation.issuedAt}</code> · Readiness:{' '}
+                  <span className="text-[var(--status-success)] font-semibold">{attestation.overallReadinessPct}%</span>
+                </div>
               </div>
-              <div className="text-xs text-slate-400">
-                Issued: <code className="text-cyan-300">{attestation.issuedAt}</code> · Readiness:{' '}
-                <span className="text-emerald-400 font-semibold">{attestation.overallReadinessPct}%</span>
+              <div className="md:text-right space-y-1.5">
+                <StatusBadge label="HMAC-SHA256 Verified" tone="nominal" />
+                <div className="text-[10px] font-mono text-[var(--text-muted)]">
+                  Sig: {attestation.hmacSha256Signature.slice(0, 24)}...
+                </div>
               </div>
             </div>
-            <div className="text-right">
-              <span className="rounded bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-semibold text-emerald-300 font-mono">
-                HMAC-SHA256 Verified
-              </span>
-              <div className="text-[10px] font-mono text-slate-500 mt-1.5">
-                Sig: {attestation.hmacSha256Signature.slice(0, 24)}...
-              </div>
-            </div>
-          </div>
 
-          <div className="rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-              {bn ? 'লাইভ ISO 27001 / CII কন্ট্রোল ম্যাট্রিক্স' : 'Live Evidence-Backed Control Matrix'}
-            </h3>
-            <div className="space-y-2.5 text-xs">
-              {attestation.isoDomains.map((dom) => (
-                <div
-                  key={dom.clause}
-                  className="p-3 rounded bg-[#0A0F1E] border border-slate-800/80 space-y-1.5"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-200">{dom.clause}</span>
-                    <div className="flex items-center gap-3 font-mono">
-                      <span className="text-slate-400">{dom.evidenceCount} live evidence item(s)</span>
-                      <span
-                        className={`font-bold ${
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                {bn ? 'লাইভ ISO 27001 / CII কন্ট্রোল ম্যাট্রিক্স' : 'Live Evidence-Backed Control Matrix'}
+              </h3>
+              <div className="space-y-2.5 text-xs">
+                {attestation.isoDomains.map((dom) => (
+                  <div
+                    key={dom.clause}
+                    className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[var(--text-primary)]">{dom.clause}</span>
+                      <div className="flex items-center gap-3 font-mono">
+                        <span className="text-[var(--text-secondary)]">{dom.evidenceCount} live evidence item(s)</span>
+                        <span
+                          className={`font-bold ${
+                            dom.score >= 80
+                              ? 'text-[var(--status-success)]'
+                              : dom.score >= 50
+                                ? 'text-[var(--status-warning)]'
+                                : 'text-[var(--status-danger)]'
+                          }`}
+                        >
+                          {dom.score}%
+                        </span>
+                      </div>
+                    </div>
+                    <div
+                      className="h-2 w-full rounded-full bg-[var(--border-subtle)] overflow-hidden"
+                      role="progressbar"
+                      aria-valuenow={dom.score}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label={dom.clause}
+                    >
+                      <div
+                        className={`h-full rounded-full transition-all ${
                           dom.score >= 80
-                            ? 'text-emerald-400'
+                            ? 'bg-emerald-500'
                             : dom.score >= 50
-                              ? 'text-amber-400'
-                              : 'text-rose-400'
+                              ? 'bg-amber-500'
+                              : 'bg-rose-500'
                         }`}
-                      >
-                        {dom.score}%
-                      </span>
+                        style={{ width: `${Math.max(4, dom.score)}%` }}
+                      />
                     </div>
                   </div>
-                  <div className="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${
-                        dom.score >= 80
-                          ? 'bg-emerald-500'
-                          : dom.score >= 50
-                            ? 'bg-amber-500'
-                            : 'bg-rose-500'
-                      }`}
-                      style={{ width: `${Math.max(4, dom.score)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
-        </>
+          </>
+        )
       )}
     </div>
   );

@@ -490,13 +490,13 @@ export class DetectionRuleStoreService {
     return rule;
   }
 
-  public deploySignedRule(params: {
+  public async deploySignedRule(params: {
     tenantId: string;
     ruleId: string;
     actorUid: string;
     isPlatformAdmin: boolean;
     correlationId: string;
-  }): { rule: DetectionRuleStoredRecord; releaseSignatureSha256: string; wormUri: string } {
+  }): Promise<{ rule: DetectionRuleStoredRecord; releaseSignatureSha256: string; wormUri: string }> {
     this.assertPersistenceAllowed();
     const rule = this.requireRule(params.tenantId, params.ruleId);
 
@@ -530,7 +530,7 @@ export class DetectionRuleStoreService {
     }
 
     const objectKey = `detections/${rule.id}/releases/v${rule.version}_${signed.result.releaseSignatureSha256.slice(0, 12)}.json`;
-    const wormMeta = this.wormStore.putWormObject({
+    const wormMeta = await this.wormStore.putWormObjectAsync({
       tenantId: params.tenantId,
       objectKey,
       content: JSON.stringify(

@@ -295,7 +295,10 @@ export async function listAccessibleTenants(isPlatformAdmin: boolean): Promise<T
   if (!uid) return [];
   const path = 'tenants';
   try {
-    const q = isPlatformAdmin
+    const fsAdmin = isPlatformAdmin
+      ? await resolveFirestoreTenantAdmin('')
+      : { isFirestorePlatformAdmin: false };
+    const q = fsAdmin.isFirestorePlatformAdmin
       ? query(collection(db, 'tenants'), limit(100))
       : query(collection(db, 'tenants'), where('ownerId', '==', uid), limit(100));
     const snap = await getDocs(q);
@@ -314,26 +317,31 @@ export async function listAccessibleTenants(isPlatformAdmin: boolean): Promise<T
       };
     });
 
-    // For non-admin members who do not own the pilot tenant, also check direct membership getDoc
-    if (!isPlatformAdmin && !items.some((t) => t.tenantId === DEFAULT_PILOT_TENANT_ID)) {
+    // For non-owner members, check direct membership on pilot tenant before reading tenant metadata
+    if (!fsAdmin.isFirestorePlatformAdmin && !items.some((t) => t.tenantId === DEFAULT_PILOT_TENANT_ID)) {
       try {
-        const pilotSnap = await getDoc(doc(db, 'tenants', DEFAULT_PILOT_TENANT_ID));
-        if (pilotSnap.exists()) {
-          const data = pilotSnap.data();
-          items.push({
-            tenantId: String(data.tenantId || pilotSnap.id),
-            slug: String(data.slug || pilotSnap.id),
-            nameEn: String(data.nameEn || ''),
-            nameBn: String(data.nameBn || ''),
-            classificationBoundary: (data.classificationBoundary || 'OFFICIAL') as ClassificationBoundary,
-            status: (data.status || 'ACTIVE') as 'ACTIVE' | 'SUSPENDED',
-            ownerId: String(data.ownerId || ''),
-            createdAtMs: toMs(data.createdAt),
-            updatedAtMs: toMs(data.updatedAt),
-          });
+        const memberSnap = await getDoc(
+          doc(db, 'tenants', DEFAULT_PILOT_TENANT_ID, 'memberships', uid),
+        );
+        if (memberSnap.exists() && memberSnap.data()?.status === 'ACTIVE') {
+          const pilotSnap = await getDoc(doc(db, 'tenants', DEFAULT_PILOT_TENANT_ID));
+          if (pilotSnap.exists()) {
+            const data = pilotSnap.data();
+            items.push({
+              tenantId: String(data.tenantId || pilotSnap.id),
+              slug: String(data.slug || pilotSnap.id),
+              nameEn: String(data.nameEn || ''),
+              nameBn: String(data.nameBn || ''),
+              classificationBoundary: (data.classificationBoundary || 'OFFICIAL') as ClassificationBoundary,
+              status: (data.status || 'ACTIVE') as 'ACTIVE' | 'SUSPENDED',
+              ownerId: String(data.ownerId || ''),
+              createdAtMs: toMs(data.createdAt),
+              updatedAtMs: toMs(data.updatedAt),
+            });
+          }
         }
       } catch {
-        // User is not a member of the pilot tenant; silently ignore
+        // Pilot tenant does not exist or user has no active membership; ignore cleanly
       }
     }
 
@@ -923,3 +931,230 @@ export async function reviewAiInvocation(input: {
     summary: `Human analyst ${input.decision} AI invocation ${input.invocationId}: ${input.reviewNotes}`.slice(0, 390),
   });
 }
+
+// ============================================================
+// SERVER IDENTITY GOVERNANCE, ROLE REQUESTS & BREAK-GLASS API
+// ============================================================
+
+export type ServerRole = TenantRole | 'AUTHENTICATED_OPERATOR';
+
+export interface ServerRoleBindingRecord {
+  id: string;
+  uid: string;
+  tenantId: string;
+  roles: ServerRole[];
+  status: 'ACTIVE' | 'REVOKED';
+  mfaRequired: boolean;
+  grantedByUid: string;
+  grantedAtIso: string;
+  revokedByUid?: string;
+  revokedAtIso?: string;
+  reason: string;
+}
+
+export interface ServerRoleRequestRecord {
+  id: string;
+  targetUid: string;
+  tenantId: string;
+  roles: ServerRole[];
+  justification: string;
+  mfaRequired: boolean;
+  requestedByUid: string;
+  requestedByDisplayLabel?: string;
+  requestedAtIso: string;
+  status: 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED';
+  decidedByUid?: string;
+  decidedAtIso?: string;
+  reviewNotes?: string;
+  resultingBindingId?: string;
+}
+
+export interface ServerBreakGlassGrantRecord {
+  id: string;
+  uid: string;
+  tenantId: string;
+  roles: ServerRole[];
+  reason: string;
+  incidentTicketRef: string;
+  issuedByUid: string;
+  issuedAtIso: string;
+  expiresAtIso: string;
+  status: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+  revokedByUid?: string;
+  revokedAtIso?: string;
+  reviewedByUid?: string;
+  reviewedAtIso?: string;
+  reviewNotes?: string;
+}
+
+export interface ServerIdentityAuditRecord {
+  id: string;
+  timestampIso: string;
+  eventType: string;
+  actorUid: string;
+  targetUid: string;
+  tenantId: string;
+  detail: string;
+  prevHash: string;
+  entryHash: string;
+}
+
+export interface ServerGovernanceSnapshot {
+  provenance: 'REAL';
+  correlationId: string;
+  roleBindings: ServerRoleBindingRecord[];
+  roleRequests: ServerRoleRequestRecord[];
+  breakGlassGrants: ServerBreakGlassGrantRecord[];
+  recentAuditEvents: ServerIdentityAuditRecord[];
+}
+
+function buildGovernanceHeaders(mfaAssertion?: string): Record<string, string> {
+  const clean = mfaAssertion?.trim();
+  return clean ? { 'X-GovShield-Mfa-Assertion': clean } : {};
+}
+
+export async function listServerRoleRequests(): Promise<ServerRoleRequestRecord[]> {
+  const res = await authFetch('/api/v1/roles/requests');
+  if (!res.ok) throw new Error(await parseApiError(res));
+  const json = (await res.json()) as { requests?: ServerRoleRequestRecord[] };
+  return Array.isArray(json.requests) ? json.requests : [];
+}
+
+export async function submitServerRoleRequest(input: {
+  targetUid: string;
+  tenantId: string;
+  roles: ServerRole[];
+  justification: string;
+  mfaRequired?: boolean;
+}): Promise<ServerRoleRequestRecord> {
+  const res = await authFetch('/api/v1/roles/requests', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  const json = (await res.json()) as { request: ServerRoleRequestRecord };
+  return json.request;
+}
+
+export async function fetchServerRoleGovernance(): Promise<ServerGovernanceSnapshot> {
+  const res = await authFetch('/api/v1/admin/roles');
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return (await res.json()) as ServerGovernanceSnapshot;
+}
+
+export async function decideServerRoleRequest(input: {
+  requestId: string;
+  decision: 'APPROVE' | 'REJECT';
+  reviewNotes: string;
+  mfaAssertion?: string;
+}): Promise<{ request: ServerRoleRequestRecord; binding?: ServerRoleBindingRecord }> {
+  const res = await authFetch(`/api/v1/admin/roles/requests/${encodeURIComponent(input.requestId)}/decision`, {
+    method: 'POST',
+    headers: buildGovernanceHeaders(input.mfaAssertion),
+    body: JSON.stringify({
+      decision: input.decision,
+      reviewNotes: input.reviewNotes,
+    }),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return (await res.json()) as { request: ServerRoleRequestRecord; binding?: ServerRoleBindingRecord };
+}
+
+export async function grantServerRole(input: {
+  targetUid: string;
+  tenantId: string;
+  roles: ServerRole[];
+  reason: string;
+  mfaRequired?: boolean;
+  mfaAssertion?: string;
+}): Promise<ServerRoleBindingRecord> {
+  const res = await authFetch('/api/v1/admin/roles/grant', {
+    method: 'POST',
+    headers: buildGovernanceHeaders(input.mfaAssertion),
+    body: JSON.stringify({
+      targetUid: input.targetUid,
+      tenantId: input.tenantId,
+      roles: input.roles,
+      reason: input.reason,
+      mfaRequired: input.mfaRequired,
+    }),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  const json = (await res.json()) as { binding: ServerRoleBindingRecord };
+  return json.binding;
+}
+
+export async function revokeServerRole(input: {
+  bindingId: string;
+  reason: string;
+  mfaAssertion?: string;
+}): Promise<ServerRoleBindingRecord> {
+  const res = await authFetch('/api/v1/admin/roles/revoke', {
+    method: 'POST',
+    headers: buildGovernanceHeaders(input.mfaAssertion),
+    body: JSON.stringify({
+      bindingId: input.bindingId,
+      reason: input.reason,
+    }),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  const json = (await res.json()) as { binding: ServerRoleBindingRecord };
+  return json.binding;
+}
+
+export async function issueServerBreakGlass(input: {
+  targetUid: string;
+  tenantId: string;
+  roles: ServerRole[];
+  reason: string;
+  incidentTicketRef: string;
+  ttlMinutes: number;
+  mfaAssertion?: string;
+}): Promise<ServerBreakGlassGrantRecord> {
+  const res = await authFetch('/api/v1/admin/break-glass', {
+    method: 'POST',
+    headers: buildGovernanceHeaders(input.mfaAssertion),
+    body: JSON.stringify({
+      targetUid: input.targetUid,
+      tenantId: input.tenantId,
+      roles: input.roles,
+      reason: input.reason,
+      incidentTicketRef: input.incidentTicketRef,
+      ttlMinutes: input.ttlMinutes,
+    }),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  const json = (await res.json()) as { grant: ServerBreakGlassGrantRecord };
+  return json.grant;
+}
+
+export async function revokeServerBreakGlass(input: {
+  grantId: string;
+  reason: string;
+  mfaAssertion?: string;
+}): Promise<ServerBreakGlassGrantRecord> {
+  const res = await authFetch(`/api/v1/admin/break-glass/${encodeURIComponent(input.grantId)}/revoke`, {
+    method: 'POST',
+    headers: buildGovernanceHeaders(input.mfaAssertion),
+    body: JSON.stringify({ reason: input.reason }),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  const json = (await res.json()) as { grant: ServerBreakGlassGrantRecord };
+  return json.grant;
+}
+
+export async function reviewServerBreakGlass(input: {
+  grantId: string;
+  reviewNotes: string;
+  mfaAssertion?: string;
+}): Promise<ServerBreakGlassGrantRecord> {
+  const res = await authFetch(`/api/v1/admin/break-glass/${encodeURIComponent(input.grantId)}/review`, {
+    method: 'POST',
+    headers: buildGovernanceHeaders(input.mfaAssertion),
+    body: JSON.stringify({ reviewNotes: input.reviewNotes }),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  const json = (await res.json()) as { grant: ServerBreakGlassGrantRecord };
+  return json.grant;
+}
+

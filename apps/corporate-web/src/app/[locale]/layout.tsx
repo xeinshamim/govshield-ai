@@ -21,10 +21,10 @@ export default async function LocaleLayout({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0A0F1E] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[var(--background)] text-[var(--text-primary)]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded focus:bg-cyan-500 focus:text-slate-950 focus:text-sm focus:font-semibold"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-md focus:bg-[var(--accent-primary)] focus:text-[var(--accent-primary-fg)] focus:text-sm focus:font-semibold"
       >
         {locale === 'bn' ? 'মূল কন্টেন্টে যান' : 'Skip to main content'}
       </a>

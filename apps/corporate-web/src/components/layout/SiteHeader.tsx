@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, Shield, X } from 'lucide-react';
+import { Menu, Monitor, Moon, Sun, X } from 'lucide-react';
+import { GovShieldMark } from '@/components/ui/GovShieldMark';
 import { SITE_BRAND } from '@/content/siteContent';
 import { switchLocalePath, type SiteLocale } from '@/lib/i18n';
 
@@ -14,12 +15,41 @@ interface SiteHeaderProps {
 export function SiteHeader({ locale }: SiteHeaderProps) {
   const pathname = usePathname() || `/${locale}`;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [themePref, setThemePref] = useState<'dark' | 'light' | 'system'>('dark');
+  const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>('dark');
+  const resolvedTheme = themePref === 'system' ? systemTheme : themePref;
   const bn = locale === 'bn';
   const prefix = `/${locale}`;
 
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
+
+  useEffect(() => {
+    try {
+      const media = window.matchMedia('(prefers-color-scheme: dark)');
+      setSystemTheme(media.matches ? 'dark' : 'light');
+      const saved = window.localStorage.getItem('govshield_corporate_theme');
+      if (saved === 'light' || saved === 'dark' || saved === 'system') {
+        setThemePref(saved);
+      }
+      const onChange = (e: MediaQueryListEvent) => setSystemTheme(e.matches ? 'dark' : 'light');
+      media.addEventListener('change', onChange);
+      return () => media.removeEventListener('change', onChange);
+    } catch {
+      return undefined;
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = resolvedTheme;
+    document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
+    try {
+      window.localStorage.setItem('govshield_corporate_theme', themePref);
+    } catch {
+      // Ignore storage restrictions
+    }
+  }, [resolvedTheme, themePref]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -45,21 +75,21 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
   const enHref = switchLocalePath(pathname, 'en');
 
   return (
-    <header className="sticky top-0 z-40 h-16 bg-[#0A0F1E]/95 backdrop-blur-xs border-b border-slate-800/90">
-      <div className="max-w-[1200px] h-full mx-auto px-4 sm:px-6 flex items-center justify-between gap-8">
-        {/* Zone 1: Single-line Brand Wordmark */}
+    <header className="sticky top-0 z-40 h-16 bg-[var(--background)]/95 backdrop-blur-xs border-b border-[var(--border-subtle)]">
+      <div className="max-w-7xl h-full mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-6">
+        {/* Zone 1: Custom Faceted Brand Mark & Wordmark */}
         <Link
           href={prefix}
-          className="inline-flex items-center gap-2.5 text-base font-bold tracking-tight text-slate-100 whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2.5 text-base font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
         >
-          <Shield className="w-5 h-5 text-cyan-400 shrink-0" aria-hidden="true" />
+          <GovShieldMark className="w-6 h-6 shrink-0" />
           <span>{SITE_BRAND.wordmark}</span>
         </Link>
 
-        {/* Zone 2: 5 Concise Single-Line Navigation Links */}
+        {/* Zone 2: 5 Concise Single-Line Navigation Links — Neutral Active + 2px Sovereign Emerald Indicator */}
         <nav
           aria-label={bn ? 'প্রধান নেভিগেশন' : 'Primary navigation'}
-          className="hidden lg:flex items-center gap-7 text-sm font-medium"
+          className="hidden lg:flex items-center gap-1.5 text-sm font-medium"
         >
           {primaryNav.map((item) => {
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -68,24 +98,64 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`whitespace-nowrap shrink-0 transition-colors duration-150 ${
+                className={`relative px-3 py-2 rounded-md whitespace-nowrap shrink-0 transition-colors duration-150 ${
                   active
-                    ? 'text-cyan-300 underline underline-offset-8 decoration-cyan-400'
-                    : 'text-slate-300 hover:text-white'
+                    ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--nav-active-bg)]/60'
                 }`}
               >
                 {item.label}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-[var(--accent-primary)]"
+                  />
+                )}
               </Link>
             );
           })}
         </nav>
 
-        {/* Zone 3: Language Switcher & Single Primary CTA */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Theme Switcher -> Language Switcher -> Single Sovereign Emerald Primary CTA */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <div
+            role="group"
+            aria-label={bn ? 'থিম নির্বাচন করুন' : 'Select theme mode'}
+            className="hidden sm:inline-flex items-center p-0.5 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded-md"
+          >
+            {(
+              [
+                { id: 'light', label: bn ? 'লাইট' : 'Light', icon: Sun },
+                { id: 'dark', label: bn ? 'ডার্ক' : 'Dark', icon: Moon },
+                { id: 'system', label: bn ? 'সিস্টেম' : 'System', icon: Monitor },
+              ] as const
+            ).map((opt) => {
+              const Icon = opt.icon;
+              const active = themePref === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setThemePref(opt.id)}
+                  aria-pressed={active}
+                  aria-label={opt.label}
+                  title={opt.label}
+                  className={`inline-flex items-center justify-center rounded px-2 py-1.5 text-xs transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--border-subtle)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+
           <div
             role="group"
             aria-label={bn ? 'ভাষা পরিবর্তন করুন' : 'Switch language'}
-            className="flex items-center p-0.5 bg-[#111827] border border-slate-800 rounded-md"
+            className="flex items-center p-0.5 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded-md"
           >
             <Link
               href={bnHref}
@@ -93,8 +163,8 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
               aria-current={locale === 'bn' ? 'true' : undefined}
               className={`px-2.5 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
                 locale === 'bn'
-                  ? 'bg-[#162033] text-cyan-300'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--border-subtle)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               বাংলা
@@ -105,8 +175,8 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
               aria-current={locale === 'en' ? 'true' : undefined}
               className={`px-2.5 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
                 locale === 'en'
-                  ? 'bg-[#162033] text-cyan-300'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--border-subtle)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               EN
@@ -115,7 +185,7 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
 
           <Link
             href={`${prefix}/contact`}
-            className="hidden sm:inline-flex items-center px-4 py-2 text-xs font-semibold rounded-md bg-cyan-500 text-slate-950 hover:bg-cyan-400 transition-colors whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex items-center px-4 py-2 text-xs font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors whitespace-nowrap shrink-0"
           >
             {bn ? 'যোগাযোগ' : 'Contact'}
           </Link>
@@ -126,7 +196,7 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
             aria-expanded={mobileOpen}
             aria-controls="mobile-primary-nav"
             aria-label={bn ? 'মেনু টগল করুন' : 'Toggle navigation menu'}
-            className="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
+            className="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--nav-active-bg)] cursor-pointer"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
@@ -135,33 +205,85 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <nav
-          id="mobile-primary-nav"
-          aria-label={bn ? 'মোবাইল নেভিগেশন' : 'Mobile navigation'}
-          className="lg:hidden bg-[#0F172A] border-b border-slate-800 px-4 py-4 space-y-1 shadow-xl"
-        >
-          {[
-            ...primaryNav,
-            { href: `${prefix}/company`, label: bn ? 'কোম্পানি' : 'Company' },
-            { href: `${prefix}/contact`, label: bn ? 'যোগাযোগ' : 'Contact' },
-          ].map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                className={`block min-h-[44px] px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
-                  active
-                    ? 'bg-cyan-500/15 text-cyan-300'
-                    : 'text-slate-300 hover:bg-[#162033] hover:text-white'
-                }`}
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileOpen(false)}
+            className="fixed inset-0 top-16 z-30 bg-slate-950/60 backdrop-blur-[1px] lg:hidden"
+          />
+          <nav
+            id="mobile-primary-nav"
+            aria-label={bn ? 'মোবাইল নেভিগেশন' : 'Mobile navigation'}
+            className="relative z-40 lg:hidden bg-[var(--surface-elevated)] gs-card-elevated border-b border-[var(--border-subtle)] px-4 py-4 space-y-1 shadow-xl"
+          >
+            {[
+              ...primaryNav,
+              { href: `${prefix}/company`, label: bn ? 'কোম্পানি' : 'Company' },
+              { href: `${prefix}/contact`, label: bn ? 'যোগাযোগ' : 'Contact' },
+            ].map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center justify-between min-h-[44px] px-3 py-2.5 rounded-md text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:bg-[var(--nav-active-bg)]/60 hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]"
+                    />
+                  )}
+                </Link>
+              );
+            })}
+
+            <div className="sm:hidden pt-3 mt-2 border-t border-[var(--border-subtle)] flex items-center justify-between px-3">
+              <span className="text-xs font-medium text-[var(--text-muted)]">
+                {bn ? 'থিম মোড' : 'Theme mode'}
+              </span>
+              <div
+                role="group"
+                aria-label={bn ? 'থিম নির্বাচন করুন' : 'Select theme mode'}
+                className="inline-flex items-center p-0.5 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded-md"
               >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+                {(
+                  [
+                    { id: 'light', label: bn ? 'লাইট' : 'Light', icon: Sun },
+                    { id: 'dark', label: bn ? 'ডার্ক' : 'Dark', icon: Moon },
+                    { id: 'system', label: bn ? 'সিস্টেম' : 'System', icon: Monitor },
+                  ] as const
+                ).map((opt) => {
+                  const Icon = opt.icon;
+                  const active = themePref === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setThemePref(opt.id)}
+                      aria-pressed={active}
+                      aria-label={opt.label}
+                      title={opt.label}
+                      className={`inline-flex items-center justify-center rounded min-w-[36px] min-h-[36px] text-xs transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[var(--surface)] text-[var(--text-primary)] ring-1 ring-[var(--border-subtle)]'
+                          : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </nav>
+        </>
       )}
     </header>
   );

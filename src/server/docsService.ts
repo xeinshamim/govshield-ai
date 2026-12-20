@@ -258,7 +258,7 @@ const RESTRICTED_RUNBOOKS: readonly RestrictedRunbookBrief[] = [
       'অ্যাডমিন ক্ষমতা কোনো ইমেইল লিটারেল থেকে আসে না। প্রতিটি গ্রান্ট, রিভোক এবং ১৫–২৪০ মিনিটের ব্রেক-গ্লাস সেশন MFA স্টেপ-আপ এবং সেপারেশন-অব-ডিউটিজ রিভিউ সাপেক্ষে SHA-256 অডিট চেইনে সংরক্ষিত হয়।',
     noteEn:
       'Administrative privilege never binds to email literals. Every grant, revocation, and 15–240 minute break-glass elevation requires MFA step-up and separation-of-duties review, committed to a SHA-256 tamper-chained audit log.',
-    requiredRoles: ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'SOC_ANALYST', 'AUDITOR', 'AUTHENTICATED_OPERATOR'],
+    requiredRoles: ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'SOC_ANALYST', 'AUDITOR'],
   },
   {
     id: 'runbook-vault-restore-drill',
@@ -270,7 +270,7 @@ const RESTRICTED_RUNBOOKS: readonly RestrictedRunbookBrief[] = [
       'ব্যাকআপ স্ট্যাটাস কেবল সার্ভারের ডিস্ক-রিডব্যাক SHA-256 যাচাইকরণ (CHECKSUM_VERIFIED) এবং অস্থায়ী আইসোলেটেড ডিরেক্টরিতে ইনভেরিয়েন্ট পরীক্ষার (RESTORE_TESTED) মাধ্যমে নির্ধারিত হয়। ক্লায়েন্ট-প্রদত্ত VERIFIED দাবি HTTP 400 দ্বারা প্রত্যাখ্যাত হয়।',
     noteEn:
       'Backup verification transitions strictly via server disk-readback SHA-256 validation (CHECKSUM_VERIFIED) and isolated disposable directory restoration checks (RESTORE_TESTED). Client-asserted VERIFIED fields are rejected with HTTP 400.',
-    requiredRoles: ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'SOC_ANALYST', 'AUDITOR', 'AUTHENTICATED_OPERATOR'],
+    requiredRoles: ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'SOC_ANALYST', 'AUDITOR'],
   },
   {
     id: 'runbook-rate-limit-failclosed',
@@ -282,7 +282,7 @@ const RESTRICTED_RUNBOOKS: readonly RestrictedRunbookBrief[] = [
       'একাধিক রেপ্লিকায় সমন্বিত কোটা রক্ষায় ioredis + অ্যাটমিক Lua স্ক্রিপ্ট ব্যবহার করা হয়। প্রোডাকশনে Redis সংযোগ বিচ্ছিন্ন হলে সংবেদনশীল AI/SIEM/Ops রুট বাইপাস না করে HTTP 503 প্রদান করে।',
     noteEn:
       'Multi-replica quotas coordinate atomically via Redis Lua scripts keyed by routeClass, tenantId, and operator UID. Under strict fail-closed policy, Redis unavailability returns HTTP 503 rather than bypassing limits.',
-    requiredRoles: ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'SOC_ANALYST', 'AUDITOR', 'AUTHENTICATED_OPERATOR'],
+    requiredRoles: ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'SOC_ANALYST', 'AUDITOR'],
   },
 ];
 

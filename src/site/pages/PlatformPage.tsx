@@ -1,7 +1,9 @@
 import React from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { CORE_MODULES, SiteLocale } from '../../localization/siteContent';
+import { CORPORATE_PRODUCTS } from '../../localization/corporateCatalog';
 import { ArchitectureExplorer } from '../components/ArchitectureExplorer';
+import { SiteLink } from '../components/SiteLink';
 
 interface PlatformPageProps {
   locale: SiteLocale;
@@ -12,131 +14,161 @@ export const PlatformPage: React.FC<PlatformPageProps> = ({ locale, onNavigate }
   const bn = locale === 'bn';
   const prefix = `/${locale}`;
 
-  const consoleModules = [
-    {
-      name: 'GOVSHIELD COMMAND PORTAL',
-      stage: bn ? 'লাইভ অপারেশনাল · ন্যাশনাল কমান্ড' : 'Live Operational · National Command',
-      desc: bn
-        ? 'অথেনটিকেটেড ন্যাশনাল সিকিউরিটি কমান্ড সেন্টার: DEFCON পসচার, ওয়ার রুম ওভারভিউ, ফেজ ১–৮ ডিফেন্স ম্যাট্রিক্স, সেক্টর গ্রিড এবং ৪-আইস ডুয়াল-কন্ট্রোল একশন সেন্টার।'
-        : 'Authenticated National Security Command Center: DEFCON posture, war room overview, Phase 1–8 defense matrix, sector grid, and 4-eyes dual-control action center.',
-    },
-    {
-      name: 'GOVSHIELD ENTERPRISE CONSOLE',
-      stage: bn ? 'লাইভ অপারেশনাল · ফাউন্ডেশন ও এসওসি' : 'Live Operational · Foundation & SOC',
-      desc: bn
-        ? 'মাল্টি-টেন্যান্ট গভর্নেন্স, Keycloak OIDC + RBAC/ABAC ম্যাট্রিক্স, OCSF 1.1 SIEM, সিগমা রুল স্টুডিও, অফলাইন লাইসেন্স এবং ক্রিপ্টোগ্রাফিক WORM অডিট চেইন।'
-        : 'Multi-tenant governance, Keycloak OIDC + RBAC/ABAC matrix, OCSF 1.1 SIEM, Sigma rule studio, offline air-gap license verification, and cryptographic WORM audit chain.',
-    },
-    {
-      name: 'SOVEREIGN SRE & OPERATIONS',
-      stage: bn ? 'লাইভ অপারেশনাল · ইনফ্রাস্ট্রাকচার ও এসআরই' : 'Live Operational · Infrastructure & SRE',
-      desc: bn
-        ? 'সার্বভৌম এয়ার-গ্যাপড ব্যাকআপ ও ডিআর (RPO < ১৫ মি.), ইউনিফাইড WORM অডিট লেজার উইথ মারকেল প্রুফ, সভরেন ফিনঅপ্স কস্ট ক্যালকুলেটর এবং সিকিউর ওয়ার-রুম টিম কমস।'
-        : 'Sovereign air-gapped backup & DR (RPO < 15m), unified WORM audit ledger with Merkle proofs, sovereign FinOps cost engine, and secure incident war-room escalation.',
-    },
-    {
-      name: 'GOVSHIELD RECON & LLM-GUARD',
-      stage: bn ? 'লাইভ অপারেশনাল · এএসএম ও এলএলএম গার্ড' : 'Live Operational · ASM & LLM-Guard',
-      desc: bn
-        ? 'এক্সটার্নাল অ্যাটাক সারফেস ম্যানেজমেন্ট (ASM), ওপেন পোর্ট ও ডোমেন ইনভেন্টরি, অন-প্রেমিস vLLM/Ollama ইনফারেন্স এবং আনট্রাস্টেড ডেটা প্রম্পট-স্যানিটাইজেশন গার্ডরেল।'
-        : 'External Attack Surface Management (ASM), automated port discovery, on-prem vLLM/Ollama inference, and untrusted telemetry prompt-injection guardrails.',
-    },
-  ];
-
   return (
-    <div className="divide-y divide-slate-800/80">
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-12 pb-14 space-y-4">
-        <div className="text-xs font-mono text-cyan-400">
-          {bn ? 'প্ল্যাটফর্ম আর্কিটেকচার' : 'Platform Architecture'}
-        </div>
-        <h1 className="text-3xl sm:text-4xl font-bold text-slate-100 max-w-3xl">
-          {bn
-            ? 'এন্ডপয়েন্ট থেকে লোকাল AI ফরেনসিক্স—একটি মডুলার সার্বভৌম প্রতিরক্ষা প্ল্যাটফর্ম'
-            : 'From Endpoint Telemetry to Local AI Forensics — One Modular Sovereign Platform'}
-        </h1>
-        <p className="text-base text-slate-300 max-w-3xl leading-relaxed">
-          {bn
-            ? 'নিচে GovShield AI-এর আটটি লাইভ ডিফেন্স ও এসআরই মডিউল এবং এন্টারপ্রাইজ কনসোলের স্বচ্ছ কারিগরি পরিধি তুলে ধরা হয়েছে। প্রতিটি মডিউল সমন্বিত ও স্বয়ংক্রিয় টেস্ট ফ্রেমওয়ার্কের মাধ্যমে পরিচালিত।'
-            : 'Below is the transparent architectural specification of GovShield AI’s eight live defensive & SRE modules and isolated enterprise portals. Every module is verified through automated integration testing.'}
-        </p>
-      </section>
-
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 space-y-6">
-        {CORE_MODULES.map((mod) => (
-          <article
-            key={mod.id}
-            className="bg-[#111827] border border-slate-800 rounded-lg p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6"
-          >
-            <div className="lg:col-span-5 space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
-                <span className="text-cyan-400 font-semibold">
-                  {mod.index}. {mod.name}
-                </span>
-                <span aria-hidden="true" className="text-slate-600">·</span>
-                <span className="text-emerald-400 font-medium">{mod.stage[locale]}</span>
-              </div>
-              <h2 className="text-xl font-bold text-slate-100">{mod.headline[locale]}</h2>
-              <div className="text-xs font-mono text-emerald-400 pt-1">{mod.techLine}</div>
-            </div>
-
-            <div className="lg:col-span-7 space-y-4">
-              <p className="text-sm text-slate-300 leading-relaxed">{mod.summary[locale]}</p>
-              <ul className="space-y-2 pt-3 border-t border-slate-800 text-sm text-slate-200">
-                {mod.capabilities.map((cap, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>{cap[locale]}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </article>
-        ))}
-      </section>
-
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 space-y-8">
-        <div className="space-y-2 max-w-2xl">
-          <div className="text-xs font-mono text-cyan-400">
-            {bn ? 'কনসোল ও অপারেশনাল পোর্টাল' : 'Enterprise Consoles & Operational Portals'}
+    <div>
+      {/* Dark Executive Page Header */}
+      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
+          <div className="text-xs font-mono font-medium uppercase tracking-wider text-emerald-400">
+            {bn ? 'প্ল্যাটফর্ম ওভারভিউ' : 'Platform Overview'}
           </div>
-          <h2 className="text-2xl font-bold text-slate-100">
-            {bn ? 'পৃথক এন্টারপ্রাইজ কনসোল ও স্পেশালাইজড অপারেশন পোর্টাল' : 'Isolated Enterprise Consoles & Specialized Operations'}
+          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-[-0.025em] text-balance">
+            {bn
+              ? 'এন্ডপয়েন্ট টেলিমেট্রি থেকে ফরেনসিক কাস্টডি—একটি মডুলার সাইবার প্রতিরক্ষা প্ল্যাটফর্ম'
+              : 'From Endpoint Telemetry to Forensic Custody — One Modular Defense Platform'}
+          </h1>
+          <p className="text-base text-slate-300 max-w-[65ch] leading-[1.6] text-pretty">
+            {bn
+              ? 'GovShield AI আটটি মডুলার আর্কিটেকচার কম্পোনেন্ট এবং চারটি পৃথক অপারেশনাল পোর্টালকে একত্রিত করে—সম্পূর্ণ অন-প্রেমিস ও এয়ার-গ্যাপড ডেটা রেসিডেন্সি বজায় রেখে।'
+              : 'GovShield AI integrates eight modular defensive subsystems with four role-isolated operational portals while preserving complete on-premises and air-gapped data residency.'}
+          </p>
+        </div>
+      </section>
+
+      {/* Core Architectural Modules */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-6">
+        <div className="space-y-2 max-w-2xl">
+          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
+            {bn ? '৮টি কোর প্ল্যাটফর্ম মডিউল' : 'Eight Core Platform Modules'}
+          </div>
+          <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
+            {bn ? 'স্তরবিন্যস্ত প্রতিরক্ষা ও গভর্নেন্স স্পেসিফিকেশন' : 'Layered Defense & Governance Specifications'}
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {consoleModules.map((cm) => (
-            <div key={cm.name} className="bg-[#111827] border border-slate-800 rounded-lg p-6 space-y-2.5 flex flex-col justify-between">
-              <div className="space-y-2.5">
-                <div className="text-xs font-mono text-emerald-400">{cm.stage}</div>
-                <h3 className="text-base font-bold text-slate-100">{cm.name}</h3>
-                <p className="text-sm text-slate-300 leading-relaxed">{cm.desc}</p>
+        <div className="space-y-5">
+          {CORE_MODULES.map((mod) => (
+            <article
+              key={mod.id}
+              className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6"
+            >
+              <div className="lg:col-span-5 space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+                  <span className="text-[var(--accent-primary)] font-semibold">{mod.name}</span>
+                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  <span className="text-[var(--text-muted)] font-medium">{mod.stage[locale]}</span>
+                </div>
+                <h3 className="text-xl font-semibold text-[var(--text-primary)]">
+                  {mod.headline[locale]}
+                </h3>
+                <div className="text-xs font-mono text-[var(--text-muted)] pt-1">{mod.techLine}</div>
               </div>
-            </div>
+
+              <div className="lg:col-span-7 space-y-4">
+                <p className="text-sm text-[var(--text-secondary)] leading-[1.6] max-w-[65ch] text-pretty">
+                  {mod.summary[locale]}
+                </p>
+                <ul className="space-y-2 pt-3 border-t border-[var(--border-subtle)] text-sm text-[var(--text-secondary)]">
+                  {mod.capabilities.map((cap, idx) => (
+                    <li key={idx} className="flex items-start gap-2.5">
+                      <Check
+                        className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span>{cap[locale]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
           ))}
         </div>
       </section>
 
-      <section className="max-w-[1200px] mx-auto px-4 sm:px-6 py-14 space-y-8">
+      {/* Isolated Operational Workspaces */}
+      <section className="bg-[var(--surface)] border-y border-[var(--border-subtle)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-2 max-w-2xl">
+              <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
+                {bn ? 'রোল-ভিত্তিক অপারেশনাল পোর্টাল' : 'Role-Isolated Operational Portals'}
+              </div>
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
+                {bn
+                  ? 'পাবলিক ওয়েব থেকে সম্পূর্ণ বিচ্ছিন্ন চারটি অ্যাপ্লিকেশন অভিজ্ঞতা'
+                  : 'Four Dedicated Workspaces Strictly Separated from Public Web'}
+              </h2>
+            </div>
+            <SiteLink
+              href={`${prefix}/products`}
+              onNavigate={onNavigate}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)] cursor-pointer whitespace-nowrap"
+            >
+              <span>{bn ? 'প্রোডাক্ট স্পেসিফিকেশন দেখুন' : 'Inspect All Products'}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </SiteLink>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {CORPORATE_PRODUCTS.map((prod) => (
+              <div
+                key={prod.slug}
+                className="bg-[var(--surface-secondary)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 flex flex-col justify-between space-y-4"
+              >
+                <div className="space-y-2">
+                  <div className="text-xs font-mono text-[var(--accent-primary)] font-medium">
+                    {prod.category[locale]}
+                  </div>
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                    {prod.name[locale]}
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
+                    {prod.tagline[locale]}
+                  </p>
+                </div>
+                <SiteLink
+                  href={`${prefix}/products/${prod.slug}`}
+                  onNavigate={onNavigate}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)] cursor-pointer"
+                >
+                  <span>{bn ? 'বিস্তারিত পড়ুন' : 'View details'}</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </SiteLink>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Interactive Layer Explorer */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
         <div className="space-y-2">
-          <div className="text-xs font-mono text-cyan-400">
+          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
             {bn ? 'ইন্টারেক্টিভ লেয়ার এক্সপ্লোরার' : 'Interactive Layer Explorer'}
           </div>
-          <h2 className="text-2xl font-bold text-slate-100">
+          <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
             {bn ? 'ডেটা প্রবাহ ও সিকিউরিটি বাউন্ডারি' : 'Data Flow & Security Boundaries'}
           </h2>
         </div>
+
         <ArchitectureExplorer locale={locale} showProfiles={false} />
 
-        <div className="pt-4">
-          <button
-            type="button"
-            onClick={() => onNavigate(`${prefix}/contact`)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-md bg-cyan-500 text-slate-950 hover:bg-cyan-400 transition-colors cursor-pointer"
+        <div className="flex flex-wrap items-center gap-3 pt-4">
+          <SiteLink
+            href={`${prefix}/demo`}
+            onNavigate={onNavigate}
+            className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
           >
-            {bn ? 'টেকনিক্যাল আর্কিটেকচার ব্রিফিং অনুরোধ' : 'Request Technical Architecture Briefing'}
-            <ArrowRight className="w-4 h-4" />
-          </button>
+            <span>{bn ? 'ডেমো ও আর্কিটেকচার ব্রিফিং অনুরোধ' : 'Request Architecture Demo'}</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </SiteLink>
+          <SiteLink
+            href={`${prefix}/capabilities`}
+            onNavigate={onNavigate}
+            className="inline-flex items-center px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
+          >
+            {bn ? 'প্ল্যাটফর্ম সক্ষমতাসমূহ দেখুন' : 'Explore Capabilities'}
+          </SiteLink>
         </div>
       </section>
     </div>

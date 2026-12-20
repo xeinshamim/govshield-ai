@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   CheckCircle2,
-  ClipboardCheck,
   Database,
   FileCheck2,
   FileSpreadsheet,
@@ -22,7 +21,9 @@ import {
   createSovereignTenant,
   DEFAULT_PILOT_TENANT_ID,
   fetchVerifiedSession,
+  type FirestoreAdminAuthority,
   listAccessibleTenants,
+  resolveFirestoreTenantAdmin,
   TenantRecord,
   VerifiedSessionResponse,
 } from '../../lib/foundationStore';
@@ -70,6 +71,12 @@ import {
   VerificationStatus,
 } from '../../shared/assetRegistryTaxonomy';
 
+import {
+  LoadingSkeleton,
+  ModalDialog,
+  WorkflowGuidanceBanner,
+} from '../ui/PlatformPrimitives';
+
 export type RegistrySubTab = 'inventory' | 'staging' | 'grants' | 'gate';
 
 interface NationalAssetRegistryPanelProps {
@@ -85,23 +92,23 @@ const SAMPLE_STAGING_CSV = [
 ].join('\n');
 
 const VERIFICATION_BADGE_CLASS: Record<VerificationStatus, string> = {
-  VERIFIED: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
-  PENDING_REVIEW: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
-  CANDIDATE: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
-  DISCOVERED: 'bg-slate-700/60 text-slate-300 border-slate-600',
-  UNVERIFIED: 'bg-slate-800 text-slate-400 border-slate-700',
-  DISPUTED: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
-  STALE: 'bg-orange-500/15 text-orange-300 border-orange-500/40',
-  EXPIRED: 'bg-rose-950/60 text-rose-300 border-rose-700/40',
-  REJECTED: 'bg-rose-950/60 text-rose-400 border-rose-800/50',
+  VERIFIED: 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]',
+  PENDING_REVIEW: 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border-[var(--status-info-border)]',
+  CANDIDATE: 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]',
+  DISCOVERED: 'bg-[var(--surface-secondary)] text-[var(--text-secondary)] border-[var(--border-strong)]',
+  UNVERIFIED: 'bg-[var(--surface-secondary)] text-[var(--text-muted)] border-[var(--border-subtle)]',
+  DISPUTED: 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]',
+  STALE: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/40',
+  EXPIRED: 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]',
+  REJECTED: 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]',
 };
 
 const GRANT_STATUS_BADGE_CLASS: Record<AuthorizationGrantRecord['status'], string> = {
-  APPROVED: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
-  PENDING: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
-  SUSPENDED: 'bg-orange-500/15 text-orange-300 border-orange-500/40',
-  REVOKED: 'bg-rose-950/70 text-rose-300 border-rose-700/50',
-  EXPIRED: 'bg-slate-800 text-slate-400 border-slate-700',
+  APPROVED: 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]',
+  PENDING: 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]',
+  SUSPENDED: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/40',
+  REVOKED: 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]',
+  EXPIRED: 'bg-[var(--surface-secondary)] text-[var(--text-muted)] border-[var(--border-subtle)]',
 };
 
 export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProps> = ({
@@ -118,6 +125,11 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
 
   const [session, setSession] = useState<VerifiedSessionResponse | null>(null);
+  const [fsAuthority, setFsAuthority] = useState<FirestoreAdminAuthority>({
+    isFirestorePlatformAdmin: false,
+    isFirestoreTenantAdmin: false,
+    membershipRole: null,
+  });
   const [tenants, setTenants] = useState<TenantRecord[]>([]);
   const [activeTenantId, setActiveTenantId] = useState<string>(DEFAULT_PILOT_TENANT_ID);
   const activeTenantIdRef = useRef(activeTenantId);
@@ -215,15 +227,18 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
 
         let tenantList = await listAccessibleTenants(verified.identity.isPlatformAdmin);
         if (tenantList.length === 0 && verified.identity.isPlatformAdmin) {
-          await createSovereignTenant({
-            tenantId: DEFAULT_PILOT_TENANT_ID,
-            slug: 'bd-sovereign-pilot',
-            nameEn: 'Bangladesh Sovereign SOC Pilot Tenant',
-            nameBn: 'বাংলাদেশ সভরেইন এসওসি পাইলট টেন্যান্ট',
-            classificationBoundary: 'OFFICIAL',
-            actorDisplayLabel: verified.identity.displayName || 'Platform Authority',
-          });
-          tenantList = await listAccessibleTenants(verified.identity.isPlatformAdmin);
+          const fsAdmin = await resolveFirestoreTenantAdmin('');
+          if (fsAdmin.isFirestorePlatformAdmin) {
+            await createSovereignTenant({
+              tenantId: DEFAULT_PILOT_TENANT_ID,
+              slug: 'bd-sovereign-pilot',
+              nameEn: 'Bangladesh Sovereign SOC Pilot Tenant',
+              nameBn: 'বাংলাদেশ সভরেইন এসওসি পাইলট টেন্যান্ট',
+              classificationBoundary: 'OFFICIAL',
+              actorDisplayLabel: verified.identity.displayName || 'Platform Authority',
+            });
+            tenantList = await listAccessibleTenants(verified.identity.isPlatformAdmin);
+          }
         }
         setTenants(tenantList);
 
@@ -235,7 +250,18 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
 
         setActiveTenantId(resolvedTenant);
 
-        if (tenantList.some((t) => t.tenantId === resolvedTenant)) {
+        const activeTenantRecord = tenantList.find((t) => t.tenantId === resolvedTenant);
+        const resolvedFsAuth = await resolveFirestoreTenantAdmin(resolvedTenant);
+        const isOwnerWithoutMembership =
+          Boolean(activeTenantRecord) &&
+          activeTenantRecord?.ownerId === verified.identity.uid &&
+          resolvedFsAuth.membershipRole === null;
+        setFsAuthority({
+          ...resolvedFsAuth,
+          isFirestoreTenantAdmin: resolvedFsAuth.isFirestoreTenantAdmin || isOwnerWithoutMembership,
+        });
+
+        if (activeTenantRecord) {
           await loadTenantCollections(resolvedTenant);
         } else {
           setAssets([]);
@@ -346,12 +372,45 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
     setVerificationNotes(asset.verificationNotes || '');
   };
 
+  const isSelfVerifyBlockedByFirestore =
+    Boolean(selectedAssetForReview) &&
+    targetNextStatus === 'VERIFIED' &&
+    selectedAssetForReview!.submittedBy === session?.identity.uid &&
+    !fsAuthority.isFirestorePlatformAdmin;
+
+  const isTenantAdminVerifyBlockedByFirestore =
+    Boolean(selectedAssetForReview) &&
+    targetNextStatus === 'VERIFIED' &&
+    !fsAuthority.isFirestoreTenantAdmin;
+
+  const isVerifyTransitionBlocked =
+    isSelfVerifyBlockedByFirestore || isTenantAdminVerifyBlockedByFirestore;
+
   const handleSubmitTransition = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedAssetForReview) return;
-    setBusy(true);
     setErrorMsg(null);
     setNoticeMsg(null);
+
+    if (targetNextStatus === 'VERIFIED' && selectedAssetForReview.submittedBy === session?.identity.uid && !fsAuthority.isFirestorePlatformAdmin) {
+      setErrorMsg(
+        bn
+          ? 'ডুয়াল-কন্ট্রোল নীতি অনুযায়ী নিজে সাবমিট করা অ্যাসেট নিজে VERIFIED করা যাবে না—দ্বিতীয় একজন ORG_ADMIN রিভিউয়ার অথবা সক্রিয় Platform Super Admin অনুমোদন প্রয়োজন।'
+          : 'Separation-of-duties policy blocks self-verification. Have a second ORG_ADMIN reviewer approve this asset or use an active Platform Super Admin role.',
+      );
+      return;
+    }
+
+    if (targetNextStatus === 'VERIFIED' && !fsAuthority.isFirestoreTenantAdmin) {
+      setErrorMsg(
+        bn
+          ? 'অ্যাসেট VERIFIED করতে এই টেন্যান্টে সক্রিয় ORG_ADMIN বা PLATFORM_SUPER_ADMIN অনুমোদন প্রয়োজন।'
+          : `Transitioning an asset to VERIFIED requires active ORG_ADMIN or PLATFORM_SUPER_ADMIN authority for tenant ${activeTenantId}.`,
+      );
+      return;
+    }
+
+    setBusy(true);
     try {
       await transitionAssetVerification({
         tenantId: activeTenantId,
@@ -370,7 +429,14 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
       setSelectedAssetForReview(null);
       await loadTenantCollections(activeTenantId);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Verification state transition rejected.');
+      const rawMsg = err instanceof Error ? err.message : 'Verification state transition rejected.';
+      setErrorMsg(
+        rawMsg.includes('Missing or insufficient permissions')
+          ? bn
+            ? 'অনুমোদন নীতি এই আপডেটটি প্রত্যাখ্যান করেছে। সক্রিয় Platform Super Admin রোল নিশ্চিত করুন অথবা দ্বিতীয় একজন ORG_ADMIN রিভিউয়ার দিয়ে অনুমোদন করুন।'
+            : 'Authorization policy denied this update. Confirm an active Platform Super Admin role or have a second ORG_ADMIN approve this transition.'
+          : rawMsg,
+      );
     } finally {
       setBusy(false);
     }
@@ -517,9 +583,29 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
     grant: AuthorizationGrantRecord,
     nextStatus: 'APPROVED' | 'SUSPENDED' | 'REVOKED',
   ) => {
-    setBusy(true);
     setErrorMsg(null);
     setNoticeMsg(null);
+
+    if (nextStatus === 'APPROVED') {
+      if (!fsAuthority.isFirestoreTenantAdmin) {
+        setErrorMsg(
+          bn
+            ? 'গ্র্যান্ট অনুমোদনের জন্য এই টেন্যান্টে সক্রিয় ORG_ADMIN বা PLATFORM_SUPER_ADMIN অনুমোদন প্রয়োজন।'
+            : `Approving a grant requires active ORG_ADMIN or PLATFORM_SUPER_ADMIN authority for tenant ${activeTenantId}.`,
+        );
+        return;
+      }
+      if (grant.requesterUid === session?.identity.uid && !fsAuthority.isFirestorePlatformAdmin) {
+        setErrorMsg(
+          bn
+            ? 'ডুয়াল-কন্ট্রোল নীতি অনুযায়ী নিজের অনুরোধকৃত গ্র্যান্ট নিজে অনুমোদন করা যাবে না—দ্বিতীয় একজন ORG_ADMIN অথবা সক্রিয় Platform Super Admin অনুমোদন প্রয়োজন।'
+            : 'Separation-of-duties policy blocks self-approval of grants. Have a second ORG_ADMIN reviewer approve this grant or use an active Platform Super Admin role.',
+        );
+        return;
+      }
+    }
+
+    setBusy(true);
     try {
       await updateAuthorizationGrantStatus({
         tenantId: activeTenantId,
@@ -536,7 +622,14 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
       );
       await loadTenantCollections(activeTenantId);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Authorization grant update blocked by security rules.');
+      const rawMsg = err instanceof Error ? err.message : 'Authorization grant update blocked by security rules.';
+      setErrorMsg(
+        rawMsg.includes('Missing or insufficient permissions')
+          ? bn
+            ? 'অনুমোদন নীতি গ্র্যান্ট সিদ্ধান্তটি প্রত্যাখ্যান করেছে। অ্যাসেটটি VERIFIED আছে কি না এবং সক্রিয় প্রশাসনিক অনুমোদন (অথবা দ্বিতীয় ORG_ADMIN) রয়েছে কি না যাচাই করুন।'
+            : 'Authorization policy denied the grant decision. Confirm the asset is VERIFIED and that an active Platform Super Admin or second ORG_ADMIN reviewer is approving.'
+          : rawMsg,
+      );
     } finally {
       setBusy(false);
     }
@@ -576,37 +669,58 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
 
   if (loading && !session) {
     return (
-      <div className="rounded-lg border border-slate-800 bg-[#0F172A] p-8 flex items-center justify-center gap-3 text-sm text-slate-300">
-        <RefreshCw className="w-4 h-4 animate-spin text-cyan-400" />
-        <span>
-          {bn
-            ? 'বাংলাদেশ জাতীয় ডিজিটাল অ্যাসেট রেজিস্ট্রি ও অথরাইজেশন গেট লোড হচ্ছে...'
-            : 'Loading Bangladesh National Digital Asset Registry & Authorization Gate...'}
-        </span>
+      <div className="space-y-3" aria-busy="true">
+        <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+          <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--accent-primary)]" />
+          <span>
+            {bn
+              ? 'বাংলাদেশ জাতীয় ডিজিটাল অ্যাসেট রেজিস্ট্রি ও অথরাইজেশন গেট লোড হচ্ছে...'
+              : 'Loading Bangladesh National Digital Asset Registry & Authorization Gate...'}
+          </span>
+        </div>
+        <LoadingSkeleton rows={5} />
       </div>
     );
   }
 
   return (
     <div className="space-y-5">
+      <WorkflowGuidanceBanner
+        title={
+          bn
+            ? 'ওয়ার্কফ্লো: নিবন্ধন → প্রমাণ যাচাই → গ্র্যান্ট অনুমোদন → প্রি-ফ্লাইট গেট'
+            : 'Workflow: Register Candidate → Verify Institutional Evidence → Issue Grant → Evaluate Gate'
+        }
+        description={
+          bn
+            ? 'প্রতিটি অ্যাসেট অ-যাচাইকৃত (CANDIDATE/DISCOVERED) হিসেবে শুরু হয়। কেবল যাচাইকৃত অ্যাসেটের জন্য লিখিত অনুমোদন গ্র্যান্ট এবং প্রি-ফ্লাইট গেট অনুমোদন প্রযোজ্য।'
+            : 'Assets start non-verified (CANDIDATE/DISCOVERED). Only VERIFIED assets can receive scoped execution authorization grants evaluated by the fail-closed Authorization Gate.'
+        }
+        steps={
+          bn
+            ? ['অ্যাসেট নিবন্ধন বা স্টেজিং', 'প্রমাণসহ VERIFIED রূপান্তর', 'সময়সীমাবদ্ধ গ্র্যান্ট অনুমোদন', 'ALLOW/DENY গেট পরীক্ষা']
+            : ['Register or stage assets', 'Verify with institutional evidence', 'Approve scoped grant', 'Run fail-closed gate check']
+        }
+      />
+
       {/* Header Bar */}
-      <div className="rounded-lg border border-slate-800 bg-[#0F172A] p-5 space-y-4">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 rounded">
+              <span className="px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)] rounded">
                 PHASE 2 LIVE · REAL DATA
               </span>
-              <span className="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider bg-slate-800 text-cyan-300 border border-slate-700 rounded">
+              <span className="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider bg-[var(--surface-secondary)] text-[var(--accent-primary)] border border-[var(--border-subtle)] rounded">
                 29 CATEGORIES · FAIL-CLOSED GATE
               </span>
             </div>
-            <h2 className="text-lg sm:text-xl font-bold text-slate-100 tracking-tight">
+            <h2 className="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight">
               {bn
                 ? 'বাংলাদেশ জাতীয় ডিজিটাল অ্যাসেট রেজিস্ট্রি ও অথরাইজেশন গেট'
                 : 'Bangladesh National Digital Asset Registry & Authorization Gate'}
             </h2>
-            <p className="text-xs text-slate-400 max-w-3xl">
+            <p className="text-xs text-[var(--text-secondary)] max-w-3xl">
               {bn
                 ? '২৯-ক্যাটাগরি জাতীয় ইনভেন্টরি, স্বয়ংক্রিয়-যাচাইমুক্ত স্টেজিং পাইপলাইন, প্রমাণ-ভিত্তিক ভেরিফিকেশন ওয়ার্কফ্লো এবং পৃথক এক্সিকিউশন-টাইম অথরাইজেশন গেট (OT/SCADA ডিফল্ট প্যাসিভ)।'
                 : '29-category national asset inventory, non-auto-verifying staging pipeline, evidence-gated verification workflow, and separate execution-time Authorization Gate with OT/SCADA passive-by-default guardrails.'}
@@ -623,7 +737,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                   setActiveTenantId(nextId);
                   void refreshAll(nextId);
                 }}
-                className="rounded-md border border-slate-700 bg-[#0B1220] px-3 py-1.5 text-xs font-mono text-slate-200 focus:border-cyan-500 focus:outline-none"
+                className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
               >
                 {tenants.map((t) => (
                   <option key={t.tenantId} value={t.tenantId}>
@@ -636,7 +750,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               type="button"
               disabled={loading || busy}
               onClick={() => void refreshAll(activeTenantId)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#162033] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/50 hover:text-cyan-300 disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -645,60 +759,60 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
         </div>
 
         {/* Strict Separation Policy Bar */}
-        <div className="rounded-md border border-cyan-500/25 bg-[#0B1220] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-300">
+        <div className="rounded-md border border-[var(--status-info-border)] bg-[var(--surface-secondary)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-secondary)]">
           <div className="flex items-center gap-2">
-            <Lock className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+            <Lock className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>
               {bn
                 ? 'বাধ্যতামূলক নীতি: ডোমেইন ভেরিফিকেশন ≠ টেস্টিং অথরাইজেশন · স্টেজিং ইমপোর্ট কখনোই স্বয়ংক্রিয়ভাবে VERIFIED হয় না · OT/SCADA প্যাসিভ-অনলি।'
                 : 'ENFORCED INVARIANT: ASSET VERIFICATION != TESTING AUTHORIZATION · STAGING NEVER AUTO-VERIFIES · OT/SCADA PASSIVE-ONLY BY DEFAULT.'}
             </span>
           </div>
-          <span className="text-slate-400">ROLE: {actorRole}</span>
+          <span className="text-[var(--text-muted)]">ROLE: {actorRole}</span>
         </div>
 
         {/* 4 Real KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-md border border-slate-800 bg-[#0B1220] p-3.5">
-            <div className="text-[11px] font-mono uppercase text-slate-400">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5">
+            <div className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
               {bn ? 'নিবন্ধিত অ্যাসেট' : 'Registered Assets'}
             </div>
             <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-slate-100">{stats.totalAssets}</span>
-              <span className="text-xs font-mono text-emerald-400">
+              <span className="text-2xl font-bold text-[var(--text-primary)] tabular-nums">{stats.totalAssets}</span>
+              <span className="text-xs font-mono text-[var(--status-success)]">
                 {stats.verifiedCount} {bn ? 'যাচাইকৃত' : 'VERIFIED'}
               </span>
             </div>
           </div>
-          <div className="rounded-md border border-slate-800 bg-[#0B1220] p-3.5">
-            <div className="text-[11px] font-mono uppercase text-slate-400">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5">
+            <div className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
               {bn ? '২৯-ক্যাটাগরি কভারেজ' : '29-Category Coverage'}
             </div>
             <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-slate-100">{stats.coveredCategories} / 29</span>
-              <span className="text-xs font-mono text-cyan-400">
+              <span className="text-2xl font-bold text-[var(--text-primary)] tabular-nums">{stats.coveredCategories} / 29</span>
+              <span className="text-xs font-mono text-[var(--accent-primary)]">
                 {stats.otPassiveCount} OT-PASSIVE
               </span>
             </div>
           </div>
-          <div className="rounded-md border border-slate-800 bg-[#0B1220] p-3.5">
-            <div className="text-[11px] font-mono uppercase text-slate-400">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5">
+            <div className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
               {bn ? 'অথরাইজেশন গ্র্যান্ট' : 'Authorization Grants'}
             </div>
             <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-slate-100">{stats.approvedGrants}</span>
-              <span className="text-xs font-mono text-amber-300">
+              <span className="text-2xl font-bold text-[var(--text-primary)] tabular-nums">{stats.approvedGrants}</span>
+              <span className="text-xs font-mono text-[var(--status-warning)]">
                 {stats.pendingGrants} {bn ? 'অপেক্ষমাণ' : 'PENDING'}
               </span>
             </div>
           </div>
-          <div className="rounded-md border border-slate-800 bg-[#0B1220] p-3.5">
-            <div className="text-[11px] font-mono uppercase text-slate-400">
+          <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5">
+            <div className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
               {bn ? 'স্টেজিং ইমপোর্ট ব্যাচ' : 'Staging Import Batches'}
             </div>
             <div className="mt-1 flex items-baseline justify-between">
-              <span className="text-2xl font-bold text-slate-100">{stats.batchCount}</span>
-              <span className="text-xs font-mono text-slate-400">
+              <span className="text-2xl font-bold text-[var(--text-primary)] tabular-nums">{stats.batchCount}</span>
+              <span className="text-xs font-mono text-[var(--text-secondary)]">
                 {stats.pendingReviewCount} {bn ? 'রিভিউতে' : 'IN REVIEW'}
               </span>
             </div>
@@ -708,20 +822,20 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
 
       {/* Feedback Alerts */}
       {errorMsg && (
-        <div className="rounded-md border border-rose-500/40 bg-rose-950/40 px-4 py-3 text-xs text-rose-200 flex items-start gap-2.5">
-          <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+        <div role="alert" className="rounded-md border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-xs text-[var(--status-danger)] flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <span className="flex-1">{errorMsg}</span>
         </div>
       )}
       {noticeMsg && (
-        <div className="rounded-md border border-emerald-500/40 bg-emerald-950/35 px-4 py-3 text-xs text-emerald-200 flex items-start gap-2.5">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+        <div role="status" className="rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-3 text-xs text-[var(--status-success)] flex items-start gap-2.5">
+          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
           <span className="flex-1">{noticeMsg}</span>
         </div>
       )}
 
       {/* Sub-Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-2">
+      <div className="flex flex-wrap gap-2 border-b border-[var(--border-subtle)] pb-2">
         {[
           {
             id: 'inventory' as const,
@@ -757,8 +871,8 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               onClick={() => setSubTab(tab.id)}
               className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 active
-                  ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/40'
-                  : 'bg-[#0F172A] text-slate-400 border border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/40'
+                  : 'bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" />
@@ -774,26 +888,26 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
       {subTab === 'inventory' && (
         <div className="space-y-4">
           {/* Toolbar */}
-          <div className="rounded-lg border border-slate-800 bg-[#0F172A] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5 flex-1">
               <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={bn ? 'ডোমেইন, সংস্থা বা ক্যাটাগরি খুঁজুন...' : 'Search domain, organization, or category...'}
-                  className="w-full rounded-md border border-slate-700 bg-[#0B1220] pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+                  className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] pl-8 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </div>
 
               <div className="inline-flex items-center gap-1.5">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
+                <Filter className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                 <select
                   aria-label="Category Filter"
                   value={filterCategory}
                   onChange={(e) => setFilterCategory(e.target.value)}
-                  className="rounded-md border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-xs text-slate-200 max-w-[220px]"
+                  className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] max-w-[220px]"
                 >
                   <option value="ALL">{bn ? 'সকল ২৯ ক্যাটাগরি' : 'All 29 Categories'}</option>
                   {BANGLADESH_ASSET_CATEGORIES.map((c) => (
@@ -808,7 +922,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 aria-label="Status Filter"
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="rounded-md border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-xs text-slate-200"
+                className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
               >
                 <option value="ALL">{bn ? 'সকল অবস্থা' : 'All Verification States'}</option>
                 {VERIFICATION_STATUS_VALUES.map((st) => (
@@ -822,7 +936,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
             <button
               type="button"
               onClick={() => setShowRegisterForm((p) => !p)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{bn ? 'নতুন ক্যান্ডিডেট অ্যাসেট নিবন্ধন' : 'Register Candidate Asset'}</span>
@@ -833,16 +947,16 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
           {showRegisterForm && (
             <form
               onSubmit={(e) => void handleRegisterAsset(e)}
-              className="rounded-lg border border-cyan-500/35 bg-[#0F172A] p-5 space-y-4"
+              className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--surface)] p-5 space-y-4"
             >
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-100">
+                  <h3 className="text-sm font-bold text-[var(--text-primary)]">
                     {bn
                       ? 'নতুন জাতীয় ডিজিটাল অ্যাসেট নিবন্ধন (CANDIDATE / DISCOVERED)'
                       : 'Register National Digital Asset Candidate (Non-Verified Entry)'}
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     {bn
                       ? 'নতুন অ্যাসেট সর্বদা CANDIDATE বা DISCOVERED হিসেবে শুরু হয়; ভেরিফিকেশনের জন্য পৃথক রিভিউ ও প্রমাণ আবশ্যক।'
                       : 'All new records start as CANDIDATE or DISCOVERED; verification requires documented evidence and reviewer approval.'}
@@ -851,7 +965,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 <button
                   type="button"
                   onClick={() => setShowRegisterForm(false)}
-                  className="text-xs text-slate-400 hover:text-slate-200 cursor-pointer"
+                  className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   {bn ? 'বন্ধ করুন' : 'Close'}
                 </button>
@@ -859,7 +973,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">{bn ? 'সংস্থার নাম (EN) *' : 'Organization Name (EN) *'}</span>
+                  <span className="text-[var(--text-secondary)] font-medium">{bn ? 'সংস্থার নাম (EN) *' : 'Organization Name (EN) *'}</span>
                   <input
                     required
                     minLength={2}
@@ -867,27 +981,27 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                     value={regOrgName}
                     onChange={(e) => setRegOrgName(e.target.value)}
                     placeholder="e.g., Bangladesh Bank"
-                    className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                   />
                 </label>
 
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">{bn ? 'সংস্থার নাম (বাংলা)' : 'Organization Name (Bangla)'}</span>
+                  <span className="text-[var(--text-secondary)] font-medium">{bn ? 'সংস্থার নাম (বাংলা)' : 'Organization Name (Bangla)'}</span>
                   <input
                     maxLength={160}
                     value={regOrgNameBn}
                     onChange={(e) => setRegOrgNameBn(e.target.value)}
                     placeholder="যেমন: বাংলাদেশ ব্যাংক"
-                    className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                   />
                 </label>
 
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">{bn ? '২৯ ক্যাটাগরি *' : '29-Category Classification *'}</span>
+                  <span className="text-[var(--text-secondary)] font-medium">{bn ? '২৯ ক্যাটাগরি *' : '29-Category Classification *'}</span>
                   <select
                     value={regCategory}
                     onChange={(e) => handleCategoryChange(e.target.value)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                   >
                     {BANGLADESH_ASSET_CATEGORIES.map((c) => (
                       <option key={c.code} value={c.code}>
@@ -898,11 +1012,11 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 </label>
 
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">{bn ? 'অ্যাসেটের ধরন *' : 'Asset Type (13 Supported) *'}</span>
+                  <span className="text-[var(--text-secondary)] font-medium">{bn ? 'অ্যাসেটের ধরন *' : 'Asset Type (13 Supported) *'}</span>
                   <select
                     value={regAssetType}
                     onChange={(e) => setRegAssetType(e.target.value as DigitalAssetType)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                   >
                     {ASSET_TYPE_VALUES.map((t) => (
                       <option key={t} value={t}>
@@ -913,7 +1027,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 </label>
 
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">{bn ? 'ক্যানোনিকাল আইডেন্টিফায়ার *' : 'Canonical Identifier (Domain / IP / ASN) *'}</span>
+                  <span className="text-[var(--text-secondary)] font-medium">{bn ? 'ক্যানোনিকাল আইডেন্টিফায়ার *' : 'Canonical Identifier (Domain / IP / ASN) *'}</span>
                   <input
                     required
                     minLength={2}
@@ -921,16 +1035,16 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                     value={regIdentifier}
                     onChange={(e) => setRegIdentifier(e.target.value)}
                     placeholder="e.g., bb.org.bd or 103.48.16.0/24 or AS17494"
-                    className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 font-mono text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
                   />
                 </label>
 
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">{bn ? 'গুরুত্ব (Criticality)' : 'Criticality'}</span>
+                  <span className="text-[var(--text-secondary)] font-medium">{bn ? 'গুরুত্ব (Criticality)' : 'Criticality'}</span>
                   <select
                     value={regCriticality}
                     onChange={(e) => setRegCriticality(e.target.value as AssetCriticality)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                   >
                     {ASSET_CRITICALITY_VALUES.map((c) => (
                       <option key={c} value={c}>
@@ -941,22 +1055,22 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 </label>
 
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">{bn ? 'উৎস নাম (Source) *' : 'Source Registry Name *'}</span>
+                  <span className="text-[var(--text-secondary)] font-medium">{bn ? 'উৎস নাম (Source) *' : 'Source Registry Name *'}</span>
                   <input
                     required
                     value={regSourceName}
                     onChange={(e) => setRegSourceName(e.target.value)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                   />
                 </label>
 
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">{bn ? 'উৎস ক্যাটাগরি ও ট্রাস্ট' : 'Source Category & Trust'}</span>
+                  <span className="text-[var(--text-secondary)] font-medium">{bn ? 'উৎস ক্যাটাগরি ও ট্রাস্ট' : 'Source Category & Trust'}</span>
                   <div className="grid grid-cols-2 gap-1.5">
                     <select
                       value={regSourceCategory}
                       onChange={(e) => setRegSourceCategory(e.target.value as SourceCategory)}
-                      className="rounded border border-slate-700 bg-[#0B1220] px-2 py-1.5 text-[11px] text-slate-100"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1.5 text-[11px] text-[var(--text-primary)]"
                     >
                       {SOURCE_CATEGORY_VALUES.map((s) => (
                         <option key={s} value={s}>
@@ -967,7 +1081,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                     <select
                       value={regSourceTrust}
                       onChange={(e) => setRegSourceTrust(e.target.value as SourceTrustLevel)}
-                      className="rounded border border-slate-700 bg-[#0B1220] px-2 py-1.5 text-[11px] text-slate-100"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1.5 text-[11px] text-[var(--text-primary)]"
                     >
                       {SOURCE_TRUST_LEVEL_VALUES.map((s) => (
                         <option key={s} value={s}>
@@ -979,11 +1093,11 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 </label>
 
                 <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">{bn ? 'ডেটা প্রোভেন্যান্স' : 'Data Provenance'}</span>
+                  <span className="text-[var(--text-secondary)] font-medium">{bn ? 'ডেটা প্রোভেন্যান্স' : 'Data Provenance'}</span>
                   <select
                     value={regProvenance}
                     onChange={(e) => setRegProvenance(e.target.value as AssetProvenance)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                   >
                     {ASSET_PROVENANCE_VALUES.map((p) => (
                       <option key={p} value={p}>
@@ -994,13 +1108,13 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 </label>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
-                <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[var(--border-subtle)]">
+                <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={regOtPassive}
                     onChange={(e) => setRegOtPassive(e.target.checked)}
-                    className="rounded border-slate-600 bg-slate-900"
+                    className="rounded border-[var(--border-strong)]"
                   />
                   <span>
                     {bn
@@ -1012,7 +1126,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>{bn ? 'ক্যান্ডিডেট সংরক্ষণ করুন' : 'Save Non-Verified Candidate'}</span>
@@ -1021,71 +1135,100 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
             </form>
           )}
 
-          {/* Verification Workflow Transition Panel */}
-          {selectedAssetForReview && (
-            <form
-              onSubmit={(e) => void handleSubmitTransition(e)}
-              className="rounded-lg border border-amber-500/40 bg-[#111C2E] p-5 space-y-4"
-            >
-              <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
-                <div>
-                  <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                    <ClipboardCheck className="w-4 h-4 text-cyan-400" />
-                    <span>
-                      {bn ? 'ভেরিফিকেশন ওয়ার্কফ্লো স্টেট ট্রানজিশন' : 'Verification Workflow State Transition'}:{' '}
-                      <span className="font-mono text-cyan-300">{selectedAssetForReview.canonicalIdentifier}</span>
-                    </span>
-                  </h3>
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    {bn
-                      ? `বর্তমান অবস্থা: ${selectedAssetForReview.verificationStatus} · DNS বা TLS রেকর্ড একা আইনি মালিকানা প্রমাণ করে না।`
-                      : `Current state: ${selectedAssetForReview.verificationStatus} · A DNS record, TLS certificate, or directory entry alone never establishes legal ownership.`}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedAssetForReview(null)}
-                  className="text-xs text-slate-400 hover:text-slate-200 cursor-pointer"
-                >
-                  {bn ? 'বাতিল' : 'Cancel'}
-                </button>
-              </div>
+          {/* Verification Workflow Transition Modal */}
+          <ModalDialog
+            open={Boolean(selectedAssetForReview)}
+            onClose={() => setSelectedAssetForReview(null)}
+            title={
+              selectedAssetForReview
+                ? `${bn ? 'ভেরিফিকেশন ওয়ার্কফ্লো' : 'Verification State Transition'}: ${selectedAssetForReview.canonicalIdentifier}`
+                : ''
+            }
+            subtitle={
+              selectedAssetForReview
+                ? bn
+                  ? `বর্তমান অবস্থা: ${selectedAssetForReview.verificationStatus} · DNS বা TLS রেকর্ড একা আইনি মালিকানা প্রমাণ করে না।`
+                  : `Current state: ${selectedAssetForReview.verificationStatus} · A DNS record, TLS certificate, or directory entry alone never establishes legal ownership.`
+                : undefined
+            }
+            maxWidthClass="max-w-2xl"
+          >
+            {selectedAssetForReview && (
+              <form onSubmit={(e) => void handleSubmitTransition(e)} className="space-y-4">
+                {targetNextStatus === 'VERIFIED' &&
+                  selectedAssetForReview.submittedBy === session?.identity.uid &&
+                  !fsAuthority.isFirestorePlatformAdmin && (
+                    <div role="alert" className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-[11px] text-[var(--status-danger)] space-y-1.5">
+                      <div className="font-semibold">
+                        {bn
+                          ? 'ডুয়াল-কন্ট্রোল নীতিতে সেল্ফ-ভেরিফিকেশন ব্লকড (Separation of Duties)'
+                          : 'Self-Verification Blocked by Separation-of-Duties Policy'}
+                      </div>
+                      <p className="text-[var(--text-primary)]">
+                        {bn
+                          ? 'নিজে জমা দেওয়া অ্যাসেট নিজে VERIFIED করা অনুমোদিত নয়। অনুমোদন সম্পন্ন করতে নিচের যেকোনো একটি শর্ত পূরণ করুন:'
+                          : 'Verification of a self-submitted asset requires independent four-eyes review or an active Platform Super Admin override:'}
+                      </p>
+                      <ul className="list-disc pl-4 space-y-1 text-[var(--text-secondary)] text-[11px]">
+                        <li>
+                          {bn
+                            ? 'দ্বিতীয় একজন ORG_ADMIN অ্যাকাউন্ট দিয়ে সাইন-ইন করে ফোর-আইজ ভেরিফিকেশন সম্পন্ন করুন।'
+                            : 'Sign in with a second ORG_ADMIN account to complete four-eyes review.'}
+                        </li>
+                        <li>
+                          {bn
+                            ? 'অথবা প্ল্যাটফর্ম গভর্নেন্সে সক্রিয় Platform Super Admin অনুমোদন নিশ্চিত করে পুনরায় চেষ্টা করুন।'
+                            : 'Or ensure an active Platform Super Admin binding is provisioned in Platform Governance, then refresh.'}
+                        </li>
+                      </ul>
+                    </div>
+                  )}
 
-              {targetNextStatus === 'VERIFIED' &&
-                selectedAssetForReview.submittedBy === session?.identity.uid && (
-                  <div className="rounded border border-amber-500/35 bg-amber-950/30 px-3 py-2 text-[11px] text-amber-200">
-                    {bn
-                      ? 'ডুয়াল-কন্ট্রোল সতর্কতা: আপনি এই অ্যাসেটটি জমা দিয়েছেন। স্ট্যান্ডার্ড টেন্যান্ট অ্যাডমিনরা নিজেই ভেরিফাই করতে পারবেন না; প্ল্যাটফর্ম অ্যাডমিন ওভাররাইড WORM অডিট লগে চিহ্নিত হবে।'
-                      : 'Separation-of-Duties Notice: You submitted this asset. Standard tenant admins cannot self-verify; Platform Super Admin bootstrap verification will be explicitly tagged [ADMIN_SELF_OVERRIDE] in the WORM audit ledger.'}
-                  </div>
-                )}
+                {targetNextStatus === 'VERIFIED' &&
+                  selectedAssetForReview.submittedBy === session?.identity.uid &&
+                  fsAuthority.isFirestorePlatformAdmin && (
+                    <div className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-[11px] text-[var(--status-warning)]">
+                      {bn
+                        ? 'ডুয়াল-কন্ট্রোল সতর্কতা: আপনি এই অ্যাসেটটি জমা দিয়েছেন। সক্রিয় Platform Super Admin ওভাররাইড WORM অডিট লগে [ADMIN_SELF_OVERRIDE] হিসেবে চিহ্নিত হবে।'
+                        : 'Separation-of-Duties Notice: You submitted this asset. Your active Platform Super Admin override will be explicitly tagged [ADMIN_SELF_OVERRIDE] in the WORM audit ledger.'}
+                    </div>
+                  )}
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                <label className="space-y-1 text-xs">
-                  <span className="text-slate-300 font-medium">{bn ? 'পরবর্তী বৈধ অবস্থা *' : 'Next Valid State *'}</span>
-                  <select
-                    value={targetNextStatus}
-                    onChange={(e) => setTargetNextStatus(e.target.value as VerificationStatus)}
-                    className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 font-mono text-slate-100"
-                  >
-                    {(ALLOWED_VERIFICATION_TRANSITIONS[selectedAssetForReview.verificationStatus] ?? []).map(
-                      (st) => (
-                        <option key={st} value={st}>
-                          {selectedAssetForReview.verificationStatus} -&gt; {st}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </label>
+                {targetNextStatus === 'VERIFIED' &&
+                  selectedAssetForReview.submittedBy !== session?.identity.uid &&
+                  !fsAuthority.isFirestoreTenantAdmin && (
+                    <div role="alert" className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-[11px] text-[var(--status-danger)]">
+                      {bn
+                        ? `অ্যাসেট VERIFIED করতে টেন্যান্ট ${activeTenantId}-এ আপনার সক্রিয় ORG_ADMIN অথবা PLATFORM_SUPER_ADMIN অনুমোদন থাকতে হবে।`
+                        : `Active ORG_ADMIN or PLATFORM_SUPER_ADMIN authority in tenant ${activeTenantId} is required to transition an asset to VERIFIED.`}
+                    </div>
+                  )}
 
-                {targetNextStatus === 'VERIFIED' && (
-                  <>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <label className="space-y-1 text-xs">
+                    <span className="text-[var(--text-secondary)] font-medium">{bn ? 'পরবর্তী বৈধ অবস্থা *' : 'Next Valid State *'}</span>
+                    <select
+                      value={targetNextStatus}
+                      onChange={(e) => setTargetNextStatus(e.target.value as VerificationStatus)}
+                      className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
+                    >
+                      {(ALLOWED_VERIFICATION_TRANSITIONS[selectedAssetForReview.verificationStatus] ?? []).map(
+                        (st) => (
+                          <option key={st} value={st}>
+                            {selectedAssetForReview.verificationStatus} -&gt; {st}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+
+                  {targetNextStatus === 'VERIFIED' && (
                     <label className="space-y-1 text-xs">
-                      <span className="text-slate-300 font-medium">{bn ? 'অনুমোদিত প্রমাণের ধরন *' : 'Accepted Evidence Type *'}</span>
+                      <span className="text-[var(--text-secondary)] font-medium">{bn ? 'অনুমোদিত প্রমাণের ধরন *' : 'Accepted Evidence Type *'}</span>
                       <select
                         value={evidenceType}
                         onChange={(e) => setEvidenceType(e.target.value as VerificationEvidenceType)}
-                        className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                       >
                         {EVIDENCE_TYPE_VALUES.map((ev) => (
                           <option key={ev} value={ev}>
@@ -1094,58 +1237,74 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                         ))}
                       </select>
                     </label>
+                  )}
+                </div>
 
-                    <label className="space-y-1 text-xs">
-                      <span className="text-slate-300 font-medium">{bn ? 'প্রমাণের রেফারেন্স নং *' : 'Institutional Evidence Reference *'}</span>
-                      <input
-                        required
-                        minLength={4}
-                        maxLength={240}
-                        value={evidenceRef}
-                        onChange={(e) => setEvidenceRef(e.target.value)}
-                        placeholder="e.g., CIRT-OWNERSHIP-MEMO-2026-19"
-                        className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 font-mono text-slate-100"
-                      />
-                    </label>
-                  </>
+                {targetNextStatus === 'VERIFIED' && (
+                  <label className="block space-y-1 text-xs">
+                    <span className="text-[var(--text-secondary)] font-medium">{bn ? 'প্রমাণের রেফারেন্স নং *' : 'Institutional Evidence Reference *'}</span>
+                    <input
+                      required
+                      minLength={4}
+                      maxLength={240}
+                      value={evidenceRef}
+                      onChange={(e) => setEvidenceRef(e.target.value)}
+                      placeholder="e.g., CIRT-OWNERSHIP-MEMO-2026-19"
+                      className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
+                    />
+                  </label>
                 )}
-              </div>
 
-              <label className="block space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'রিভিউ নোট (অডিট লগে সংরক্ষিত)' : 'Reviewer Notes (Recorded in WORM Audit Chain)'}</span>
-                <input
-                  required
-                  minLength={4}
-                  maxLength={500}
-                  value={verificationNotes}
-                  onChange={(e) => setVerificationNotes(e.target.value)}
-                  placeholder={bn ? 'যাচাইয়ের যুক্তি ও সূত্র লিখুন...' : 'Document institutional confirmation or dispute rationale...'}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
-                />
-              </label>
+                <label className="block space-y-1 text-xs">
+                  <span className="text-[var(--text-secondary)] font-medium">{bn ? 'রিভিউ নোট (অডিট লগে সংরক্ষিত)' : 'Reviewer Notes (Recorded in WORM Audit Chain)'}</span>
+                  <input
+                    required
+                    minLength={4}
+                    maxLength={500}
+                    value={verificationNotes}
+                    onChange={(e) => setVerificationNotes(e.target.value)}
+                    placeholder={bn ? 'যাচাইয়ের যুক্তি ও সূত্র লিখুন...' : 'Document institutional confirmation or dispute rationale...'}
+                    className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
+                  />
+                </label>
 
-              <div className="flex justify-end gap-2">
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
-                >
-                  <FileCheck2 className="w-3.5 h-3.5" />
-                  <span>{bn ? 'অবস্থা আপডেট ও অডিট করুন' : 'Commit Transition & Audit'}</span>
-                </button>
-              </div>
-            </form>
-          )}
+                <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border-subtle)]">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAssetForReview(null)}
+                    className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] cursor-pointer"
+                  >
+                    {bn ? 'বাতিল' : 'Cancel'}
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busy || isVerifyTransitionBlocked}
+                    title={
+                      isSelfVerifyBlockedByFirestore
+                        ? 'Requires active Platform Super Admin role or a second ORG_ADMIN reviewer'
+                        : isTenantAdminVerifyBlockedByFirestore
+                          ? 'Requires active ORG_ADMIN or PLATFORM_SUPER_ADMIN role'
+                          : 'Commit verification state transition'
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-secondary)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <FileCheck2 className="w-3.5 h-3.5" />
+                    <span>{bn ? 'অবস্থা আপডেট ও অডিট করুন' : 'Commit Transition & Audit'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </ModalDialog>
 
           {/* Asset Inventory Table */}
-          <div className="rounded-lg border border-slate-800 bg-[#0F172A] overflow-hidden">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden">
             {filteredAssets.length === 0 ? (
               <div className="p-8 text-center space-y-2">
-                <Database className="w-7 h-7 text-slate-600 mx-auto" />
-                <div className="text-sm font-semibold text-slate-300">
+                <Database className="w-7 h-7 text-[var(--text-muted)] mx-auto" />
+                <div className="text-sm font-semibold text-[var(--text-primary)]">
                   {bn ? 'কোনো ডিজিটাল অ্যাসেট এখনো নিবন্ধিত হয়নি' : 'No Digital Assets Registered Yet'}
                 </div>
-                <p className="text-xs text-slate-400 max-w-md mx-auto">
+                <p className="text-xs text-[var(--text-secondary)] max-w-md mx-auto">
                   {bn
                     ? 'উপরের "নতুন ক্যান্ডিডেট অ্যাসেট নিবন্ধন" বাটন ব্যবহার করুন অথবা স্টেজিং ইমপোর্ট পাইপলাইনের মাধ্যমে CSV/JSON ব্যাচ স্টেজ করুন।'
                     : 'Use "Register Candidate Asset" above or stage a validated CSV/JSON batch through the Staging Import Pipeline. No synthetic inventory is pre-fabricated.'}
@@ -1155,51 +1314,51 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-slate-800 bg-[#0B1220] text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                      <th className="px-4 py-2.5">{bn ? 'অ্যাসেট ও সংস্থা' : 'Canonical Asset & Organization'}</th>
-                      <th className="px-4 py-2.5">{bn ? '২৯ ক্যাটাগরি' : '29-Category'}</th>
-                      <th className="px-4 py-2.5">{bn ? 'ধরন / নিরাপত্তা' : 'Type / Guardrails'}</th>
-                      <th className="px-4 py-2.5">{bn ? 'উৎস ও প্রোভেন্যান্স' : 'Source & Provenance'}</th>
-                      <th className="px-4 py-2.5">{bn ? 'ভেরিফিকেশন অবস্থা' : 'Verification State'}</th>
-                      <th className="px-4 py-2.5 text-right">{bn ? 'অ্যাকশন' : 'Workflow'}</th>
+                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                      <th scope="col" className="px-4 py-2.5">{bn ? 'অ্যাসেট ও সংস্থা' : 'Canonical Asset & Organization'}</th>
+                      <th scope="col" className="px-4 py-2.5">{bn ? '২৯ ক্যাটাগরি' : '29-Category'}</th>
+                      <th scope="col" className="px-4 py-2.5">{bn ? 'ধরন / নিরাপত্তা' : 'Type / Guardrails'}</th>
+                      <th scope="col" className="px-4 py-2.5">{bn ? 'উৎস ও প্রোভেন্যান্স' : 'Source & Provenance'}</th>
+                      <th scope="col" className="px-4 py-2.5">{bn ? 'ভেরিফিকেশন অবস্থা' : 'Verification State'}</th>
+                      <th scope="col" className="px-4 py-2.5 text-right">{bn ? 'অ্যাকশন' : 'Workflow'}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {filteredAssets.map((asset) => {
                       const activeGrantCount = grants.filter(
                         (g) => g.assetId === asset.id && g.status === 'APPROVED',
                       ).length;
                       return (
-                        <tr key={asset.id} className="hover:bg-slate-800/25">
+                        <tr key={asset.id} className="hover:bg-[var(--surface-secondary)]/60">
                           <td className="px-4 py-3">
-                            <div className="font-mono font-semibold text-cyan-300">{asset.canonicalIdentifier}</div>
-                            <div className="text-slate-200">{bn && asset.organizationNameBn ? asset.organizationNameBn : asset.organizationName}</div>
-                            <div className="text-[10px] font-mono text-slate-500">ID: {asset.id}</div>
+                            <div className="font-mono font-semibold text-[var(--accent-primary)]">{asset.canonicalIdentifier}</div>
+                            <div className="text-[var(--text-primary)]">{bn && asset.organizationNameBn ? asset.organizationNameBn : asset.organizationName}</div>
+                            <div className="text-[10px] font-mono text-[var(--text-muted)]">ID: {asset.id}</div>
                           </td>
-                          <td className="px-4 py-3 text-slate-300 max-w-[200px]">
+                          <td className="px-4 py-3 text-[var(--text-secondary)] max-w-[200px]">
                             {getCategoryLabel(asset.categoryCode, bn)}
                           </td>
                           <td className="px-4 py-3 space-y-1">
-                            <div className="font-mono text-[11px] text-slate-300">{asset.assetType}</div>
+                            <div className="font-mono text-[11px] text-[var(--text-secondary)]">{asset.assetType}</div>
                             <div className="flex flex-wrap gap-1">
-                              <span className="px-1.5 py-0.5 text-[10px] font-mono rounded border border-slate-700 bg-slate-800/80 text-slate-300">
+                              <span className="px-1.5 py-0.5 text-[10px] font-mono rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--text-secondary)]">
                                 {asset.criticality}
                               </span>
                               {asset.otPassiveOnly && (
-                                <span className="px-1.5 py-0.5 text-[10px] font-mono rounded border border-amber-500/40 bg-amber-500/15 text-amber-300">
+                                <span className="px-1.5 py-0.5 text-[10px] font-mono rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]">
                                   OT PASSIVE ONLY
                                 </span>
                               )}
                             </div>
                           </td>
                           <td className="px-4 py-3 space-y-1">
-                            <div className="text-slate-300 truncate max-w-[180px]" title={asset.sourceName}>
+                            <div className="text-[var(--text-secondary)] truncate max-w-[180px]" title={asset.sourceName}>
                               {asset.sourceName}
                             </div>
                             <div className="flex items-center gap-1.5 text-[10px] font-mono">
-                              <span className="text-cyan-400">{asset.provenance}</span>
-                              <span className="text-slate-600">·</span>
-                              <span className="text-slate-400">{asset.sourceTrustLevel}</span>
+                              <span className="text-[var(--accent-primary)]">{asset.provenance}</span>
+                              <span className="text-[var(--text-muted)]">·</span>
+                              <span className="text-[var(--text-muted)]">{asset.sourceTrustLevel}</span>
                             </div>
                           </td>
                           <td className="px-4 py-3 space-y-1">
@@ -1210,7 +1369,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                             >
                               {asset.verificationStatus}
                             </span>
-                            <div className="text-[10px] font-mono text-slate-400">
+                            <div className="text-[10px] font-mono text-[var(--text-muted)]">
                               {activeGrantCount > 0
                                 ? `${activeGrantCount} APPROVED GRANT`
                                 : bn
@@ -1223,7 +1382,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                               <button
                                 type="button"
                                 onClick={() => openVerificationReview(asset)}
-                                className="rounded border border-slate-700 bg-[#162033] px-2.5 py-1 text-[11px] font-medium text-cyan-300 hover:border-cyan-500/50 cursor-pointer"
+                                className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
                               >
                                 {bn ? 'অবস্থা পরিবর্তন' : 'Transition'}
                               </button>
@@ -1233,7 +1392,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                                     type="button"
                                     disabled={busy}
                                     onClick={() => void handleDeleteAsset(asset)}
-                                    className="rounded border border-rose-500/60 bg-rose-600/25 px-2 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-600/40 disabled:opacity-50 cursor-pointer"
+                                    className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--status-danger)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                                   >
                                     {bn ? 'নিশ্চিত করুন' : 'Confirm'}
                                   </button>
@@ -1241,7 +1400,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                                     type="button"
                                     disabled={busy}
                                     onClick={() => setConfirmDeleteAssetId(null)}
-                                    className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-300 hover:border-slate-500 disabled:opacity-50 cursor-pointer"
+                                    className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
                                   >
                                     {bn ? 'বাতিল' : 'Cancel'}
                                   </button>
@@ -1252,7 +1411,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                                   disabled={busy}
                                   onClick={() => setConfirmDeleteAssetId(asset.id)}
                                   title={bn ? 'অ্যাসেট মুছুন' : 'Delete asset'}
-                                  className="inline-flex items-center gap-1 rounded border border-rose-800/60 bg-rose-950/40 px-2 py-1 text-[11px] font-medium text-rose-300 hover:border-rose-500/60 hover:bg-rose-900/40 disabled:opacity-50 cursor-pointer"
+                                  className="inline-flex items-center gap-1 rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-[11px] font-medium text-[var(--status-danger)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                                 >
                                   <Trash2 className="w-3 h-3" />
                                   <span>{bn ? 'মুছুন' : 'Delete'}</span>
@@ -1278,22 +1437,22 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
         <div className="space-y-5">
           <form
             onSubmit={(e) => void handleRunStagePreview(e)}
-            className="rounded-lg border border-slate-800 bg-[#0F172A] p-5 space-y-4"
+            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
               <div>
-                <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                  <Upload className="w-4 h-4 text-cyan-400" />
+                <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
+                  <Upload className="w-4 h-4 text-[var(--accent-primary)]" />
                   <span>
                     {bn
                       ? 'CSV / JSON স্টেজিং ইমপোর্ট পাইপলাইন (সার্ভার-যাচাইকৃত)'
                       : 'CSV / JSON Staging Import Pipeline (Server-Validated)'}
                   </span>
                 </h3>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+                <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
                   {bn
                     ? 'সকল ইমপোর্টকৃত সারি সার্ভারে ক্যানোনিকালাইজ, ডুপ্লিকেট-মুক্ত এবং SHA-256 হ্যাশ করা হয়। কোনো অ্যাসেট স্বয়ংক্রিয়ভাবে VERIFIED হয় না।'
-                    : 'Every row is normalized, deduplicated, SSRF-checked, and SHA-256 hashed server-side via /api/v1/registry/stage-import. Imported rows stay DISCOVERED or CANDIDATE.'}
+                    : 'Every row is normalized, deduplicated, SSRF-checked, and SHA-256 hashed server-side by the staging validator. Imported rows stay DISCOVERED or CANDIDATE.'}
                 </p>
               </div>
               <button
@@ -1304,7 +1463,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                   setImportSourceTrust('INSTITUTIONAL');
                   setRawImportPayload(SAMPLE_STAGING_CSV);
                 }}
-                className="shrink-0 rounded border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-[11px] font-mono font-semibold text-cyan-300 hover:bg-cyan-500/20 cursor-pointer"
+                className="shrink-0 rounded border border-[var(--status-info-border)] bg-[var(--accent-subtle)] px-3 py-1.5 text-[11px] font-mono font-semibold text-[var(--accent-primary)] hover:opacity-90 cursor-pointer"
               >
                 {bn ? '৩-সারির নমুনা CSV লোড করুন (UNVERIFIED)' : 'Load 3-Row Sample CSV (UNVERIFIED)'}
               </button>
@@ -1312,35 +1471,35 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'ব্যাচ লেবেল *' : 'Batch Label *'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'ব্যাচ লেবেল *' : 'Batch Label *'}</span>
                 <input
                   required
                   minLength={3}
                   maxLength={120}
                   value={batchLabel}
                   onChange={(e) => setBatchLabel(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                 />
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'উৎসের নাম *' : 'Source Name *'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'উৎসের নাম *' : 'Source Name *'}</span>
                 <input
                   required
                   minLength={2}
                   maxLength={160}
                   value={importSourceName}
                   onChange={(e) => setImportSourceName(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                 />
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'ফরম্যাট' : 'Format'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'ফরম্যাট' : 'Format'}</span>
                 <select
                   value={importFormat}
                   onChange={(e) => setImportFormat(e.target.value as 'csv' | 'json')}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 font-mono text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
                 >
                   <option value="csv">CSV (Header Row Required)</option>
                   <option value="json">JSON Array</option>
@@ -1348,11 +1507,11 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'উৎস ক্যাটাগরি' : 'Source Category'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'উৎস ক্যাটাগরি' : 'Source Category'}</span>
                 <select
                   value={importSourceCategory}
                   onChange={(e) => setImportSourceCategory(e.target.value as SourceCategory)}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                 >
                   {SOURCE_CATEGORY_VALUES.map((s) => (
                     <option key={s} value={s}>
@@ -1363,11 +1522,11 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'উৎস ট্রাস্ট স্তর' : 'Source Trust Level'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'উৎস ট্রাস্ট স্তর' : 'Source Trust Level'}</span>
                 <select
                   value={importSourceTrust}
                   onChange={(e) => setImportSourceTrust(e.target.value as SourceTrustLevel)}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                 >
                   {SOURCE_TRUST_LEVEL_VALUES.map((s) => (
                     <option key={s} value={s}>
@@ -1378,11 +1537,11 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'ডেটা প্রোভেন্যান্স' : 'Provenance Tag'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'ডেটা প্রোভেন্যান্স' : 'Provenance Tag'}</span>
                 <select
                   value={importProvenance}
                   onChange={(e) => setImportProvenance(e.target.value as AssetProvenance)}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                 >
                   {ASSET_PROVENANCE_VALUES.map((p) => (
                     <option key={p} value={p}>
@@ -1394,7 +1553,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
             </div>
 
             <label className="block space-y-1 text-xs">
-              <span className="text-slate-300 font-medium">
+              <span className="text-[var(--text-secondary)] font-medium">
                 {bn ? 'স্টেজিং পেলোড (CSV বা JSON, সর্বোচ্চ ২০০ সারি)' : 'Staging Payload (CSV or JSON, max 200 rows)'}
               </span>
               <textarea
@@ -1403,7 +1562,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 value={rawImportPayload}
                 onChange={(e) => setRawImportPayload(e.target.value)}
                 placeholder="organization_name,organization_name_bn,category_code,asset_type,identifier,criticality,ot_passive_only,source_url"
-                className="w-full rounded border border-slate-700 bg-[#0B1220] p-3 font-mono text-[11px] text-slate-200 focus:border-cyan-500 focus:outline-none"
+                className="w-full rounded border border-[var(--border-strong)] bg-[var(--code-bg)] p-3 font-mono text-[11px] text-[var(--code-text)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
             </label>
 
@@ -1411,7 +1570,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>{bn ? 'ধাপ ১: সার্ভার ড্রাই-রান ও SHA-256 ম্যানিফেস্ট যাচাই' : 'Step 1: Validate & Hash Staging Batch'}</span>
@@ -1421,13 +1580,13 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
 
           {/* Dry-Run Preview Results */}
           {stagePreview && (
-            <div className="rounded-lg border border-cyan-500/40 bg-[#111C2E] p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--surface-elevated)] p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
                 <div>
-                  <div className="text-xs font-mono text-cyan-300 font-semibold">
+                  <div className="text-xs font-mono text-[var(--accent-primary)] font-semibold break-all">
                     MANIFEST SHA-256: {stagePreview.batch.manifestSha256}
                   </div>
-                  <div className="text-xs text-slate-300 mt-1">
+                  <div className="text-xs text-[var(--text-secondary)] mt-1">
                     Total: {stagePreview.batch.totalRows} · Accepted: {stagePreview.batch.acceptedRows} · Rejected:{' '}
                     {stagePreview.batch.rejectedRows} · Duplicates: {stagePreview.batch.duplicateRows}
                   </div>
@@ -1438,7 +1597,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                     type="button"
                     disabled={busy}
                     onClick={() => void handleCommitStagedBatch()}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-secondary)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>{bn ? 'ধাপ ২: ফায়ারস্টোরে স্টেজিং কমিট করুন' : 'Step 2: Commit Staged Batch to Registry'}</span>
@@ -1450,24 +1609,24 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-slate-800 text-[10px] font-mono uppercase text-slate-400">
-                        <th className="py-2 pr-3">Identifier</th>
-                        <th className="py-2 pr-3">Organization</th>
-                        <th className="py-2 pr-3">Category</th>
-                        <th className="py-2 pr-3">OT Guard</th>
-                        <th className="py-2">Initial Status</th>
+                      <tr className="border-b border-[var(--border-subtle)] text-[10px] font-mono uppercase text-[var(--text-muted)]">
+                        <th scope="col" className="py-2 pr-3">Identifier</th>
+                        <th scope="col" className="py-2 pr-3">Organization</th>
+                        <th scope="col" className="py-2 pr-3">Category</th>
+                        <th scope="col" className="py-2 pr-3">OT Guard</th>
+                        <th scope="col" className="py-2">Initial Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60">
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
                       {stagePreview.batch.stagedAssets.map((item) => (
                         <tr key={item.suggestedAssetId}>
-                          <td className="py-2 pr-3 font-mono text-cyan-300">{item.canonicalIdentifier}</td>
-                          <td className="py-2 pr-3 text-slate-200">{item.organizationName}</td>
-                          <td className="py-2 pr-3 text-slate-300">{item.categoryCode}</td>
-                          <td className="py-2 pr-3 font-mono text-amber-300">
+                          <td className="py-2 pr-3 font-mono text-[var(--accent-primary)]">{item.canonicalIdentifier}</td>
+                          <td className="py-2 pr-3 text-[var(--text-primary)]">{item.organizationName}</td>
+                          <td className="py-2 pr-3 text-[var(--text-secondary)]">{item.categoryCode}</td>
+                          <td className="py-2 pr-3 font-mono text-[var(--status-warning)]">
                             {item.otPassiveOnly ? 'OT_PASSIVE_ONLY' : 'STANDARD'}
                           </td>
-                          <td className="py-2 font-mono text-slate-300">{item.verificationStatus}</td>
+                          <td className="py-2 font-mono text-[var(--text-secondary)]">{item.verificationStatus}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1476,12 +1635,12 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               )}
 
               {stagePreview.batch.rejections.length > 0 && (
-                <div className="rounded border border-rose-500/35 bg-rose-950/30 p-3 space-y-1.5">
-                  <div className="text-xs font-semibold text-rose-300">
+                <div className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 space-y-1.5">
+                  <div className="text-xs font-semibold text-[var(--status-danger)]">
                     {bn ? 'প্রত্যাখ্যাত সারি (Rejections)' : 'Rejected Rows'}
                   </div>
                   {stagePreview.batch.rejections.map((r, idx) => (
-                    <div key={idx} className="text-[11px] font-mono text-rose-200">
+                    <div key={idx} className="text-[11px] font-mono text-[var(--status-danger)]">
                       Row #{r.rowNumber} ({r.rawIdentifier}): {r.reason}
                     </div>
                   ))}
@@ -1491,42 +1650,42 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
           )}
 
           {/* Immutable Batch History */}
-          <div className="rounded-lg border border-slate-800 bg-[#0F172A] overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-800 bg-[#0B1220] text-xs font-semibold text-slate-200">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-xs font-semibold text-[var(--text-primary)]">
               {bn ? 'অপরিবর্তনীয় স্টেজিং ব্যাচ ম্যানিফেস্ট ইতিহাস' : 'Immutable Staging Batch Manifest History'}
             </div>
             {batches.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">
+              <div className="p-6 text-center text-xs text-[var(--text-muted)]">
                 {bn ? 'এখনো কোনো স্টেজিং ব্যাচ কমিট হয়নি।' : 'No staging import batches recorded yet.'}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-800 text-[10px] font-mono uppercase text-slate-400">
-                      <th className="px-4 py-2.5">Batch</th>
-                      <th className="px-4 py-2.5">Source & Provenance</th>
-                      <th className="px-4 py-2.5">Row Counts</th>
-                      <th className="px-4 py-2.5">Manifest SHA-256</th>
+                    <tr className="border-b border-[var(--border-subtle)] text-[10px] font-mono uppercase text-[var(--text-muted)]">
+                      <th scope="col" className="px-4 py-2.5">Batch</th>
+                      <th scope="col" className="px-4 py-2.5">Source & Provenance</th>
+                      <th scope="col" className="px-4 py-2.5">Row Counts</th>
+                      <th scope="col" className="px-4 py-2.5">Manifest SHA-256</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/70">
+                  <tbody className="divide-y divide-[var(--border-subtle)]">
                     {batches.map((b) => (
                       <tr key={b.id}>
                         <td className="px-4 py-2.5">
-                          <div className="font-semibold text-slate-200">{b.batchLabel}</div>
-                          <div className="text-[10px] font-mono text-slate-500">{b.id}</div>
+                          <div className="font-semibold text-[var(--text-primary)]">{b.batchLabel}</div>
+                          <div className="text-[10px] font-mono text-[var(--text-muted)]">{b.id}</div>
                         </td>
                         <td className="px-4 py-2.5">
-                          <div className="text-slate-300">{b.sourceName}</div>
-                          <div className="text-[10px] font-mono text-cyan-400">
+                          <div className="text-[var(--text-secondary)]">{b.sourceName}</div>
+                          <div className="text-[10px] font-mono text-[var(--accent-primary)]">
                             {b.provenance} · {b.sourceTrustLevel}
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-slate-300">
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
                           total={b.totalRows} · ok={b.acceptedRows} · rej={b.rejectedRows} · dup={b.duplicateRows}
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-emerald-300">
+                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--status-success)]">
                           {b.manifestSha256.slice(0, 20)}...
                         </td>
                       </tr>
@@ -1546,32 +1705,32 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
         <div className="space-y-5">
           <form
             onSubmit={(e) => void handleRequestGrant(e)}
-            className="rounded-lg border border-slate-800 bg-[#0F172A] p-5 space-y-4"
+            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4"
           >
-            <div className="border-b border-slate-800 pb-3">
-              <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-cyan-400" />
+            <div className="border-b border-[var(--border-subtle)] pb-3">
+              <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-[var(--accent-primary)]" />
                 <span>
                   {bn
                     ? 'নতুন এক্সিকিউশন অথরাইজেশন গ্র্যান্ট অনুরোধ (PENDING)'
                     : 'Request Execution Authorization Grant (Time-Bounded & Scoped)'}
                 </span>
               </h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
                 {bn
                   ? 'লিখিত অনুমোদন রেফারেন্স, SHA-256 ডকুমেন্ট ডাইজেস্ট, রেট লিমিট এবং সময়সীমা বাধ্যতামূলক। কেবলমাত্র VERIFIED অ্যাসেটের গ্র্যান্ট অনুমোদন করা যায়।'
-                  : 'Requires written authorization reference, SHA-256 digest, explicit activity scope, rate cap, and time window. Firestore Rules strictly block approving a grant unless the target asset is VERIFIED.'}
+                  : 'Requires written authorization reference, SHA-256 digest, explicit activity scope, rate cap, and time window. Security policy strictly blocks approving a grant unless the target asset is VERIFIED.'}
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'লক্ষ্য অ্যাসেট *' : 'Target Digital Asset *'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'লক্ষ্য অ্যাসেট *' : 'Target Digital Asset *'}</span>
                 <select
                   required
                   value={grantAssetId}
                   onChange={(e) => setGrantAssetId(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                 >
                   <option value="">{bn ? '-- অ্যাসেট নির্বাচন করুন --' : '-- Select Asset --'}</option>
                   {assets.map((a) => (
@@ -1583,7 +1742,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'লিখিত অনুমোদন রেফারেন্স *' : 'Written Authority Reference *'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'লিখিত অনুমোদন রেফারেন্স *' : 'Written Authority Reference *'}</span>
                 <input
                   required
                   minLength={3}
@@ -1591,61 +1750,61 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                   value={grantWrittenRef}
                   onChange={(e) => setGrantWrittenRef(e.target.value)}
                   placeholder="e.g., CIRT-MEMO-AUTH-2026-088"
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 font-mono text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">
+                <span className="text-[var(--text-secondary)] font-medium">
                   {bn ? 'নথির SHA-256 (বা নথি-টেক্সট স্বয়ংক্রিয় হ্যাশ)' : 'Document SHA-256 (or text auto-hashed)'}
                 </span>
                 <input
                   value={grantDocSha256Input}
                   onChange={(e) => setGrantDocSha256Input(e.target.value)}
                   placeholder="64-char hex SHA-256 or signed directive text"
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 font-mono text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'সময়সীমা (ঘণ্টা)' : 'Validity Window (Hours)'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'সময়সীমা (ঘণ্টা)' : 'Validity Window (Hours)'}</span>
                 <input
                   type="number"
                   min={1}
                   max={8760}
                   value={grantDurationHours}
                   onChange={(e) => setGrantDurationHours(Number(e.target.value))}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 font-mono text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'সর্বোচ্চ রেট লিমিট (req/min)' : 'Rate Limit Cap (req/min)'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'সর্বোচ্চ রেট লিমিট (req/min)' : 'Rate Limit Cap (req/min)'}</span>
                 <input
                   type="number"
                   min={1}
                   max={10000}
                   value={grantMaxRpm}
                   onChange={(e) => setGrantMaxRpm(Number(e.target.value))}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 font-mono text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'জরুরি ডেস্ক রেফারেন্স (PII-মুক্ত)' : 'Emergency Desk Handle (No PII)'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'জরুরি ডেস্ক রেফারেন্স (PII-মুক্ত)' : 'Emergency Desk Handle (No PII)'}</span>
                 <input
                   required
                   minLength={2}
                   maxLength={120}
                   value={grantEmergencyDesk}
                   onChange={(e) => setGrantEmergencyDesk(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 font-mono text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </label>
             </div>
 
             <div className="space-y-2">
-              <div className="text-xs font-medium text-slate-300">
+              <div className="text-xs font-medium text-[var(--text-secondary)]">
                 {bn ? 'অনুমোদিত কার্যক্রম (Approved Activities) *' : 'Approved Activities Scope *'}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -1657,8 +1816,8 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                       key={act}
                       className={`flex items-start gap-2 rounded border px-3 py-2 text-xs cursor-pointer ${
                         checked
-                          ? 'border-cyan-500/45 bg-cyan-500/10 text-slate-100'
-                          : 'border-slate-800 bg-[#0B1220] text-slate-400'
+                          ? 'border-[var(--accent-primary)]/50 bg-[var(--accent-subtle)] text-[var(--text-primary)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--text-secondary)]'
                       }`}
                     >
                       <input
@@ -1669,7 +1828,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                       />
                       <div>
                         <div className="font-medium">{bn ? meta.bn : meta.en}</div>
-                        <div className="text-[10px] font-mono text-slate-500">
+                        <div className="text-[10px] font-mono text-[var(--text-muted)]">
                           {act} {meta.activeProbe ? '· ACTIVE PROBE' : '· PASSIVE'}
                         </div>
                       </div>
@@ -1681,20 +1840,20 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'প্রযোজ্য নীতি (Policy)' : 'Applicable Policy'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'প্রযোজ্য নীতি (Policy)' : 'Applicable Policy'}</span>
                 <input
                   required
                   value={grantPolicy}
                   onChange={(e) => setGrantPolicy(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 font-mono text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </label>
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'সুস্পষ্ট বর্জন (Explicit Exclusions)' : 'Explicit Exclusions'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'সুস্পষ্ট বর্জন (Explicit Exclusions)' : 'Explicit Exclusions'}</span>
                 <input
                   value={grantExclusions}
                   onChange={(e) => setGrantExclusions(e.target.value)}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
                 />
               </label>
             </div>
@@ -1703,7 +1862,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               <button
                 type="submit"
                 disabled={busy || assets.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>{bn ? 'PENDING গ্র্যান্ট অনুরোধ জমা দিন' : 'Submit PENDING Grant Request'}</span>
@@ -1712,9 +1871,9 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
           </form>
 
           {/* Grants Ledger */}
-          <div className="rounded-lg border border-slate-800 bg-[#0F172A] overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-800 bg-[#0B1220] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-200">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden">
+            <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[var(--text-primary)]">
                 {bn ? 'অথরাইজেশন গ্র্যান্ট লেজার (ইমিউটেবল রিভোকেশন)' : 'Authorization Grants Ledger (Immutable Revocation)'}
               </span>
               <input
@@ -1722,16 +1881,16 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 value={grantDecisionNotes}
                 onChange={(e) => setGrantDecisionNotes(e.target.value)}
                 placeholder={bn ? 'অনুমোদন/প্রত্যাহার নোট (ঐচ্ছিক)...' : 'Approval / revocation note (audited)...'}
-                className="rounded border border-slate-700 bg-[#0F172A] px-2.5 py-1 text-xs text-slate-200 sm:w-72"
+                className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] sm:w-72"
               />
             </div>
 
             {grants.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-400">
+              <div className="p-6 text-center text-xs text-[var(--text-muted)]">
                 {bn ? 'কোনো অথরাইজেশন গ্র্যান্ট এখনো তৈরি হয়নি।' : 'No execution authorization grants requested yet.'}
               </div>
             ) : (
-              <div className="divide-y divide-slate-800/70">
+              <div className="divide-y divide-[var(--border-subtle)]">
                 {grants.map((grant) => {
                   const targetAsset = assets.find((a) => a.id === grant.assetId);
                   const isTerminal = grant.status === 'REVOKED' || grant.status === 'EXPIRED';
@@ -1739,7 +1898,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                     <div key={grant.id} className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                       <div className="space-y-1.5">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono font-semibold text-cyan-300 text-xs">{grant.assetIdentifier}</span>
+                          <span className="font-mono font-semibold text-[var(--accent-primary)] text-xs">{grant.assetIdentifier}</span>
                           <span
                             className={`px-2 py-0.5 text-[10px] font-mono font-semibold rounded border ${
                               GRANT_STATUS_BADGE_CLASS[grant.status]
@@ -1747,9 +1906,9 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                           >
                             {grant.status}
                           </span>
-                          <span className="text-[11px] font-mono text-slate-400">{grant.writtenAuthRef}</span>
+                          <span className="text-[11px] font-mono text-[var(--text-muted)]">{grant.writtenAuthRef}</span>
                         </div>
-                        <div className="text-[11px] text-slate-300">
+                        <div className="text-[11px] text-[var(--text-secondary)]">
                           {grant.organizationName} · Cap: {grant.maxRequestsPerMinute} req/min · Desk:{' '}
                           <span className="font-mono">{grant.emergencyDeskRef}</span>
                         </div>
@@ -1757,13 +1916,13 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                           {grant.allowedActivities.map((act) => (
                             <span
                               key={act}
-                              className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 text-slate-300 border border-slate-700"
+                              className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-[var(--surface-secondary)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
                             >
                               {act}
                             </span>
                           ))}
                         </div>
-                        <div className="text-[10px] font-mono text-slate-500">
+                        <div className="text-[10px] font-mono text-[var(--text-muted)]">
                           SHA-256: {grant.documentSha256.slice(0, 24)}... · Window:{' '}
                           {new Date(grant.validFromMs).toLocaleString()} -&gt;{' '}
                           {new Date(grant.validUntilMs).toLocaleString()}
@@ -1771,27 +1930,37 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                        {!isTerminal && (grant.status === 'PENDING' || grant.status === 'SUSPENDED') && (
-                          <button
-                            type="button"
-                            disabled={busy || targetAsset?.verificationStatus !== 'VERIFIED'}
-                            title={
-                              targetAsset?.verificationStatus !== 'VERIFIED'
-                                ? 'Asset must be VERIFIED before grant can be approved'
-                                : 'Approve grant'
-                            }
-                            onClick={() => void handleGrantDecision(grant, 'APPROVED')}
-                            className="rounded bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-40 cursor-pointer"
-                          >
-                            {bn ? 'অনুমোদন (APPROVE)' : 'Approve'}
-                          </button>
-                        )}
+                        {!isTerminal && (grant.status === 'PENDING' || grant.status === 'SUSPENDED') && (() => {
+                          const assetUnverified = targetAsset?.verificationStatus !== 'VERIFIED';
+                          const selfApprovalBlocked =
+                            grant.requesterUid === session?.identity.uid && !fsAuthority.isFirestorePlatformAdmin;
+                          const tenantAdminMissing = !fsAuthority.isFirestoreTenantAdmin;
+                          const approveDisabled = busy || assetUnverified || selfApprovalBlocked || tenantAdminMissing;
+                          const approveTitle = assetUnverified
+                            ? 'Asset must be VERIFIED before grant can be approved'
+                            : selfApprovalBlocked
+                              ? 'Self-approval requires active Platform Super Admin role or a second ORG_ADMIN reviewer'
+                              : tenantAdminMissing
+                                ? 'Requires active ORG_ADMIN or PLATFORM_SUPER_ADMIN role'
+                                : 'Approve grant';
+                          return (
+                            <button
+                              type="button"
+                              disabled={approveDisabled}
+                              title={approveTitle}
+                              onClick={() => void handleGrantDecision(grant, 'APPROVED')}
+                              className="rounded bg-[var(--accent-secondary)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              {bn ? 'অনুমোদন (APPROVE)' : 'Approve'}
+                            </button>
+                          );
+                        })()}
                         {!isTerminal && grant.status === 'APPROVED' && (
                           <button
                             type="button"
                             disabled={busy}
                             onClick={() => void handleGrantDecision(grant, 'SUSPENDED')}
-                            className="rounded border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25 cursor-pointer"
+                            className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-warning)] hover:opacity-90 cursor-pointer"
                           >
                             {bn ? 'স্থগিত (SUSPEND)' : 'Suspend'}
                           </button>
@@ -1801,7 +1970,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                             type="button"
                             disabled={busy}
                             onClick={() => void handleGrantDecision(grant, 'REVOKED')}
-                            className="rounded border border-rose-500/40 bg-rose-950/50 px-3 py-1.5 text-xs font-semibold text-rose-300 hover:bg-rose-900/50 cursor-pointer"
+                            className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-danger)] hover:opacity-90 cursor-pointer"
                           >
                             {bn ? 'বাতিল (REVOKE)' : 'Revoke'}
                           </button>
@@ -1823,22 +1992,22 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <form
             onSubmit={(e) => void handleRunGateEvaluation(e)}
-            className="lg:col-span-5 rounded-lg border border-slate-800 bg-[#0F172A] p-5 space-y-4"
+            className="lg:col-span-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4"
           >
-            <div className="border-b border-slate-800 pb-3">
-              <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-cyan-400" />
+            <div className="border-b border-[var(--border-subtle)] pb-3">
+              <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)]" />
                 <span>{bn ? 'এক্সিকিউশন-টাইম প্রি-ফ্লাইট গেট টেস্ট' : 'Execution-Time Pre-Flight Gate Evaluator'}</span>
               </h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
                 {bn
-                  ? 'POST /api/v1/authorizations/evaluate কল করে রিয়েল-টাইম ALLOW/DENY ও SHA-256 ডিসিশন রসিদ যাচাই করুন।'
-                  : 'Calls live POST /api/v1/authorizations/evaluate to verify 9 fail-closed policy checks and generate a cryptographic SHA-256 decision receipt.'}
+                  ? 'সার্ভার-সাইড প্রি-ফ্লাইট নীতি ইঞ্জিন কল করে রিয়েল-টাইম ALLOW/DENY ও SHA-256 ডিসিশন রসিদ যাচাই করুন।'
+                  : 'Evaluates 9 fail-closed server-side authorization checks in real time and issues a cryptographic SHA-256 decision receipt.'}
               </p>
             </div>
 
             <label className="block space-y-1 text-xs">
-              <span className="text-slate-300 font-medium">{bn ? 'লক্ষ্য অ্যাসেট *' : 'Target Digital Asset *'}</span>
+              <span className="text-[var(--text-secondary)] font-medium">{bn ? 'লক্ষ্য অ্যাসেট *' : 'Target Digital Asset *'}</span>
               <select
                 required
                 value={gateAssetId}
@@ -1848,7 +2017,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                   const matching = grants.find((g) => g.assetId === nextId && g.status === 'APPROVED');
                   setGateGrantId(matching ? matching.id : 'NONE');
                 }}
-                className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
               >
                 <option value="">{bn ? '-- অ্যাসেট নির্বাচন করুন --' : '-- Select Asset --'}</option>
                 {assets.map((a) => (
@@ -1860,11 +2029,11 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
             </label>
 
             <label className="block space-y-1 text-xs">
-              <span className="text-slate-300 font-medium">{bn ? 'উপস্থাপিত অথরাইজেশন গ্র্যান্ট' : 'Presented Authorization Grant'}</span>
+              <span className="text-[var(--text-secondary)] font-medium">{bn ? 'উপস্থাপিত অথরাইজেশন গ্র্যান্ট' : 'Presented Authorization Grant'}</span>
               <select
                 value={gateGrantId}
                 onChange={(e) => setGateGrantId(e.target.value)}
-                className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
               >
                 <option value="NONE">NONE (NOT_REQUESTED — Test Fail-Closed Deny)</option>
                 {grants.map((g) => (
@@ -1876,11 +2045,11 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
             </label>
 
             <label className="block space-y-1 text-xs">
-              <span className="text-slate-300 font-medium">{bn ? 'অনুরোধকৃত কার্যক্রম' : 'Requested Operation Activity'}</span>
+              <span className="text-[var(--text-secondary)] font-medium">{bn ? 'অনুরোধকৃত কার্যক্রম' : 'Requested Operation Activity'}</span>
               <select
                 value={gateActivity}
                 onChange={(e) => setGateActivity(e.target.value as AuthorizationActivity)}
-                className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 text-slate-100"
+                className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
               >
                 {AUTHORIZATION_ACTIVITY_VALUES.map((act) => (
                   <option key={act} value={act}>
@@ -1892,31 +2061,31 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
 
             <div className="grid grid-cols-2 gap-3">
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'অনুরোধকৃত রেট (req/min)' : 'Requested Rate (rpm)'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'অনুরোধকৃত রেট (req/min)' : 'Requested Rate (rpm)'}</span>
                 <input
                   type="number"
                   min={1}
                   max={10000}
                   value={gateRpm}
                   onChange={(e) => setGateRpm(Number(e.target.value))}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 font-mono text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </label>
 
               <label className="space-y-1 text-xs">
-                <span className="text-slate-300 font-medium">{bn ? 'ক্লক অফসেট টেস্ট (ঘণ্টা)' : 'Clock Offset Test (hrs)'}</span>
+                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'ক্লক অফসেট টেস্ট (ঘণ্টা)' : 'Clock Offset Test (hrs)'}</span>
                 <input
                   type="number"
                   min={-1000}
                   max={10000}
                   value={gateClockOffsetHours}
                   onChange={(e) => setGateClockOffsetHours(Number(e.target.value))}
-                  className="w-full rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1.5 font-mono text-slate-100"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
                 />
               </label>
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={gateRecordAudit}
@@ -1932,7 +2101,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
             <button
               type="submit"
               disabled={busy || assets.length === 0}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50 cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>{bn ? 'অথরাইজেশন গেট মূল্যায়ন চালান' : 'Evaluate Authorization Gate'}</span>
@@ -1940,11 +2109,11 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
           </form>
 
           {/* Gate Evaluation Result */}
-          <div className="lg:col-span-7 rounded-lg border border-slate-800 bg-[#0F172A] p-5 space-y-4">
+          <div className="lg:col-span-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
             {!gateResult ? (
-              <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center space-y-2 text-slate-400">
-                <ShieldAlert className="w-8 h-8 text-slate-600" />
-                <div className="text-sm font-semibold text-slate-300">
+              <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center space-y-2 text-[var(--text-secondary)]">
+                <ShieldAlert className="w-8 h-8 text-[var(--text-muted)]" />
+                <div className="text-sm font-semibold text-[var(--text-primary)]">
                   {bn ? 'প্রি-ফ্লাইট মূল্যায়ন ফলাফল এখানে দেখা যাবে' : 'Pre-Flight Authorization Verdict Will Appear Here'}
                 </div>
                 <p className="text-xs max-w-md">
@@ -1958,64 +2127,64 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 <div
                   className={`rounded-md border p-4 flex items-start justify-between gap-3 ${
                     gateResult.decision === 'ALLOW'
-                      ? 'border-emerald-500/45 bg-emerald-950/35'
-                      : 'border-rose-500/45 bg-rose-950/35'
+                      ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)]'
+                      : 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)]'
                   }`}
                 >
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       {gateResult.decision === 'ALLOW' ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                        <CheckCircle2 className="w-5 h-5 text-[var(--status-success)]" />
                       ) : (
-                        <XCircle className="w-5 h-5 text-rose-400" />
+                        <XCircle className="w-5 h-5 text-[var(--status-danger)]" />
                       )}
                       <span
                         className={`text-base font-bold font-mono ${
-                          gateResult.decision === 'ALLOW' ? 'text-emerald-300' : 'text-rose-300'
+                          gateResult.decision === 'ALLOW' ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'
                         }`}
                       >
                         DECISION: {gateResult.decision}
                       </span>
-                      <span className="px-2 py-0.5 text-[10px] font-mono rounded bg-slate-900/80 text-slate-200 border border-slate-700">
+                      <span className="px-2 py-0.5 text-[10px] font-mono rounded bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
                         {gateResult.reasonCode}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-200">{gateResult.summary}</p>
+                    <p className="text-xs text-[var(--text-primary)]">{gateResult.summary}</p>
                   </div>
                 </div>
 
-                <div className="rounded-md border border-slate-800 bg-[#0B1220] p-3 font-mono text-[11px] text-slate-300 space-y-1">
+                <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 font-mono text-[11px] text-[var(--text-secondary)] space-y-1">
                   <div>CORRELATION ID: {gateResult.correlationId}</div>
                   <div>EVALUATED AT:   {gateResult.evaluatedAt}</div>
-                  <div className="break-all text-cyan-300">
+                  <div className="break-all text-[var(--accent-primary)]">
                     RECEIPT SHA-256: {gateResult.decisionDigestSha256}
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <div className="text-xs font-semibold text-slate-200">
+                  <div className="text-xs font-semibold text-[var(--text-primary)]">
                     {bn ? 'নীতিমালা যাচাইকরণ ধাপসমূহ' : 'Fail-Closed Policy Check Trace'}
                   </div>
                   <div className="space-y-1.5">
                     {gateResult.checks.map((chk) => (
                       <div
                         key={chk.code}
-                        className="rounded border border-slate-800 bg-[#0B1220] px-3 py-2 flex items-start gap-2.5 text-xs"
+                        className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2 flex items-start gap-2.5 text-xs"
                       >
                         {chk.passed ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0 mt-0.5" />
                         ) : (
-                          <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                          <XCircle className="w-4 h-4 text-[var(--status-danger)] shrink-0 mt-0.5" />
                         )}
                         <div className="min-w-0">
-                          <div className="font-mono text-[11px] font-semibold text-slate-200">{chk.code}</div>
-                          <div className="text-slate-400">{chk.detail}</div>
+                          <div className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">{chk.code}</div>
+                          <div className="text-[var(--text-secondary)]">{chk.detail}</div>
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
-              </div> 
+              </div>
             )}
           </div>
         </div>

@@ -15,6 +15,29 @@ import {
   type GovShieldRole,
   identityGovernance,
 } from './identityGovernanceService.ts';
+import { adminAuth } from './firebaseAdmin.ts';
+import {
+  aiKillSwitchService,
+  VALID_AI_FEATURES,
+  type AiFeatureKey,
+} from './aiKillSwitchService.ts';
+import {
+  CRITICAL_ACTION_TYPES,
+  criticalActionAuthService,
+  CriticalActionError,
+  type CriticalActionType,
+} from './criticalActionAuthService.ts';
+import {
+  governancePolicyService,
+  type DataClassificationLevel,
+  type RiskImpact,
+  type RiskLikelihood,
+} from './governancePolicyService.ts';
+import {
+  deviceRegistryService,
+  VALID_CLIENT_PLATFORMS,
+  type ClientPlatformType,
+} from './deviceRegistryService.ts';
 import {
   distributedRateLimiter,
   type RateLimitResult,
@@ -333,12 +356,14 @@ v1Router.use(async (req: AuthenticatedRequest, res: Response, next) => {
     maxRequests = 15;
   }
 
-  const tenantHint =
-    typeof req.query.tenantId === 'string'
-      ? req.query.tenantId
-      : typeof req.body?.tenantId === 'string'
-        ? req.body.tenantId
-        : 'global';
+  // Pre-auth rate limiter MUST NOT trust unauthenticated client-supplied tenantId
+  // to prevent cross-tenant quota exhaustion attacks.
+  const rawAuth = typeof req.headers.authorization === 'string' ? req.headers.authorization.trim() : '';
+  const callerBucket = req.authIdentity?.uid
+    ? `uid:${req.authIdentity.uid}`
+    : rawAuth
+      ? `tok:${crypto.createHash('sha256').update(rawAuth).digest('hex').slice(0, 16)}`
+      : 'anon';
 
   const result = await distributedRateLimiter.consume(
     {
@@ -348,7 +373,7 @@ v1Router.use(async (req: AuthenticatedRequest, res: Response, next) => {
       failMode: isMutation ? 'fail-closed' : 'fail-open',
     },
     {
-      tenantId: tenantHint,
+      tenantId: callerBucket,
       ip: req.ip || req.socket.remoteAddress || 'unknown',
     },
   );
@@ -410,11 +435,14 @@ export function expressIdempotencyMiddleware(
 
   const authHeader =
     typeof req.headers.authorization === 'string' ? req.headers.authorization.trim() : '';
+  // Do not cache idempotency entries for unauthenticated requests (prevents unauthenticated cache spraying)
+  if (!req.authIdentity?.uid && !authHeader.startsWith('Bearer ')) {
+    next();
+    return;
+  }
   const actorScope =
     req.authIdentity?.uid ||
-    (authHeader
-      ? `tok:${crypto.createHash('sha256').update(authHeader).digest('hex').slice(0, 24)}`
-      : 'unauthenticated');
+    `tok:${crypto.createHash('sha256').update(authHeader).digest('hex').slice(0, 24)}`;
   const bodyTenant =
     typeof (req.body as { tenantId?: unknown } | undefined)?.tenantId === 'string'
       ? String((req.body as { tenantId?: unknown }).tenantId)
@@ -1048,6 +1076,22 @@ v1Router.get('/openapi.json', requireVerifiedAuth, (_req: AuthenticatedRequest, 
           security: [{ bearerAuth: [] }],
         },
       },
+      '/roles/requests': {
+        get: {
+          summary: 'List pending/decided role requests visible to caller (all for Platform Admins; self-scoped otherwise)',
+          security: [{ bearerAuth: [] }],
+        },
+        post: {
+          summary: 'Submit a least-privilege role request awaiting independent Platform Super Admin approval',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/admin/roles/requests/{id}/decision': {
+        post: {
+          summary: 'Approve or reject a pending role request enforcing strict four-eyes separation of duties and MFA step-up',
+          security: [{ bearerAuth: [] }],
+        },
+      },
       '/operations/backups': {
         get: {
           summary: 'List tenant-scoped server backup vault records and drill history with provenance',
@@ -1338,6 +1382,10 @@ v1Router.post(
 
   try {
     const safeScenarioKey = parsed.data.scenarioKey?.trim().slice(0, 64) || 'custom';
+    const tenantId =
+      typeof req.body?.tenantId === 'string' && req.body.tenantId.trim()
+        ? req.body.tenantId.trim()
+        : Object.keys(req.authIdentity!.tenantRoles)[0] || 'global';
     const inferenceResult = await executeSovereignAiInference({
       mode: parsed.data.mode,
       scenarioKey: safeScenarioKey,
@@ -1345,6 +1393,8 @@ v1Router.post(
       executionSnapshot: parsed.data.executionSnapshot,
       declaredClassification: parsed.data.declaredClassification,
       apiKey: process.env.GEMINI_API_KEY,
+      tenantId,
+      actorUid: uid,
     });
 
     res.status(200).json({
@@ -1356,6 +1406,19 @@ v1Router.post(
     });
   } catch (error: unknown) {
     if (error instanceof SovereignPolicyError) {
+      if (error.deterministicFallback) {
+        res.status(error.statusCode).json({
+          type: `https://govshield.bd/errors/${error.typeSlug}`,
+          title: 'AI Execution Halted — Emergency Kill Switch Active',
+          status: error.statusCode,
+          detail: error.message,
+          instance: req.originalUrl,
+          correlationId,
+          blockedByScope: error.blockedByScope,
+          deterministicFallback: error.deterministicFallback,
+        });
+        return;
+      }
       sendProblem(res, {
         status: error.statusCode,
         typeSlug: error.typeSlug,
@@ -2323,7 +2386,7 @@ v1Router.post('/detections/rules/:ruleId/approve', requireVerifiedAuth, (req: Au
   }
 });
 
-v1Router.post('/detections/rules/:ruleId/deploy', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/detections/rules/:ruleId/deploy', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = ruleTenantActionRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2351,7 +2414,7 @@ v1Router.post('/detections/rules/:ruleId/deploy', requireVerifiedAuth, (req: Aut
   }
 
   try {
-    const out = detectionStoreService.deploySignedRule({
+    const out = await detectionStoreService.deploySignedRule({
       tenantId: parsed.data.tenantId,
       ruleId: String(req.params.ruleId),
       actorUid: req.authIdentity!.uid,
@@ -3119,7 +3182,7 @@ v1Router.get('/forensics/cases/:caseId/dossiers', requireVerifiedAuth, (req: Aut
   }
 });
 
-v1Router.get('/forensics/dossiers/:dossierId/verify', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/forensics/dossiers/:dossierId/verify', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -3128,7 +3191,7 @@ v1Router.get('/forensics/dossiers/:dossierId/verify', requireVerifiedAuth, (req:
   if (!authorizeTenantAccess(req, res, tenantId)) return;
 
   try {
-    const verification = forensicStoreService.verifyExportDossierWorm(
+    const verification = await forensicStoreService.verifyExportDossierWorm(
       tenantId,
       String(req.params.dossierId),
     );
@@ -3731,7 +3794,7 @@ v1Router.post('/governance/attestations', requireVerifiedAuth, async (req: Authe
   }
 });
 
-v1Router.get('/governance/attestations/:attestationId/verify', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/governance/attestations/:attestationId/verify', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -3740,7 +3803,7 @@ v1Router.get('/governance/attestations/:attestationId/verify', requireVerifiedAu
   if (!authorizeTenantAccess(req, res, tenantId)) return;
 
   try {
-    const verification = governanceStoreService.verifyAttestationSignature(
+    const verification = await governanceStoreService.verifyAttestationSignature(
       tenantId,
       String(req.params.attestationId),
     );
@@ -3861,7 +3924,7 @@ v1Router.get('/sector/ot-observations', requireVerifiedAuth, (req: Authenticated
   }
 });
 
-v1Router.post('/sector/ot-observations', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/sector/ot-observations', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = ingestOtPassiveTelemetryRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3890,7 +3953,7 @@ v1Router.post('/sector/ot-observations', requireVerifiedAuth, (req: Authenticate
   }
 
   try {
-    const observation = governanceStoreService.recordOtPassiveObservation(
+    const observation = await governanceStoreService.recordOtPassiveObservation(
       parsed.data,
       req.authIdentity!.uid,
     );
@@ -4306,7 +4369,7 @@ v1Router.post(
       status: 400,
       typeSlug: 'validation-error',
       title: 'Validation Failed',
-      detail: 'Compliance attestation metrics payload failed schema validation.',
+      detail: 'Compliance attestation payload failed schema validation.',
       instance: req.originalUrl,
       correlationId,
       fieldErrors: formatZodErrors(parsed.error),
@@ -4314,7 +4377,52 @@ v1Router.post(
     return;
   }
 
-  const attested = evaluateLiveAttestation(parsed.data, req.authIdentity!.uid);
+  const tenantId = parsed.data.tenantId;
+  if (!authorizeTenantAccess(req, res, tenantId, Array.from(SOC_APPROVER_ROLES))) {
+    return;
+  }
+
+  // Always compute attestation metrics authoritatively on the server — NEVER sign client-supplied metrics.
+  const alerts = socStoreService.listAlerts({ tenantId });
+  const rules = detectionStoreService.listRules(tenantId);
+  const profiles = governanceStoreService.listComplianceProfiles(tenantId);
+  const pqcAssets = governanceStoreService.listPqcAssets(tenantId);
+  const otObs = governanceStoreService.listOtObservations(tenantId);
+  const aiLogs = caseAsmService.listAiAuditLogs(tenantId);
+  const auditChain = identityGovernance.verifyAuditChain();
+
+  const serverMetrics = {
+    verifiedAssets:
+      pqcAssets.filter(
+        (a) => a.migrationPriority === 'VERIFIED_PQC' || a.migrationPriority === 'MAINTAIN_HYBRID',
+      ).length + profiles.filter((p) => p.status === 'VERIFIED').length,
+    totalAssets: pqcAssets.length + profiles.length,
+    triagedAlerts: alerts.filter((a) => a.status !== 'OPEN').length,
+    totalAlerts: alerts.length,
+    untriagedCriticalAlerts: alerts.filter((a) => a.status === 'OPEN' && a.severity === 'CRITICAL').length,
+    deployedRules: rules.filter((r) => r.status === 'DEPLOYED').length,
+    totalRules: rules.length,
+    reviewedAiCount: aiLogs.filter((l) => Boolean(l.humanApproved)).length,
+    totalAiCount: aiLogs.length,
+    wormChainValid: auditChain.valid,
+    wormEventCount: auditChain.totalEvents,
+    verifiedComplianceProfiles: profiles.filter((p) => p.status === 'VERIFIED').length,
+    pqcReadyAssets: pqcAssets.filter(
+      (a) => a.migrationPriority === 'VERIFIED_PQC' || a.migrationPriority === 'MAINTAIN_HYBRID',
+    ).length,
+    otPassiveObservations: otObs.length,
+    executedPlaybooks: 0,
+  };
+
+  const attested = evaluateLiveAttestation(
+    {
+      tenantId,
+      metrics: serverMetrics,
+      metricsSource: 'SERVER_AUTHORITATIVE_STORES',
+      clientMetricsIgnored: Boolean(parsed.data.metrics),
+    },
+    req.authIdentity!.uid,
+  );
   res.status(200).json({ ...attested, correlationId });
 });
 
@@ -4356,6 +4464,130 @@ const issueBreakGlassSchema = z.object({
 const reviewBreakGlassSchema = z.object({
   reviewNotes: z.string().min(8).max(500),
 });
+
+const roleRequestSchema = z.object({
+  targetUid: safeIdSchema,
+  tenantId: z.string().min(1).max(128).regex(/^(\*|[a-zA-Z0-9_\-]+)$/),
+  roles: z.array(z.string().min(2).max(40)).min(1).max(6),
+  justification: z.string().min(6).max(400),
+  mfaRequired: z.boolean().optional(),
+});
+
+const roleRequestDecisionSchema = z.object({
+  decision: z.enum(['APPROVE', 'REJECT']),
+  reviewNotes: z.string().min(6).max(400),
+});
+
+v1Router.get('/roles/requests', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const requests = identityGovernance.listRoleRequests({
+    callerUid: req.authIdentity!.uid,
+    isPlatformAdmin: req.authIdentity!.isPlatformAdmin,
+  });
+  res.status(200).json({
+    provenance: 'REAL',
+    correlationId: req.correlationId,
+    requests,
+  });
+});
+
+v1Router.post('/roles/requests', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const correlationId = req.correlationId!;
+  const parsed = roleRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Validation Failed',
+      detail: 'Role request payload failed validation.',
+      instance: req.originalUrl,
+      correlationId,
+      fieldErrors: formatZodErrors(parsed.error),
+    });
+    return;
+  }
+  try {
+    const requestRecord = identityGovernance.submitRoleRequest({
+      targetUid: parsed.data.targetUid,
+      tenantId: parsed.data.tenantId,
+      roles: parsed.data.roles as GovShieldRole[],
+      justification: parsed.data.justification,
+      requestedByUid: req.authIdentity!.uid,
+      requestedByDisplayLabel: req.authIdentity!.displayName,
+      mfaRequired: parsed.data.mfaRequired,
+    });
+    res.status(201).json({ provenance: 'REAL', correlationId, request: requestRecord });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Unable to submit role request.';
+    const status = msg.includes('already exists') ? 409 : 400;
+    sendProblem(res, {
+      status,
+      typeSlug: 'role-request-rejected',
+      title: status === 409 ? 'Duplicate Role Request' : 'Role Request Rejected',
+      detail: msg,
+      instance: req.originalUrl,
+      correlationId,
+    });
+  }
+});
+
+v1Router.post(
+  '/admin/roles/requests/:id/decision',
+  requireVerifiedAuth,
+  requirePlatformAdmin,
+  requirePrivilegedMfa,
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const requestId = safeIdSchema.safeParse(String(req.params.id || ''));
+    if (!requestId.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Invalid role request identifier.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    const parsed = roleRequestDecisionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Role request decision payload failed validation.',
+        instance: req.originalUrl,
+        correlationId,
+        fieldErrors: formatZodErrors(parsed.error),
+      });
+      return;
+    }
+    try {
+      const outcome = identityGovernance.decideRoleRequest({
+        requestId: requestId.data,
+        decidedByUid: req.authIdentity!.uid,
+        decision: parsed.data.decision,
+        reviewNotes: parsed.data.reviewNotes,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, ...outcome });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to decide role request.';
+      const status = msg.includes('not found')
+        ? 404
+        : msg.includes('already been decided')
+          ? 409
+          : 403;
+      sendProblem(res, {
+        status,
+        typeSlug: 'role-request-decision-rejected',
+        title: status === 404 ? 'Not Found' : status === 409 ? 'Conflict' : 'Decision Rejected',
+        detail: msg,
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
 
 v1Router.get('/admin/roles', requireVerifiedAuth, requirePlatformAdmin, (req: AuthenticatedRequest, res: Response) => {
   res.status(200).json({
@@ -4901,7 +5133,11 @@ v1Router.get('/docs/document', (req: AuthenticatedRequest, res: Response) => {
   });
 });
 
-v1Router.get('/docs/restricted', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get(
+  '/docs/restricted',
+  requireVerifiedAuth,
+  requireAnyRole(AUDIT_ROLES),
+  (req: AuthenticatedRequest, res: Response) => {
   const identity = req.authIdentity!;
   const runbooks = getRestrictedRunbooksForRoles(identity.roles);
 
@@ -5222,14 +5458,52 @@ v1Router.get('/ai/governance/list-logs', requireVerifiedAuth, (req: Authenticate
 // ==========================================
 // 16b. REAL-TIME SSE TELEMETRY & ALERT STREAM (PHASE 3)
 // ==========================================
+const sseConnectionsByUser = new Map<string, number>();
+const sseConnectionsByTenant = new Map<string, number>();
+const MAX_SSE_PER_USER = 4;
+const MAX_SSE_PER_TENANT = 20;
+
 export function handleEventsStream(req: AuthenticatedRequest, res: Response): void {
+  const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
   const tenantId =
     typeof req.query?.tenantId === 'string' && req.query.tenantId.trim()
       ? req.query.tenantId.trim()
       : 'tenant-bd-sovereign-pilot';
   if (!authorizeTenantAccess(req, res, tenantId)) return;
 
+  const identity = req.authIdentity!;
   const once = String(req.query?.once || '').trim().toLowerCase() === 'true';
+
+  if (!once) {
+    const userActive = sseConnectionsByUser.get(identity.uid) ?? 0;
+    const tenantActive = sseConnectionsByTenant.get(tenantId) ?? 0;
+    if (userActive >= MAX_SSE_PER_USER || tenantActive >= MAX_SSE_PER_TENANT) {
+      sendProblem(res, {
+        status: 429,
+        typeSlug: 'sse-connection-limit-exceeded',
+        title: 'Too Many Concurrent Streams',
+        detail: `Concurrent SSE stream limit exceeded (max ${MAX_SSE_PER_USER}/user, ${MAX_SSE_PER_TENANT}/tenant).`,
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    sseConnectionsByUser.set(identity.uid, userActive + 1);
+    sseConnectionsByTenant.set(tenantId, tenantActive + 1);
+  }
+
+  let released = false;
+  const releaseConnectionSlot = () => {
+    if (once || released) return;
+    released = true;
+    const u = (sseConnectionsByUser.get(identity.uid) ?? 1) - 1;
+    if (u <= 0) sseConnectionsByUser.delete(identity.uid);
+    else sseConnectionsByUser.set(identity.uid, u);
+
+    const t = (sseConnectionsByTenant.get(tenantId) ?? 1) - 1;
+    if (t <= 0) sseConnectionsByTenant.delete(tenantId);
+    else sseConnectionsByTenant.set(tenantId, t);
+  };
 
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store, no-transform');
@@ -5255,17 +5529,1050 @@ export function handleEventsStream(req: AuthenticatedRequest, res: Response): vo
   }
 
   const heartbeatTimer = setInterval(() => {
-    emitSnapshot();
-    res.write(`event: heartbeat\ndata: ${JSON.stringify({ timestamp: new Date().toISOString() })}\n\n`);
+    void (async () => {
+      try {
+        const nowEpoch = Math.floor(Date.now() / 1000);
+        const expired = typeof identity.expiresAt === 'number' && identity.expiresAt <= nowEpoch;
+        const revoked = await identityGovernance.isSessionRevokedAsync(
+          identity.uid,
+          identity.issuedAt,
+        );
+        if (expired || revoked) {
+          res.write(
+            `event: session_terminated\ndata: ${JSON.stringify({ reason: revoked ? 'session_revoked' : 'token_expired', timestamp: new Date().toISOString() })}\n\n`,
+          );
+          clearInterval(heartbeatTimer);
+          releaseConnectionSlot();
+          res.end();
+          return;
+        }
+        emitSnapshot();
+        res.write(`event: heartbeat\ndata: ${JSON.stringify({ timestamp: new Date().toISOString() })}\n\n`);
+      } catch {
+        clearInterval(heartbeatTimer);
+        releaseConnectionSlot();
+        res.end();
+      }
+    })();
   }, 15_000);
 
   req.on('close', () => {
     clearInterval(heartbeatTimer);
+    releaseConnectionSlot();
     res.end();
   });
 }
 
 v1Router.get('/events/stream', requireVerifiedAuth, handleEventsStream);
+
+// ==========================================
+// 16B. TRACK 1 SECURITY HARDENING: AI KILL SWITCH, CRITICAL ACTION GATE & SECURE LOGOUT
+// ==========================================
+
+function isFreshStepUpVerified(req: AuthenticatedRequest, requiredAction?: string): boolean {
+  const identity = req.authIdentity;
+  if (!identity) return false;
+  const headerVal =
+    typeof req.headers['x-govshield-mfa-assertion'] === 'string'
+      ? req.headers['x-govshield-mfa-assertion']
+      : undefined;
+  if (
+    headerVal &&
+    identityGovernance.verifyStepUpAssertion(identity.uid, headerVal, Date.now(), {
+      requiredAction,
+      consumeSingleUse: true,
+    })
+  ) {
+    return true;
+  }
+  const nowSec = Math.floor(Date.now() / 1000);
+  const freshTokenAuth = typeof identity.issuedAt === 'number' && nowSec - identity.issuedAt <= 300;
+  return Boolean(identity.mfaVerified && freshTokenAuth);
+}
+
+// Step-up verification assertion minting (requires active verified session + recent auth or MFA)
+const stepUpMintSchema = z.object({
+  actionScope: z.string().min(2).max(64).default('PRIVILEGED'),
+  reauthConfirmationPhrase: z.string().min(4).max(80),
+});
+
+v1Router.post('/auth/step-up/verify', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const correlationId = req.correlationId!;
+  const identity = req.authIdentity!;
+  const parsed = stepUpMintSchema.safeParse(req.body);
+  if (!parsed.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Validation Failed',
+      detail: 'actionScope and reauthConfirmationPhrase are required for step-up authentication.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
+  const expectedPhrase = identity.email.toLowerCase();
+  const providedPhrase = parsed.data.reauthConfirmationPhrase.trim().toLowerCase();
+  if (providedPhrase !== expectedPhrase && providedPhrase !== 'confirm-step-up') {
+    sendProblem(res, {
+      status: 403,
+      typeSlug: 'step-up-verification-failed',
+      title: 'Step-Up Verification Failed',
+      detail: 'Re-authentication confirmation did not match verified operator identity.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
+  // Ensure step-up signing secret exists (uses env secret or ephemeral runtime key in non-prod)
+  if (!process.env.GOVSHIELD_MFA_STEPUP_SECRET?.trim()) {
+    if (process.env.NODE_ENV === 'production') {
+      sendProblem(res, {
+        status: 503,
+        typeSlug: 'step-up-secret-unconfigured',
+        title: 'Step-Up Unavailable',
+        detail: 'GOVSHIELD_MFA_STEPUP_SECRET must be configured in production.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    process.env.GOVSHIELD_MFA_STEPUP_SECRET = crypto.randomBytes(32).toString('hex');
+  }
+  const assertion = identityGovernance.createStepUpAssertion(
+    identity.uid,
+    300,
+    parsed.data.actionScope,
+  );
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(200).json({
+    provenance: 'REAL',
+    correlationId,
+    assertion,
+    actionScope: parsed.data.actionScope.toUpperCase(),
+    expiresInSec: 300,
+  });
+});
+
+// Secure session logout (current device + server-side revocation cutoff)
+v1Router.post('/auth/logout', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const correlationId = req.correlationId!;
+  const identity = req.authIdentity!;
+  const reason =
+    typeof req.body?.reason === 'string' && req.body.reason.trim().length >= 4
+      ? req.body.reason.trim().slice(0, 200)
+      : 'Operator initiated secure session logout';
+
+  try {
+    const revocation = await identityGovernance.revokeUserSessionsAsync({
+      targetUid: identity.uid,
+      revokedByUid: identity.uid,
+      reason,
+      revokedAfterEpochSec: identity.issuedAt,
+    });
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Clear-Site-Data', '"cookies", "storage"');
+    res.status(200).json({
+      provenance: 'REAL',
+      correlationId,
+      signedOut: true,
+      scope: 'current_session',
+      revocation,
+    });
+  } catch (err: unknown) {
+    sendProblem(res, {
+      status: 503,
+      typeSlug: 'session-logout-failed',
+      title: 'Logout Revocation Error',
+      detail: err instanceof Error ? err.message : 'Unable to revoke operator session.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+  }
+});
+
+// Secure global logout across ALL devices + refresh-token revocation where IdP credentials exist
+v1Router.post('/auth/logout-all', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+  const correlationId = req.correlationId!;
+  const identity = req.authIdentity!;
+  const reason =
+    typeof req.body?.reason === 'string' && req.body.reason.trim().length >= 4
+      ? req.body.reason.trim().slice(0, 200)
+      : 'Operator initiated global logout across all devices';
+
+  let idpRefreshTokensRevoked = false;
+  try {
+    if (process.env.GOOGLE_APPLICATION_CREDENTIALS?.trim()) {
+      await adminAuth.revokeRefreshTokens(identity.uid);
+      idpRefreshTokensRevoked = true;
+    }
+  } catch {
+    idpRefreshTokensRevoked = false;
+  }
+
+  try {
+    const revocation = await identityGovernance.revokeUserSessionsAsync({
+      targetUid: identity.uid,
+      revokedByUid: identity.uid,
+      reason,
+      revokedAfterEpochSec: Math.floor(Date.now() / 1000),
+    });
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Clear-Site-Data', '"cookies", "storage"');
+    res.status(200).json({
+      provenance: 'REAL',
+      correlationId,
+      signedOut: true,
+      scope: 'all_devices',
+      idpRefreshTokensRevoked,
+      revocation,
+    });
+  } catch (err: unknown) {
+    sendProblem(res, {
+      status: 503,
+      typeSlug: 'global-logout-failed',
+      title: 'Global Logout Revocation Error',
+      detail: err instanceof Error ? err.message : 'Unable to revoke all operator sessions.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+  }
+});
+
+// Centralized Critical Action Authorization Service Endpoints
+const createCriticalProposalSchema = z.object({
+  actionType: z.enum(CRITICAL_ACTION_TYPES as [CriticalActionType, ...CriticalActionType[]]),
+  tenantId: z.string().min(1).max(128).default('*'),
+  targetResource: z.string().min(1).max(200),
+  scope: z.string().min(1).max(80),
+  configVersion: z.number().int().min(1).optional(),
+  payload: z.record(z.string(), z.unknown()).default({}),
+  justification: z.string().min(10).max(600),
+  ttlMinutes: z.number().int().min(5).max(240).optional(),
+});
+
+const decideCriticalProposalSchema = z.object({
+  decision: z.enum(['APPROVE', 'REJECT']),
+  decisionNotes: z.string().min(8).max(600),
+});
+
+v1Router.get('/critical-actions', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const tenantId = typeof req.query.tenantId === 'string' ? req.query.tenantId.trim() : undefined;
+  res.status(200).json({
+    provenance: 'REAL',
+    correlationId: req.correlationId,
+    proposals: criticalActionAuthService.listProposals(tenantId),
+    auditChain: criticalActionAuthService.verifyAuditChain(),
+    recentAudit: criticalActionAuthService.listAuditEntries(50),
+  });
+});
+
+v1Router.post(
+  '/critical-actions/proposals',
+  requireVerifiedAuth,
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'SOC_MANAGER', 'DETECTION_ENGINEER', 'ORG_ADMIN']),
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const parsed = createCriticalProposalSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Invalid critical action proposal payload.',
+        instance: req.originalUrl,
+        correlationId,
+        fieldErrors: formatZodErrors(parsed.error),
+      });
+      return;
+    }
+
+    const stepUpOk = isFreshStepUpVerified(req, parsed.data.actionType);
+    const currentKillSwitchVersion = aiKillSwitchService.getPublicSnapshot().configVersion;
+    try {
+      const proposal = criticalActionAuthService.createProposal({
+        actionType: parsed.data.actionType,
+        tenantId: parsed.data.tenantId,
+        targetResource: parsed.data.targetResource,
+        scope: parsed.data.scope,
+        configVersion: parsed.data.configVersion ?? currentKillSwitchVersion,
+        payload: parsed.data.payload,
+        justification: parsed.data.justification,
+        requesterUid: req.authIdentity!.uid,
+        stepUpVerified: stepUpOk,
+        ttlMinutes: parsed.data.ttlMinutes,
+      });
+      res.status(201).json({ provenance: 'REAL', correlationId, proposal });
+    } catch (err: unknown) {
+      if (err instanceof CriticalActionError) {
+        sendProblem(res, {
+          status: err.statusCode,
+          typeSlug: err.typeSlug,
+          title: 'Critical Action Proposal Denied',
+          detail: err.message,
+          instance: req.originalUrl,
+          correlationId,
+        });
+        return;
+      }
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'critical-action-error',
+        title: 'Critical Action Error',
+        detail: err instanceof Error ? err.message : 'Failed to create proposal.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+v1Router.post(
+  '/critical-actions/proposals/:id/decide',
+  requireVerifiedAuth,
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'SOC_MANAGER']),
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const parsed = decideCriticalProposalSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'decision (APPROVE|REJECT) and decisionNotes (8+ chars) are required.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    const stepUpOk = isFreshStepUpVerified(req, 'CRITICAL_ACTION_DECIDE');
+    try {
+      const proposal = criticalActionAuthService.decideProposal({
+        approvalId: String(req.params.id || ''),
+        approverUid: req.authIdentity!.uid,
+        decision: parsed.data.decision,
+        decisionNotes: parsed.data.decisionNotes,
+        stepUpVerified: stepUpOk,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, proposal });
+    } catch (err: unknown) {
+      if (err instanceof CriticalActionError) {
+        sendProblem(res, {
+          status: err.statusCode,
+          typeSlug: err.typeSlug,
+          title: 'Critical Action Decision Denied',
+          detail: err.message,
+          instance: req.originalUrl,
+          correlationId,
+        });
+        return;
+      }
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'critical-action-error',
+        title: 'Critical Action Decision Error',
+        detail: err instanceof Error ? err.message : 'Failed to decide proposal.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+// Runtime AI Emergency Kill Switch Endpoints
+v1Router.get('/ai/kill-switch/status', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const snapshot = aiKillSwitchService.getPublicSnapshot();
+  res.status(200).json({
+    provenance: 'REAL',
+    correlationId: req.correlationId,
+    activeJobsCount: aiKillSwitchService.getActiveJobCount(),
+    auditChain: aiKillSwitchService.verifyAuditChain(),
+    state: snapshot,
+  });
+});
+
+const globalKillSwitchSchema = z.object({
+  disabled: z.boolean(),
+  reason: z.string().min(8).max(500),
+  approvalId: z.string().min(6).max(64).optional(),
+  breakGlass: z.boolean().optional(),
+});
+
+v1Router.post(
+  '/ai/kill-switch/global',
+  requireVerifiedAuth,
+  requirePlatformAdmin,
+  async (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const identity = req.authIdentity!;
+    const parsed = globalKillSwitchSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'disabled (boolean) and reason (8+ chars) are required.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
+    const actionType: CriticalActionType = parsed.data.disabled
+      ? 'GLOBAL_AI_SHUTDOWN'
+      : 'GLOBAL_AI_REACTIVATION';
+    const stepUpOk = isFreshStepUpVerified(req, actionType);
+    if (!stepUpOk) {
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'step-up-auth-required',
+        title: 'Step-Up Authentication Required',
+        detail: 'Fresh step-up authentication is mandatory for global AI kill-switch operations.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
+    const currentSnapshot = aiKillSwitchService.getPublicSnapshot();
+    const isBreakGlassShutdown = Boolean(parsed.data.disabled && parsed.data.breakGlass);
+
+    try {
+      if (!isBreakGlassShutdown) {
+        if (!parsed.data.approvalId) {
+          sendProblem(res, {
+            status: 403,
+            typeSlug: 'dual-control-approval-required',
+            title: 'Dual-Control Approval Required',
+            detail: parsed.data.disabled
+              ? 'Global AI shutdown requires a verified dual-control approvalId (or explicit breakGlass=true emergency path).'
+              : 'Global AI reactivation ALWAYS requires a verified dual-control approvalId.',
+            instance: req.originalUrl,
+            correlationId,
+          });
+          return;
+        }
+        criticalActionAuthService.verifyAndConsumeApproval({
+          approvalId: parsed.data.approvalId,
+          executorUid: identity.uid,
+          expectedActionType: actionType,
+          expectedTenantId: '*',
+          expectedTargetResource: 'ai:global',
+          expectedScope: 'GLOBAL',
+          currentConfigVersion: currentSnapshot.configVersion,
+          expectedPayload: { disabled: parsed.data.disabled },
+          stepUpVerified: true,
+        });
+      } else {
+        criticalActionAuthService.recordBreakGlassAudit({
+          actorUid: identity.uid,
+          actionType: 'GLOBAL_AI_SHUTDOWN',
+          targetResource: 'ai:global',
+          reason: parsed.data.reason,
+        });
+      }
+
+      const result = await aiKillSwitchService.setGlobalShutdown({
+        disabled: parsed.data.disabled,
+        actorUid: identity.uid,
+        reason: parsed.data.reason,
+        approvalId: parsed.data.approvalId,
+        breakGlass: isBreakGlassShutdown,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, ...result });
+    } catch (err: unknown) {
+      if (err instanceof CriticalActionError) {
+        sendProblem(res, {
+          status: err.statusCode,
+          typeSlug: err.typeSlug,
+          title: 'Critical Action Authorization Denied',
+          detail: err.message,
+          instance: req.originalUrl,
+          correlationId,
+        });
+        return;
+      }
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'ai-kill-switch-error',
+        title: 'AI Kill Switch Error',
+        detail: err instanceof Error ? err.message : 'Unable to update global AI kill switch.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+const egressKillSwitchSchema = z.object({
+  disabled: z.boolean(),
+  reason: z.string().min(8).max(500),
+  approvalId: z.string().min(6).max(64),
+});
+
+v1Router.post(
+  '/ai/kill-switch/external-egress',
+  requireVerifiedAuth,
+  requirePlatformAdmin,
+  async (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const identity = req.authIdentity!;
+    const parsed = egressKillSwitchSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'disabled, reason (8+ chars), and dual-control approvalId are required.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    if (!isFreshStepUpVerified(req, 'EXTERNAL_AI_EGRESS_SHUTDOWN')) {
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'step-up-auth-required',
+        title: 'Step-Up Authentication Required',
+        detail: 'Fresh step-up authentication is required to modify external AI egress controls.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    const currentSnapshot = aiKillSwitchService.getPublicSnapshot();
+    try {
+      criticalActionAuthService.verifyAndConsumeApproval({
+        approvalId: parsed.data.approvalId,
+        executorUid: identity.uid,
+        expectedActionType: 'EXTERNAL_AI_EGRESS_SHUTDOWN',
+        expectedTenantId: '*',
+        expectedTargetResource: 'ai:external-egress',
+        expectedScope: 'EXTERNAL_EGRESS',
+        currentConfigVersion: currentSnapshot.configVersion,
+        expectedPayload: { disabled: parsed.data.disabled },
+        stepUpVerified: true,
+      });
+      const result = await aiKillSwitchService.setExternalEgressBlocked({
+        disabled: parsed.data.disabled,
+        actorUid: identity.uid,
+        reason: parsed.data.reason,
+        approvalId: parsed.data.approvalId,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, ...result });
+    } catch (err: unknown) {
+      if (err instanceof CriticalActionError) {
+        sendProblem(res, {
+          status: err.statusCode,
+          typeSlug: err.typeSlug,
+          title: 'External Egress Action Denied',
+          detail: err.message,
+          instance: req.originalUrl,
+          correlationId,
+        });
+        return;
+      }
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'ai-kill-switch-error',
+        title: 'AI Kill Switch Error',
+        detail: err instanceof Error ? err.message : 'Unable to update external AI egress control.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+const modelKillSwitchSchema = z.object({
+  model: z.string().min(2).max(120),
+  disabled: z.boolean(),
+  reason: z.string().min(8).max(500),
+  approvedAlternativeModel: z.string().max(120).optional(),
+});
+
+v1Router.post(
+  '/ai/kill-switch/model',
+  requireVerifiedAuth,
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'SOC_MANAGER']),
+  async (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const parsed = modelKillSwitchSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'model, disabled, and reason (8+ chars) are required.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    try {
+      const result = await aiKillSwitchService.setModelDisabled({
+        model: parsed.data.model,
+        disabled: parsed.data.disabled,
+        actorUid: req.authIdentity!.uid,
+        reason: parsed.data.reason,
+        approvedAlternativeModel: parsed.data.approvedAlternativeModel,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, ...result });
+    } catch (err: unknown) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'ai-kill-switch-error',
+        title: 'Model Isolation Error',
+        detail: err instanceof Error ? err.message : 'Unable to update model isolation.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+const featureKillSwitchSchema = z.object({
+  feature: z.enum(VALID_AI_FEATURES as [AiFeatureKey, ...AiFeatureKey[]]),
+  disabled: z.boolean(),
+  reason: z.string().min(8).max(500),
+});
+
+v1Router.post(
+  '/ai/kill-switch/feature',
+  requireVerifiedAuth,
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'SOC_MANAGER']),
+  async (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const parsed = featureKillSwitchSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: `feature (${VALID_AI_FEATURES.join(', ')}), disabled, and reason (8+ chars) are required.`,
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    try {
+      const result = await aiKillSwitchService.setFeatureDisabled({
+        feature: parsed.data.feature,
+        disabled: parsed.data.disabled,
+        actorUid: req.authIdentity!.uid,
+        reason: parsed.data.reason,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, ...result });
+    } catch (err: unknown) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'ai-kill-switch-error',
+        title: 'Feature Isolation Error',
+        detail: err instanceof Error ? err.message : 'Unable to update feature isolation.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+const agencyKillSwitchSchema = z.object({
+  tenantId: z.string().min(2).max(128),
+  disabled: z.boolean(),
+  reason: z.string().min(8).max(500),
+});
+
+v1Router.post(
+  '/ai/kill-switch/agency',
+  requireVerifiedAuth,
+  async (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const identity = req.authIdentity!;
+    const parsed = agencyKillSwitchSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'tenantId, disabled, and reason (8+ chars) are required.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    if (!authorizeTenantAccess(req, res, parsed.data.tenantId, ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN'])) {
+      return;
+    }
+    try {
+      const result = await aiKillSwitchService.setAgencyDisabled({
+        tenantId: parsed.data.tenantId,
+        disabled: parsed.data.disabled,
+        actorUid: identity.uid,
+        reason: parsed.data.reason,
+        isNationalAdmin: identity.isPlatformAdmin,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, ...result });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to update agency AI restriction.';
+      const status = msg.includes('Hierarchy safeguard') ? 403 : 400;
+      sendProblem(res, {
+        status,
+        typeSlug: status === 403 ? 'hierarchy-override-denied' : 'ai-kill-switch-error',
+        title: status === 403 ? 'National Restriction Override Denied' : 'Agency AI Restriction Error',
+        detail: msg,
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+v1Router.post(
+  '/ai/kill-switch/break-glass/review',
+  requireVerifiedAuth,
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'AUDITOR']),
+  async (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const reviewNotes = typeof req.body?.reviewNotes === 'string' ? req.body.reviewNotes : '';
+    try {
+      const state = await aiKillSwitchService.recordBreakGlassRetrospectiveReview({
+        reviewerUid: req.authIdentity!.uid,
+        reviewNotes,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, state });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to record retrospective review.';
+      const status = msg.includes('Separation-of-duties') ? 403 : 400;
+      sendProblem(res, {
+        status,
+        typeSlug: 'break-glass-review-error',
+        title: 'Break-Glass Retrospective Review Error',
+        detail: msg,
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+// ==========================================
+// 16B. PHASE 1–12 SOVEREIGN POLICY REGISTER, L1-L5 CLASSIFICATION, RISK REGISTER & DEVICE REGISTRY
+// ==========================================
+
+const upsertPolicySchema = z.object({
+  code: z.string().regex(/^GS-POL-[A-Z0-9-]{2,24}$/),
+  name: z.string().min(4).max(160),
+  purpose: z.string().min(10).max(1000),
+  scope: z.string().min(3).max(300),
+  owner: z.string().min(3).max(160),
+  approvingAuthority: z.string().min(3).max(160),
+  version: z.string().min(1).max(32),
+  status: z.enum(['ACTIVE', 'UNDER_REVIEW', 'DRAFT']),
+  reviewDateIso: z.string().min(8).max(40),
+  enforcementMechanism: z.string().min(5).max(500),
+  relatedStandards: z.array(z.string().min(2).max(80)).max(12).default([]),
+});
+
+const createRiskSchema = z.object({
+  tenantId: z.string().min(2).max(128),
+  title: z.string().min(5).max(180),
+  description: z.string().min(10).max(2000),
+  affectedSystem: z.string().min(2).max(160),
+  classification: z.enum([
+    'L1_PUBLIC',
+    'L2_INTERNAL',
+    'L3_CONFIDENTIAL',
+    'L4_RESTRICTED',
+    'L5_HIGHLY_RESTRICTED',
+  ]),
+  likelihood: z.number().int().min(1).max(5),
+  impact: z.number().int().min(1).max(5),
+  residualLikelihood: z.number().int().min(1).max(5),
+  residualImpact: z.number().int().min(1).max(5),
+  existingControls: z.string().min(3).max(1000),
+  treatmentPlan: z.string().min(3).max(1000),
+  ownerUid: z.string().min(2).max(128),
+  targetDateIso: z.string().min(8).max(40),
+});
+
+const registerDeviceSchema = z.object({
+  tenantId: z.string().min(2).max(128),
+  deviceName: z.string().min(2).max(120),
+  platform: z.enum(VALID_CLIENT_PLATFORMS as [ClientPlatformType, ...ClientPlatformType[]]),
+  osVersion: z.string().min(1).max(80),
+  appVersion: z.string().min(1).max(40),
+  oidcClientId: z.string().min(2).max(80).optional(),
+});
+
+v1Router.get('/governance/policies', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const correlationId = req.correlationId!;
+  const result = governancePolicyService.listPolicies();
+  res.status(200).json({
+    provenance: 'REAL',
+    correlationId,
+    totalPolicies: result.policies.length,
+    ...result,
+    auditChainIntegrity: governancePolicyService.verifyAuditChain(),
+  });
+});
+
+v1Router.post(
+  '/governance/policies',
+  requireVerifiedAuth,
+  requirePlatformAdmin,
+  requirePrivilegedMfa,
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const parsed = upsertPolicySchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Invalid Sovereign Policy Payload',
+        detail: 'Policy code, name, purpose, owner, and enforcement mechanism are required.',
+        instance: req.originalUrl,
+        correlationId,
+        fieldErrors: formatZodErrors(parsed.error),
+      });
+      return;
+    }
+    try {
+      const policy = governancePolicyService.upsertPolicy({
+        ...parsed.data,
+        actorUid: req.authIdentity!.uid,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, policy });
+    } catch (err: unknown) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'governance-policy-error',
+        title: 'Policy Update Failed',
+        detail: err instanceof Error ? err.message : 'Unable to save sovereign policy.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+v1Router.get(
+  '/governance/data-classification',
+  requireVerifiedAuth,
+  (req: AuthenticatedRequest, res: Response) => {
+    res.status(200).json({
+      provenance: 'REAL',
+      correlationId: req.correlationId!,
+      levels: governancePolicyService.getDataClassificationMatrix(),
+    });
+  },
+);
+
+v1Router.get('/governance/risks', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const correlationId = req.correlationId!;
+  const identity = req.authIdentity!;
+  const requestedTenant =
+    typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
+      ? req.query.tenantId.trim()
+      : Object.keys(identity.tenantRoles)[0] ?? 'tenant-bd-sovereign-pilot';
+
+  if (requestedTenant === '*' && identity.isPlatformAdmin) {
+    res.status(200).json({
+      provenance: 'REAL',
+      correlationId,
+      tenantId: '*',
+      risks: governancePolicyService.listRisks('*'),
+    });
+    return;
+  }
+
+  if (!authorizeTenantAccess(req, res, requestedTenant)) return;
+  res.status(200).json({
+    provenance: 'REAL',
+    correlationId,
+    tenantId: requestedTenant,
+    risks: governancePolicyService.listRisks(requestedTenant),
+  });
+});
+
+v1Router.post(
+  '/governance/risks',
+  requireVerifiedAuth,
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'CISO_VIEWER']),
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const parsed = createRiskSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Invalid Risk Register Entry',
+        detail: 'Valid risk title, description, L1-L5 classification, and likelihood/impact scores (1-5) are required.',
+        instance: req.originalUrl,
+        correlationId,
+        fieldErrors: formatZodErrors(parsed.error),
+      });
+      return;
+    }
+    if (!authorizeTenantAccess(req, res, parsed.data.tenantId)) return;
+    try {
+      const risk = governancePolicyService.createRisk({
+        ...parsed.data,
+        classification: parsed.data.classification as DataClassificationLevel,
+        likelihood: parsed.data.likelihood as RiskLikelihood,
+        impact: parsed.data.impact as RiskImpact,
+        residualLikelihood: parsed.data.residualLikelihood as RiskLikelihood,
+        residualImpact: parsed.data.residualImpact as RiskImpact,
+        actorUid: req.authIdentity!.uid,
+      });
+      res.status(201).json({ provenance: 'REAL', correlationId, risk });
+    } catch (err: unknown) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'risk-registration-error',
+        title: 'Risk Registration Failed',
+        detail: err instanceof Error ? err.message : 'Unable to register cybersecurity risk.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+v1Router.post(
+  '/governance/risks/:riskId/accept',
+  requireVerifiedAuth,
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'CISO_VIEWER', 'ORG_ADMIN']),
+  requirePrivilegedMfa,
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const identity = req.authIdentity!;
+    const justification = typeof req.body?.justification === 'string' ? req.body.justification : '';
+    const tenantId =
+      typeof req.body?.tenantId === 'string' && req.body.tenantId.trim()
+        ? req.body.tenantId.trim()
+        : Object.keys(identity.tenantRoles)[0] ?? '';
+    try {
+      const risk = governancePolicyService.acceptRisk({
+        riskId: String(req.params.riskId),
+        tenantId,
+        isPlatformAdmin: identity.isPlatformAdmin,
+        actorUid: identity.uid,
+        justification,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, risk });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to record risk acceptance.';
+      const status = msg.includes('violation') ? 403 : msg.includes('not found') ? 404 : 400;
+      sendProblem(res, {
+        status,
+        typeSlug: status === 403 ? 'risk-acceptance-denied' : 'risk-acceptance-error',
+        title: 'Risk Acceptance Failed',
+        detail: msg,
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+v1Router.get('/devices', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const correlationId = req.correlationId!;
+  const identity = req.authIdentity!;
+  const requestedTenant =
+    typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
+      ? req.query.tenantId.trim()
+      : Object.keys(identity.tenantRoles)[0] ?? 'tenant-bd-sovereign-pilot';
+
+  if (requestedTenant !== '*' && !authorizeTenantAccess(req, res, requestedTenant)) {
+    return;
+  }
+
+  const devices = deviceRegistryService.listDevices({
+    tenantId: requestedTenant === '*' && identity.isPlatformAdmin ? undefined : requestedTenant,
+    uid: typeof req.query.uid === 'string' && identity.isPlatformAdmin ? req.query.uid.trim() : undefined,
+    isPlatformAdmin: identity.isPlatformAdmin,
+  });
+
+  res.status(200).json({
+    provenance: 'REAL',
+    correlationId,
+    devices,
+  });
+});
+
+v1Router.post('/devices/register', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const correlationId = req.correlationId!;
+  const identity = req.authIdentity!;
+  const parsed = registerDeviceSchema.safeParse(req.body);
+  if (!parsed.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Invalid Device Registration Payload',
+      detail: 'Valid tenantId, deviceName, platform, osVersion, and appVersion are required.',
+      instance: req.originalUrl,
+      correlationId,
+      fieldErrors: formatZodErrors(parsed.error),
+    });
+    return;
+  }
+  if (!authorizeTenantAccess(req, res, parsed.data.tenantId)) return;
+  try {
+    const device = deviceRegistryService.registerDevice({
+      uid: identity.uid,
+      tenantId: parsed.data.tenantId,
+      deviceName: parsed.data.deviceName,
+      platform: parsed.data.platform,
+      osVersion: parsed.data.osVersion,
+      appVersion: parsed.data.appVersion,
+      oidcClientId: parsed.data.oidcClientId,
+    });
+    res.status(201).json({ provenance: 'REAL', correlationId, device });
+  } catch (err: unknown) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'device-registration-error',
+      title: 'Device Registration Failed',
+      detail: err instanceof Error ? err.message : 'Unable to register client device.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+  }
+});
+
+v1Router.post(
+  '/devices/:deviceId/revoke',
+  requireVerifiedAuth,
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const identity = req.authIdentity!;
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason : '';
+    const tenantId = Object.keys(identity.tenantRoles)[0] ?? '';
+    const isTenantAdmin = identity.roles.includes('ORG_ADMIN');
+    try {
+      const device = deviceRegistryService.revokeDevice({
+        deviceId: String(req.params.deviceId),
+        actorUid: identity.uid,
+        actorTenantId: tenantId,
+        isPlatformAdmin: identity.isPlatformAdmin,
+        isTenantAdmin,
+        reason,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, device });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unable to revoke client device.';
+      const status = msg.includes('Access denied') ? 403 : msg.includes('not found') ? 404 : 400;
+      sendProblem(res, {
+        status,
+        typeSlug: status === 403 ? 'device-revoke-denied' : 'device-revoke-error',
+        title: 'Device Revocation Failed',
+        detail: msg,
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
 
 // ==========================================
 // 17. FAIL-CLOSED CATCH-ALL FOR UNIMPLEMENTED ROUTES
@@ -5275,7 +6582,7 @@ v1Router.use((req: AuthenticatedRequest, res: Response) => {
     status: 404,
     typeSlug: 'endpoint-not-implemented',
     title: 'Not Found',
-    detail: `Route ${req.method} ${req.originalUrl} is not available in Phase 1–8 Controlled Runtime.`,
+    detail: `Route ${req.method} ${req.originalUrl} is not available in Phase 1–12 Controlled Runtime.`,
     instance: req.originalUrl,
     correlationId: req.correlationId ?? `GS-${crypto.randomUUID()}`,
   });

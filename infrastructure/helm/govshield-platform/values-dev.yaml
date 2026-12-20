@@ -1,0 +1,58 @@
+# GovShield AI Platform — Environment 1/7: Development Overlay (values-dev.yaml)
+deploymentProfile: connected
+environment: dev
+region: bd_primary
+
+global:
+  imagePullPolicy: IfNotPresent
+
+networkPolicy:
+  enabled: true
+  zeroEgress: false
+  monitoringNamespace: monitoring
+  ingressNamespace: ingress-nginx
+  vaultEnabled: false
+  otelEnabled: true
+
+api:
+  replicaCount: 1
+  env:
+    natsUrl: "tls://govshield-nats:4222"
+    oidcIssuer: "https://auth-dev.govshield.local/realms/govshield"
+    oidcJwksUrl: "https://govshield-keycloak:8443/realms/govshield/protocol/openid-connect/certs"
+    oidcAudience: "govshield-api"
+
+ingest:
+  replicaCount: 1
+  mtls:
+    enabled: true
+    optional: true
+    secretName: govshield-ingest-mtls
+    mountPath: /etc/govshield/mtls
+  env:
+    listenAddr: ":8081"
+    adminListenAddr: ":9091"
+    natsUrl: "tls://govshield-nats:4222"
+
+console:
+  replicaCount: 1
+  env:
+    allowedUpstreamHosts: "govshield-api"
+    keycloakIssuer: "https://auth-dev.govshield.local/realms/govshield"
+    keycloakInternalIssuer: "https://govshield-keycloak:8443/realms/govshield"
+    keycloakClientId: "govshield-console"
+    oidcRedirectUri: "https://console-dev.govshield.local/api/auth/callback"
+
+pgbouncer:
+  enabled: true
+  replicaCount: 1
+  poolMode: transaction
+
+correlator:
+  enabled: true
+  replicaCount: 1
+  env:
+    natsUrl: "tls://govshield-nats:4222"
+
+drBackup:
+  enabled: false

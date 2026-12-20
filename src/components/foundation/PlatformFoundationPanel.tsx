@@ -13,7 +13,9 @@ import {
   AlertTriangle,
   Lock,
   Trash2,
+  Copy,
 } from 'lucide-react';
+import { ServerRbacGovernanceTab } from './ServerRbacGovernanceTab';
 import {
   AiInvocationRecord,
   AuditEventRecord,
@@ -45,8 +47,9 @@ import {
 } from '../../lib/foundationStore';
 import { fetchLiveRuntimeStack, LiveRuntimeStackResult } from '../../lib/liveOpsClient';
 import { auth, requireVerifiedAuthUid } from '../../lib/firebase';
+import { LoadingSkeleton, WorkflowGuidanceBanner } from '../ui/PlatformPrimitives';
 
-type FoundationSubTab = 'session' | 'orgs_rbac' | 'audit' | 'ai_governance';
+export type FoundationSubTab = 'session' | 'orgs_rbac' | 'server_rbac' | 'audit' | 'ai_governance';
 
 interface PlatformFoundationPanelProps {
   locale: 'bn' | 'en';
@@ -92,6 +95,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
+  const [copiedSessionUid, setCopiedSessionUid] = useState(false);
 
   const [sessionInfo, setSessionInfo] = useState<VerifiedSessionResponse | null>(null);
   const [readiness, setReadiness] = useState<PlatformReadinessResponse | null>(null);
@@ -535,17 +539,17 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
   return (
     <div className="space-y-6">
       {/* Header & Tenant Selector */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
         <div>
-          <div className="text-xs font-mono text-emerald-400">
+          <div className="text-xs font-mono text-[var(--status-success)]">
             REAL · PHASE 1 PLATFORM FOUNDATION · LIVE PERSISTENCE
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-100 mt-1">
+          <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
             {bn
               ? 'সভরেন প্ল্যাটফর্ম ফাউন্ডেশন ও গভর্নেন্স'
               : 'Sovereign Platform Foundation & Governance'}
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-[var(--text-secondary)] mt-0.5">
             {bn
               ? 'ক্রিপ্টোগ্রাফিক সেশন যাচাই, টেন্যান্ট আইসোলেশন, RBAC, SHA-256 WORM অডিট চেইন এবং AI সাইন-অফ।'
               : 'Server-verified identity, tenant isolation, RBAC bindings, SHA-256 WORM audit ledger, and AI review governance.'}
@@ -558,7 +562,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
               aria-label="Active Sovereign Tenant"
               value={activeTenantId}
               onChange={(e) => void handleSelectTenant(e.target.value)}
-              className="rounded-md border border-slate-700 bg-[#0B1220] px-3 py-1.5 text-xs font-mono text-slate-100 focus:border-cyan-500 focus:outline-none"
+              className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             >
               {tenants.map((t) => (
                 <option key={t.tenantId} value={t.tenantId}>
@@ -571,7 +575,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
             type="button"
             disabled={loading}
             onClick={() => void refreshAll()}
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111C2E] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500 hover:text-cyan-300 cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -579,13 +583,27 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
         </div>
       </div>
 
+      <WorkflowGuidanceBanner
+        title={bn ? 'ফাউন্ডেশন ও আইডেন্টিটি গভর্নেন্স প্রবাহ' : 'Foundation & Identity Governance Workflow'}
+        description={
+          bn
+            ? 'প্রতিটি টেন্যান্ট সীমা, সংস্থা যাচাইকরণ, RBAC রোল এবং AI আউটপুট WORM অডিট চেইনের মাধ্যমে সার্ভার-যাচাইকৃত।'
+            : 'Every tenant enclave, organization verification, RBAC binding, and AI sign-off is verified server-side and sealed in the SHA-256 WORM ledger.'
+        }
+        steps={
+          bn
+            ? ['সেশন ও টেন্যান্ট যাচাই', 'সংস্থা নিবন্ধন (CANDIDATE)', 'রোল ও অনুমোদন নির্ধারণ', 'WORM অডিট যাচাই']
+            : ['Verify Session & Tenant', 'Register Orgs (Candidate)', 'Manage RBAC & Approvals', 'Verify WORM Chain']
+        }
+      />
+
       {/* Feedback Banners */}
       {errorBanner && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-md border border-red-500/40 bg-red-950/30 p-3.5 text-xs text-red-200"
+          className="flex items-start gap-2.5 rounded-md border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3.5 text-xs text-[var(--status-danger)]"
         >
-          <AlertTriangle className="h-4 w-4 shrink-0 text-red-400 mt-0.5" />
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
           <span className="font-mono break-all">{errorBanner}</span>
         </div>
       )}
@@ -593,19 +611,20 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
       {successBanner && (
         <div
           role="status"
-          className="flex items-center gap-2.5 rounded-md border border-emerald-500/40 bg-emerald-950/30 p-3.5 text-xs text-emerald-200"
+          className="flex items-center gap-2.5 rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-3.5 text-xs text-[var(--status-success)]"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{successBanner}</span>
         </div>
       )}
 
       {/* Sub-Navigation */}
-      <div className="flex flex-wrap gap-1 border-b border-slate-800 pb-3">
+      <div className="flex flex-wrap gap-1.5 border-b border-[var(--border-subtle)] pb-3">
         {(
           [
             ['session', bn ? 'সেশন ও টেন্যান্ট' : 'Session & Tenants', ShieldCheck],
             ['orgs_rbac', bn ? 'সংস্থা ও RBAC' : 'Organizations & RBAC', Building2],
+            ['server_rbac', bn ? 'অ্যাডমিন RBAC ও অনুমোদন' : 'Admin RBAC & Approvals', Users],
             ['audit', bn ? 'WORM অডিট চেইন' : 'WORM Audit Ledger', Activity],
             ['ai_governance', bn ? 'AI গেটওয়ে রিভিউ' : 'AI Gateway Reviews', Sparkles],
           ] as const
@@ -618,8 +637,8 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
               onClick={() => setSubTab(key)}
               className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
                 active
-                  ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/40'
-                  : 'text-slate-400 hover:text-slate-100 hover:bg-[#111C2E] border border-transparent'
+                  ? 'bg-[var(--accent-subtle)] text-[var(--accent-primary)] border border-[var(--accent-primary)]/40'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] border border-transparent'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -631,19 +650,16 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
 
       {/* Loading Skeleton */}
       {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
-          <div className="h-44 rounded-lg border border-slate-800 bg-[#111C2E]" />
-          <div className="h-44 rounded-lg border border-slate-800 bg-[#111C2E]" />
-        </div>
+        <LoadingSkeleton rows={5} />
       ) : (
         <>
           {/* Empty Tenant Bootstrap Prompt */}
           {tenants.length === 0 && (
-            <div className="rounded-lg border border-slate-800 bg-[#111C2E] p-6 space-y-3">
-              <div className="text-sm font-semibold text-slate-100">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-6 space-y-3">
+              <div className="text-sm font-semibold text-[var(--text-primary)]">
                 {bn ? 'কোনো সক্রিয় সভরেন টেন্যান্ট পাওয়া যায়নি' : 'No Sovereign Tenant Initialized Yet'}
               </div>
-              <p className="text-xs text-slate-400 leading-relaxed max-w-2xl">
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed max-w-2xl">
                 {isAdmin
                   ? bn
                     ? 'আপনি প্ল্যাটফর্ম অ্যাডমিনিস্ট্রেটর হিসেবে যাচাইকৃত। নিচের বোতামে ক্লিক করে প্রথম সভরেন পাইলট টেন্যান্ট এবং জেনেসিস SHA-256 অডিট চেইন তৈরি করুন।'
@@ -657,7 +673,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                   type="button"
                   disabled={busyAction === 'bootstrap_pilot'}
                   onClick={() => void handleBootstrapPilotTenant()}
-                  className="inline-flex items-center gap-2 rounded-md bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>
@@ -677,49 +693,89 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
           {/* TAB 1: SESSION & TENANTS */}
           {subTab === 'session' && sessionInfo && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <section className="lg:col-span-6 rounded-lg border border-slate-800 bg-[#111C2E] p-5 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                  <h2 className="text-sm font-semibold text-slate-100">
+              <section className="lg:col-span-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     {bn ? 'সার্ভার-যাচাইকৃত সেশন (/api/v1/me)' : 'Server-Verified Identity (/api/v1/me)'}
                   </h2>
-                  <span className="text-[11px] font-mono text-emerald-400">REAL</span>
+                  <span className="text-[11px] font-mono text-[var(--status-success)]">REAL</span>
                 </div>
                 <dl className="space-y-2.5 text-xs">
-                  <div className="flex justify-between gap-4 py-1 border-b border-slate-800/70">
-                    <dt className="text-slate-400">Operator UID</dt>
-                    <dd className="font-mono text-slate-200 truncate">{sessionInfo.identity.uid}</dd>
+                  <div className="flex items-center justify-between gap-4 py-1 border-b border-[var(--border-subtle)]">
+                    <dt className="text-[var(--text-muted)]">Operator UID</dt>
+                    <dd className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono text-[var(--text-primary)] truncate">{sessionInfo.identity.uid}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard
+                            .writeText(sessionInfo.identity.uid)
+                            .then(() => {
+                              setCopiedSessionUid(true);
+                              setTimeout(() => setCopiedSessionUid(false), 1800);
+                            })
+                            .catch(() => undefined);
+                        }}
+                        className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 text-[11px] font-mono text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer shrink-0"
+                      >
+                        <Copy className="h-3 w-3" />
+                        <span>{copiedSessionUid ? (bn ? 'কপি হয়েছে' : 'Copied') : bn ? 'কপি' : 'Copy'}</span>
+                      </button>
+                    </dd>
                   </div>
-                  <div className="flex justify-between gap-4 py-1 border-b border-slate-800/70">
-                    <dt className="text-slate-400">Verified Email</dt>
-                    <dd className="font-mono text-slate-200 truncate">{sessionInfo.identity.email}</dd>
+                  <div className="flex justify-between gap-4 py-1 border-b border-[var(--border-subtle)]">
+                    <dt className="text-[var(--text-muted)]">Verified Email</dt>
+                    <dd className="font-mono text-[var(--text-primary)] truncate">{sessionInfo.identity.email}</dd>
                   </div>
-                  <div className="flex justify-between gap-4 py-1 border-b border-slate-800/70">
-                    <dt className="text-slate-400">Server Roles</dt>
-                    <dd className="font-mono text-cyan-300">{sessionInfo.identity.roles.join(' · ')}</dd>
+                  <div className="flex justify-between gap-4 py-1 border-b border-[var(--border-subtle)]">
+                    <dt className="text-[var(--text-muted)]">Server Roles</dt>
+                    <dd className="font-mono text-[var(--accent-primary)]">{sessionInfo.identity.roles.join(' · ')}</dd>
                   </div>
-                  <div className="flex justify-between gap-4 py-1 border-b border-slate-800/70">
-                    <dt className="text-slate-400">Trust Zone</dt>
-                    <dd className="font-mono text-slate-200">{sessionInfo.trustZone}</dd>
+                  <div className="flex justify-between gap-4 py-1 border-b border-[var(--border-subtle)]">
+                    <dt className="text-[var(--text-muted)]">Role Source & MFA</dt>
+                    <dd className="font-mono text-[var(--text-primary)]">
+                      {sessionInfo.identity.roleSource || 'SERVER_IDENTITY'} ·{' '}
+                      {sessionInfo.identity.mfaVerified ? 'MFA_VERIFIED' : 'STANDARD_SESSION'}
+                    </dd>
                   </div>
-                  <div className="flex justify-between gap-4 py-1 border-b border-slate-800/70">
-                    <dt className="text-slate-400">Correlation ID</dt>
-                    <dd className="font-mono text-slate-300 truncate">{sessionInfo.correlationId}</dd>
+                  <div className="flex justify-between gap-4 py-1 border-b border-[var(--border-subtle)]">
+                    <dt className="text-[var(--text-muted)]">Trust Zone</dt>
+                    <dd className="font-mono text-[var(--text-primary)]">{sessionInfo.trustZone}</dd>
+                  </div>
+                  <div className="flex justify-between gap-4 py-1 border-b border-[var(--border-subtle)]">
+                    <dt className="text-[var(--text-muted)]">Correlation ID</dt>
+                    <dd className="font-mono text-[var(--text-secondary)] truncate">{sessionInfo.correlationId}</dd>
                   </div>
                   <div className="flex justify-between gap-4 py-1">
-                    <dt className="text-slate-400">Token Expiry</dt>
-                    <dd className="font-mono tabular-nums text-slate-300">
+                    <dt className="text-[var(--text-muted)]">Token Expiry</dt>
+                    <dd className="font-mono tabular-nums text-[var(--text-secondary)]">
                       {new Date(sessionInfo.identity.expiresAtIso).toLocaleString()}
                     </dd>
                   </div>
                 </dl>
+                <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] text-[var(--text-muted)]">
+                    {bn
+                      ? 'নতুন রোল চাইতে বা পেন্ডিং রিকোয়েস্ট অনুমোদন করতে RBAC প্যানেল খুলুন।'
+                      : 'Submit a role request or approve pending team requests in Admin RBAC & Approvals.'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSubTab('server_rbac')}
+                    className="inline-flex items-center gap-1.5 rounded border border-[var(--accent-primary)]/40 bg-[var(--accent-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--accent-primary)] hover:opacity-90 cursor-pointer"
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    <span>{bn ? 'রোল রিকোয়েস্ট ও অনুমোদন' : 'Role Requests & Approvals'}</span>
+                  </button>
+                </div>
               </section>
 
-              <section className="lg:col-span-6 rounded-lg border border-slate-800 bg-[#111C2E] p-5 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                  <h2 className="text-sm font-semibold text-slate-100">
+              <section className="lg:col-span-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     {bn ? 'ফেজ ১ নিরাপত্তা নিয়ন্ত্রণ ও গেট স্ট্যাটাস' : 'Phase 1 Controls & Roadmap Gates'}
                   </h2>
-                  <span className="text-[11px] font-mono text-cyan-400">
+                  <span className="text-[11px] font-mono text-[var(--status-info)]">
                     {readiness?.aiProviderConfigured ? 'AI KEY ACTIVE' : 'AI KEY NOT SET'}
                   </span>
                 </div>
@@ -727,13 +783,13 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                   {readiness?.activeControls.map((ctrl) => (
                     <div
                       key={ctrl.id}
-                      className="flex items-start justify-between gap-3 py-1.5 border-b border-slate-800/60"
+                      className="flex items-start justify-between gap-3 py-1.5 border-b border-[var(--border-subtle)]"
                     >
                       <div>
-                        <div className="font-mono text-slate-200">{ctrl.id}</div>
-                        <div className="text-slate-400 text-[11px] mt-0.5">{ctrl.detail}</div>
+                        <div className="font-mono text-[var(--text-primary)]">{ctrl.id}</div>
+                        <div className="text-[var(--text-secondary)] text-[11px] mt-0.5">{ctrl.detail}</div>
                       </div>
-                      <span className="font-mono text-[11px] text-emerald-400 shrink-0">
+                      <span className="font-mono text-[11px] text-[var(--status-success)] shrink-0">
                         {ctrl.status}
                       </span>
                     </div>
@@ -742,19 +798,19 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
               </section>
 
               {runtimeStack && (
-                <section className="lg:col-span-12 rounded-lg border border-slate-800 bg-[#111C2E] p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                <section className="lg:col-span-12 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
                     <div>
-                      <h2 className="text-sm font-semibold text-slate-100">
+                      <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                         {bn
                           ? 'সভরেন আর্কিটেকচার স্ট্যাক (লাইভ রানটাইম বনাম অন-প্রেম আর্টিফ্যাক্ট)'
                           : 'Sovereign Architecture Stack (Live Runtime vs On-Premises Artifacts)'}
                       </h2>
-                      <p className="text-[11px] text-slate-400 mt-0.5 font-mono">
+                      <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 font-mono">
                         AI Mode: {runtimeStack.activeRuntime.aiProviderMode} ({runtimeStack.activeRuntime.aiModel}) · DB: {runtimeStack.activeRuntime.databaseEngine}
                       </p>
                     </div>
-                    <span className="text-[11px] font-mono text-cyan-400">
+                    <span className="text-[11px] font-mono text-[var(--status-info)]">
                       {bn ? 'রিয়েল ডিস্ক ও রানটাইম ইন্সপেকশন' : 'VERIFIED STACK MATRIX'}
                     </span>
                   </div>
@@ -762,33 +818,33 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                     {runtimeStack.layers.map((layer) => (
                       <div
                         key={layer.layerId}
-                        className="rounded-md border border-slate-800 bg-[#0B1220] p-3.5 space-y-2"
+                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5 space-y-2"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="font-semibold text-slate-100">
+                          <span className="font-semibold text-[var(--text-primary)]">
                             {bn ? layer.titleBn : layer.titleEn}
                           </span>
                           <span
-                            className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 ${
+                            className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${
                               layer.status === 'LIVE_ACTIVE'
-                                ? 'bg-emerald-500/15 text-emerald-300'
+                                ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]'
                                 : layer.status === 'REPO_ARTIFACTS_READY'
-                                  ? 'bg-cyan-500/15 text-cyan-300'
-                                  : 'bg-amber-500/15 text-amber-300'
+                                  ? 'bg-[var(--status-info-bg)] text-[var(--status-info)] border-[var(--status-info-border)]'
+                                  : 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]'
                             }`}
                           >
                             {layer.status}
                           </span>
                         </div>
-                        <div className="text-[11px] text-slate-300">
-                          <span className="font-mono text-slate-500">RUNTIME: </span>
+                        <div className="text-[11px] text-[var(--text-secondary)]">
+                          <span className="font-mono text-[var(--text-muted)]">RUNTIME: </span>
                           {layer.activeStackSummary}
                         </div>
-                        <div className="text-[11px] text-slate-400">
-                          <span className="font-mono text-slate-500">ON-PREM REPO: </span>
+                        <div className="text-[11px] text-[var(--text-secondary)]">
+                          <span className="font-mono text-[var(--text-muted)]">ON-PREM REPO: </span>
                           {layer.repoArtifactsSummary}
                         </div>
-                        <div className="text-[10px] font-mono text-slate-500 truncate">
+                        <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
                           {layer.verifiedPaths.join(' · ')}
                         </div>
                       </div>
@@ -799,8 +855,8 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
 
               {/* Create New Tenant (Platform Admin Only) */}
               {isAdmin && (
-                <section className="lg:col-span-12 rounded-lg border border-slate-800 bg-[#111C2E] p-5 space-y-4">
-                  <h2 className="text-sm font-semibold text-slate-100">
+                <section className="lg:col-span-12 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     {bn ? 'নতুন সভরেন টেন্যান্ট তৈরি করুন' : 'Create New Sovereign Tenant Boundary'}
                   </h2>
                   <form onSubmit={(e) => void handleCreateTenant(e)} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -809,26 +865,26 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                       value={newTenantSlug}
                       onChange={(e) => setNewTenantSlug(e.target.value)}
                       placeholder="slug (e.g. bb-soc)"
-                      className="rounded-md border border-slate-700 bg-[#0B1220] px-3 py-2 text-xs font-mono text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     />
                     <input
                       type="text"
                       value={newTenantNameEn}
                       onChange={(e) => setNewTenantNameEn(e.target.value)}
                       placeholder="Tenant Name (English)"
-                      className="rounded-md border border-slate-700 bg-[#0B1220] px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     />
                     <input
                       type="text"
                       value={newTenantNameBn}
                       onChange={(e) => setNewTenantNameBn(e.target.value)}
                       placeholder="টেন্যান্টের নাম (বাংলা)"
-                      className="rounded-md border border-slate-700 bg-[#0B1220] px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     />
                     <select
                       value={newTenantBoundary}
                       onChange={(e) => setNewTenantBoundary(e.target.value as ClassificationBoundary)}
-                      className="rounded-md border border-slate-700 bg-[#0B1220] px-3 py-2 text-xs font-mono text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     >
                       <option value="PUBLIC">PUBLIC</option>
                       <option value="OFFICIAL">OFFICIAL</option>
@@ -838,7 +894,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                     <button
                       type="submit"
                       disabled={busyAction === 'create_tenant'}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-md bg-cyan-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-60 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>{bn ? 'টেন্যান্ট তৈরি' : 'Create Tenant'}</span>
@@ -853,19 +909,19 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
           {subTab === 'orgs_rbac' && activeTenant && (
             <div className="space-y-6">
               {/* Organizations */}
-              <section className="rounded-lg border border-slate-800 bg-[#111C2E] p-5 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
                   <div>
-                    <h2 className="text-sm font-semibold text-slate-100">
+                    <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                       {bn ? 'টেন্যান্টভুক্ত সংস্থাসমূহ (CANDIDATE-প্রথম)' : 'Tenant Organizations (Candidate-First)'}
                     </h2>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       {bn
                         ? 'প্রতিটি নতুন সংস্থা CANDIDATE হিসেবে শুরু হয় এবং যাচাই ছাড়া কোনো স্ক্যানিং অনুমোদিত নয়।'
                         : 'Every new organization enters as CANDIDATE. Verification is audited in the WORM ledger.'}
                     </p>
                   </div>
-                  <span className="text-xs font-mono tabular-nums text-slate-400">
+                  <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
                     {organizations.length} {bn ? 'টি রেকর্ড' : 'records'}
                   </span>
                 </div>
@@ -873,33 +929,33 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                 {isAdmin && (
                   <form
                     onSubmit={(e) => void handleCreateOrganization(e)}
-                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 bg-[#0B1220] p-3.5 rounded-md border border-slate-800"
+                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 bg-[var(--surface-secondary)] p-3.5 rounded-md border border-[var(--border-subtle)]"
                   >
                     <input
                       type="text"
                       value={orgCode}
                       onChange={(e) => setOrgCode(e.target.value)}
                       placeholder="CODE (e.g. BB-CORE)"
-                      className="rounded border border-slate-700 bg-[#111C2E] px-2.5 py-1.5 text-xs font-mono text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     />
                     <input
                       type="text"
                       value={orgNameEn}
                       onChange={(e) => setOrgNameEn(e.target.value)}
                       placeholder="Organization Name (EN)"
-                      className="rounded border border-slate-700 bg-[#111C2E] px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     />
                     <input
                       type="text"
                       value={orgNameBn}
                       onChange={(e) => setOrgNameBn(e.target.value)}
                       placeholder="প্রতিষ্ঠানের নাম (বাংলা)"
-                      className="rounded border border-slate-700 bg-[#111C2E] px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     />
                     <select
                       value={orgType}
                       onChange={(e) => setOrgType(e.target.value as OrgType)}
-                      className="rounded border border-slate-700 bg-[#111C2E] px-2.5 py-1.5 text-xs font-mono text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     >
                       {ORG_TYPES.map((t) => (
                         <option key={t} value={t}>
@@ -913,14 +969,14 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                         value={orgSector}
                         onChange={(e) => setOrgSector(e.target.value)}
                         placeholder="Sector"
-                        className="w-full rounded border border-slate-700 bg-[#111C2E] px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                        className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                       />
-                      <label className="inline-flex items-center gap-1 text-[11px] text-slate-300 shrink-0 cursor-pointer">
+                      <label className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] shrink-0 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={orgIsCii}
                           onChange={(e) => setOrgIsCii(e.target.checked)}
-                          className="accent-cyan-500"
+                          className="accent-[var(--accent-primary)]"
                         />
                         CII
                       </label>
@@ -928,7 +984,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                     <button
                       type="submit"
                       disabled={busyAction === 'create_org'}
-                      className="inline-flex items-center justify-center gap-1.5 rounded bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-60 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>{bn ? 'নিবন্ধন' : 'Register'}</span>
@@ -937,7 +993,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                 )}
 
                 {organizations.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-slate-400">
+                  <div className="py-8 text-center text-xs text-[var(--text-muted)]">
                     {bn
                       ? 'এই টেন্যান্টে এখনো কোনো সংস্থা নিবন্ধিত হয়নি।'
                       : 'No organizations registered in this tenant yet.'}
@@ -945,36 +1001,36 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-slate-800 text-slate-400 font-mono">
+                      <thead className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
                         <tr>
-                          <th className="py-2.5 pr-4">Code</th>
-                          <th className="py-2.5 pr-4">Organization</th>
-                          <th className="py-2.5 pr-4">Type · Sector</th>
-                          <th className="py-2.5 pr-4">Provenance</th>
-                          <th className="py-2.5 pr-4">Verification</th>
-                          {isAdmin && <th className="py-2.5 text-right">{bn ? 'অ্যাকশন' : 'Workflow'}</th>}
+                          <th scope="col" className="py-2.5 pr-4">Code</th>
+                          <th scope="col" className="py-2.5 pr-4">Organization</th>
+                          <th scope="col" className="py-2.5 pr-4">Type · Sector</th>
+                          <th scope="col" className="py-2.5 pr-4">Provenance</th>
+                          <th scope="col" className="py-2.5 pr-4">Verification</th>
+                          {isAdmin && <th scope="col" className="py-2.5 text-right">{bn ? 'অ্যাকশন' : 'Workflow'}</th>}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/80">
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
                         {organizations.map((org) => (
-                          <tr key={org.id} className="hover:bg-slate-800/30">
-                            <td className="py-3 pr-4 font-mono text-cyan-300">{org.code}</td>
+                          <tr key={org.id} className="hover:bg-[var(--surface-secondary)]">
+                            <td className="py-3 pr-4 font-mono text-[var(--accent-primary)]">{org.code}</td>
                             <td className="py-3 pr-4">
-                              <div className="font-medium text-slate-100">{bn ? org.nameBn : org.nameEn}</div>
-                              <div className="text-[11px] text-slate-400">{bn ? org.nameEn : org.nameBn}</div>
+                              <div className="font-medium text-[var(--text-primary)]">{bn ? org.nameBn : org.nameEn}</div>
+                              <div className="text-[11px] text-[var(--text-muted)]">{bn ? org.nameEn : org.nameBn}</div>
                             </td>
-                            <td className="py-3 pr-4 font-mono text-slate-300">
+                            <td className="py-3 pr-4 font-mono text-[var(--text-secondary)]">
                               {org.orgType} · {org.sector} {org.isCii ? '· CII' : ''}
                             </td>
-                            <td className="py-3 pr-4 font-mono text-emerald-400">{org.provenance}</td>
+                            <td className="py-3 pr-4 font-mono text-[var(--status-success)]">{org.provenance}</td>
                             <td className="py-3 pr-4 font-mono">
                               <span
                                 className={
                                   org.verificationStatus === 'VERIFIED'
-                                    ? 'text-emerald-400'
+                                    ? 'text-[var(--status-success)]'
                                     : org.verificationStatus === 'DISPUTED'
-                                      ? 'text-red-400'
-                                      : 'text-amber-300'
+                                      ? 'text-[var(--status-danger)]'
+                                      : 'text-[var(--status-warning)]'
                                 }
                               >
                                 {org.verificationStatus}
@@ -988,7 +1044,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                       type="button"
                                       disabled={busyAction === `org_${org.id}`}
                                       onClick={() => void handleUpdateOrgStatus(org, 'VERIFIED')}
-                                      className="rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/20 cursor-pointer"
+                                      className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-1 text-[11px] font-medium text-[var(--status-success)] hover:opacity-85 cursor-pointer"
                                     >
                                       {bn ? 'যাচাইকৃত' : 'Verify'}
                                     </button>
@@ -998,7 +1054,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                       type="button"
                                       disabled={busyAction === `org_${org.id}`}
                                       onClick={() => void handleUpdateOrgStatus(org, 'DISPUTED')}
-                                      className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-300 hover:bg-amber-500/20 cursor-pointer"
+                                      className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-[11px] font-medium text-[var(--status-warning)] hover:opacity-85 cursor-pointer"
                                     >
                                       {bn ? 'বিতর্কিত' : 'Dispute'}
                                     </button>
@@ -1009,7 +1065,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                         type="button"
                                         disabled={busyAction === `org_${org.id}`}
                                         onClick={() => void handleDeleteOrganization(org)}
-                                        className="rounded border border-rose-500/60 bg-rose-600/25 px-2 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-600/40 disabled:opacity-50 cursor-pointer"
+                                        className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--status-danger)] hover:opacity-85 disabled:opacity-50 cursor-pointer"
                                       >
                                         {bn ? 'নিশ্চিত করুন' : 'Confirm'}
                                       </button>
@@ -1017,7 +1073,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                         type="button"
                                         disabled={busyAction === `org_${org.id}`}
                                         onClick={() => setConfirmDeleteOrgId(null)}
-                                        className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-300 hover:border-slate-500 disabled:opacity-50 cursor-pointer"
+                                        className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] disabled:opacity-50 cursor-pointer"
                                       >
                                         {bn ? 'বাতিল' : 'Cancel'}
                                       </button>
@@ -1028,7 +1084,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                       disabled={busyAction === `org_${org.id}`}
                                       onClick={() => setConfirmDeleteOrgId(org.id)}
                                       title={bn ? 'সংস্থা মুছুন' : 'Delete organization'}
-                                      className="inline-flex items-center gap-1 rounded border border-rose-800/60 bg-rose-950/40 px-2 py-1 text-[11px] font-medium text-rose-300 hover:border-rose-500/60 hover:bg-rose-900/40 disabled:opacity-50 cursor-pointer"
+                                      className="inline-flex items-center gap-1 rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-[11px] font-medium text-[var(--status-danger)] hover:opacity-85 disabled:opacity-50 cursor-pointer"
                                     >
                                       <Trash2 className="w-3 h-3" />
                                       <span>{bn ? 'মুছুন' : 'Delete'}</span>
@@ -1046,15 +1102,15 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
               </section>
 
               {/* RBAC Memberships */}
-              <section className="rounded-lg border border-slate-800 bg-[#111C2E] p-5 space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
                   <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-cyan-400" />
-                    <h2 className="text-sm font-semibold text-slate-100">
+                    <Users className="h-4 w-4 text-[var(--accent-primary)]" />
+                    <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                       {bn ? 'টেন্যান্ট RBAC রোল বাইন্ডিং' : 'Tenant RBAC Role Bindings'}
                     </h2>
                   </div>
-                  <span className="text-xs font-mono text-slate-400">
+                  <span className="text-xs font-mono text-[var(--text-muted)]">
                     {activeTenant.slug}
                   </span>
                 </div>
@@ -1062,26 +1118,26 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                 {isAdmin && (
                   <form
                     onSubmit={(e) => void handleAssignRole(e)}
-                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 bg-[#0B1220] p-3.5 rounded-md border border-slate-800"
+                    className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 bg-[var(--surface-secondary)] p-3.5 rounded-md border border-[var(--border-subtle)]"
                   >
                     <input
                       type="text"
                       value={memberUidInput}
                       onChange={(e) => setMemberUidInput(e.target.value)}
                       placeholder="Operator Firebase UID"
-                      className="rounded border border-slate-700 bg-[#111C2E] px-2.5 py-1.5 text-xs font-mono text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     />
                     <input
                       type="text"
                       value={memberLabelInput}
                       onChange={(e) => setMemberLabelInput(e.target.value)}
                       placeholder="Display Label (Non-PII)"
-                      className="rounded border border-slate-700 bg-[#111C2E] px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     />
                     <select
                       value={memberRoleInput}
                       onChange={(e) => setMemberRoleInput(e.target.value as TenantRole)}
-                      className="rounded border border-slate-700 bg-[#111C2E] px-2.5 py-1.5 text-xs font-mono text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     >
                       {TENANT_ROLES.map((r) => (
                         <option key={r} value={r}>
@@ -1094,12 +1150,12 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                       value={memberReasonInput}
                       onChange={(e) => setMemberReasonInput(e.target.value)}
                       placeholder="Audit Justification"
-                      className="rounded border border-slate-700 bg-[#111C2E] px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={busyAction === 'assign_role'}
-                      className="inline-flex items-center justify-center gap-1.5 rounded bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-60 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 rounded bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>{bn ? 'রোল নির্ধারণ' : 'Assign Role'}</span>
@@ -1108,7 +1164,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                 )}
 
                 {memberships.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-slate-400">
+                  <div className="py-6 text-center text-xs text-[var(--text-muted)]">
                     {isAdmin
                       ? bn
                         ? 'কোনো মেম্বারশিপ তালিকাভুক্ত নেই।'
@@ -1120,35 +1176,35 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-slate-800 text-slate-400 font-mono">
+                      <thead className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
                         <tr>
-                          <th className="py-2 pr-4">Label</th>
-                          <th className="py-2 pr-4">UID</th>
-                          <th className="py-2 pr-4">Role</th>
-                          <th className="py-2 pr-4">Status</th>
-                          <th className="py-2 pr-4">Audit Reason</th>
-                          {isAdmin && <th className="py-2 text-right">Action</th>}
+                          <th scope="col" className="py-2 pr-4">Label</th>
+                          <th scope="col" className="py-2 pr-4">UID</th>
+                          <th scope="col" className="py-2 pr-4">Role</th>
+                          <th scope="col" className="py-2 pr-4">Status</th>
+                          <th scope="col" className="py-2 pr-4">Audit Reason</th>
+                          {isAdmin && <th scope="col" className="py-2 text-right">Action</th>}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/80">
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
                         {memberships.map((m) => (
-                          <tr key={m.memberUid} className="hover:bg-slate-800/30">
-                            <td className="py-2.5 pr-4 font-medium text-slate-100">{m.displayLabel}</td>
-                            <td className="py-2.5 pr-4 font-mono text-slate-400">{m.memberUid.slice(0, 14)}…</td>
-                            <td className="py-2.5 pr-4 font-mono text-cyan-300">{m.role}</td>
+                          <tr key={m.memberUid} className="hover:bg-[var(--surface-secondary)]">
+                            <td className="py-2.5 pr-4 font-medium text-[var(--text-primary)]">{m.displayLabel}</td>
+                            <td className="py-2.5 pr-4 font-mono text-[var(--text-muted)]">{m.memberUid.slice(0, 14)}…</td>
+                            <td className="py-2.5 pr-4 font-mono text-[var(--accent-primary)]">{m.role}</td>
                             <td className="py-2.5 pr-4 font-mono">
-                              <span className={m.status === 'ACTIVE' ? 'text-emerald-400' : 'text-red-400'}>
+                              <span className={m.status === 'ACTIVE' ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'}>
                                 {m.status}
                               </span>
                             </td>
-                            <td className="py-2.5 pr-4 text-slate-400 max-w-xs truncate">{m.reason}</td>
+                            <td className="py-2.5 pr-4 text-[var(--text-secondary)] max-w-xs truncate">{m.reason}</td>
                             {isAdmin && (
                               <td className="py-2.5 text-right">
                                 <button
                                   type="button"
                                   disabled={busyAction === `revoke_${m.memberUid}` || m.memberUid === sessionInfo?.identity.uid}
                                   onClick={() => void handleRevokeMember(m)}
-                                  className="rounded border border-slate-700 bg-[#0B1220] px-2.5 py-1 text-[11px] text-slate-300 hover:border-amber-500 hover:text-amber-300 disabled:opacity-40 cursor-pointer"
+                                  className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:border-[var(--status-warning)] hover:text-[var(--status-warning)] disabled:opacity-40 cursor-pointer"
                                 >
                                   {m.status === 'ACTIVE' ? (bn ? 'বাতিল' : 'Revoke') : bn ? 'পুনঃসক্রিয়' : 'Reinstate'}
                                 </button>
@@ -1166,15 +1222,15 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
 
           {/* TAB 3: WORM AUDIT LEDGER & VERIFIER */}
           {subTab === 'audit' && activeTenant && (
-            <section className="rounded-lg border border-slate-800 bg-[#111C2E] p-5 space-y-5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+            <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-100">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     {bn
                       ? 'WORM SHA-256 অডিট লেজার ও সার্ভার ভেরিফায়ার'
                       : 'WORM SHA-256 Audit Ledger & Server Verifier'}
                   </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                     {bn
                       ? 'প্রতিটি এন্ট্রি অপরিবর্তনীয় (update/delete নিষিদ্ধ) এবং সার্ভার থেকে ক্রিপ্টোগ্রাফিকভাবে যাচাইযোগ্য।'
                       : 'Strict append-only Firestore collection (update/delete denied). Recompute chain links server-side via /api/v1/audit/verify-jobs.'}
@@ -1185,7 +1241,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                   type="button"
                   disabled={busyAction === 'verify_audit' || auditEvents.length === 0}
                   onClick={() => void handleRunAuditVerification()}
-                  className="inline-flex items-center gap-2 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-slate-950 hover:bg-cyan-400 disabled:opacity-50 cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer shrink-0"
                 >
                   <ShieldCheck className="h-4 w-4" />
                   <span>
@@ -1204,8 +1260,8 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                 <div
                   className={`rounded-md border p-4 text-xs space-y-1.5 ${
                     auditVerify.status === 'VERIFIED'
-                      ? 'border-emerald-500/40 bg-emerald-950/25 text-emerald-200'
-                      : 'border-red-500/50 bg-red-950/30 text-red-200'
+                      ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                      : 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 font-mono font-semibold">
@@ -1220,7 +1276,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                     Checkpoint Root SHA-256: {auditVerify.checkpointRootSha256}
                   </div>
                   {auditVerify.brokenSequences.length > 0 && (
-                    <ul className="list-disc list-inside text-red-300 pt-1">
+                    <ul className="list-disc list-inside pt-1">
                       {auditVerify.brokenSequences.map((b, idx) => (
                         <li key={idx}>
                           Seq #{b.sequence}: {b.reason}
@@ -1232,35 +1288,35 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
               )}
 
               {auditEvents.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-400">
+                <div className="py-8 text-center text-xs text-[var(--text-muted)]">
                   {bn ? 'কোনো অডিট ইভেন্ট এখনো নথিভুক্ত হয়নি।' : 'No audit events recorded for this tenant yet.'}
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-slate-800 text-slate-400 font-mono">
+                    <thead className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] font-mono">
                       <tr>
-                        <th className="py-2 pr-3">Seq</th>
-                        <th className="py-2 pr-3">Action</th>
-                        <th className="py-2 pr-3">Decision</th>
-                        <th className="py-2 pr-3">Actor Role</th>
-                        <th className="py-2 pr-3">Summary</th>
-                        <th className="py-2">Entry Hash (SHA-256)</th>
+                        <th scope="col" className="py-2 pr-3">Seq</th>
+                        <th scope="col" className="py-2 pr-3">Action</th>
+                        <th scope="col" className="py-2 pr-3">Decision</th>
+                        <th scope="col" className="py-2 pr-3">Actor Role</th>
+                        <th scope="col" className="py-2 pr-3">Summary</th>
+                        <th scope="col" className="py-2">Entry Hash (SHA-256)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/80 font-mono text-[11px]">
+                    <tbody className="divide-y divide-[var(--border-subtle)] font-mono text-[11px]">
                       {[...auditEvents].reverse().map((ev) => (
-                        <tr key={ev.id} className="hover:bg-slate-800/30">
-                          <td className="py-2.5 pr-3 tabular-nums text-slate-400">#{ev.sequence}</td>
-                          <td className="py-2.5 pr-3 text-cyan-300">{ev.action}</td>
+                        <tr key={ev.id} className="hover:bg-[var(--surface-secondary)]">
+                          <td className="py-2.5 pr-3 tabular-nums text-[var(--text-muted)]">#{ev.sequence}</td>
+                          <td className="py-2.5 pr-3 text-[var(--accent-primary)]">{ev.action}</td>
                           <td className="py-2.5 pr-3">
-                            <span className={ev.decision === 'ALLOW' ? 'text-emerald-400' : 'text-red-400'}>
+                            <span className={ev.decision === 'ALLOW' ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'}>
                               {ev.decision}
                             </span>
                           </td>
-                          <td className="py-2.5 pr-3 text-slate-300">{ev.actorRole}</td>
-                          <td className="py-2.5 pr-3 font-sans text-slate-300 max-w-md">{ev.summary}</td>
-                          <td className="py-2.5 text-slate-400 tabular-nums">
+                          <td className="py-2.5 pr-3 text-[var(--text-secondary)]">{ev.actorRole}</td>
+                          <td className="py-2.5 pr-3 font-sans text-[var(--text-secondary)] max-w-md">{ev.summary}</td>
+                          <td className="py-2.5 text-[var(--text-muted)] tabular-nums">
                             {ev.entryHash.slice(0, 14)}…{ev.entryHash.slice(-8)}
                           </td>
                         </tr>
@@ -1274,28 +1330,28 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
 
           {/* TAB 4: AI GATEWAY GOVERNANCE QUEUE */}
           {subTab === 'ai_governance' && activeTenant && (
-            <section className="rounded-lg border border-slate-800 bg-[#111C2E] p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-100">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     {bn
                       ? 'সভরেন AI ইনভোকেশন ও হিউম্যান সাইন-অফ কিউ'
                       : 'Sovereign AI Invocations & Human Sign-Off Queue'}
                   </h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                     {bn
                       ? 'প্রতিটি AI বিশ্লেষণের SHA-256 প্রোভেন্যান্স, PII রিডাকশন কাউন্ট এবং অ্যানালিস্ট অনুমোদন।'
                       : 'Every AI output records input/output SHA-256 digests, redaction count, and mandatory non-self human review.'}
                   </p>
                 </div>
-                <span className="text-xs font-mono tabular-nums text-slate-400">
+                <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
                   {aiInvocations.length} {bn ? 'টি ইনভোকেশন' : 'invocations'}
                 </span>
               </div>
 
               {aiInvocations.length === 0 ? (
-                <div className="py-8 text-center text-xs text-slate-400 space-y-2">
-                  <Lock className="h-6 w-6 text-slate-600 mx-auto" />
+                <div className="py-8 text-center text-xs text-[var(--text-muted)] space-y-2">
+                  <Lock className="h-6 w-6 text-[var(--text-muted)] mx-auto" />
                   <div>
                     {bn
                       ? 'এখনো কোনো AI ইনভোকেশন রেকর্ড হয়নি। AI ফরেনসিক স্টুডিও থেকে একটি বিশ্লেষণ চালালে তা এখানে রিভিউর জন্য যুক্ত হবে।'
@@ -1310,34 +1366,34 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                     return (
                       <div
                         key={inv.id}
-                        className="rounded-md border border-slate-800 bg-[#0B1220] p-4 space-y-3"
+                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4 space-y-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-cyan-300 font-semibold">{inv.mode}</span>
-                            <span className="text-slate-600">·</span>
-                            <span className="text-slate-300">{inv.scenarioKey}</span>
-                            <span className="text-slate-600">·</span>
-                            <span className="text-amber-300">{inv.classificationTier}</span>
-                            <span className="text-slate-600">·</span>
-                            <span className="text-slate-400 tabular-nums">
+                            <span className="text-[var(--accent-primary)] font-semibold">{inv.mode}</span>
+                            <span className="text-[var(--text-muted)]">·</span>
+                            <span className="text-[var(--text-primary)]">{inv.scenarioKey}</span>
+                            <span className="text-[var(--text-muted)]">·</span>
+                            <span className="text-[var(--status-warning)]">{inv.classificationTier}</span>
+                            <span className="text-[var(--text-muted)]">·</span>
+                            <span className="text-[var(--text-muted)] tabular-nums">
                               Redacted: {inv.redactedCount}
                             </span>
                           </div>
                           <span
                             className={`font-semibold ${
                               inv.reviewStatus === 'APPROVED'
-                                ? 'text-emerald-400'
+                                ? 'text-[var(--status-success)]'
                                 : inv.reviewStatus === 'REJECTED'
-                                  ? 'text-red-400'
-                                  : 'text-amber-300'
+                                  ? 'text-[var(--status-danger)]'
+                                  : 'text-[var(--status-warning)]'
                             }`}
                           >
                             {inv.reviewStatus}
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] font-mono text-slate-400">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] font-mono text-[var(--text-muted)]">
                           <div className="truncate">Model: {inv.modelId} ({inv.promptVersion})</div>
                           <div className="truncate">Input SHA-256: {inv.inputSha256}</div>
                           <div className="truncate">Output SHA-256: {inv.outputSha256}</div>
@@ -1347,12 +1403,12 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                         </div>
 
                         {inv.reviewStatus !== 'PENDING_REVIEW' ? (
-                          <div className="text-xs text-slate-300 pt-2 border-t border-slate-800/80">
-                            <span className="font-mono text-slate-400">Reviewed By {inv.reviewedBy.slice(0, 12)}…:</span>{' '}
+                          <div className="text-xs text-[var(--text-secondary)] pt-2 border-t border-[var(--border-subtle)]">
+                            <span className="font-mono text-[var(--text-muted)]">Reviewed By {inv.reviewedBy.slice(0, 12)}…:</span>{' '}
                             {inv.reviewNotes}
                           </div>
                         ) : canReview ? (
-                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-slate-800/80">
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-[var(--border-subtle)]">
                             <input
                               type="text"
                               value={reviewNotesMap[inv.id] || ''}
@@ -1360,13 +1416,13 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                 setReviewNotesMap((prev) => ({ ...prev, [inv.id]: e.target.value }))
                               }
                               placeholder={bn ? 'অ্যানালিস্ট রিভিউ নোট লিখুন...' : 'Enter analyst sign-off rationale...'}
-                              className="flex-1 rounded border border-slate-700 bg-[#111C2E] px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                              className="flex-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                             />
                             <button
                               type="button"
                               disabled={busyAction === `ai_${inv.id}`}
                               onClick={() => void handleReviewAi(inv, 'APPROVED')}
-                              className="inline-flex items-center justify-center gap-1 rounded bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1 rounded bg-[var(--accent-secondary)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               <span>{bn ? 'অনুমোদন' : 'Approve'}</span>
@@ -1375,14 +1431,14 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                               type="button"
                               disabled={busyAction === `ai_${inv.id}`}
                               onClick={() => void handleReviewAi(inv, 'REJECTED')}
-                              className="inline-flex items-center justify-center gap-1 rounded border border-red-500/40 bg-red-950/40 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-900/40 disabled:opacity-50 cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1 rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-danger)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                             >
                               <XCircle className="h-3.5 w-3.5" />
                               <span>{bn ? 'প্রত্যাখ্যান' : 'Reject'}</span>
                             </button>
                           </div>
                         ) : (
-                          <div className="text-[11px] text-amber-300 pt-2 border-t border-slate-800/80">
+                          <div className="text-[11px] text-[var(--status-warning)] pt-2 border-t border-[var(--border-subtle)]">
                             {bn
                               ? 'ফোর-আইজ নীতি: নিজের তৈরি AI আউটপুট অন্য একজন অনুমোদিত অ্যানালিস্ট দ্বারা রিভিউ করতে হবে।'
                               : 'Four-eyes separation: another authorized reviewer must approve this invocation.'}
@@ -1394,6 +1450,22 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                 </div>
               )}
             </section>
+          )}
+
+          {/* TAB 5: SERVER RBAC, ROLE REQUESTS & FOUR-EYES APPROVALS */}
+          {subTab === 'server_rbac' && sessionInfo && (
+            <ServerRbacGovernanceTab
+              locale={locale}
+              currentUid={sessionInfo.identity.uid}
+              currentEmail={sessionInfo.identity.email}
+              isPlatformAdmin={isAdmin}
+              currentRoles={sessionInfo.identity.roles}
+              roleSource={sessionInfo.identity.roleSource}
+              mfaVerified={sessionInfo.identity.mfaVerified}
+              tenants={tenants}
+              activeTenantId={activeTenantId}
+              onRefreshFoundation={refreshAll}
+            />
           )}
         </>
       )}

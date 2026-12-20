@@ -140,6 +140,7 @@ export class OperationsVaultService {
   private readonly dataDir: string;
   private readonly vaultDir: string;
   private readonly storePath: string;
+  private readonly ephemeralDevEncKey: Buffer;
   private state: OperationsStoreState;
 
   constructor(baseDir?: string) {
@@ -150,7 +151,26 @@ export class OperationsVaultService {
     this.vaultDir = path.join(this.dataDir, 'backup-vault');
     fs.mkdirSync(this.vaultDir, { recursive: true });
     this.storePath = path.join(this.dataDir, 'operations-vault.json');
+    this.ephemeralDevEncKey = crypto.randomBytes(32);
     this.state = this.loadState();
+  }
+
+  private resolveBackupEncryptionKey(): Buffer {
+    const rawKeyMaterial = process.env.GOVSHIELD_BACKUP_ENCRYPTION_KEY?.trim();
+    if (rawKeyMaterial) {
+      if (process.env.NODE_ENV === 'production' && rawKeyMaterial.length < 32) {
+        throw new Error(
+          'Production Security Failure: GOVSHIELD_BACKUP_ENCRYPTION_KEY must be at least 32 characters.',
+        );
+      }
+      return crypto.createHash('sha256').update(rawKeyMaterial, 'utf8').digest();
+    }
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'Production Security Failure: GOVSHIELD_BACKUP_ENCRYPTION_KEY is required for authenticated backup vault encryption.',
+      );
+    }
+    return this.ephemeralDevEncKey;
   }
 
   private getEnvironmentLabel(): string {
@@ -215,12 +235,21 @@ export class OperationsVaultService {
     const backupId = `bkp-${crypto.randomUUID().slice(0, 12)}`;
     const jobId = `job-${crypto.randomUUID().slice(0, 10)}`;
     const createdAtIso = new Date().toISOString();
-    const keyVersion = process.env.GOVSHIELD_BACKUP_KEY_VERSION?.trim() || 'vault-aes256-v1';
-    const retentionPolicy = `WORM-${params.retentionDays ?? 365}D-IMMUTABLE`;
+    const rawKeyMaterial = process.env.GOVSHIELD_BACKUP_ENCRYPTION_KEY?.trim();
+    if (!rawKeyMaterial && process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'Production Security Failure: GOVSHIELD_BACKUP_ENCRYPTION_KEY is required for authenticated backup vault encryption.',
+      );
+    }
+    const encKey = this.resolveBackupEncryptionKey();
+    const keyVersion = rawKeyMaterial
+      ? (process.env.GOVSHIELD_BACKUP_KEY_VERSION?.trim() || 'vault-aes256-gcm-v1')
+      : 'ephemeral-dev-aes256-gcm';
+    const retentionPolicy = `LOCAL-ENC-${params.retentionDays ?? 365}D`;
 
     const tenantVaultDir = path.join(this.vaultDir, params.tenantId);
     fs.mkdirSync(tenantVaultDir, { recursive: true });
-    const objectFileName = `${backupId}.snapshot.json`;
+    const objectFileName = `${backupId}.snapshot.enc.json`;
     const objectFullPath = path.join(tenantVaultDir, objectFileName);
     const relativeLocation = `vault://${params.tenantId}/${objectFileName}`;
 
@@ -269,7 +298,23 @@ export class OperationsVaultService {
         tenantBulletins: this.state.bulletins.filter((b) => b.tenantId === params.tenantId),
       };
 
-      const serializedBytes = Buffer.from(JSON.stringify(snapshotPayload, null, 2), 'utf8');
+      const plaintextBytes = Buffer.from(JSON.stringify(snapshotPayload), 'utf8');
+      const iv = crypto.randomBytes(12);
+      const cipher = crypto.createCipheriv('aes-256-gcm', encKey, iv);
+      cipher.setAAD(Buffer.from(`${params.tenantId}:${backupId}`, 'utf8'));
+      const ciphertext = Buffer.concat([cipher.update(plaintextBytes), cipher.final()]);
+      const authTag = cipher.getAuthTag();
+
+      const encryptedEnvelope = {
+        format: 'GOVSHIELD_AES256_GCM_V1',
+        alg: 'aes-256-gcm',
+        keyVersion,
+        ivHex: iv.toString('hex'),
+        authTagHex: authTag.toString('hex'),
+        ciphertextB64: ciphertext.toString('base64'),
+      };
+
+      const serializedBytes = Buffer.from(JSON.stringify(encryptedEnvelope, null, 2), 'utf8');
       fs.writeFileSync(objectFullPath, serializedBytes, { mode: 0o600 });
 
       // Phase 2: STORED
@@ -350,19 +395,62 @@ export class OperationsVaultService {
 
         let schemaValid = false;
         let tenantMatch = false;
+        let decryptOk = false;
         try {
-          const parsed = JSON.parse(restoredBytes.toString('utf8')) as {
+          const envelopeOrPlain = JSON.parse(restoredBytes.toString('utf8')) as {
+            format?: string;
+            ivHex?: string;
+            authTagHex?: string;
+            ciphertextB64?: string;
             manifestVersion?: string;
             tenantId?: string;
             backupId?: string;
           };
+
+          let parsed: {
+            manifestVersion?: string;
+            tenantId?: string;
+            backupId?: string;
+          };
+
+          if (
+            envelopeOrPlain.format === 'GOVSHIELD_AES256_GCM_V1' &&
+            envelopeOrPlain.ivHex &&
+            envelopeOrPlain.authTagHex &&
+            envelopeOrPlain.ciphertextB64
+          ) {
+            const decipher = crypto.createDecipheriv(
+              'aes-256-gcm',
+              this.resolveBackupEncryptionKey(),
+              Buffer.from(envelopeOrPlain.ivHex, 'hex'),
+            );
+            decipher.setAAD(Buffer.from(`${params.tenantId}:${backup.id}`, 'utf8'));
+            decipher.setAuthTag(Buffer.from(envelopeOrPlain.authTagHex, 'hex'));
+            const plainBuf = Buffer.concat([
+              decipher.update(Buffer.from(envelopeOrPlain.ciphertextB64, 'base64')),
+              decipher.final(),
+            ]);
+            decryptOk = true;
+            parsed = JSON.parse(plainBuf.toString('utf8')) as typeof parsed;
+          } else {
+            parsed = envelopeOrPlain;
+          }
+
           schemaValid = parsed.manifestVersion === '2.0-SOVEREIGN' && parsed.backupId === backup.id;
           tenantMatch = parsed.tenantId === params.tenantId;
         } catch {
+          decryptOk = false;
           schemaValid = false;
           tenantMatch = false;
         }
 
+        checks.push({
+          check: 'aes256_gcm_decryption_integrity',
+          passed: decryptOk,
+          detail: decryptOk
+            ? 'AES-256-GCM authenticated decryption succeeded with tenant/backup AAD'
+            : 'Backup encryption envelope failed authentication or is unencrypted',
+        });
         checks.push({
           check: 'disposable_target_schema_invariant',
           passed: schemaValid,

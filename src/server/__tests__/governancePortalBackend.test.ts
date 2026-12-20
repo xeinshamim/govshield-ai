@@ -119,7 +119,7 @@ test('Portal 4 Governance Backend: CII/Banking compliance sign-off, passive-only
     assert.equal(verifiedProfile.approvedByUid, 'uid-ciso-approver');
 
     // 2. OT/SCADA Passive Telemetry + Hard 403 Active Interlock
-    assert.throws(
+    await assert.rejects(
       () =>
         govStore.recordOtPassiveObservation(
           {
@@ -143,7 +143,7 @@ test('Portal 4 Governance Backend: CII/Banking compliance sign-off, passive-only
       (err) => err instanceof GovernanceDomainError && err.statusCode === 403,
     );
 
-    const otObs = govStore.recordOtPassiveObservation(
+    const otObs = await govStore.recordOtPassiveObservation(
       {
         tenantId: tenantA,
         targetAssetId: 'asset-ot-01',
@@ -227,7 +227,7 @@ test('Portal 4 Governance Backend: CII/Banking compliance sign-off, passive-only
     assert.equal(attestation.hmacSha256Signature.length, 64);
     assert.ok(attestation.wormObjectUri.startsWith('worm://'));
 
-    const verifyOk = govStore.verifyAttestationSignature(tenantA, attestation.id);
+    const verifyOk = await govStore.verifyAttestationSignature(tenantA, attestation.id);
     assert.equal(verifyOk.verified, true);
     assert.equal(verifyOk.payloadSha256Match, true);
     assert.equal(verifyOk.hmacValid, true);
@@ -235,7 +235,7 @@ test('Portal 4 Governance Backend: CII/Banking compliance sign-off, passive-only
 
     // Tamper canonicalPayload in-memory and confirm HMAC + hash verification fails
     attestation.canonicalPayload = `${attestation.canonicalPayload} `;
-    const verifyTampered = govStore.verifyAttestationSignature(tenantA, attestation.id);
+    const verifyTampered = await govStore.verifyAttestationSignature(tenantA, attestation.id);
     assert.equal(verifyTampered.verified, false);
     assert.equal(verifyTampered.payloadSha256Match, false);
     assert.equal(verifyTampered.hmacValid, false);
@@ -308,7 +308,7 @@ test('Portal 4 Governance Backend: CII/Banking compliance sign-off, passive-only
     assert.equal(govStore.listOtObservations(tenantB).length, 0);
     assert.equal(govStore.listPqcAssets(tenantB).length, 0);
     assert.equal(govStore.listAttestations(tenantB).length, 0);
-    assert.throws(
+    await assert.rejects(
       () => govStore.verifyAttestationSignature(tenantB, attestation.id),
       (err) => err instanceof GovernanceDomainError && err.statusCode === 404,
     );
