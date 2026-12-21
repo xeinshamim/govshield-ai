@@ -45,8 +45,6 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 );
 SQL
 
-APPLIED_COUNT=0
-SKIPPED_COUNT=0
 TMP_PLAN="$(mktemp)"
 trap 'rm -f "${TMP_PLAN}"' EXIT
 
@@ -55,28 +53,22 @@ trap 'rm -f "${TMP_PLAN}"' EXIT
   echo "SELECT pg_advisory_lock(${MIGRATION_LOCK_KEY});"
 } > "${TMP_PLAN}"
 
+TOTAL_FILES=0
 for file in $(ls "${MIGRATIONS_DIR}"/*.sql | sort); do
   version="$(basename "${file}")"
   checksum="$(sha256sum "${file}" | awk '{print $1}')"
+  TOTAL_FILES=$((TOTAL_FILES + 1))
 
-  existing_checksum="$(psql "${DB_URL}" -v ON_ERROR_STOP=1 -tAc \
-    "SELECT checksum_sha256 FROM schema_migrations WHERE version = '${version}';" | tr -d '[:space:]')"
-
-  if [[ -n "${existing_checksum}" ]]; then
-    if [[ "${existing_checksum}" != "${checksum}" ]]; then
-      echo "FATAL: Migration checksum mismatch for ${version}!" >&2
-      echo "  Recorded: ${existing_checksum}" >&2
-      echo "  Current:  ${checksum}" >&2
-      exit 2
-    fi
-    echo "[GovShield Migrate] SKIP (already applied): ${version}"
-    SKIPPED_COUNT=$((SKIPPED_COUNT + 1))
-    continue
-  fi
-
-  echo "[GovShield Migrate] QUEUE APPLY: ${version} (sha256=${checksum:0:12}...)"
   {
-    echo "\\echo '[GovShield Migrate] APPLYING ${version}...'"
+    echo "DO \$\$ DECLARE v_existing TEXT; BEGIN"
+    echo "  SELECT checksum_sha256 INTO v_existing FROM schema_migrations WHERE version = '${version}';"
+    echo "  IF v_existing IS NOT NULL AND v_existing <> '${checksum}' THEN"
+    echo "    RAISE EXCEPTION 'FATAL: Migration checksum mismatch for ${version} (recorded %, current %)', v_existing, '${checksum}';"
+    echo "  END IF;"
+    echo "END \$\$;"
+    echo "SELECT NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version = '${version}') AS should_apply \\gset"
+    echo "\\if :should_apply"
+    echo "\\echo '[GovShield Migrate] APPLYING ${version} (sha256=${checksum:0:12}...)...'"
     if grep -Eqi '^[[:space:]]*BEGIN[[:space:]]*;' "${file}"; then
       # File already manages its own transaction block
       echo "\\i '${file}'"
@@ -88,37 +80,46 @@ for file in $(ls "${MIGRATIONS_DIR}"/*.sql | sort); do
       echo "INSERT INTO schema_migrations (version, checksum_sha256) VALUES ('${version}', '${checksum}') ON CONFLICT (version) DO NOTHING;"
       echo "COMMIT;"
     fi
+    echo "\\else"
+    echo "\\echo '[GovShield Migrate] SKIP (already applied): ${version}'"
+    echo "\\endif"
   } >> "${TMP_PLAN}"
-  APPLIED_COUNT=$((APPLIED_COUNT + 1))
 done
 
 {
   echo "SELECT pg_advisory_unlock(${MIGRATION_LOCK_KEY});"
 } >> "${TMP_PLAN}"
 
-if [[ "${APPLIED_COUNT}" -gt 0 ]]; then
-  echo "[GovShield Migrate] Executing ${APPLIED_COUNT} migration(s) under PostgreSQL advisory lock ${MIGRATION_LOCK_KEY}..."
-  psql "${DB_URL}" -v ON_ERROR_STOP=1 -f "${TMP_PLAN}"
-fi
+echo "[GovShield Migrate] Evaluating & executing ${TOTAL_FILES} migration(s) serialized under PostgreSQL advisory lock ${MIGRATION_LOCK_KEY}..."
+psql "${DB_URL}" -v ON_ERROR_STOP=1 -f "${TMP_PLAN}"
 
-echo "[GovShield Migrate] Verifying zero locked-out FORCE RLS tables..."
+echo "[GovShield Migrate] Verifying zero locked-out FORCE RLS tables across public and soc schemas (DEF-011)..."
 ORPHAN_RLS="$(psql "${DB_URL}" -v ON_ERROR_STOP=1 -tAc \
-  "SELECT COUNT(*) FROM v_rls_policy_audit WHERE policy_count = 0;" | tr -d '[:space:]')"
+  "SELECT COUNT(*) FROM (
+     SELECT n.nspname, c.relname, COUNT(p.polname) AS policy_count
+       FROM pg_class c
+       JOIN pg_namespace n ON n.oid = c.relnamespace
+       LEFT JOIN pg_policy p ON p.polrelid = c.oid
+      WHERE n.nspname IN ('public', 'soc')
+        AND c.relkind = 'r'
+        AND c.relrowsecurity = TRUE
+      GROUP BY n.nspname, c.relname
+   ) t WHERE t.policy_count = 0;" | tr -d '[:space:]')"
 
 if [[ "${ORPHAN_RLS}" != "0" ]]; then
-  echo "FATAL: Found ${ORPHAN_RLS} RLS-enabled table(s) with zero policies!" >&2
-  psql "${DB_URL}" -c "SELECT * FROM v_rls_policy_audit WHERE policy_count = 0;" >&2
+  echo "FATAL: Found ${ORPHAN_RLS} RLS-enabled table(s) in public/soc with zero policies!" >&2
+  psql "${DB_URL}" -c "SELECT n.nspname AS schema_name, c.relname AS table_name, COUNT(p.polname) AS policy_count FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace LEFT JOIN pg_policy p ON p.polrelid = c.oid WHERE n.nspname IN ('public', 'soc') AND c.relkind = 'r' AND c.relrowsecurity = TRUE GROUP BY n.nspname, c.relname HAVING COUNT(p.polname) = 0;" >&2
   exit 3
 fi
 
-echo "[GovShield Migrate] Verifying zero NULL WITH CHECK RLS write policies..."
+echo "[GovShield Migrate] Verifying zero NULL WITH CHECK RLS write policies across public and soc schemas (DEF-011)..."
 NULL_WITH_CHECK="$(psql "${DB_URL}" -v ON_ERROR_STOP=1 -tAc \
-  "SELECT COUNT(*) FROM pg_policies WHERE schemaname = 'public' AND cmd IN ('ALL', 'INSERT', 'UPDATE') AND with_check IS NULL;" | tr -d '[:space:]')"
+  "SELECT COUNT(*) FROM pg_policies WHERE schemaname IN ('public', 'soc') AND cmd IN ('ALL', 'INSERT', 'UPDATE') AND with_check IS NULL;" | tr -d '[:space:]')"
 
 if [[ "${NULL_WITH_CHECK}" != "0" ]]; then
-  echo "FATAL: Found ${NULL_WITH_CHECK} RLS write policy(ies) missing explicit WITH CHECK predicates!" >&2
-  psql "${DB_URL}" -c "SELECT tablename, policyname, cmd FROM pg_policies WHERE schemaname = 'public' AND cmd IN ('ALL', 'INSERT', 'UPDATE') AND with_check IS NULL;" >&2
+  echo "FATAL: Found ${NULL_WITH_CHECK} RLS write policy(ies) in public/soc missing explicit WITH CHECK predicates!" >&2
+  psql "${DB_URL}" -c "SELECT schemaname, tablename, policyname, cmd FROM pg_policies WHERE schemaname IN ('public', 'soc') AND cmd IN ('ALL', 'INSERT', 'UPDATE') AND with_check IS NULL;" >&2
   exit 4
 fi
 
-echo "[GovShield Migrate] SUCCESS — Applied: ${APPLIED_COUNT}, Skipped: ${SKIPPED_COUNT}, Locked-out RLS tables: 0, NULL WITH CHECK policies: 0."
+echo "[GovShield Migrate] SUCCESS — Verified ${TOTAL_FILES} migrations under advisory lock; Locked-out RLS tables (public+soc): 0; NULL WITH CHECK policies (public+soc): 0."

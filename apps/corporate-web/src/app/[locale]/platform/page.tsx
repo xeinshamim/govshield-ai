@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, FileDown } from 'lucide-react';
 import { ArchitectureExplorer } from '@/components/sections/ArchitectureExplorer';
 import { Container } from '@/components/ui/Container';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -150,7 +150,7 @@ export default async function PlatformPage({ params }: PageProps) {
           />
           <ArchitectureExplorer locale={locale} showProfiles={false} />
 
-          <div className="pt-2">
+          <div className="pt-2 flex flex-wrap items-center gap-3">
             <Link
               href={`${prefix}/contact`}
               className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors"
@@ -158,6 +158,14 @@ export default async function PlatformPage({ params }: PageProps) {
               {bn ? 'টেকনিক্যাল আর্কিটেকচার ব্রিফিং অনুরোধ' : 'Request Technical Architecture Briefing'}
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
+            <a
+              href="/whitepapers/GovShield-AI-Architecture-Whitepaper.pdf"
+              download="GovShield-AI-Architecture-Whitepaper.pdf"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 text-sm font-semibold rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors"
+            >
+              <FileDown className="w-4 h-4 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+              <span>{bn ? 'আর্কিটেকচার হোয়াইটপেপার (PDF)' : 'Architecture Whitepaper (PDF)'}</span>
+            </a>
           </div>
         </Container>
       </section>

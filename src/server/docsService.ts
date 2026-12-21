@@ -286,8 +286,20 @@ const RESTRICTED_RUNBOOKS: readonly RestrictedRunbookBrief[] = [
   },
 ];
 
+export type PublicDocCatalogEntry = Omit<DocCatalogEntry, 'filePath'> & { filePath?: string };
+
 export function listMasterDocsCatalog(): readonly DocCatalogEntry[] {
   return MASTER_DOCS_CATALOG;
+}
+
+export function listPublicMasterDocsCatalog(): PublicDocCatalogEntry[] {
+  return MASTER_DOCS_CATALOG.map((entry) => {
+    if (entry.restricted) {
+      const { filePath: _hiddenPath, ...publicMeta } = entry;
+      return publicMeta;
+    }
+    return entry;
+  });
 }
 
 export function loadAllowlistedDocument(docId: string): LoadedDocumentResult | null {

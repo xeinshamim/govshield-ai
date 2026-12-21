@@ -93,6 +93,7 @@ api:
     type: ClusterIP
     port: 8000
   env:
+    # Base local-dev defaults only — overridden with tls:// and https:// in staging/pilot/production/airgapped/gcc/south-asia overlays.
     natsUrl: "nats://govshield-nats:4222"
     oidcIssuer: "https://auth.govshield.local/realms/govshield"
     oidcJwksUrl: "http://govshield-keycloak:8080/realms/govshield/protocol/openid-connect/certs"

@@ -46,17 +46,23 @@ go-services-test:
   script:
     - cd services/ingest && go vet ./... && go test -race ./... && go build ./cmd/ingest
     - cd ../../agents/linux-endpoint && go vet ./... && go test -race ./... && go build ./cmd/agent
+    - cd ../windows-endpoint && go vet ./... && go test -race ./... && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build ./cmd/agent
 
 helm-airgap-validate:
   stage: validate
   image: alpine/helm:3.15.2
   script:
     - helm lint infrastructure/helm/govshield-platform
-    - helm template govshield infrastructure/helm/govshield-platform -f infrastructure/helm/govshield-platform/values.yaml -f infrastructure/helm/govshield-platform/values-airgapped.yaml > /tmp/airgapped.yaml
-    - helm template govshield infrastructure/helm/govshield-platform -f infrastructure/helm/govshield-platform/values.yaml -f infrastructure/helm/govshield-platform/values-airgapped.yaml -f infrastructure/helm/govshield-platform/values-gcc.yaml > /tmp/gcc.yaml
+    - |
+      for env in dev integration sectest staging pilot production dr south-asia airgapped; do
+        helm template "govshield-${env}" infrastructure/helm/govshield-platform -f infrastructure/helm/govshield-platform/values.yaml -f "infrastructure/helm/govshield-platform/values-${env}.yaml" > "/tmp/${env}.yaml"
+      done
+    - helm template govshield-gcc infrastructure/helm/govshield-platform -f infrastructure/helm/govshield-platform/values.yaml -f infrastructure/helm/govshield-platform/values-airgapped.yaml -f infrastructure/helm/govshield-platform/values-gcc.yaml > /tmp/gcc.yaml
+    - helm template govshield-multidc infrastructure/helm/govshield-platform -f infrastructure/helm/govshield-platform/values.yaml -f infrastructure/helm/govshield-platform/values-production.yaml -f infrastructure/helm/govshield-platform/values-multidc.yaml > /tmp/multidc.yaml
     - '! grep -q "0\.0\.0\.0/0" /tmp/airgapped.yaml'
     - '! grep -q "0\.0\.0\.0/0" /tmp/gcc.yaml'
-    - sh -c "bash -n infrastructure/airgap/build-airgap-bundle.sh && bash -n infrastructure/airgap/verify-airgap-bundle.sh && bash -n infrastructure/pilots/onboard-pilot-tenant.sh"
+    - '! grep -q "0\.0\.0\.0/0" /tmp/multidc.yaml'
+    - sh -c "bash -n infrastructure/airgap/build-airgap-bundle.sh && bash -n infrastructure/airgap/verify-airgap-bundle.sh && bash -n infrastructure/pilots/onboard-pilot-tenant.sh && bash -n infrastructure/scripts/run-staging-acceptance-pack.sh && bash -n infrastructure/secrets/vault/bootstrap-vault.sh"
     - DRY_RUN=1 bash infrastructure/airgap/build-airgap-bundle.sh /tmp/dry-run-bundle
 
 build-signed-airgap-bundle:
@@ -92,12 +98,20 @@ deploy_production:
       mkdir -p ~/.kube
       printf '%s' "$PRODUCTION_KUBECONFIG_B64" | base64 -d > ~/.kube/config
       chmod 600 ~/.kube/config
-      VALUES_OVERLAY="${HELM_VALUES_FILE:-values.yaml}"
+      VALUES_OVERLAY="${HELM_VALUES_FILE:-values-production.yaml}"
       TAG="${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
+      VALUES_ARGS="-f infrastructure/helm/govshield-platform/values.yaml"
+      if [ "$VALUES_OVERLAY" = "values-multidc.yaml" ]; then
+        VALUES_ARGS="$VALUES_ARGS -f infrastructure/helm/govshield-platform/values-production.yaml -f infrastructure/helm/govshield-platform/values-multidc.yaml"
+      elif [ "$VALUES_OVERLAY" = "values-gcc.yaml" ]; then
+        VALUES_ARGS="$VALUES_ARGS -f infrastructure/helm/govshield-platform/values-airgapped.yaml -f infrastructure/helm/govshield-platform/values-gcc.yaml"
+      elif [ "$VALUES_OVERLAY" != "values.yaml" ]; then
+        VALUES_ARGS="$VALUES_ARGS -f infrastructure/helm/govshield-platform/${VALUES_OVERLAY}"
+      fi
+      # shellcheck disable=SC2086
       helm upgrade --install govshield infrastructure/helm/govshield-platform \
         -n govshield-system --create-namespace \
-        -f infrastructure/helm/govshield-platform/values.yaml \
-        -f "infrastructure/helm/govshield-platform/${VALUES_OVERLAY}" \
+        $VALUES_ARGS \
         --set "global.imageTag=${TAG}" \
         --atomic --wait --timeout 10m
 

@@ -230,7 +230,50 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onSelectPhase, onNav
           </div>
         </div>
 
-        <div className="overflow-x-auto pb-2">
+        {/* Mobile Stacked Milestone Cards (<md: no horizontal scroll) */}
+        <div className="md:hidden space-y-2.5">
+          {PHASES.map((phase) => {
+            const pDone = phase.tasks.filter((t) => taskStatuses[t.id] === 'done').length;
+            const pPct = Math.round((pDone / phase.tasks.length) * 100);
+            return (
+              <button
+                key={phase.id}
+                type="button"
+                onClick={() => onSelectPhase(phase.id)}
+                className="w-full min-h-[44px] rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 text-left space-y-2 hover:border-[var(--accent-primary)] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-mono text-xs font-semibold text-[var(--accent-primary)] shrink-0">
+                      {phase.code}
+                    </span>
+                    <span className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                      {phase.title[language].replace(/^ধাপ [০-৮] — |^Phase [0-8] — /, '')}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)] shrink-0">
+                    {pPct}%
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                  <span>{phase.timeframe[language]}</span>
+                  <span>
+                    {pDone}/{phase.tasks.length}
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded bg-[var(--surface)] border border-[var(--border-subtle)] overflow-hidden">
+                  <div
+                    className="h-full bg-[var(--status-success)] transition-all duration-200"
+                    style={{ width: `${pPct}%` }}
+                  />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tablet & Desktop Interactive 24-Month Gantt Chart (md+) */}
+        <div className="hidden md:block overflow-x-auto pb-2">
           <div className="min-w-[760px] space-y-2.5">
             {/* Month Axis */}
             <div className="grid grid-cols-[210px_1fr] gap-4 items-center text-[11px] font-mono text-[var(--text-muted)] pb-2 border-b border-[var(--border-subtle)]">

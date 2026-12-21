@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight, Check, FileDown } from 'lucide-react';
 import { CORE_MODULES, SiteLocale } from '../../localization/siteContent';
 import { CORPORATE_PRODUCTS } from '../../localization/corporateCatalog';
 import { ArchitectureExplorer } from '../components/ArchitectureExplorer';
@@ -32,6 +32,16 @@ export const PlatformPage: React.FC<PlatformPageProps> = ({ locale, onNavigate }
               ? 'GovShield AI আটটি মডুলার আর্কিটেকচার কম্পোনেন্ট এবং চারটি পৃথক অপারেশনাল পোর্টালকে একত্রিত করে—সম্পূর্ণ অন-প্রেমিস ও এয়ার-গ্যাপড ডেটা রেসিডেন্সি বজায় রেখে।'
               : 'GovShield AI integrates eight modular defensive subsystems with four role-isolated operational portals while preserving complete on-premises and air-gapped data residency.'}
           </p>
+          <div className="pt-2 flex flex-wrap items-center gap-3">
+            <a
+              href="/whitepapers/GovShield-AI-Architecture-Whitepaper.pdf"
+              download="GovShield-AI-Architecture-Whitepaper.pdf"
+              className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors"
+            >
+              <FileDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{bn ? 'আর্কিটেকচার হোয়াইটপেপার ডাউনলোড (PDF)' : 'Download Architecture Whitepaper (PDF)'}</span>
+            </a>
+          </div>
         </div>
       </section>
 

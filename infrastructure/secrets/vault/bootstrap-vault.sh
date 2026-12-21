@@ -18,6 +18,11 @@ if [[ "${DRY_RUN}" == "1" ]]; then
   exit 0
 fi
 
+if [[ "${VAULT_ADDR}" =~ ^http:// ]] && ! [[ "${VAULT_ADDR}" =~ ^http://(127\.0\.0\.1|localhost)(:[0-9]+)?(/|$) ]]; then
+  echo "ERROR: Refusing plaintext HTTP to non-loopback VAULT_ADDR '${VAULT_ADDR}'. Use https:// for Staging/Pilot/Production." >&2
+  exit 1
+fi
+
 if ! command -v vault >/dev/null 2>&1; then
   echo "ERROR: 'vault' CLI binary not found in PATH." >&2
   exit 1

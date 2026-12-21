@@ -65,6 +65,22 @@ jobs:
       - name: Root, Track A Console & Corporate Web Test Suite
         run: npm test
 
+      - name: Track A Corporate Web Lockfile Build & Tests
+        working-directory: apps/corporate-web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Track A Enterprise Console Lockfile Build & Tests
+        working-directory: apps/console
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+          npm run build
+
       - name: Python Sovereign API Unit Test Suite
         run: PYTHONPATH=services/api GOVSHIELD_TESTING=1 python3 -m unittest discover -s services/api/tests -t services/api
 
@@ -77,9 +93,9 @@ jobs:
       - name: Production Vite Build
         run: npm run build
 
-  # Stage 9-10: 7-Environment Helm Overlay Lint & Terraform IaC Validation
+  # Stage 9-10: 11-Overlay Helm Lint & Terraform IaC Validation
   iac-and-helm-validation:
-    name: 7-Env Helm Overlay Lint & Terraform Validate
+    name: 11-Overlay Helm Lint & Terraform Validate
     runs-on: ubuntu-latest
     needs: [security-audit]
     steps:
@@ -88,14 +104,26 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "1.9.8"
-      - name: Validate All 7 Environment Helm Overlays
+      - name: Validate All 11 Environment & Sovereign Helm Overlays
         run: |
+          set -euo pipefail
           helm lint infrastructure/helm/govshield-platform
-          for env in dev integration sectest staging pilot production dr; do
+          for env in dev integration sectest staging pilot production dr south-asia airgapped; do
             helm template "govshield-${env}" infrastructure/helm/govshield-platform \
               -f infrastructure/helm/govshield-platform/values.yaml \
               -f "infrastructure/helm/govshield-platform/values-${env}.yaml" > "/tmp/rendered-${env}.yaml"
           done
+          helm template govshield-gcc infrastructure/helm/govshield-platform \
+            -f infrastructure/helm/govshield-platform/values.yaml \
+            -f infrastructure/helm/govshield-platform/values-airgapped.yaml \
+            -f infrastructure/helm/govshield-platform/values-gcc.yaml > /tmp/rendered-gcc.yaml
+          helm template govshield-multidc infrastructure/helm/govshield-platform \
+            -f infrastructure/helm/govshield-platform/values.yaml \
+            -f infrastructure/helm/govshield-platform/values-production.yaml \
+            -f infrastructure/helm/govshield-platform/values-multidc.yaml > /tmp/rendered-multidc.yaml
+          ! grep -q '0\.0\.0\.0/0' /tmp/rendered-airgapped.yaml
+          ! grep -q '0\.0\.0\.0/0' /tmp/rendered-gcc.yaml
+          ! grep -q '0\.0\.0\.0/0' /tmp/rendered-multidc.yaml
       - name: Validate Sovereign Terraform Modules
         working-directory: infrastructure/terraform
         run: |
@@ -114,7 +142,7 @@ jobs:
           node-version: 22
       - run: npm ci --legacy-peer-deps
       - run: npm run build
-      - name: Run Playwright WCAG 2.2 AA & Portal Smoke Gate
+      - name: Start Ephemeral Production Smoke Server for E2E & DAST (DEF-008)
         run: |
           set -euo pipefail
           NODE_ENV=production \
@@ -123,13 +151,26 @@ jobs:
           GOVSHIELD_ATTESTATION_KEY="ci-e2e-attestation-key-minimum-32-chars-ok" \
           GOVSHIELD_METRICS_SCRAPE_TOKEN="ci-e2e-metrics-token-minimum-32-chars-ok" \
           PORT=3099 \
-          node server.ts &
+          nohup node server.ts </dev/null >/tmp/govshield-e2e.log 2>&1 &
           SERVER_PID=$!
-          trap 'kill -TERM "${SERVER_PID}" 2>/dev/null || true; wait "${SERVER_PID}" 2>/dev/null || true' EXIT
+          echo "${SERVER_PID}" > /tmp/govshield-e2e.pid
+          READY=0
           for i in $(seq 1 30); do
-            curl -sSf http://127.0.0.1:3099/api/health >/dev/null 2>&1 && break
+            if curl -sSf http://127.0.0.1:3099/api/health >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
             sleep 0.2
           done
+          if [[ "${READY}" -ne 1 ]]; then
+            echo "FATAL: Ephemeral smoke server failed to become ready on :3099" >&2
+            cat /tmp/govshield-e2e.log >&2 || true
+            kill -TERM "${SERVER_PID}" 2>/dev/null || true
+            exit 1
+          fi
+      - name: Run Playwright WCAG 2.2 AA & Portal Smoke Gate
+        run: |
+          set -euo pipefail
           npx --yes @playwright/test install chromium
           npx --yes -p @playwright/test -p @axe-core/playwright playwright test --config=playwright.config.ts
       - name: OWASP ZAP Baseline DAST Scan (Staging/Main Target)
@@ -139,6 +180,14 @@ jobs:
         with:
           target: 'http://127.0.0.1:3099/api/health'
           cmd_options: '-a -j'
+      - name: Stop Ephemeral Production Smoke Server
+        if: always()
+        run: |
+          if [[ -f /tmp/govshield-e2e.pid ]]; then
+            SERVER_PID="$(cat /tmp/govshield-e2e.pid)"
+            kill -TERM "${SERVER_PID}" 2>/dev/null || true
+            rm -f /tmp/govshield-e2e.pid
+          fi
 
   # Stage 13-14: k6 Performance & SLO Latency Benchmark Gate
   performance-slo-gate:

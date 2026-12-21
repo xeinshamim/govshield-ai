@@ -19,7 +19,7 @@ function severityTextClass(severity: AlertSeverity): string {
     case "medium":
       return "text-amber-300";
     case "low":
-      return "text-cyan-300";
+      return "text-emerald-400";
     default:
       return "text-slate-400";
   }
@@ -107,7 +107,7 @@ export function RulesInspector({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={dict.rules.searchPlaceholder}
-            className="w-full rounded-md border border-slate-700 bg-[#111827] py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none sm:w-72"
+            className="w-full rounded-md border border-slate-700 bg-[#111827] py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-[var(--accent-primary)] focus:outline-none sm:w-72"
           />
         </div>
       </div>
@@ -175,7 +175,7 @@ export function RulesInspector({
                     >
                       {dict.severities[rule.severity]}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-cyan-300">
+                    <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-emerald-400">
                       {rule.mitre_techniques.join(", ")}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">

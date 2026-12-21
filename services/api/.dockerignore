@@ -1,0 +1,16 @@
+# Track A Control Plane API / Correlator build-context exclusions
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.venv
+venv
+tests
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+.DS_Store

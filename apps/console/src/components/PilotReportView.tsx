@@ -142,7 +142,7 @@ export function PilotReportView({
                 onClick={() => setTrack(opt.id)}
                 className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
                   track === opt.id
-                    ? "bg-cyan-500/20 text-cyan-200"
+                    ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] ring-1 ring-[var(--border-strong)]"
                     : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
                 }`}
               >
@@ -155,7 +155,7 @@ export function PilotReportView({
             type="button"
             onClick={handleExportJson}
             disabled={!report || loading}
-            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{dict.pilots.exportJsonButton}</span>
@@ -202,13 +202,13 @@ export function PilotReportView({
 
       {!loading && report && (
         <>
-          <div className="flex items-start gap-2.5 rounded-lg border border-cyan-500/25 bg-cyan-950/15 px-4 py-3 text-xs text-cyan-200/90">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" aria-hidden="true" />
+          <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/25 bg-emerald-950/15 px-4 py-3 text-xs text-emerald-200/90">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
             <div>
               <div className="font-semibold text-slate-100">
                 {locale === "bn" ? report.track.title_bn : report.track.title_en}
               </div>
-              <p className="mt-0.5 text-cyan-200/80">
+              <p className="mt-0.5 text-emerald-200/80">
                 {locale === "bn"
                   ? report.certification_disclaimer_bn
                   : report.certification_disclaimer_en}
@@ -221,7 +221,7 @@ export function PilotReportView({
               {
                 label: dict.pilots.kpiLabels.triageRate,
                 value: `${report.kpis.triage_completion_rate_pct}%`,
-                accent: "text-cyan-300",
+                accent: "text-emerald-400",
               },
               {
                 label: dict.pilots.kpiLabels.totalAlerts,
@@ -265,7 +265,7 @@ export function PilotReportView({
             <section className="lg:col-span-7 rounded-lg border border-slate-800 bg-[#111827] p-5">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <h2 className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-                  <ClipboardCheck className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+                  <ClipboardCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                   <span>{dict.pilots.gateHeading}</span>
                 </h2>
                 <span
@@ -308,7 +308,7 @@ export function PilotReportView({
               <ul className="space-y-2.5 text-xs text-slate-300">
                 {report.track.alignment_frameworks.map((item) => (
                   <li key={item} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" aria-hidden="true" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
                     <span>{item}</span>
                   </li>
                 ))}

@@ -205,7 +205,7 @@ export function ComplianceLicensingView({
                 onClick={() => setRegion(opt.id)}
                 className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
                   region === opt.id
-                    ? "bg-cyan-500/20 text-cyan-200"
+                    ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] ring-1 ring-[var(--border-strong)]"
                     : "text-slate-400 hover:bg-slate-800 hover:text-slate-200"
                 }`}
               >
@@ -218,7 +218,7 @@ export function ComplianceLicensingView({
             type="button"
             onClick={handleExportJson}
             disabled={!pack || loading}
-            className="inline-flex items-center gap-1.5 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{dict.compliance.exportJsonButton}</span>
@@ -257,16 +257,16 @@ export function ComplianceLicensingView({
 
       {!loading && pack && (
         <>
-          <div className="flex items-start gap-2.5 rounded-lg border border-cyan-500/25 bg-cyan-950/15 px-4 py-3 text-xs text-cyan-200/90">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-cyan-400" aria-hidden="true" />
+          <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/25 bg-emerald-950/15 px-4 py-3 text-xs text-emerald-200/90">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
             <div>
               <div className="font-semibold text-slate-100">
                 {locale === "bn" ? pack.region.title_bn : pack.region.title_en} ·{" "}
-                <span className="font-mono-tabular text-cyan-300">
+                <span className="font-mono-tabular text-emerald-400">
                   {pack.region.default_timezone}
                 </span>
               </div>
-              <p className="mt-0.5 text-cyan-200/80">
+              <p className="mt-0.5 text-emerald-200/80">
                 {locale === "bn"
                   ? pack.certification_disclaimer_bn
                   : pack.certification_disclaimer_en}
@@ -279,7 +279,7 @@ export function ComplianceLicensingView({
               <div className="text-xs text-slate-400">
                 {dict.compliance.summaryLabels.readinessScore}
               </div>
-              <div className="font-mono-tabular mt-2 text-2xl font-semibold text-cyan-300">
+              <div className="font-mono-tabular mt-2 text-2xl font-semibold text-emerald-400">
                 {pack.summary.readiness_score_pct}%
               </div>
             </div>
@@ -322,7 +322,7 @@ export function ComplianceLicensingView({
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <section className="lg:col-span-7 rounded-lg border border-slate-800 bg-[#111827] p-5">
               <h2 className="flex items-center gap-2 border-b border-slate-800 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
-                <FileCheck2 className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+                <FileCheck2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                 <span>{dict.compliance.controlsHeading}</span>
               </h2>
               <ul className="mt-3 divide-y divide-slate-800/70 text-xs">
@@ -330,7 +330,7 @@ export function ComplianceLicensingView({
                   <li key={ctrl.control_id} className="py-3 space-y-1">
                     <div className="flex items-center justify-between gap-3">
                       <span className="font-semibold text-slate-100">
-                        <span className="font-mono-tabular text-cyan-300 mr-2">
+                        <span className="font-mono-tabular text-emerald-400 mr-2">
                           {ctrl.control_id}
                         </span>
                         {locale === "bn" ? ctrl.title_bn : ctrl.title_en}
@@ -353,7 +353,7 @@ export function ComplianceLicensingView({
 
             <section className="lg:col-span-5 rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-4">
               <h2 className="flex items-center gap-2 border-b border-slate-800 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
-                <KeyRound className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+                <KeyRound className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                 <span>{dict.compliance.licenseHeading}</span>
               </h2>
 
@@ -363,12 +363,12 @@ export function ComplianceLicensingView({
                   onChange={(e) => setLicenseInput(e.target.value)}
                   rows={3}
                   placeholder={dict.compliance.licensePlaceholder}
-                  className="font-mono-tabular w-full rounded-md border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none"
+                  className="font-mono-tabular w-full rounded-md border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-[var(--accent-primary)] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={verifyingLicense || !licenseInput.trim()}
-                  className="w-full rounded-md bg-cyan-500 px-3 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full rounded-md bg-[var(--accent-primary)] px-3 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {verifyingLicense
                     ? dict.compliance.verifyingButton

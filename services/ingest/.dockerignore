@@ -1,0 +1,11 @@
+# Track A Go Telemetry Ingest Gateway build-context exclusions
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.log
+*.out
+govshield-ingest
+.DS_Store

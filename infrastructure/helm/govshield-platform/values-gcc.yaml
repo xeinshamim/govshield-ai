@@ -21,5 +21,5 @@ api:
   replicaCount: 3
   env:
     aiProvider: "vllm"
-    aiBaseUrl: "http://govshield-llm:8000"
+    aiBaseUrl: "https://govshield-llm:8000"
     aiAllowedHosts: "127.0.0.1,localhost,govshield-llm,vllm"

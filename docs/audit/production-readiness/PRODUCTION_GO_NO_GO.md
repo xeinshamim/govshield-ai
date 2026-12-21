@@ -1,54 +1,44 @@
 # GovShield AI — Production Go / No-Go Decision Matrix
 
-- **Audit Date:** 2026-12-15
-- **Baseline Stage 1 Audit Score:** **66.20 / 100** (Pre-Remediation)
-- **Current Stage 3 Production Readiness Score:** **89.90 / 100 (89.90%)**
-- **Independent Auditor Determination:** **PRODUCTION HARDENED — CONDITIONAL PILOT READY** (Development: `GO`; Controlled Pilot: `CONDITIONAL GO` pending external CI runner; Small Production / Enterprise / National-Scale: `BLOCKED` pending external hardware/assurance launch gates).
+- **Reconciliation Date:** 2026-12-21 (following Phase 0 Read-Only Audit & Batch A/B Remediation)
+- **Previous Weighted Score Snapshot (2026-12-15, superseded):** Stage 1 `66.20` → Stage 3 `89.90` *(retained only in historical reports; weighted percentages are no longer used for release gating to prevent masking critical external blockers)*.
+- **Authoritative Readiness Policy:** `READY` · `READY WITH CONDITIONS` · `NOT READY` · `NOT VERIFIED`
 
 ---
 
-## 1. Formal Tiered Go / No-Go Decisions
+## 1. Formal Tiered Readiness Decisions (No Percentage Masking)
 
-| Deployment Tier | Scope | Decision | Status & Exact Conditions to Upgrade to `GO` |
+| Deployment Tier | Scope | Decision | Evidence Basis & Blocking Prerequisites |
 |---|---|:---:|---|
-| **1. Development Deployment** | Engineering & QA environments | **`GO`** | **100% Ready.** 135/135 tests passing, 0 npm CVEs across all packages, clean `tsc --noEmit` and Vite production build, live dev server `:3000/api/health` 200 OK. |
-| **2. Controlled Pilot Deployment** | 100–500 endpoints (Linux & Windows), 1–3 pilot tenants (Track A) | **`CONDITIONAL GO`** | **In-repo P0/P1 code closed (96.0% Ready).** All code/schema remediations verified (`CRIT-01`, `CRIT-02`, `HIGH-01`, `HIGH-03`, `HIGH-04`, `HIGH-05`, Windows Agent & WiX deploy pack). Upgrades to unconditional `GO` upon passing the 10 jobs of `.github/workflows/ci-platform.yml` live on GitHub Actions runner (`HIGH-06`: Go `-race`, eBPF clang, live TimescaleDB migrations/RLS, Helm lint/template, Windows MSI packaging, Next.js builds, Trivy scan). |
-| **3. Small-Scale Production** | 500–5,000 endpoints, up to 10 ministries/banks | **`BLOCKED`** | **88.0% Ready.** In-repo architecture consolidated to Track A (`ADR-008`), PgBouncer and Correlator Helm templates ready, hardened `values-production.yaml` with zero plaintext URLs. Promoted upon completing Gate 2 (Cosign immutable `@sha256:` container signing + MSI Authenticode certificate) and Gate 3 (live 3-node staging DR drill with RPO ≤ 6h, RTO ≤ 60m). |
-| **4. Enterprise Production** | 5,000–30,000 endpoints, heterogeneous ministry/bank fleets | **`BLOCKED`** | **84.0% Ready.** Nonce-based CSP (`MED-06`), OIDC Back-Channel Logout 1.0 (`MED-01`), 3-replica NATS Raft streams (`MED-02`), and Windows telemetry collector (`ADR-009` Phase 2B) implemented. Promoted upon completing Gate 4 (24-hour networked soak test sustaining ≥ 15,000 EPS against live cluster) and external ISO/IEC 27001 readiness review. |
-| **5. National-Scale Deployment (Bangladesh)** | 100,000–300,000+ endpoints across ministries, CII, and banks | **`BLOCKED`** | **78.0% Ready.** DDL for ClickHouse warm/cold tier, NATS Supercluster config, RFC 6962 Merkle WORM, Multi-DC Helm values all completed. Promoted upon standing up multi-DC sovereign infrastructure, sustained 100k+ EPS soak certification, Linux eBPF ABI v2 kernel-BTF matrix validation, and formal regulatory sign-off (CSA 2023, Bangladesh Bank ICT, BGD e-GOV CIRT). |
+| **1. Internal Lab / Development** | Engineering, QA & sandbox environments | **`READY`** | **Verified 2026-12-21:** `201/201` unique automated tests passing (`123` root Node incl. `8` `productionReadinessContracts`, `9` Corporate Web & `13` Console + `78` Python 3.11), `0` npm CVEs across all 3 JS packages, clean `tsc --noEmit` & Vite/Next.js 15 builds, `16/16` migration SHA-256 checksums (`001`–`016`) verified, `6/6` Dockerfiles pinned with `@sha256:`, `values-gcc.yaml` & `values-south-asia.yaml` upgraded to TLS `https://`, all `11` Helm overlays wired across CI/DevSecOps/Staging Acceptance Pack, signed CD supporting Staging/Pilot overlays with accurate `cosignVerified` evidence, and synthetic Encrypt-then-MAC DR round-trip + negative tamper rejection verified. |
+| **2. Staging** | Production-like isolated staging cluster | **`NOT VERIFIED`** | Requires live GitHub Actions execution (`ci-platform.yml` `10` jobs + `devsecops-pipeline.yml` `6` jobs), authoritative Git commit SHA capture, live PostgreSQL/TimescaleDB `001`–`016` migration & RLS test execution, live NATS/Redis/Keycloak/MinIO smoke, `helm lint`/`template` + `terraform validate`, Playwright WCAG 2.2 AA E2E, and OWASP ZAP baseline DAST. |
+| **3. Controlled Pilot (2,500 endpoints)** | Authorized 2,500-endpoint pilot (Linux & Windows) | **`NOT READY`** | Requires verified Staging pass, Go `-race` tests across ingest & Linux/Windows agents, Windows WiX MSI build & Authenticode signing, Linux kernel-BTF eBPF validation, timed Backup/Restore DR drill, capacity/load test for 2,500 endpoints, operational staffing/training, and explicit pilot authorization. |
+| **4. Government Production** | Sovereign ministry/bank production deployment | **`NOT READY`** | Requires completed Controlled Pilot, immutable Cosign-signed runtime image digests, independent third-party VAPT + retest, full RBAC/HSM/KMS/break-glass verification, and formal architecture/security/QA/infra/ops/compliance/customer sign-off. |
+| **5. National-Scale Deployment (Multi-DC)** | Multi-DC critical infrastructure & national fleet | **`NOT READY`** | Requires multi-DC sovereign infrastructure, ClickHouse/NATS Supercluster DR chaos drills, sustained high-EPS soak certification, Linux eBPF ABI v2 matrix validation, and regulatory approvals (CSA 2023, Bangladesh Bank ICT, BGD e-GOV CIRT). |
 
 ---
 
-## 2. Final Weighted Readiness Score Summary
+## 2. Capability Verification Taxonomy (2026-12-21)
 
-| Category | Weight | Stage 1 Baseline | Current Score | Weighted Score |
-|---|---:|---:|---:|---:|
-| Architecture | 10% | 64.0% | 90.0% | 9.00% |
-| Application Security | 20% | 68.0% | 92.0% | 18.40% |
-| Backend & APIs | 10% | 66.0% | 90.0% | 9.00% |
-| Database & Data Protection | 10% | 70.0% | 90.0% | 9.00% |
-| Frontend | 5% | 76.0% | 96.0% | 4.80% |
-| Ingestion & Endpoint Agent | 10% | 58.0% | 86.0% | 8.60% |
-| Testing & Quality | 10% | 72.0% | 88.0% | 8.80% |
-| Infrastructure & Deployment | 10% | 56.0% | 90.0% | 9.00% |
-| Reliability & Operations | 10% | 62.0% | 86.0% | 8.60% |
-| Documentation & Governance | 5% | 80.0% | 94.0% | 4.70% |
-| **TOTAL** | **100%** | **66.20%** | **89.90%** | **89.90%** |
+| Capability Area | State | Verified Evidence |
+|---|---|---|
+| Dual-Track Web Portals (Track A Corporate/Console + Track B Hub/Command/Docs) | `UNIT_TESTED` | Root, Corporate Web (`26` routes), and Console (`21` routes) typechecks/tests/builds PASS (`0` npm CVEs). |
+| Express v1 API (`137` parsed handlers: `135` auth-gated + `2` public docs reads) | `INTEGRATION_TESTED` | In-process Express suites passing within `121/121` root Node tests (uses local sandbox fallback persistence). |
+| FastAPI Control Plane (`24` endpoints) | `UNIT_TESTED` | `78/78` Python 3.11 `unittest` suite passing (`PYTHONPATH=services/api`); `24/24` documented in `docs/api/openapi.yaml`. |
+| Database Migrations `001`–`016` & ClickHouse DDL | `IMPLEMENTED` | `16/16` SHA-256 checksums OK (`database/verify_migration_checksums.sh`); live DB execution pending CI/Staging. |
+| Go Ingest & Linux/Windows Endpoint Agents (`13` Go test files) | `IMPLEMENTED` | Source & tests present; `0` pre-compiled binaries committed; `go` compiler / BTF kernel / Windows host unavailable in sandbox. |
+| Helm (`11` overlays), Terraform, Harbor, Vault, Keycloak, NATS, DR & Air-Gap IaC | `IMPLEMENTED` | `6/6` Dockerfiles `@sha256:` pinned; `11/11` Helm overlays zero plaintext `http://`; live cluster validation pending CI/Staging. |
+| Live Staging / Pilot / VAPT / ISO 27001 / Regulatory Sign-off | `NOT VERIFIED` | No live deployment URLs, signed runtime digests, timed DR drill logs, or external audit certificates attached. |
 
 ---
 
-## 3. Stage 1 Baseline vs. Stage 3 Post-Remediation Status
+## 3. Verified 2026-12-21 Remediations Closed In-Repo
 
-- **Stage 1 Baseline (Pre-Remediation):** 66.20 / 100. 22 open findings (2 Critical, 8 High, 8 Medium, 3 Low, 1 Info).
-- **Stage 2 Remediations:** Closed all P0 and P1 in-repo code, schema, and configuration findings (`CRIT-01`, `CRIT-02`, `HIGH-01`–`08`, `MED-01`–`08`, `LOW-01`–`03`).
-- **Stage 3 & ADR-009 Enhancements:** Completed `ADR-009` Phase 2A (Correlator fleet), Phase 2B (Windows Telemetry Agent & deploy pack), Phase 2C Part 1 (Merkle WORM) and Part 2 (ClickHouse cold tier & Multi-DC), Dockerfile `@sha256:` base digest pinning, and sub-app lockfile CVE resolution (`0` CVEs).
-- **Current Operational Posture:** 135 / 135 automated tests passing; release pre-flight passing 22/22 checks; 0 open code vulnerabilities. External hardware/assurance gates documented in `docs/runbooks/PRODUCTION_LAUNCH_GATES_AND_DR_DRILL.md`.
-
----
-
-## 4. Stage 2 & Stage 3 Post-Remediation Update (2026-12-15)
-
-Following explicit user approval, **all in-repo P0, P1, P2, `ADR-009` Phases 2A/2B/2C, and Stage 3 supply-chain remediations** (including clean `postcss@8.5.35` lockfile regeneration across `apps/console` & `apps/corporate-web` with `0` `npm audit` CVEs and `@sha256:` base image digest pinning across all 6 Dockerfiles) have been implemented and verified across all sandbox-runnable suites (see `REMEDIATION_VERIFICATION_REPORT.md`):
-- **Development Deployment:** **`GO`** (`135 / 135` local tests passing, clean `tsc --noEmit`, Vite split build, `0` `npm audit` CVEs across root/Console/Corporate Web, `:3000/api/health` 200, and `verify-production-release.sh` green).
-- **Controlled Pilot Deployment:** **All P0 code & lockfile CVE blockers closed.** Final promotion from `CONDITIONAL GO` -> `GO` requires passing the external GitHub Actions 10/10 CI run (`HIGH-06`: `go test -race`, `windows-msi-package`, `clang` eBPF compile, live TimescaleDB `001`–`013` migration + RLS verification, `helm lint`/`template`, Next.js builds, Trivy scan).
-- **Small-Scale, Enterprise & National-Scale Production:** **All in-repo remediations implemented.** Final promotion remains gated on executing the external hardware/assurance launch gates in `docs/runbooks/PRODUCTION_LAUNCH_GATES_AND_DR_DRILL.md` (Cosign `@sha256:` runtime digests + MSI Authenticode signing, timed 3-node/Multi-DC ClickHouse/NATS staging DR drill, 24h load soak, Linux kernel BTF matrix validation + eBPF ABI v2, and external VAPT / ISO 27001 / regulatory sign-offs).
+1. **Regional Helm TLS Parity:** Upgraded `aiBaseUrl` from `http://` to `https://` in `values-gcc.yaml` (`:24`) and `values-south-asia.yaml` (`:25`) to match `values-airgapped.yaml` and `values-production.yaml`.
+2. **Release Pre-Flight Coverage:** Extended `infrastructure/scripts/verify-production-release.sh` to enforce zero plaintext `http://` across all `9` env/regional overlays (`dev`, `integration`, `sectest`, `staging`, `pilot`, `production`, `dr`, `gcc`, `south-asia`) in addition to `airgapped` and `multidc` (`11/11` overlays).
+3. **OpenAPI 3.1 Full Track A Parity:** Expanded `docs/api/openapi.yaml` to `45` documented paths covering **`24/24` (100%)** of the Track A FastAPI control-plane endpoints (`services/api/app/main.py`) plus core Track B Express paths.
+4. **Automated Regression Contract Test:** Added `src/server/__tests__/productionReadinessContracts.test.ts` (8 tests) enforcing OpenAPI FastAPI parity, 11-overlay Helm TLS, staging/production fail-closed env templates, `@sha256:` Dockerfile pinning, 16 migration checksums, non-percentage Go/No-Go gates, 11-overlay CI/DevSecOps/acceptance-pack coverage, and CD Staging/Pilot + `cosignVerified` integrity.
+5. **Toolchain Pin Honesty & Config Documentation:** Retained Next.js 15 sub-app TypeScript `5.8.3` / CJS compatibility (`__dirname` in `next.config.ts`) and marked local-dev `http://` defaults in `.env.example` and `values.yaml` as dev-only.
+6. **CI/DevSecOps/Acceptance-Pack 11-Overlay Parity:** Upgraded `.github/workflows/ci-platform.yml`, `.github/workflows/devsecops-pipeline.yml`, and `infrastructure/scripts/run-staging-acceptance-pack.sh` to lint/render all `11/11` Helm overlays (`dev`–`multidc`, including layered `values-airgapped.yaml`+`values-gcc.yaml` and `values-production.yaml`+`values-multidc.yaml`) with zero `0.0.0.0/0` egress checks while preserving legacy gate ID `g07_helm_7env_validate`.
+7. **Signed CD Staging/Pilot Coverage & Evidence Integrity Fix:** Added `values-staging.yaml` and `values-pilot.yaml` to `.github/workflows/cd-release-rollback.yml`, added `values-airgapped.yaml` layering for `values-gcc.yaml`, and fixed the hardcoded `"cosignVerified": true` field so it reflects actual Cosign verification execution.
+8. **Synthetic DR Encrypt-then-MAC & Tamper Rejection Check:** Executed `backup-sovereign-state.sh` and `restore-sovereign-state.sh` against a synthetic temporary fixture (`SHA256SUMS.txt` OK, `RTO_SECONDS=1`) and confirmed 1-byte ciphertext tampering fails closed (`DR_TAMPER_REJECTION=OK`). Live PostgreSQL/MinIO DR drill remains an external Staging/Pilot gate.

@@ -22,5 +22,5 @@ api:
   replicaCount: 3
   env:
     aiProvider: "ollama"
-    aiBaseUrl: "http://govshield-ollama:11434"
+    aiBaseUrl: "https://govshield-ollama:11434"
     aiAllowedHosts: "127.0.0.1,localhost,govshield-ollama,govshield-llm"

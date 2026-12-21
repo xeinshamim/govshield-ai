@@ -304,10 +304,29 @@ export interface ResourceDocument {
   title: BiText;
   summary: BiText;
   targetPath: string;
+  downloadFilename?: string;
   ctaLabel: BiText;
 }
 
 export const RESOURCE_LIBRARY: ResourceDocument[] = [
+  {
+    id: 'res-architecture-whitepaper-pdf',
+    category: 'architecture',
+    categoryLabel: { bn: 'আর্কিটেকচার হোয়াইটপেপার', en: 'Architecture Whitepaper' },
+    format: 'PDF · 6 Pages · v2.0',
+    updated: 'Dec 2026',
+    title: {
+      bn: 'GovShield AI সার্বভৌম আর্কিটেকচার হোয়াইটপেপার (ডাউনলোডযোগ্য PDF)',
+      en: 'GovShield AI Sovereign Architecture Whitepaper (Downloadable PDF)',
+    },
+    summary: {
+      bn: 'Z1–Z4 ট্রাস্ট জোন, eBPF/Windows কালেক্টর, PostgreSQL RLS, RFC 6962 WORM, প্যাসিভ OT ইন্টারলক, PQC রেডিনেস ও কমপ্লায়েন্স রোডম্যাপসহ পূর্ণাঙ্গ কারিগরি নথি।',
+      en: 'Complete technical reference covering Z1–Z4 trust zones, eBPF & passive Windows collectors, PostgreSQL RLS, RFC 6962 WORM, passive OT HTTP 403 interlocks, PQC posture, and Gate 3 roadmap.',
+    },
+    targetPath: '/whitepapers/GovShield-AI-Architecture-Whitepaper.pdf',
+    downloadFilename: 'GovShield-AI-Architecture-Whitepaper.pdf',
+    ctaLabel: { bn: 'হোয়াইটপেপার PDF ডাউনলোড করুন', en: 'Download Whitepaper PDF' },
+  },
   {
     id: 'res-arch-overview',
     category: 'architecture',

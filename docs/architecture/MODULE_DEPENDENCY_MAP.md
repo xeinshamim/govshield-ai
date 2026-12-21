@@ -44,7 +44,7 @@
 | `agents/linux-endpoint` | Go 1.23 + C (`libbpf` CO-RE) | Linux kernel `>= 5.8` BTF (`tracepoint/sched_process_exec`, `connect`) | `services/ingest:8081` (mTLS) | DaemonSet / Host systemd |
 | `agents/windows-endpoint` | Go 1.23 (WiX v4 MSI) | Windows Event Log / Sysmon XML (`sysmon-passive-config.xml`), local FIM | `services/ingest:8081` (mTLS) | Windows GPO / MSI `LocalService` |
 | `services/ingest` | Go 1.23 | NATS JetStream (`:4222`), Client SPIFFE mTLS CA | `nats-consumer` / `govshield-correlator` | Public ingress `:8081`, internal `:9091` |
-| `services/api` | Python 3.11 + FastAPI | PgBouncer/TimescaleDB (`001`–`013`), Redis (JTI/SID + RL), NATS, Keycloak JWKS, ClickHouse | `apps/console` BFF, Prometheus `:8000/metrics` | API (`NATS_CONSUMER=false`) + Correlator (`:9092`) |
+| `services/api` | Python 3.11 + FastAPI | PgBouncer/TimescaleDB (`001`–`016`), Redis (JTI/SID + RL), NATS, Keycloak JWKS, ClickHouse | `apps/console` BFF, Prometheus `:8000/metrics` | API (`NATS_CONSUMER=false`) + Correlator (`:9092`) |
 | `apps/console` | Next.js 15 + React 19 | Keycloak OIDC PKCE, `services/api` (`:8000`), AES-256-GCM cookie secret | SOC Analysts, Forensic Leads, CISOs | Internal VPN / Zero-Trust Ingress |
 | `apps/corporate-web` | Next.js 15 + React 19 | Optional SMTP relay (`/api/contact` fail-closed `503`) | Public internet users (`bn`/`en`) | Public DMZ isolated from SOC plane |
 | `src/` + `server.ts` | TypeScript + Node 22 + Express | Firebase Auth + Firestore (`firestore.rules`), Express `/api/v1/*` | Hybrid Command Portal (`/command`, `/console`, `/docs`) | Root workspace SPA + API |
@@ -55,5 +55,6 @@
 ## 3. Security & Governance Boundaries
 
 1. **Public vs. Privileged Network Isolation:** `apps/corporate-web` has zero network access to TimescaleDB, NATS JetStream, Redis, or ClickHouse.
-2. **Database Tenant Isolation:** Every multi-tenant PostgreSQL table uses Row-Level Security (`013_fix_migration_010_rls_and_guc.sql` with explicit `WITH CHECK`); ClickHouse enforces `ROW POLICY govshield_tenant_isolation`.
+2. **Database Tenant Isolation:** Every multi-tenant PostgreSQL table uses `FORCE ROW LEVEL SECURITY` with explicit `USING` and `WITH CHECK` policies (`001`–`016`, non-superuser `NOBYPASSRLS` role `govshield_app`); ClickHouse enforces `ROW POLICY govshield_tenant_isolation`.
 3. **Human Accountability Gate:** AI Rule Builder & Forensic Studio outputs are strictly advisory. Rule publication, SOAR playbooks, and endpoint isolation require 4-eyes MFA-verified human approval.
+4. **Canonical Companion Document:** See `docs/architecture/ARCHITECTURE_AND_DEPENDENCY_MAP.md` for full verification status taxonomy.

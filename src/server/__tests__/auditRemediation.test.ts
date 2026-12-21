@@ -10,6 +10,7 @@ import {
 } from '../authMiddleware.ts';
 import {
   listMasterDocsCatalog,
+  listPublicMasterDocsCatalog,
   loadAllowlistedDocument,
   loadRestrictedDocument,
 } from '../docsService.ts';
@@ -165,6 +166,17 @@ test('HIGH-03: docsService blocks unauthenticated public loading of restricted i
   // Public README remains publicly loadable
   const publicReadme = loadAllowlistedDocument('readme');
   assert.ok(publicReadme !== null);
+
+  // Public catalog omits internal filePath for restricted entries while preserving all 23 docs
+  const publicCatalog = listPublicMasterDocsCatalog();
+  assert.equal(publicCatalog.length, catalog.length);
+  for (const item of publicCatalog) {
+    if (item.restricted) {
+      assert.equal(item.filePath, undefined, `Restricted doc ${item.docId} must not disclose filePath`);
+    } else {
+      assert.ok(item.filePath, `Public doc ${item.docId} should preserve filePath`);
+    }
+  }
 });
 
 test('HIGH-05 & HIGH-10: sovereignAiGateway uses valid model ID, blocks cloud metadata IPs, and neutralizes delimiter escapes', () => {

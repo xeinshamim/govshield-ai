@@ -7,6 +7,10 @@ import { Menu, Monitor, Moon, Sun, X } from 'lucide-react';
 import { GovShieldMark } from '@/components/ui/GovShieldMark';
 import { SITE_BRAND } from '@/content/siteContent';
 import { switchLocalePath, type SiteLocale } from '@/lib/i18n';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
+
+const CANONICAL_THEME_KEY = 'govshield_theme_mode';
+const LEGACY_CORPORATE_THEME_KEY = 'govshield_corporate_theme';
 
 interface SiteHeaderProps {
   locale: SiteLocale;
@@ -20,6 +24,7 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
   const resolvedTheme = themePref === 'system' ? systemTheme : themePref;
   const bn = locale === 'bn';
   const prefix = `/${locale}`;
+  const mobileNavRef = useFocusTrap<HTMLElement>(mobileOpen, () => setMobileOpen(false));
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -29,7 +34,9 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
     try {
       const media = window.matchMedia('(prefers-color-scheme: dark)');
       setSystemTheme(media.matches ? 'dark' : 'light');
-      const saved = window.localStorage.getItem('govshield_corporate_theme');
+      const saved =
+        window.localStorage.getItem(CANONICAL_THEME_KEY) ||
+        window.localStorage.getItem(LEGACY_CORPORATE_THEME_KEY);
       if (saved === 'light' || saved === 'dark' || saved === 'system') {
         setThemePref(saved);
       }
@@ -45,7 +52,8 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
     document.documentElement.dataset.theme = resolvedTheme;
     document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
     try {
-      window.localStorage.setItem('govshield_corporate_theme', themePref);
+      window.localStorage.setItem(CANONICAL_THEME_KEY, themePref);
+      window.localStorage.setItem(LEGACY_CORPORATE_THEME_KEY, themePref);
     } catch {
       // Ignore storage restrictions
     }
@@ -54,14 +62,6 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
 
   const primaryNav = [
     { href: `${prefix}/platform`, label: bn ? 'প্ল্যাটফর্ম' : 'Platform' },
@@ -212,9 +212,13 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
             className="fixed inset-0 top-16 z-30 bg-slate-950/60 backdrop-blur-[1px] lg:hidden"
           />
           <nav
+            ref={mobileNavRef}
             id="mobile-primary-nav"
+            role="dialog"
+            aria-modal="true"
+            tabIndex={-1}
             aria-label={bn ? 'মোবাইল নেভিগেশন' : 'Mobile navigation'}
-            className="relative z-40 lg:hidden bg-[var(--surface-elevated)] gs-card-elevated border-b border-[var(--border-subtle)] px-4 py-4 space-y-1 shadow-xl"
+            className="relative z-40 lg:hidden bg-[var(--surface-elevated)] gs-card-elevated border-b border-[var(--border-subtle)] px-4 py-4 space-y-1 shadow-xl max-h-[calc(100dvh-4rem)] overflow-y-auto gs-safe-bottom focus:outline-none"
           >
             {[
               ...primaryNav,
@@ -270,13 +274,13 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
                       aria-pressed={active}
                       aria-label={opt.label}
                       title={opt.label}
-                      className={`inline-flex items-center justify-center rounded min-w-[36px] min-h-[36px] text-xs transition-colors cursor-pointer ${
+                      className={`inline-flex items-center justify-center rounded min-w-[44px] min-h-[44px] text-xs transition-colors cursor-pointer ${
                         active
                           ? 'bg-[var(--surface)] text-[var(--text-primary)] ring-1 ring-[var(--border-subtle)]'
                           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Icon className="w-4 h-4" aria-hidden="true" />
                     </button>
                   );
                 })}

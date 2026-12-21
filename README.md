@@ -93,13 +93,20 @@ npm run start
 12. **`docs/TESTING.md`** — Automated testing strategy, security assertions, and clean-checkout CI execution.
 13. **`docs/OPERATIONAL_RUNBOOKS.md`** & **`docs/runbooks/PRODUCTION_LAUNCH_GATES_AND_DR_DRILL.md`** — Standard Operating Procedures (SOPs) for SOC triage, 4-Eyes SOAR, break-glass, key rotation, and production launch/DR drills.
 14. **`docs/TROUBLESHOOTING.md`** — Diagnostic procedures for port conflicts, auth failures, Redis rate limits, and restore drills.
-15. **`docs/adr/`** — Architecture Decision Records (`ADR-001` through `ADR-008`, `ADR-013`).
+15. **`docs/adr/`** & **`docs/architecture/adrs/`** — Architecture Decision Records (`ADR-001`–`006`, `ADR-008`, `ADR-009`, `ADR-013`, `ADR-014`, `ADR-015`, `ADR-016`, `ADR-017`).
 
-### Additional Reference Guides
+### Additional Reference Guides & Indexed Records
 - `apps/corporate-web/README.md` — Dedicated Next.js corporate app guide
-- `IMPLEMENTATION_PLAN.md` — Enterprise Roadmap & Acceptance Gates
-- `PROJECT_STATUS.md` — Evidence-Linked Gate & Verification Ledger
-- `CHANGELOG.md` — Versioned Release History
-- `HANDOVER.md` — Engineering Phase Handover
-- `security/RBAC_MATRIX.md` & `security/STRIDE_THREAT_MODEL.md` — Authorization matrix & threat model
+- `IMPLEMENTATION_PLAN.md` & `MASTER_ROADMAP.md` — Enterprise roadmap & acceptance gates
+- `PROJECT_STATUS.md` — Evidence-linked gate & verification ledger (canonical readiness status)
+- `CHANGELOG.md` — Versioned release history
+- `HANDOVER.md` — Engineering phase handover
+- `security_spec.md` — Firestore security invariants (Phases 1–8) & adversarial payloads
+- `security/RBAC_MATRIX.md`, `security/STRIDE_THREAT_MODEL.md` & `docs/security/SECURITY_CONTROL_MATRIX.md` — Authorization matrix, threat model & security controls
+- `docs/architecture/API_AND_ROUTE_INVENTORY.md` — Consolidated API & route inventory
+- `docs/deployment/CONTAINER_AND_RELEASE_GUIDE.md` — Container build & release guide
+- `docs/governance/AI_AND_SECURITY_GOVERNANCE.md` — AI & security governance controls
+- `docs/testing/TEST_EXECUTION_REPORT.md` — Historical test execution record
+- `docs/production/` (`BASELINE_AUDIT.md`, `PRODUCTION_READINESS_GATES.md`, `FINAL_ACCEPTANCE_REPORT.md`) — Production baseline & gate archive
+- `docs/audit/` & `docs/audit/production-readiness/` (`EXECUTIVE_SUMMARY.md`, `PRODUCTION_GO_NO_GO.md`, `REMEDIATION_REGISTER.md`, `REPOSITORY_BASELINE_AUDIT.md`, `VERIFICATION_EVIDENCE.md`, `CRITICAL_FINDINGS.md`, `PRODUCTION_READINESS_REPORT.md`, and domain audits) — Complete engineering & security audit archive
 - `walkthrough.md` — Security Audit Remediation PoC & Verification Record

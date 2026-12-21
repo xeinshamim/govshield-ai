@@ -34,7 +34,7 @@ export function PlatformAdminView({
   const [submitting, setSubmitting] = useState(false);
 
   const isPrivilegedAdmin =
-    principal?.role === "platform_superadmin" || principal?.role === "agency_admin";
+    principal?.role === "platform_superadmin" || principal?.role === "tenant_admin";
 
   const loadKillSwitch = useCallback(async () => {
     setLoading(true);
@@ -134,7 +134,7 @@ export function PlatformAdminView({
           id="platform-admin-heading"
           className="mt-1 flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-100"
         >
-          <ShieldCheck className="h-5 w-5 text-cyan-400" aria-hidden="true" />
+          <ShieldCheck className="h-5 w-5 text-emerald-400" aria-hidden="true" />
           <span>
             {bn ? "প্ল্যাটফর্ম অ্যাডমিন ও AI কিল সুইচ" : "Platform Admin & AI Kill Switch"}
           </span>
@@ -210,7 +210,7 @@ export function PlatformAdminView({
                 ? "যেমন: সন্দেহজনক প্রম্পট ইনজেকশন বা বহির্গমন সুরক্ষার জন্য জরুরি বন্ধ..."
                 : "e.g., Emergency AI containment triggered during incident response..."
             }
-            className="w-full rounded-md border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none disabled:opacity-50"
+            className="w-full rounded-md border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-50"
           />
         </div>
 

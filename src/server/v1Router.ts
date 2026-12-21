@@ -49,7 +49,7 @@ import {
 } from './operationsService.ts';
 import {
   getRestrictedRunbooksForRoles,
-  listMasterDocsCatalog,
+  listPublicMasterDocsCatalog,
   loadAllowlistedDocument,
   loadRestrictedDocument,
 } from './docsService.ts';
@@ -5091,7 +5091,7 @@ v1Router.get('/docs/catalog', (req: AuthenticatedRequest, res: Response) => {
     environment: process.env.NODE_ENV === 'production' ? 'production' : 'sandbox-preview',
     fetchedAtIso: new Date().toISOString(),
     correlationId: req.correlationId,
-    documents: listMasterDocsCatalog(),
+    documents: listPublicMasterDocsCatalog(),
   });
 });
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { headers } from 'next/headers';
 import '@fontsource/hind-siliguri/400.css';
 import '@fontsource/hind-siliguri/500.css';
@@ -20,6 +20,16 @@ export const dynamic = 'force-dynamic';
 
 const siteOrigin = getSiteUrl();
 const ogImageUrl = `${siteOrigin}${SITE_BRAND.ogImage}`;
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#080C14' },
+    { media: '(prefers-color-scheme: light)', color: '#F8FAFC' },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
@@ -80,7 +90,7 @@ export default async function RootLayout({
         />
         <script nonce={nonce} src="/theme-init.js" />
       </head>
-      <body className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] antialiased selection:bg-emerald-500/25 selection:text-[var(--text-primary)]">
+      <body className="min-h-dvh bg-[var(--background)] text-[var(--text-primary)] antialiased selection:bg-emerald-500/25 selection:text-[var(--text-primary)]">
         {children}
       </body>
     </html>

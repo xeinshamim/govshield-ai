@@ -13,6 +13,14 @@ info:
     - All protected routes fail closed with RFC 9457 `application/problem+json`.
     - Tenant isolation is enforced server-side via JWT claims and PostgreSQL `FORCE ROW LEVEL SECURITY`.
     - Privileged actions require MFA step-up and four-eyes separation of duties.
+
+    Dual-track API coverage note (verified 2026-12-21):
+    - This canonical OpenAPI 3.1 contract documents 45 paths, including 100% (24/24) of the Track A FastAPI Control Plane endpoints (`services/api/app/main.py`) plus the core governed Track B Express endpoints.
+    - Full implemented surface across the monorepo:
+      * Root Express v1 router (`src/server/v1Router.ts`): 137 parsed handlers (135 auth-gated via `requireVerifiedAuth`; 2 public read-only docs endpoints: `GET /api/v1/docs/catalog`, `GET /api/v1/docs/document`). Runtime summary schema is served at `GET /api/v1/openapi.json` (authenticated).
+      * Track A FastAPI Control Plane (`services/api/app/main.py`): 24 endpoints under `/api/v1/*` (100% documented below).
+      * Track A Console Next.js BFF (`apps/console/src/app/api/**`): 18 routes (6 auth, 11 console proxy, 1 health).
+      * Track A Corporate Web (`apps/corporate-web/src/app/api/**`): 2 routes (`/api/contact`, `/api/health`).
   contact:
     name: GovShield AI Sovereign Engineering
     email: security@govshield.gov.bd
@@ -479,6 +487,249 @@ paths:
           description: Vulnerability inventory
         "401":
           $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/health:
+    get:
+      tags: [Health & Observability]
+      summary: FastAPI control-plane health check
+      security: []
+      responses:
+        "200":
+          description: Service healthy
+
+  /api/v1/livez:
+    get:
+      tags: [Health & Observability]
+      summary: Kubernetes liveness probe
+      security: []
+      responses:
+        "200":
+          description: Process alive
+
+  /api/v1/readyz:
+    get:
+      tags: [Health & Observability]
+      summary: Kubernetes readiness probe (DB/NATS/Redis dependency check)
+      security: []
+      responses:
+        "200":
+          description: Service ready
+        "503":
+          description: Dependency unavailable
+
+  /api/v1/metrics:
+    get:
+      tags: [Health & Observability]
+      summary: Authenticated OpenMetrics / Prometheus scrape endpoint (v1 alias)
+      responses:
+        "200":
+          description: Plain-text Prometheus metrics
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/rules:
+    get:
+      tags: [Detection Engineering]
+      summary: List loaded sovereign Sigma detection rules
+      responses:
+        "200":
+          description: Rule catalog
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/events/ingest:
+    post:
+      tags: [SOC & SIEM Operations]
+      summary: Ingest validated OCSF telemetry event into the control-plane pipeline
+      responses:
+        "200":
+          description: Event accepted
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/alerts:
+    get:
+      tags: [SOC & SIEM Operations]
+      summary: List tenant-scoped security alerts
+      responses:
+        "200":
+          description: Alert list
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/alerts/{alert_id}/triage:
+    patch:
+      tags: [SOC & SIEM Operations]
+      summary: Update triage disposition and analyst notes for an alert
+      parameters:
+        - name: alert_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Alert triaged
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/events/stream:
+    get:
+      tags: [SOC & SIEM Operations]
+      summary: Authenticated SSE stream of tenant-scoped security events
+      responses:
+        "200":
+          description: Server-Sent Events stream
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/alerts/{alert_id}/analyze:
+    post:
+      tags: [SOC & SIEM Operations]
+      summary: Run advisory sovereign AI analysis for an alert (governed by AI kill switch)
+      parameters:
+        - name: alert_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Advisory analysis separating facts, hypotheses, and uncertainty
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/audit/logs:
+    get:
+      tags: [Digital Forensics & WORM]
+      summary: Query tenant-scoped tamper-evident audit logs
+      responses:
+        "200":
+          description: Paginated audit log records
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/audit/verify-chain:
+    get:
+      tags: [Digital Forensics & WORM]
+      summary: Verify SHA-256 WORM hash-chain integrity across audit logs
+      responses:
+        "200":
+          description: Chain verification result
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/audit/merkle/verify:
+    post:
+      tags: [Digital Forensics & WORM]
+      summary: Verify RFC 6962 Merkle inclusion proof for anchored audit batches
+      responses:
+        "200":
+          description: Merkle proof verification result
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/pilots/report:
+    get:
+      tags: [Governance, Policy & Risk]
+      summary: Generate controlled pilot readiness & KPI report
+      responses:
+        "200":
+          description: Pilot report payload
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/compliance/iso27001:
+    get:
+      tags: [Governance, Policy & Risk]
+      summary: Retrieve ISO/IEC 27001 Annex A evidence-pack alignment summary
+      responses:
+        "200":
+          description: Compliance evidence matrix summary
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/licensing/verify:
+    post:
+      tags: [Governance, Policy & Risk]
+      summary: Cryptographically verify sovereign platform license envelope
+      responses:
+        "200":
+          description: License verification status
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/approvals/requests:
+    post:
+      tags: [AI Kill Switch & Dual Control]
+      summary: Submit a four-eyes dual-control approval request
+      responses:
+        "200":
+          description: Approval request created
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/approvals/{approval_id}/decide:
+    post:
+      tags: [AI Kill Switch & Dual Control]
+      summary: Record independent approver decision on a dual-control request
+      parameters:
+        - name: approval_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Approval decision recorded
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/approvals/{approval_id}/execute:
+    post:
+      tags: [AI Kill Switch & Dual Control]
+      summary: Execute an approved dual-control action within its bound TTL
+      parameters:
+        - name: approval_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Action executed
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/auth/revoke:
+    post:
+      tags: [Identity & Session Security]
+      summary: Revoke active JWT / session identifier across API replicas
+      responses:
+        "200":
+          description: Token revoked
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/ai/kill-switch/global:
+    post:
+      tags: [AI Kill Switch & Dual Control]
+      summary: Toggle global AI emergency kill switch (MFA & dual-control enforced for reactivation)
+      responses:
+        "200":
+          description: Global AI kill switch updated
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/ai/kill-switch/scoped:
+    post:
+      tags: [AI Kill Switch & Dual Control]
+      summary: Toggle scoped AI kill switch (provider, model, feature, or agency)
+      responses:
+        "200":
+          description: Scoped AI kill switch updated
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
 
 components:
   securitySchemes:

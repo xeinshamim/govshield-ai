@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Check, Server } from 'lucide-react';
+import { ArrowRight, Check, FileDown, Server } from 'lucide-react';
 import {
   CORE_MODULES,
   ENGAGEMENT_MODELS,
@@ -277,6 +277,31 @@ export function HomeView({ locale }: HomeViewProps) {
             actionLabel={bn ? 'ডিপ্লয়মেন্ট ও পাইলট গাইড →' : 'Deployment & Pilot Guide →'}
           />
           <ArchitectureExplorer locale={locale} showProfiles />
+          <div className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
+                {bn ? 'টেকনিক্যাল রেফারেন্স PDF · v2.0' : 'Technical Reference PDF · v2.0'}
+              </div>
+              <p className="text-sm font-semibold text-[var(--text-primary)]">
+                {bn
+                  ? 'GovShield AI সার্বভৌম আর্কিটেকচার হোয়াইটপেপার (৬ পৃষ্ঠা)'
+                  : 'GovShield AI Sovereign Architecture Whitepaper (6 Pages)'}
+              </p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                {bn
+                  ? 'Z1–Z4 ট্রাস্ট জোন, eBPF/Windows কালেক্টর, PostgreSQL RLS, RFC 6962 WORM, প্যাসিভ OT ও কমপ্লায়েন্স রোডম্যাপ।'
+                  : 'Z1–Z4 trust zones, eBPF/Windows collectors, PostgreSQL RLS, RFC 6962 WORM, passive OT interlocks, and honest compliance roadmap.'}
+              </p>
+            </div>
+            <a
+              href="/whitepapers/GovShield-AI-Architecture-Whitepaper.pdf"
+              download="GovShield-AI-Architecture-Whitepaper.pdf"
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2.5 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors whitespace-nowrap shrink-0"
+            >
+              <FileDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{bn ? 'হোয়াইটপেপার ডাউনলোড (PDF)' : 'Download Whitepaper (PDF)'}</span>
+            </a>
+          </div>
         </Container>
       </section>
 

@@ -4,6 +4,11 @@ export type ThemeMode = 'dark' | 'light';
 export type ThemePreference = 'dark' | 'light' | 'system';
 
 const THEME_STORAGE_KEY = 'govshield_theme_mode';
+const LEGACY_THEME_KEYS = [
+  'govshield_command_theme',
+  'govshield_console_theme',
+  'govshield_corporate_theme',
+] as const;
 const THEME_LOCK_KEY = 'govshield_theme_user_locked';
 
 interface ThemeContextValue {
@@ -33,6 +38,13 @@ function readInitialPreference(): ThemePreference {
   try {
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
     if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+    for (const legacyKey of LEGACY_THEME_KEYS) {
+      const legacyVal = window.localStorage.getItem(legacyKey);
+      if (legacyVal === 'light' || legacyVal === 'dark' || legacyVal === 'system') {
+        window.localStorage.setItem(THEME_STORAGE_KEY, legacyVal);
+        return legacyVal;
+      }
+    }
   } catch {
     // Ignore restricted storage contexts
   }
@@ -41,7 +53,14 @@ function readInitialPreference(): ThemePreference {
 
 function readInitialLocked(): boolean {
   try {
-    return window.localStorage.getItem(THEME_LOCK_KEY) === 'true';
+    if (window.localStorage.getItem(THEME_LOCK_KEY) === 'true') return true;
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark' || saved === 'system') return true;
+    for (const legacyKey of LEGACY_THEME_KEYS) {
+      const legacyVal = window.localStorage.getItem(legacyKey);
+      if (legacyVal === 'light' || legacyVal === 'dark' || legacyVal === 'system') return true;
+    }
+    return false;
   } catch {
     return false;
   }
@@ -54,6 +73,10 @@ function applyThemeToDocument(theme: ThemeMode): void {
     root.classList.add('dark');
   } else {
     root.classList.remove('dark');
+  }
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', theme === 'dark' ? '#080C14' : '#F8FAFC');
   }
 }
 
@@ -76,12 +99,14 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     applyThemeToDocument(resolvedTheme);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, preference);
-    } catch {
-      // Ignore restricted storage contexts
+    if (userLocked) {
+      try {
+        window.localStorage.setItem(THEME_STORAGE_KEY, preference);
+      } catch {
+        // Ignore restricted storage contexts
+      }
     }
-  }, [preference, resolvedTheme]);
+  }, [preference, resolvedTheme, userLocked]);
 
   const setPreference = useCallback((next: ThemePreference) => {
     setPreferenceState(next);

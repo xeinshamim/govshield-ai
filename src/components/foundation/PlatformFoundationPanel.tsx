@@ -696,7 +696,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
               <section className="lg:col-span-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
                 <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
                   <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                    {bn ? 'সার্ভার-যাচাইকৃত সেশন (/api/v1/me)' : 'Server-Verified Identity (/api/v1/me)'}
+                    {bn ? 'সার্ভার-যাচাইকৃত অপারেটর সেশন' : 'Server-Verified Operator Identity'}
                   </h2>
                   <span className="text-[11px] font-mono text-[var(--status-success)]">REAL</span>
                 </div>
@@ -1233,7 +1233,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                   <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                     {bn
                       ? 'প্রতিটি এন্ট্রি অপরিবর্তনীয় (update/delete নিষিদ্ধ) এবং সার্ভার থেকে ক্রিপ্টোগ্রাফিকভাবে যাচাইযোগ্য।'
-                      : 'Strict append-only Firestore collection (update/delete denied). Recompute chain links server-side via /api/v1/audit/verify-jobs.'}
+                      : 'Strict append-only WORM ledger (updates and deletions denied). Recompute cryptographic hash-chain links server-side on demand.'}
                   </p>
                 </div>
 

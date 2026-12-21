@@ -158,3 +158,24 @@ test('Content Honesty 6: Audited Console UI views do not leak raw Firestore coll
     'SatelliteMaritimeView must use truthful orbital look-angle geometry title',
   );
 });
+
+test('Content Honesty 7: Downloadable Architecture Whitepaper PDF exists, is valid 6-page PDF 1.4, and stays synced across Track A and Track B', () => {
+  const trackBPdfPath = path.join(ROOT, 'public/whitepapers/GovShield-AI-Architecture-Whitepaper.pdf');
+  const trackAPdfPath = path.join(
+    ROOT,
+    'apps/corporate-web/public/whitepapers/GovShield-AI-Architecture-Whitepaper.pdf',
+  );
+
+  assert.ok(fs.existsSync(trackBPdfPath), 'Track B Architecture Whitepaper PDF is missing');
+  assert.ok(fs.existsSync(trackAPdfPath), 'Track A Architecture Whitepaper PDF is missing');
+
+  const bufB = fs.readFileSync(trackBPdfPath);
+  const bufA = fs.readFileSync(trackAPdfPath);
+  assert.ok(bufB.length > 10_000, 'Architecture Whitepaper PDF is unexpectedly small');
+  assert.equal(Buffer.compare(bufA, bufB), 0, 'Track A and Track B whitepaper PDFs drifted out of sync');
+
+  const raw = bufB.toString('latin1');
+  assert.ok(raw.startsWith('%PDF-1.4\n'), 'Whitepaper must start with valid %PDF-1.4 header');
+  assert.ok(raw.trimEnd().endsWith('%%EOF'), 'Whitepaper must terminate with valid %%EOF marker');
+  assert.ok(raw.includes('/Count 6'), 'Whitepaper must contain all 6 architecture pages');
+});

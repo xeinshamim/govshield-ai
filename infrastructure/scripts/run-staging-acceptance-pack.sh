@@ -7,7 +7,7 @@
 #                            gates and records live staging gates honestly as SKIPPED_LOCAL_MODE.
 #                            NEVER fabricates live staging passes.
 #   --mode staging           Fail-closed live staging gate runner. Executes all local gates PLUS
-#                            live PostgreSQL 16 migration/RLS isolation, 7-env Helm validation,
+#                            live PostgreSQL 16 migration/RLS isolation, 11-overlay Helm validation,
 #                            Terraform validation, and staging API health/smoke probes. Exits
 #                            non-zero if any required staging dependency or check fails.
 #
@@ -131,9 +131,15 @@ run_gate_cmd "g03_migration_checksums" "Protected PostgreSQL migration SHA-256 c
 run_gate_cmd "g04_release_preflight" "Sovereign production release pre-flight invariants" \
   bash infrastructure/scripts/verify-production-release.sh
 
+run_gate_cmd "g04_harbor_dryrun" "Harbor Buildx/Trivy/Syft/Cosign release pipeline dry-run" \
+  env DRY_RUN=1 bash infrastructure/harbor/harbor-build-sign-push.sh
+
 if [[ "${SKIP_TESTS}" -eq 0 ]]; then
   run_gate_cmd "g02_ts_lint" "TypeScript strict type-check (tsc --noEmit)" \
     npm run lint
+
+  run_gate_cmd "g02_firestore_rules" "Firestore security rules static validation (eslint)" \
+    npx eslint firestore.rules
 
   run_gate_cmd "g02_node_tests" "Node/TS automated test suite (npm test)" \
     npm test
@@ -142,6 +148,7 @@ if [[ "${SKIP_TESTS}" -eq 0 ]]; then
     env PYTHONPATH=services/api GOVSHIELD_TESTING=1 python3 -m unittest discover -s services/api/tests -t services/api
 else
   record_gate "g02_ts_lint" "TypeScript strict type-check (tsc --noEmit)" "SKIPPED_BY_FLAG" "" "Skipped via --skip-tests"
+  record_gate "g02_firestore_rules" "Firestore security rules static validation (eslint)" "SKIPPED_BY_FLAG" "" "Skipped via --skip-tests"
   record_gate "g02_node_tests" "Node/TS automated test suite (npm test)" "SKIPPED_BY_FLAG" "" "Skipped via --skip-tests"
   record_gate "g02_python_tests" "Python FastAPI automated test suite" "SKIPPED_BY_FLAG" "" "Skipped via --skip-tests"
 fi
@@ -149,19 +156,33 @@ fi
 if [[ "${SKIP_BUILD}" -eq 0 ]]; then
   run_gate_cmd "g02_frontend_build" "Production Vite bundle build (npm run build)" \
     npm run build
+
+  run_gate_cmd "g02_live_prod_browser" "Live production ESM boot, HTTP security & Headless Chromium 5-viewport check" \
+    node infrastructure/scripts/verify-live-production-browser.mjs
 else
   record_gate "g02_frontend_build" "Production Vite bundle build (npm run build)" "SKIPPED_BY_FLAG" "" "Skipped via --skip-build"
+  record_gate "g02_live_prod_browser" "Live production ESM boot, HTTP security & Headless Chromium 5-viewport check" "SKIPPED_BY_FLAG" "" "Skipped via --skip-build"
 fi
 
 # ------------------------------------------------------------------------------
 # Section B: Live Staging Infrastructure Gates (Honest Skip in Local, Fail-Closed in Staging)
 # ------------------------------------------------------------------------------
 if [[ "${MODE}" == "local" ]]; then
+  record_gate "g03_go_race_and_lockfile" "Go 1.23 ingest & agents -race/vet tests + services/ingest/go.sum verify" "SKIPPED_LOCAL_MODE" "" "Requires Go 1.23 toolchain and services/ingest/go.sum in --mode staging"
   record_gate "g03_live_pg16_rls" "Live PostgreSQL 16 migrations + NOBYPASSRLS isolation suite" "SKIPPED_LOCAL_MODE" "" "Requires authorized live PostgreSQL 16 + psql in --mode staging"
-  record_gate "g07_helm_7env_validate" "Helm lint & template across all 7 environment overlays" "SKIPPED_LOCAL_MODE" "" "Requires helm CLI in --mode staging"
+  record_gate "g07_helm_7env_validate" "Helm lint & template across all 11 environment & sovereign overlays" "SKIPPED_LOCAL_MODE" "" "Requires helm CLI in --mode staging"
   record_gate "g07_terraform_validate" "Sovereign Terraform IaC fmt/validate check" "SKIPPED_LOCAL_MODE" "" "Requires terraform CLI in --mode staging"
   record_gate "g09_staging_api_health" "Live staging HTTPS health & endurance smoke check" "SKIPPED_LOCAL_MODE" "" "Requires STAGING_API_URL in --mode staging"
 else
+  # Live Staging Gate: Go 1.23 Race Tests, Vet & Authentic go.sum Lockfile (DEF-004 / G-03)
+  if command -v go >/dev/null 2>&1 && [[ -s "${ROOT_DIR}/services/ingest/go.sum" ]]; then
+    run_gate_cmd "g03_go_race_and_lockfile" "Go 1.23 ingest & agents -race/vet tests + services/ingest/go.sum verify" \
+      bash -c 'set -euo pipefail; (cd services/ingest && go mod verify && go vet ./... && go test -race ./...) && (cd agents/linux-endpoint && go vet ./... && go test -race ./...) && (cd agents/windows-endpoint && go vet ./... && go test -race ./...)'
+  else
+    record_gate "g03_go_race_and_lockfile" "Go 1.23 ingest & agents -race/vet tests + services/ingest/go.sum verify" \
+      "BLOCKED_MISSING_DEPENDENCY" "" "go toolchain absent or services/ingest/go.sum not yet generated on Go 1.23 runner (DEF-004)"
+  fi
+
   # Live Staging Gate: PostgreSQL 16 + TimescaleDB + NOBYPASSRLS RLS Suite
   if command -v psql >/dev/null 2>&1 && [[ -n "${DATABASE_URL:-${GOVSHIELD_DATABASE_URL:-}}" ]]; then
     run_gate_cmd "g03_live_pg16_rls" "Live PostgreSQL 16 migrations + NOBYPASSRLS isolation suite" \
@@ -171,12 +192,12 @@ else
       "BLOCKED_MISSING_DEPENDENCY" "" "psql binary or DATABASE_URL/GOVSHIELD_DATABASE_URL not configured"
   fi
 
-  # Live Staging Gate: 7-Environment Helm Lint & Template
+  # Live Staging Gate: 11-Overlay Helm Lint & Template (preserves legacy gate ID for contract compatibility)
   if command -v helm >/dev/null 2>&1; then
-    run_gate_cmd "g07_helm_7env_validate" "Helm lint & template across all 7 environment overlays" \
-      bash -c 'set -euo pipefail; for e in dev integration sectest staging pilot production dr; do helm lint infrastructure/helm/govshield-platform -f "infrastructure/helm/govshield-platform/values-${e}.yaml"; helm template govshield infrastructure/helm/govshield-platform -f "infrastructure/helm/govshield-platform/values-${e}.yaml" >/dev/null; done'
+    run_gate_cmd "g07_helm_7env_validate" "Helm lint & template across all 11 environment & sovereign overlays" \
+      bash -c 'set -euo pipefail; helm lint infrastructure/helm/govshield-platform; for e in dev integration sectest staging pilot production dr south-asia airgapped; do helm template "govshield-${e}" infrastructure/helm/govshield-platform -f infrastructure/helm/govshield-platform/values.yaml -f "infrastructure/helm/govshield-platform/values-${e}.yaml" > "/tmp/gs-helm-${e}.yaml"; done; helm template govshield-gcc infrastructure/helm/govshield-platform -f infrastructure/helm/govshield-platform/values.yaml -f infrastructure/helm/govshield-platform/values-airgapped.yaml -f infrastructure/helm/govshield-platform/values-gcc.yaml > /tmp/gs-helm-gcc.yaml; helm template govshield-multidc infrastructure/helm/govshield-platform -f infrastructure/helm/govshield-platform/values.yaml -f infrastructure/helm/govshield-platform/values-production.yaml -f infrastructure/helm/govshield-platform/values-multidc.yaml > /tmp/gs-helm-multidc.yaml; ! grep -q "0\.0\.0\.0/0" /tmp/gs-helm-airgapped.yaml; ! grep -q "0\.0\.0\.0/0" /tmp/gs-helm-gcc.yaml; ! grep -q "0\.0\.0\.0/0" /tmp/gs-helm-multidc.yaml'
   else
-    record_gate "g07_helm_7env_validate" "Helm lint & template across all 7 environment overlays" \
+    record_gate "g07_helm_7env_validate" "Helm lint & template across all 11 environment & sovereign overlays" \
       "BLOCKED_MISSING_DEPENDENCY" "" "helm CLI not found in PATH"
   fi
 

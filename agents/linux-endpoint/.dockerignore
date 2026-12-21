@@ -1,0 +1,13 @@
+# Track A Linux Endpoint Agent build-context exclusions
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.o
+*.log
+govshield-agent
+govshield-ebpf-bridge
+spool
+.DS_Store

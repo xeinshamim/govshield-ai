@@ -221,7 +221,7 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
       const targetIdentifier = targetAsset?.canonicalIdentifier || 'cbs-drill-node.internal';
       const targetAssetId = targetAsset?.id || 'drill-target-asset';
 
-      pushLog(`[Stage 1] Calling /api/v1/siem/ingest for ${scenario.adversaryTtp} on ${targetIdentifier}...`);
+      pushLog(`[Stage 1] Dispatching SIEM ingestion pipeline for ${scenario.adversaryTtp} on ${targetIdentifier}...`);
       const t1 = performance.now();
       const ingestResult = await ingestTelemetryBatch({
         tenantId,
@@ -250,7 +250,7 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
         `[Stage 1 OK] ${ingestMs}ms — accepted=${ingestResult.persistedAccepted}, alerts=${ingestResult.persistedAlerts}`,
       );
 
-      pushLog('[Stage 2] Calling /api/v1/detections/validate for Sigma & ReDoS/eBPF checks...');
+      pushLog('[Stage 2] Running detection validator for Sigma & ReDoS/eBPF checks...');
       const t2 = performance.now();
       const sigmaRes = await validateSigmaRuleLive(scenario.sigmaYaml, 'SIGMA_OCSF_PIPELINE');
       const sigmaMs = Math.round(performance.now() - t2);
@@ -258,7 +258,7 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
         `[Stage 2 OK] ${sigmaMs}ms — valid=${sigmaRes.valid}, sha256=${sigmaRes.ruleDigestSha256.slice(0, 14)}…`,
       );
 
-      pushLog('[Stage 3] Calling /api/v1/soar/dry-run for blast-radius evaluation...');
+      pushLog('[Stage 3] Running SOAR dry-run sandbox for blast-radius evaluation...');
       const t3 = performance.now();
       const dryRunRes = await runSoarDryRunSimulation({
         tenantId,

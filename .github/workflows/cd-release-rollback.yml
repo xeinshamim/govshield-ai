@@ -30,6 +30,8 @@ on:
         type: choice
         default: values-production.yaml
         options:
+          - values-staging.yaml
+          - values-pilot.yaml
           - values-production.yaml
           - values-multidc.yaml
           - values-airgapped.yaml
@@ -104,6 +106,8 @@ jobs:
           VALUES_ARGS=(-f infrastructure/helm/govshield-platform/values.yaml)
           if [ "$HELM_VALUES" = "values-multidc.yaml" ]; then
             VALUES_ARGS+=(-f infrastructure/helm/govshield-platform/values-production.yaml -f infrastructure/helm/govshield-platform/values-multidc.yaml)
+          elif [ "$HELM_VALUES" = "values-gcc.yaml" ]; then
+            VALUES_ARGS+=(-f infrastructure/helm/govshield-platform/values-airgapped.yaml -f infrastructure/helm/govshield-platform/values-gcc.yaml)
           elif [ "$HELM_VALUES" != "values.yaml" ]; then
             VALUES_ARGS+=(-f "infrastructure/helm/govshield-platform/${HELM_VALUES}")
           fi
@@ -202,6 +206,8 @@ jobs:
           VALUES_ARGS=(-f infrastructure/helm/govshield-platform/values.yaml)
           if [ "$HELM_VALUES" = "values-multidc.yaml" ]; then
             VALUES_ARGS+=(-f infrastructure/helm/govshield-platform/values-production.yaml -f infrastructure/helm/govshield-platform/values-multidc.yaml)
+          elif [ "$HELM_VALUES" = "values-gcc.yaml" ]; then
+            VALUES_ARGS+=(-f infrastructure/helm/govshield-platform/values-airgapped.yaml -f infrastructure/helm/govshield-platform/values-gcc.yaml)
           elif [ "$HELM_VALUES" != "values.yaml" ]; then
             VALUES_ARGS+=(-f "infrastructure/helm/govshield-platform/${HELM_VALUES}")
           fi
@@ -221,6 +227,10 @@ jobs:
           if kubectl get deployment govshield-correlator -n govshield-system >/dev/null 2>&1; then
             kubectl rollout status deployment/govshield-correlator -n govshield-system --timeout=3m
           fi
+          COSIGN_VERIFIED=false
+          if [ "$HELM_VALUES" != "values.yaml" ]; then
+            COSIGN_VERIFIED=true
+          fi
           cat <<EOF > /tmp/deployment-evidence.json
           {
             "deployedAtUtc": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
@@ -233,7 +243,7 @@ jobs:
               "ingest": "${INGEST_DIGEST}",
               "console": "${CONSOLE_DIGEST}"
             },
-            "cosignVerified": true
+            "cosignVerified": ${COSIGN_VERIFIED}
           }
           EOF
           sha256sum /tmp/deployment-evidence.json > /tmp/deployment-evidence.json.sha256

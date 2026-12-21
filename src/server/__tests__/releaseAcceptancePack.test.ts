@@ -74,8 +74,10 @@ test('Option C (GAP-03) — Staging acceptance pack runner executes --mode local
     assert.ok(manifest.summary.pass >= 3, 'Expected env discovery, migration checksums, and release preflight to pass');
 
     // Live staging gates must honestly be marked SKIPPED_LOCAL_MODE, never PASS
+    const goGate = manifest.gates.find((g) => g.id === 'g03_go_race_and_lockfile');
     const pgGate = manifest.gates.find((g) => g.id === 'g03_live_pg16_rls');
     const helmGate = manifest.gates.find((g) => g.id === 'g07_helm_7env_validate');
+    assert.equal(goGate?.status, 'SKIPPED_LOCAL_MODE');
     assert.equal(pgGate?.status, 'SKIPPED_LOCAL_MODE');
     assert.equal(helmGate?.status, 'SKIPPED_LOCAL_MODE');
 
@@ -112,10 +114,82 @@ test('Option C (GAP-03) — Staging acceptance pack runner fails closed in --mod
     assert.equal(manifest.verdict, 'STAGING_BLOCKED_MISSING_DEPENDENCIES');
     assert.ok(manifest.summary.blocked >= 1);
     assert.equal(
+      manifest.gates.find((g) => g.id === 'g03_go_race_and_lockfile')?.status,
+      'BLOCKED_MISSING_DEPENDENCY',
+    );
+    assert.equal(
       manifest.gates.find((g) => g.id === 'g09_staging_api_health')?.status,
       'BLOCKED_MISSING_DEPENDENCY',
     );
   } finally {
     fs.rmSync(outDir, { recursive: true, force: true });
+  }
+});
+
+test('Phase 2 & 4 — verify-production-release.sh enforces CLI validation and fail-closed immutable --require-digests checks', () => {
+  const verifierPath = path.join(ROOT_DIR, 'infrastructure/scripts/verify-production-release.sh');
+  execFileSync('bash', ['-n', verifierPath], { cwd: ROOT_DIR });
+
+  // Unknown flag must exit 2
+  const unknownFlag = spawnSync('bash', [verifierPath, '--nonexistent-flag'], {
+    cwd: ROOT_DIR,
+    encoding: 'utf8',
+  });
+  assert.equal(unknownFlag.status, 2);
+
+  // --require-digests without valid sha256:<64-hex> digests must fail closed (exit 1)
+  const missingDigests = spawnSync(
+    'bash',
+    [verifierPath, '--require-digests', '--api-digest', 'not-a-digest'],
+    { cwd: ROOT_DIR, encoding: 'utf8' },
+  );
+  assert.equal(missingDigests.status, 1);
+  assert.match(missingDigests.stderr, /Invalid or missing immutable sha256 digest/);
+
+  // Well-formed sha256:<64-hex> digests must pass with 0 issues
+  const validDigest = `sha256:${'a'.repeat(64)}`;
+  const validRun = spawnSync(
+    'bash',
+    [
+      verifierPath,
+      '--require-digests',
+      '--api-digest',
+      validDigest,
+      '--ingest-digest',
+      validDigest,
+      '--console-digest',
+      validDigest,
+    ],
+    { cwd: ROOT_DIR, encoding: 'utf8' },
+  );
+  assert.equal(validRun.status, 0, validRun.stderr || validRun.stdout);
+  assert.match(validRun.stdout, /PRE-FLIGHT PASSED \(0 issues\)/);
+});
+
+test('Phase 3 (DEF-009) — verify_migration_checksums.sh passes on untouched 001–016 and rejects tampered migration copies', () => {
+  const scriptPath = path.join(ROOT_DIR, 'database/verify_migration_checksums.sh');
+  const migrationsSrc = path.join(ROOT_DIR, 'database/migrations');
+
+  const okRes = spawnSync('bash', [scriptPath], { cwd: ROOT_DIR, encoding: 'utf8' });
+  assert.equal(okRes.status, 0, okRes.stderr || okRes.stdout);
+  assert.match(okRes.stdout, /ALL 16 PROTECTED MIGRATIONS CRYPTOGRAPHICALLY VERIFIED/);
+
+  // Negative tamper test in an isolated temp directory (never touches repo migrations)
+  const tmpMigDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-mig-tamper-'));
+  try {
+    fs.cpSync(migrationsSrc, tmpMigDir, { recursive: true });
+    fs.appendFileSync(
+      path.join(tmpMigDir, '001_initial_sovereign_schema.sql'),
+      '\n-- automated tamper detection test\n',
+      'utf8',
+    );
+    const tamperRes = spawnSync('bash', [scriptPath], {
+      cwd: ROOT_DIR,
+      env: { ...process.env, GOVSHIELD_MIGRATIONS_DIR: tmpMigDir },
+      encoding: 'utf8',
+    });
+    assert.notEqual(tamperRes.status, 0, 'Tampered migration copy must fail cryptographic checksum check');
+  } finally {
+    fs.rmSync(tmpMigDir, { recursive: true, force: true });
   }
 });

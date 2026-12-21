@@ -2,23 +2,24 @@
 # Unified verification, migration, build, and hygiene targets across Track A & Track B.
 
 SHELL := /bin/bash
-.PHONY: help lint build test test-subapps test-python test-go-ingest test-go-agent test-go-windows-agent verify-rules verify-scripts verify-json verify-release smoke-boot migrate dr-backup clean verify-all
+.PHONY: help lint build test test-subapps test-python test-go-ingest test-go-agent test-go-windows-agent verify-rules verify-checksums verify-scripts verify-json verify-release smoke-boot migrate dr-backup clean verify-all
 
 help:
 	@echo "GovShield AI — Available Targets:"
 	@echo "  make lint                 - TypeScript strict check (tsc --noEmit) & Firestore rules ESLint"
 	@echo "  make build                - Vite client bundle build"
-	@echo "  make test                 - Run all 49 Node/TypeScript backend & security contract tests"
-	@echo "  make test-subapps         - Run all 19 Console & Corporate Web Node contract/regression tests"
-	@echo "  make test-python          - Run all 67 FastAPI/OIDC/NATS/DR Python unit tests (GOVSHIELD_TESTING=1)"
+	@echo "  make test                 - Run all 123 Node/TypeScript tests (incl. 22 sub-app & 8 contract tests)"
+	@echo "  make test-subapps         - Run all 22 Console & Corporate Web Node contract/regression tests"
+	@echo "  make test-python          - Run all 78 FastAPI/OIDC/NATS/DR Python unit tests (GOVSHIELD_TESTING=1)"
 	@echo "  make test-go-ingest       - Run Go race tests & vet on services/ingest (requires Go 1.23+)"
 	@echo "  make test-go-agent        - Run Go race tests & vet on agents/linux-endpoint (requires Go 1.23+)"
 	@echo "  make test-go-windows-agent- Run Go race tests & vet on agents/windows-endpoint (requires Go 1.23+)"
-	@echo "  make verify-scripts       - Run bash -n syntax validation across migration, DR, airgap & release scripts"
+	@echo "  make verify-checksums     - Verify protected PostgreSQL migration SHA-256 checksums (001-016)"
+	@echo "  make verify-scripts       - Run bash -n syntax validation across all 14 database & infrastructure scripts"
 	@echo "  make verify-json          - Validate Keycloak realm and Grafana SLO dashboard JSON"
 	@echo "  make verify-release       - Run sovereign production release pre-flight invariant checks"
 	@echo "  make smoke-boot           - Native Node 22 ESM production boot smoke check (node server.ts)"
-	@echo "  make migrate              - Apply reconciled PostgreSQL/TimescaleDB migrations (001-013)"
+	@echo "  make migrate              - Apply reconciled PostgreSQL/TimescaleDB migrations (001-016)"
 	@echo "  make verify-all           - Run all sandbox-safe verification gates"
 
 lint:
@@ -32,7 +33,7 @@ test:
 	npm test
 
 test-subapps:
-	NODE_PATH=$(CURDIR)/node_modules node --experimental-default-type=module --test apps/console/tests/console-contracts.test.ts apps/corporate-web/tests/corporate-web.test.ts
+	NODE_PATH=$(CURDIR)/node_modules node --experimental-default-type=module --test apps/console/tests/console-contracts.test.ts apps/console/tests/backchannelLogout.test.ts apps/corporate-web/tests/corporate-web.test.ts
 
 test-python:
 	python3 -m compileall -q services/api/app services/api/tests services/api/benchmarks
@@ -47,8 +48,11 @@ test-go-agent:
 test-go-windows-agent:
 	cd agents/windows-endpoint && go vet ./... && go test -race ./...
 
+verify-checksums:
+	bash database/verify_migration_checksums.sh
+
 verify-scripts:
-	bash -n database/migrate.sh infrastructure/dr/backup-sovereign-state.sh infrastructure/dr/restore-sovereign-state.sh infrastructure/airgap/build-airgap-bundle.sh infrastructure/airgap/verify-airgap-bundle.sh infrastructure/pilots/onboard-pilot-tenant.sh infrastructure/scripts/verify-production-release.sh
+	bash -n database/migrate.sh database/tests/run_postgres_rls_tests.sh database/verify_migration_checksums.sh infrastructure/airgap/build-airgap-bundle.sh infrastructure/airgap/verify-airgap-bundle.sh infrastructure/dr/backup-sovereign-state.sh infrastructure/dr/restore-sovereign-state.sh infrastructure/harbor/harbor-build-sign-push.sh infrastructure/hardening/linux-kernel/apply-kernel-hardening.sh infrastructure/pilots/onboard-pilot-tenant.sh infrastructure/scripts/discover-staging-environment.sh infrastructure/scripts/run-staging-acceptance-pack.sh infrastructure/scripts/verify-production-release.sh infrastructure/secrets/vault/bootstrap-vault.sh
 
 verify-json:
 	python3 -c 'import json, pathlib; [json.loads(pathlib.Path(p).read_text(encoding="utf-8")) for p in ("infrastructure/keycloak/govshield-realm.json", "infrastructure/monitoring/grafana-soc-slo-dashboard.json")]'
@@ -70,7 +74,7 @@ smoke-boot:
 migrate:
 	./database/migrate.sh
 
-verify-all: lint build test test-subapps test-python verify-scripts verify-json verify-release smoke-boot
+verify-all: lint build test test-subapps test-python verify-checksums verify-scripts verify-json verify-release smoke-boot
 
 clean:
 	rm -rf dist

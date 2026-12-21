@@ -342,16 +342,16 @@ else
   fail "Missing or invalid docs/api/openapi.yaml"
 fi
 
-HELM_7ENV_OK=1
-for env in dev integration sectest staging pilot production dr; do
+HELM_OVERLAYS_OK=1
+for env in dev integration sectest staging pilot production dr gcc south-asia; do
   OV="${ROOT_DIR}/infrastructure/helm/govshield-platform/values-${env}.yaml"
   if [[ ! -f "${OV}" ]] || (grep -Ev '^[[:space:]]*#' "${OV}" | grep -Eq 'http://'); then
     fail "Missing or insecure (plaintext http://) Helm overlay: values-${env}.yaml"
-    HELM_7ENV_OK=0
+    HELM_OVERLAYS_OK=0
   fi
 done
-if [[ "${HELM_7ENV_OK}" -eq 1 ]]; then
-  pass "All 7 environment Helm overlays (dev/integration/sectest/staging/pilot/production/dr) verified with zero plaintext http://"
+if [[ "${HELM_OVERLAYS_OK}" -eq 1 ]]; then
+  pass "All 9 env & regional Helm overlays (dev/integration/sectest/staging/pilot/production/dr/gcc/south-asia) verified with zero plaintext http://"
 fi
 
 if [[ -f "${ROOT_DIR}/infrastructure/terraform/main.tf" ]] \
@@ -375,6 +375,16 @@ if [[ -f "${ROOT_DIR}/docs/release/RELEASE_ACCEPTANCE_DOSSIER.md" ]] \
   pass "Phase 12 Release Acceptance Dossier and one-command staging acceptance runner verified"
 else
   fail "Missing or invalid Phase 12 Release Acceptance Dossier or staging acceptance runner"
+fi
+
+# 8i. Live Production ESM + Headless Chromium Multi-Viewport Verifier & Responsive UI/UX Contract Suite
+if [[ -f "${ROOT_DIR}/infrastructure/scripts/verify-live-production-browser.mjs" ]] \
+  && node --check "${ROOT_DIR}/infrastructure/scripts/verify-live-production-browser.mjs" \
+  && [[ -f "${ROOT_DIR}/src/server/__tests__/responsiveUiRemediation.test.ts" ]] \
+  && [[ -f "${ROOT_DIR}/docs/architecture/RESPONSIVE_UI_UX_AUDIT_AND_REMEDIATION.md" ]]; then
+  pass "Live production ESM + Headless Chromium verifier and Responsive UI/UX WCAG AA contract suite verified"
+else
+  fail "Missing or invalid live production browser verifier or Responsive UI/UX remediation artifacts"
 fi
 
 if [[ "${FAILURES}" -gt 0 ]]; then

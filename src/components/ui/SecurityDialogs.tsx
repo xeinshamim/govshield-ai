@@ -127,9 +127,9 @@ export const ReauthenticationDialog: React.FC<ReauthenticationDialogProps> = ({
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] gs-card-elevated text-[var(--text-primary)] shadow-2xl overflow-hidden focus:outline-none"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] gs-card-elevated text-[var(--text-primary)] shadow-2xl focus:outline-none gs-safe-bottom"
       >
-        <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <KeyRound className="h-4 w-4 text-amber-500 shrink-0" aria-hidden="true" />
             <h2 id="gs-reauth-title" className="text-sm font-semibold">
@@ -140,7 +140,7 @@ export const ReauthenticationDialog: React.FC<ReauthenticationDialogProps> = ({
             type="button"
             onClick={onClose}
             aria-label={bn ? 'বন্ধ করুন' : 'Close dialog'}
-            className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] -mr-2 inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -178,7 +178,7 @@ export const ReauthenticationDialog: React.FC<ReauthenticationDialogProps> = ({
               value={phrase}
               onChange={(e) => setPhrase(e.target.value)}
               placeholder={operatorEmail}
-              className="w-full min-h-[40px] rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+              className="w-full min-h-[44px] rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2 text-base sm:text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </div>
 
@@ -191,18 +191,18 @@ export const ReauthenticationDialog: React.FC<ReauthenticationDialogProps> = ({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface)] cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface)] cursor-pointer whitespace-nowrap"
             >
               {bn ? 'বাতিল' : 'Cancel'}
             </button>
             <button
               type="submit"
               disabled={submitting || phrase.trim().length < 4}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer whitespace-nowrap"
+              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 px-4 py-2 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer whitespace-nowrap"
             >
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{submitting ? (bn ? 'যাচাই হচ্ছে...' : 'Verifying...') : bn ? 'যাচাই ও অগ্রসর হন' : 'Verify & Continue'}</span>
@@ -270,12 +270,12 @@ export const SessionExpiryDialog: React.FC<SessionExpiryDialogProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {!isRevoked && onDismiss && (
             <button
               type="button"
               onClick={onDismiss}
-              className="px-4 py-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-xs font-medium text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[36px] px-4 py-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-xs font-medium text-[var(--text-primary)] cursor-pointer whitespace-nowrap"
             >
               {bn ? 'পরে' : 'Dismiss'}
             </button>
@@ -283,7 +283,7 @@ export const SessionExpiryDialog: React.FC<SessionExpiryDialogProps> = ({
           <button
             type="button"
             onClick={onSignOut}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-red-600 hover:bg-red-700 text-xs font-semibold text-white cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 px-4 py-2 rounded-md bg-red-600 hover:bg-red-700 text-xs font-semibold text-white cursor-pointer whitespace-nowrap"
           >
             <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{bn ? 'সাইন আউট ও পুনরায় লগইন' : 'Sign Out & Re-Authenticate'}</span>
@@ -447,7 +447,7 @@ export const PWAInstallButton: React.FC<{
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="w-full rounded-md bg-[var(--accent-primary)] py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer"
+                className="w-full min-h-[44px] rounded-md bg-[var(--accent-primary)] py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer"
               >
                 {bn ? 'বন্ধ করুন' : 'Close'}
               </button>

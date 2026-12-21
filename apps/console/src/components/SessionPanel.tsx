@@ -45,7 +45,7 @@ export function SessionPanel() {
             </div>
             <div>
               <dt className="text-slate-500">{dict.session.roleLabel}</dt>
-              <dd className="mt-1 text-sm font-medium text-cyan-300">
+              <dd className="mt-1 text-sm font-medium text-emerald-400">
                 {dict.roles[principal.role]} ({principal.role})
               </dd>
             </div>

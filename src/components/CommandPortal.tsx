@@ -54,6 +54,7 @@ import {
 import { ConfirmationDialog, ThemeModeSegmentedControl } from './ui/PlatformPrimitives';
 import { GovShieldMark } from './ui/GovShieldMark';
 import type { ThemePreference } from '../context/ThemeContext';
+import { useFocusTrap } from '../hooks/useFocusTrap';
 import { CommandExecutiveHeader } from './operations/CommandExecutiveHeader';
 import { OverviewView } from './OverviewView';
 import { PhasesView } from './PhasesView';
@@ -146,10 +147,10 @@ function readSystemCommandTheme(): 'dark' | 'light' {
 
 function readCommandTheme(): ThemePreference {
   try {
+    const canonical = window.localStorage.getItem('govshield_theme_mode');
+    if (canonical === 'light' || canonical === 'dark' || canonical === 'system') return canonical;
     const dedicated = window.localStorage.getItem(COMMAND_THEME_STORAGE_KEY);
     if (dedicated === 'light' || dedicated === 'dark' || dedicated === 'system') return dedicated;
-    const fallback = window.localStorage.getItem('govshield_theme_mode');
-    if (fallback === 'light' || fallback === 'dark' || fallback === 'system') return fallback;
     return 'dark';
   } catch {
     return 'dark';
@@ -181,6 +182,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
   const [moduleFilter, setModuleFilter] = useState('');
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
   const [privacyMode, setPrivacyMode] = useState(false);
+  const mobileDrawerRef = useFocusTrap<HTMLElement>(mobileMenuOpen, () => setMobileMenuOpen(false));
 
   useEffect(() => {
     document.documentElement.dataset.privacyMode = privacyMode ? 'true' : 'false';
@@ -241,7 +243,12 @@ const CommandShell: React.FC<CommandPortalProps> = ({
     const root = document.documentElement;
     root.dataset.theme = commandTheme;
     root.classList.toggle('dark', commandTheme === 'dark');
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', commandTheme === 'dark' ? '#080C14' : '#F8FAFC');
+    }
     try {
+      window.localStorage.setItem('govshield_theme_mode', commandThemePref);
       window.localStorage.setItem(COMMAND_THEME_STORAGE_KEY, commandThemePref);
     } catch {
       // Ignore storage quota/privacy restrictions
@@ -528,13 +535,26 @@ const CommandShell: React.FC<CommandPortalProps> = ({
   return (
     <div
       data-theme={commandTheme}
-      className="gs-portal-shell min-h-screen bg-[var(--gs-bg-canvas)] text-[var(--gs-text-primary)] flex font-sans"
+      className="gs-portal-shell min-h-dvh bg-[var(--gs-bg-canvas)] text-[var(--gs-text-primary)] flex font-sans"
     >
       <a href="#command-main" className="gs-skip-link">
         {bn ? 'মূল কমান্ড ওয়ার্কস্পেসে যান' : 'Skip to command workspace'}
       </a>
 
-      {/* Dedicated Z4 Command Portal Desktop Sidebar */}
+      {/* Tablet Icon Rail (md: 768px–1023px) */}
+      <aside
+        aria-label={bn ? 'ট্যাবলেট কমান্ড রেল' : 'Tablet command navigation rail'}
+        className="hidden md:flex lg:hidden md:flex-col md:fixed md:inset-y-0 md:w-16 bg-[var(--gs-bg-secondary)] border-r border-[var(--gs-border)]"
+      >
+        <div className="h-14 flex items-center justify-center border-b border-[var(--gs-border)]">
+          <GovShieldMark size={28} className="shrink-0" />
+        </div>
+        <nav className="flex-1 flex flex-col min-h-0" aria-label="Z4 Tablet Rail Navigation">
+          {renderNavList(true)}
+        </nav>
+      </aside>
+
+      {/* Dedicated Z4 Command Portal Desktop Sidebar (lg+: 1024px+) */}
       <aside
         className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 bg-[var(--gs-bg-secondary)] border-r border-[var(--gs-border)] transition-[width] duration-200 ${
           sidebarCollapsed ? 'lg:w-16' : 'lg:w-64'
@@ -663,16 +683,24 @@ const CommandShell: React.FC<CommandPortalProps> = ({
         </div>
       </aside>
 
-      {/* Mobile / Tablet Drawer */}
+      {/* Mobile Drawer (<md) — Focus-Trapped */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-[var(--z-drawer)] lg:hidden flex">
+        <div className="fixed inset-0 z-[var(--z-drawer)] md:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/75"
+            className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] bg-[var(--gs-bg-secondary)] border-r border-[var(--gs-border)] flex flex-col">
-            <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--gs-border)]">
+          <aside
+            ref={mobileDrawerRef}
+            id="command-mobile-drawer"
+            role="dialog"
+            aria-modal="true"
+            tabIndex={-1}
+            aria-label={bn ? 'Z4 কমান্ড মোবাইল নেভিগেশন' : 'Z4 Command Mobile Navigation'}
+            className="relative z-10 w-72 max-w-[85vw] bg-[var(--gs-bg-secondary)] border-r border-[var(--gs-border)] flex flex-col gs-safe-top gs-safe-bottom focus:outline-none"
+          >
+            <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--gs-border)] shrink-0">
               <div className="flex items-center gap-2">
                 <GovShieldMark size={24} className="shrink-0" />
                 <span className="font-bold text-sm text-[var(--gs-text-primary)]">
@@ -683,20 +711,27 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label={bn ? 'মেনু বন্ধ করুন' : 'Close menu'}
-                className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] cursor-pointer"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-3 space-y-2 border-b border-[var(--gs-border)]">
+            <div className="p-3 space-y-2 border-b border-[var(--gs-border)] shrink-0">
               <button
                 type="button"
                 onClick={() => onReturnToWebsite(`/${language}`)}
-                className="w-full min-h-[38px] flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] text-[var(--gs-text-primary)] cursor-pointer"
+                className="w-full min-h-[44px] flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] text-[var(--gs-text-primary)] cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{bn ? 'কর্পোরেট ওয়েবসাইট' : 'Corporate Website'}</span>
               </button>
+              <a
+                href="/console"
+                className="w-full min-h-[44px] flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] text-[var(--gs-text-primary)]"
+              >
+                <Shield className="w-3.5 h-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
+              </a>
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-[var(--gs-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -704,31 +739,43 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                   value={moduleFilter}
                   onChange={(e) => setModuleFilter(e.target.value)}
                   placeholder={bn ? 'কমান্ড মডিউল খুঁজুন...' : 'Filter command modules...'}
-                  className="w-full rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] pl-8 pr-7 py-2 text-xs text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:border-emerald-500 focus:outline-none"
+                  className="w-full min-h-[44px] rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] pl-8 pr-7 py-2 text-base sm:text-xs text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:border-emerald-500 focus:outline-none"
                 />
               </div>
             </div>
             <nav className="flex-1 flex flex-col min-h-0" aria-label="Mobile Z4 Command Navigation">
               {renderNavList(false)}
             </nav>
+            <div className="sm:hidden border-t border-[var(--gs-border)] px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+              <span className="text-xs font-medium text-[var(--gs-text-secondary)]">
+                {bn ? 'থিম মোড' : 'Theme'}
+              </span>
+              <ThemeModeSegmentedControl
+                value={commandThemePref}
+                onChange={setCommandThemePref}
+                bn={bn}
+                compact
+              />
+            </div>
           </aside>
         </div>
       )}
 
       {/* Main Content Shell */}
       <div
-        className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-200 ${
+        className={`flex-1 flex flex-col min-w-0 transition-[padding] duration-200 md:pl-16 ${
           sidebarCollapsed ? 'lg:pl-16' : 'lg:pl-64'
         }`}
       >
-        <header className="sticky top-0 z-[var(--z-header)] h-14 bg-[var(--gs-bg-secondary)]/95 backdrop-blur-md border-b border-[var(--gs-border)] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="sticky top-0 z-[var(--z-header)] min-h-14 bg-[var(--gs-bg-secondary)]/95 backdrop-blur-md border-b border-[var(--gs-border)] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-3 gs-safe-top">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-expanded={mobileMenuOpen}
+              aria-controls="command-mobile-drawer"
               aria-label={bn ? 'কমান্ড মেনু খুলুন' : 'Open command menu'}
-              className="lg:hidden min-h-[40px] min-w-[40px] -ml-1 inline-flex items-center justify-center rounded-md text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)] cursor-pointer shrink-0"
+              className="md:hidden min-h-[44px] min-w-[44px] -ml-1 inline-flex items-center justify-center rounded-md text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)] cursor-pointer shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -772,9 +819,40 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               </button>
             </div>
 
-            {/* Real Backend Health & SSE Stream Status */}
+            {/* 1. Privacy Mode (Blur PII) */}
+            <button
+              type="button"
+              onClick={() => setPrivacyMode((prev) => !prev)}
+              aria-pressed={privacyMode}
+              aria-label={
+                privacyMode
+                  ? bn
+                    ? 'প্রাইভেসি মোড বন্ধ করুন (PII দেখান)'
+                    : 'Disable Privacy Mode (show PII)'
+                  : bn
+                    ? 'প্রাইভেসি মোড চালু করুন (PII ব্লার করুন)'
+                    : 'Enable Privacy Mode (blur PII)'
+              }
+              title={privacyMode ? (bn ? 'PII ব্লার সক্রিয়' : 'PII blur active') : bn ? 'প্রাইভেসি মোড' : 'Privacy mode'}
+              className={`gs-no-print hidden md:inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border transition-colors shrink-0 cursor-pointer ${
+                privacyMode
+                  ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
+                  : 'border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-emerald-500 hover:text-[var(--gs-text-primary)]'
+              }`}
+            >
+              {privacyMode ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
+            </button>
+
+            {/* 2. Environment Pill (Track B Guardrail + Live Backend Health & SSE Status) */}
+            <span
+              className="hidden 2xl:inline-flex min-h-[34px] items-center px-2 py-1 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] font-mono text-[10px] font-medium tracking-wider text-[var(--gs-text-muted)] whitespace-nowrap shrink-0"
+              title={bn ? 'ট্র্যাক বি ডেভেলপমেন্ট ও স্যান্ডবক্স হাব' : 'Track B Development & Sandbox Hub'}
+            >
+              SANDBOX / DEV HUB
+            </span>
+
             <div
-              className="hidden xl:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-[11px] font-mono text-[var(--gs-text-secondary)] whitespace-nowrap"
+              className="hidden xl:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-[11px] font-mono text-[var(--gs-text-secondary)] whitespace-nowrap shrink-0"
               title={
                 sseState.lastEventAt
                   ? `Backend ${sseState.healthStatus} · SSE sync ${sseState.lastEventAt} UTC`
@@ -803,77 +881,27 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               </span>
             </div>
 
-            {/* Privacy Mode (Blur PII) & Print Report */}
-            <button
-              type="button"
-              onClick={() => setPrivacyMode((prev) => !prev)}
-              aria-pressed={privacyMode}
-              aria-label={
-                privacyMode
-                  ? bn
-                    ? 'প্রাইভেসি মোড বন্ধ করুন (PII দেখান)'
-                    : 'Disable Privacy Mode (show PII)'
-                  : bn
-                    ? 'প্রাইভেসি মোড চালু করুন (PII ব্লার করুন)'
-                    : 'Enable Privacy Mode (blur PII)'
-              }
-              title={privacyMode ? (bn ? 'PII ব্লার সক্রিয়' : 'PII blur active') : bn ? 'প্রাইভেসি মোড' : 'Privacy mode'}
-              className={`gs-no-print hidden md:inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border transition-colors cursor-pointer ${
-                privacyMode
-                  ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
-                  : 'border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-emerald-500 hover:text-[var(--gs-text-primary)]'
-              }`}
-            >
-              {privacyMode ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
-            </button>
-
             <button
               type="button"
               onClick={() => window.print()}
               aria-label={bn ? 'রিপোর্ট প্রিন্ট করুন' : 'Print report'}
               title={bn ? 'প্রিন্ট / PDF' : 'Print / Save PDF'}
-              className="gs-no-print hidden xl:inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-emerald-500 hover:text-[var(--gs-text-primary)] cursor-pointer"
+              className="gs-no-print hidden xl:inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-emerald-500 hover:text-[var(--gs-text-primary)] shrink-0 cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
 
-            {/* Dedicated Command Portal 3-State Theme Switcher */}
-            <ThemeModeSegmentedControl
-              value={commandThemePref}
-              onChange={setCommandThemePref}
-              bn={bn}
-              compact
-            />
+            {/* 3. Unified 3-State Theme Switcher (Desktop/Tablet header; moved into drawer on <sm) */}
+            <div className="hidden sm:inline-flex shrink-0">
+              <ThemeModeSegmentedControl
+                value={commandThemePref}
+                onChange={setCommandThemePref}
+                bn={bn}
+                compact
+              />
+            </div>
 
-            {/* Cross-App Link to Separate Enterprise SOC Console (/console) */}
-            <a
-              href="/console"
-              className="hidden sm:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] transition-colors whitespace-nowrap"
-            >
-              <Shield className="w-3.5 h-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-              <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
-            </a>
-
-            {/* Direct Operator Manual Link */}
-            <a
-              href="/docs"
-              className="hidden xl:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] transition-colors whitespace-nowrap"
-            >
-              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{bn ? 'ম্যানুয়াল' : 'Manual'}</span>
-            </a>
-
-            {/* Return to Public Corporate Website */}
-            <button
-              type="button"
-              onClick={() => onReturnToWebsite(`/${language}`)}
-              className="hidden md:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] transition-colors whitespace-nowrap cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{bn ? 'ওয়েবসাইট' : 'Website'}</span>
-            </button>
-
-            {/* Bilingual Language Selector (বাংলা / EN) */}
+            {/* 4. Bilingual Language Selector (বাংলা / EN) */}
             <div
               role="group"
               aria-label={bn ? 'ভাষা পরিবর্তন করুন' : 'Switch language'}
@@ -904,6 +932,33 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                 EN
               </button>
             </div>
+
+            {/* Secondary Cross-Portal Links */}
+            <button
+              type="button"
+              onClick={() => onReturnToWebsite(`/${language}`)}
+              className="hidden md:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs font-medium text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{bn ? 'ওয়েবসাইট' : 'Website'}</span>
+            </button>
+
+            <a
+              href="/docs"
+              className="hidden xl:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] transition-colors whitespace-nowrap shrink-0"
+            >
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{bn ? 'ম্যানুয়াল' : 'Manual'}</span>
+            </a>
+
+            {/* 5. Primary Sovereign Emerald CTA — Enterprise SOC Console */}
+            <a
+              href="/console"
+              className="hidden sm:inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+            >
+              <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
+            </a>
           </div>
         </header>
 

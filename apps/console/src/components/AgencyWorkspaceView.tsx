@@ -99,7 +99,7 @@ export function AgencyWorkspaceView({
             id="agency-workspace-heading"
             className="mt-1 flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-100"
           >
-            <Building2 className="h-5 w-5 text-cyan-400" aria-hidden="true" />
+            <Building2 className="h-5 w-5 text-emerald-400" aria-hidden="true" />
             <span>{bn ? "এজেন্সি সেলফ-সার্ভিস ওয়ার্কস্পেস" : "Agency Self-Service Workspace"}</span>
           </h1>
           <p className="mt-1 text-sm text-slate-400">
@@ -175,7 +175,7 @@ export function AgencyWorkspaceView({
       <div className="rounded-lg border border-slate-800 bg-[#111B2E]">
         <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-            <ShieldAlert className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+            <ShieldAlert className="h-4 w-4 text-emerald-400" aria-hidden="true" />
             <span>{bn ? "সাম্প্রতিক এজেন্সি অ্যালার্ট" : "Recent Agency Alerts"}</span>
           </h2>
           <span className="text-xs text-slate-400 font-mono-tabular">

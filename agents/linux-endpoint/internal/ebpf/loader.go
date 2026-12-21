@@ -24,9 +24,25 @@ const (
 	PathLen = 128
 	ArgvLen = 128
 
+	// Byte offsets matching struct govshield_ebpf_event in bpf/govshield_sensor.bpf.c
+	// and bpf/govshield_ebpf_bridge.c (naturally aligned, zero implicit padding).
+	OffsetTimestampNs  = 0
+	OffsetPID          = 8
+	OffsetTGID         = 12
+	OffsetUID          = 16
+	OffsetEventKind    = 20
+	OffsetDstPort      = 24
+	OffsetAddrFamily   = 26
+	OffsetSyscallFlags = 28
+	OffsetDstIPv4      = 32
+	OffsetReserved     = 36
+	OffsetComm         = 40
+	OffsetPath         = OffsetComm + CommLen
+	OffsetArgv         = OffsetPath + PathLen
+
 	// BinaryRecordSize matches struct govshield_ebpf_event in bpf/govshield_sensor.bpf.c:
 	// 8 + 4 + 4 + 4 + 4 + 2 + 2 + 4 + 4 + 4 + 16 + 128 + 128 = 312 bytes
-	BinaryRecordSize = 312
+	BinaryRecordSize = OffsetArgv + ArgvLen
 )
 
 type KernelCapabilities struct {
@@ -61,22 +77,22 @@ func DecodeRingRecord(raw []byte) (TelemetryEvent, error) {
 		return TelemetryEvent{}, fmt.Errorf("short eBPF ringbuf record: got %d bytes, want %d", len(raw), BinaryRecordSize)
 	}
 
-	tsNs := binary.LittleEndian.Uint64(raw[0:8])
-	pid := binary.LittleEndian.Uint32(raw[8:12])
-	tgid := binary.LittleEndian.Uint32(raw[12:16])
-	uid := binary.LittleEndian.Uint32(raw[16:20])
-	kindCode := binary.LittleEndian.Uint32(raw[20:24])
-	dstPort := binary.LittleEndian.Uint16(raw[24:26])
-	addrFamily := binary.LittleEndian.Uint16(raw[26:28])
-	syscallFlags := binary.LittleEndian.Uint32(raw[28:32])
+	tsNs := binary.LittleEndian.Uint64(raw[OffsetTimestampNs : OffsetTimestampNs+8])
+	pid := binary.LittleEndian.Uint32(raw[OffsetPID : OffsetPID+4])
+	tgid := binary.LittleEndian.Uint32(raw[OffsetTGID : OffsetTGID+4])
+	uid := binary.LittleEndian.Uint32(raw[OffsetUID : OffsetUID+4])
+	kindCode := binary.LittleEndian.Uint32(raw[OffsetEventKind : OffsetEventKind+4])
+	dstPort := binary.LittleEndian.Uint16(raw[OffsetDstPort : OffsetDstPort+2])
+	addrFamily := binary.LittleEndian.Uint16(raw[OffsetAddrFamily : OffsetAddrFamily+2])
+	syscallFlags := binary.LittleEndian.Uint32(raw[OffsetSyscallFlags : OffsetSyscallFlags+4])
 	dstIPv4 := ""
-	if addrFamily == 2 && (raw[32]|raw[33]|raw[34]|raw[35]) != 0 {
-		dstIPv4 = fmt.Sprintf("%d.%d.%d.%d", raw[32], raw[33], raw[34], raw[35])
+	if addrFamily == 2 && (raw[OffsetDstIPv4]|raw[OffsetDstIPv4+1]|raw[OffsetDstIPv4+2]|raw[OffsetDstIPv4+3]) != 0 {
+		dstIPv4 = fmt.Sprintf("%d.%d.%d.%d", raw[OffsetDstIPv4], raw[OffsetDstIPv4+1], raw[OffsetDstIPv4+2], raw[OffsetDstIPv4+3])
 	}
-	// bytes 36..40 are reserved padding
-	comm := trimCString(raw[40 : 40+CommLen])
-	path := trimCString(raw[40+CommLen : 40+CommLen+PathLen])
-	argv := trimCString(raw[40+CommLen+PathLen : 40+CommLen+PathLen+ArgvLen])
+	// bytes [OffsetReserved:OffsetComm] (36..40) are reserved alignment padding
+	comm := trimCString(raw[OffsetComm : OffsetComm+CommLen])
+	path := trimCString(raw[OffsetPath : OffsetPath+PathLen])
+	argv := trimCString(raw[OffsetArgv : OffsetArgv+ArgvLen])
 
 	var kind string
 	switch kindCode {

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { FileDown } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import {
   ADR_DECISIONS,
@@ -44,6 +45,19 @@ export default async function TechnologyPage({ params }: PageProps) {
               ? 'GovShield AI-এর প্রতিটি প্রযুক্তি নির্বাচন নথিভুক্ত ADR (Architecture Decision Record)-এর মাধ্যমে নিয়ন্ত্রিত—যাতে এয়ার-গ্যাপড সার্ভার থেকে ৩-নোড হাই-অ্যাভেইলেবিলিটি ক্লাস্টার পর্যন্ত স্থিতিশীল পারফরম্যান্স নিশ্চিত করা যায়।'
               : 'Every technology selection in GovShield AI is governed by formal Architecture Decision Records (ADRs) engineered for low-footprint air-gapped VMs through 3-node HA Kubernetes clusters.'}
           </p>
+          <div className="pt-2 flex flex-wrap items-center gap-3">
+            <a
+              href="/whitepapers/GovShield-AI-Architecture-Whitepaper.pdf"
+              download="GovShield-AI-Architecture-Whitepaper.pdf"
+              className="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors"
+            >
+              <FileDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{bn ? 'আর্কিটেকচার হোয়াইটপেপার ডাউনলোড (PDF)' : 'Download Architecture Whitepaper (PDF)'}</span>
+            </a>
+            <span className="text-xs font-mono text-[var(--text-muted)]">
+              {bn ? 'v2.0 · ৬ পৃষ্ঠা · এয়ার-গ্যাপ ও Z1–Z4 রেফারেন্স' : 'v2.0 · 6 Pages · Z1–Z4 & Air-Gap Reference'}
+            </span>
+          </div>
         </Container>
       </section>
 

@@ -218,7 +218,7 @@ export function AuditChainVerifier({
             <button
               type="button"
               onClick={() => setMerkleOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/50 hover:text-cyan-300"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
             >
               <span>
                 {merkleOpen ? dict.audit.merkle.toggleHide : dict.audit.merkle.toggleShow}
@@ -234,7 +234,7 @@ export function AuditChainVerifier({
             type="button"
             onClick={() => void loadAudit()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-400 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
           >
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>{loading ? dict.audit.verifyingButton : dict.audit.verifyButton}</span>
@@ -319,7 +319,7 @@ export function AuditChainVerifier({
               <span aria-hidden="true">·</span>
               <span>
                 {dict.audit.tenantScopeLabel}:{" "}
-                <strong className="font-mono-tabular text-cyan-300">
+                <strong className="font-mono-tabular text-emerald-400">
                   {verification.tenant_id.slice(0, 8)}…
                 </strong>
               </span>
@@ -356,7 +356,7 @@ export function AuditChainVerifier({
                 onChange={(e) => setMerkleRoot(e.target.value)}
                 placeholder={dict.audit.merkle.rootPlaceholder}
                 required
-                className="font-mono-tabular mt-1.5 w-full rounded-md border border-slate-700 bg-[#0D1426] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-500 focus:outline-none"
+                className="font-mono-tabular mt-1.5 w-full rounded-md border border-slate-700 bg-[#0D1426] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-[var(--accent-primary)] focus:outline-none"
               />
             </div>
 
@@ -374,7 +374,7 @@ export function AuditChainVerifier({
                   value={leafJson}
                   onChange={(e) => setLeafJson(e.target.value)}
                   required
-                  className="font-mono-tabular mt-1.5 w-full rounded-md border border-slate-700 bg-[#0D1426] px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                  className="font-mono-tabular mt-1.5 w-full rounded-md border border-slate-700 bg-[#0D1426] px-3 py-2 text-xs text-slate-100 focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </div>
               <div>
@@ -390,7 +390,7 @@ export function AuditChainVerifier({
                   value={proofJson}
                   onChange={(e) => setProofJson(e.target.value)}
                   required
-                  className="font-mono-tabular mt-1.5 w-full rounded-md border border-slate-700 bg-[#0D1426] px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+                  className="font-mono-tabular mt-1.5 w-full rounded-md border border-slate-700 bg-[#0D1426] px-3 py-2 text-xs text-slate-100 focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </div>
             </div>
@@ -452,7 +452,7 @@ export function AuditChainVerifier({
               <button
                 type="submit"
                 disabled={merkleBusy}
-                className="inline-flex items-center gap-2 rounded-md bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-400 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
               >
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 <span>
@@ -514,7 +514,7 @@ export function AuditChainVerifier({
                           <div className="font-mono-tabular text-slate-100">{entry.actor_sub}</div>
                           <div className="text-[11px] text-slate-400">{entry.actor_role}</div>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-cyan-300">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-emerald-400">
                           <div>{entry.action}</div>
                           {anchoredRoot && (
                             <button
@@ -525,7 +525,7 @@ export function AuditChainVerifier({
                                 setMerkleResult(null);
                                 setMerkleError(null);
                               }}
-                              className="mt-1 rounded border border-cyan-500/40 bg-cyan-950/30 px-2 py-0.5 text-[10px] font-medium text-cyan-300 hover:bg-cyan-900/40"
+                              className="mt-1 rounded border border-emerald-500/40 bg-emerald-950/30 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-900/40"
                             >
                               {dict.audit.merkle.useAnchorButton}
                             </button>

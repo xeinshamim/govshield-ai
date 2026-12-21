@@ -8,6 +8,7 @@ import {
 } from '../../localization/siteContent';
 import { ThemeSwitcher } from '../../components/ui/PlatformPrimitives';
 import { GovShieldMark } from '../../components/ui/GovShieldMark';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 interface SiteLayoutProps {
   locale: SiteLocale;
@@ -34,6 +35,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
 }) => {
   const bn = locale === 'bn';
   const [mobileOpen, setMobileOpen] = useState(false);
+  const mobileNavRef = useFocusTrap<HTMLDivElement>(mobileOpen, () => setMobileOpen(false));
 
   const prefix = `/${locale}`;
 
@@ -305,8 +307,13 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
               aria-hidden="true"
             />
             <div
+              ref={mobileNavRef}
               id="mobile-site-nav"
-              className="relative z-40 lg:hidden bg-[var(--surface-elevated)] gs-card-elevated border-b border-[var(--border-subtle)] px-4 py-4 space-y-3 shadow-xl max-h-[calc(100vh-4rem)] overflow-y-auto"
+              role="dialog"
+              aria-modal="true"
+              tabIndex={-1}
+              aria-label={bn ? 'মোবাইল নেভিগেশন মেনু' : 'Mobile navigation menu'}
+              className="relative z-40 lg:hidden bg-[var(--surface-elevated)] gs-card-elevated border-b border-[var(--border-subtle)] px-4 py-4 space-y-3 shadow-xl max-h-[calc(100dvh-4rem)] overflow-y-auto gs-safe-bottom focus:outline-none"
             >
               <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[10px] font-mono font-medium uppercase tracking-wider text-[var(--text-muted)]">

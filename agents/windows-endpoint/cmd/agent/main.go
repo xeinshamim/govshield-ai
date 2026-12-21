@@ -88,21 +88,54 @@ func pollWindowsEventChannel(ctx context.Context, channel string, maxEvents int)
 	return splitAndParseEventXMLBlocks(out)
 }
 
+const (
+	eventOpenPrefix = "<Event"
+	eventCloseTag   = "</Event>"
+)
+
+func isXMLTagBoundary(b byte) bool {
+	return b == '>' || b == ' ' || b == '\t' || b == '\n' || b == '\r'
+}
+
+// findNextEventStart locates the byte offset of the next opening <Event> or <Event ...> tag,
+// ignoring wrapper or child tags that merely share the prefix (e.g., <Events>, <EventData>, <EventID>).
+func findNextEventStart(data []byte) int {
+	offset := 0
+	for offset < len(data) {
+		idx := bytes.Index(data[offset:], []byte(eventOpenPrefix))
+		if idx < 0 {
+			return -1
+		}
+		pos := offset + idx
+		after := pos + len(eventOpenPrefix)
+		if after < len(data) && isXMLTagBoundary(data[after]) {
+			return pos
+		}
+		offset = after
+	}
+	return -1
+}
+
 func splitAndParseEventXMLBlocks(raw []byte) []sysmon.WindowsEventRecord {
 	var records []sysmon.WindowsEventRecord
 	remaining := raw
-	for {
-		start := bytes.Index(remaining, []byte("<Event"))
+	for len(remaining) > 0 {
+		start := findNextEventStart(remaining)
 		if start < 0 {
 			break
 		}
 		remaining = remaining[start:]
-		end := bytes.Index(remaining, []byte("</Event>"))
+		end := bytes.Index(remaining, []byte(eventCloseTag))
 		if end < 0 {
 			break
 		}
-		block := remaining[:end+len("</Event>")]
-		remaining = remaining[end+len("</Event>"):]
+		// If an unclosed <Event> fragment precedes a subsequent <Event>, resync to the next opening tag.
+		if nextStart := findNextEventStart(remaining[len(eventOpenPrefix):end]); nextStart >= 0 {
+			remaining = remaining[len(eventOpenPrefix)+nextStart:]
+			continue
+		}
+		block := remaining[:end+len(eventCloseTag)]
+		remaining = remaining[end+len(eventCloseTag):]
 		if rec, err := sysmon.ParseWindowsEventXML(block); err == nil {
 			records = append(records, rec)
 		}

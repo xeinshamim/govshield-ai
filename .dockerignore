@@ -1,0 +1,25 @@
+# Track B Hybrid Hub build-context exclusions (prevent secrets, local state, and Track A subtrees from entering image context)
+.git
+.github
+.aistudio
+node_modules
+dist
+.govshield-data
+artifacts
+coverage
+test-results
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+.DS_Store
+apps
+services
+agents
+database
+infrastructure
+src/server/__tests__

@@ -1,6 +1,6 @@
 # GovShield AI — Phase 0 Audit & Phases 1–12 Master Execution Ledger
 
-- **Updated:** 2026-12-19 (All Code-Implementable Phases Completed; Native Desktop/Mobile/macOS Excluded per User Scope)
+- **Updated:** 2026-12-21 (All Code-Implementable Phases & Phases 1–4 Remediation Completed; Native Desktop/Mobile/macOS Excluded per User Scope)
 - **Preservation Verification:** All 4 primary portals, all existing routes/APIs, authentication providers, and PostgreSQL migrations `001–015` preserved untouched; additive forward migration `016` introduced cleanly.
 - **Explicitly Excluded per User Request:** `apps/desktop/` (Tauri 2 wrapper), `apps/mobile/` (Flutter app), `agents/macos-endpoint/` (macOS sensor).
 
@@ -10,7 +10,7 @@
 
 | Phase | Domain | Implemented Source Artifacts | Verification Status | Remaining External / Staging Dependencies |
 | :--- | :--- | :--- | :--- | :--- |
-| **Phase 0** | Repository Audit & Live Baseline | `docs/audit/PRODUCTION_ACCEPTANCE_CHECKLIST.md`, `database/verify_migration_checksums.sh` (`001–016`) | **PASS (LOCAL)** | Live cluster/CI run for `go`, `psql`, `helm`, `docker` |
+| **Phase 0** | Repository Audit & Live Baseline | `docs/audit/PRODUCTION_ACCEPTANCE_CHECKLIST.md`, `database/migrations/CHECKSUMS.sha256` + `database/verify_migration_checksums.sh` (`001–016`) | **PASS (LOCAL)** | Live cluster/CI run for `go`, `psql`, `helm`, `docker` |
 | **Phase 1** | Requirements, Governance, Policy Register & L1–L5 Classification | `src/server/governancePolicyService.ts` (24 sovereign policies, L1–L5 matrix, Risk Register), `/api/v1/governance/*` | **PASS (LOCAL)** | Formal legal/regulatory sign-off by national authority |
 | **Phase 2** | Hybrid Architecture, OpenAPI 3.1 & Contracts | `docs/api/openapi.yaml` (OpenAPI 3.1.0 + RFC 9457 Problem Details + drift test), `docs/adr/ADR-001`..`ADR-017`, `packages/contracts/src/governance.ts`, de-conflicted dev ports (`:3000`, `:3001`, `:3002`) | **PASS (LOCAL)** | Architecture board formal sign-off |
 | **Phase 3** | Shared UI/UX Shell, Themes, Security UX & WCAG 2.2 AA Harness | `src/index.css` (`#172338`, `#334155`), `src/components/ui/SecurityDialogs.tsx` (`PermissionGate`, `ReauthenticationDialog`, `SessionExpiryDialog`, `OfflineIndicator`, `ClassificationBanner`, `PWAInstallButton`), `playwright.config.ts`, `tests/e2e/wcag-a11y-and-portal-smoke.spec.ts` | **PASS (LOCAL)** | Live Chromium Playwright WCAG 2.2 AA CI run |
@@ -22,7 +22,7 @@
 | **Phase 9** | 7-Environment Helm Overlays & Sovereign Terraform IaC | `infrastructure/helm/govshield-platform/values-{dev,integration,sectest,staging,pilot,production,dr}.yaml`, `infrastructure/terraform/` (`versions.tf`, `variables.tf`, `main.tf`, `outputs.tf`, `modules/network-isolation/`, `modules/sovereign-data-tier/`) | **PASS (STATIC)** | Live `helm template` & `terraform plan/apply` in CI/staging |
 | **Phase 10** | 15-Stage DevSecOps CI/CD & Automated Quality Gates | `.github/workflows/devsecops-pipeline.yml` (SAST, migration checksum lock, OpenAPI/unit tests, 7-env Helm & Terraform validate, Playwright WCAG 2.2 AA, OWASP ZAP DAST, k6 SLO benchmark, Syft SBOM, Trivy, Cosign), `infrastructure/benchmarks/k6-sovereign-slo.js` | **PASS (STATIC)** | Live GitHub Actions / GitLab CI execution |
 | **Phase 11** | SOC, Forensics, SLO Alerting & Operational Runbooks | `docs/runbooks/INCIDENT_RESPONSE_AND_AI_KILL_SWITCH_RUNBOOK.md`, `WORM_FORENSIC_CHAIN_OF_CUSTODY_DRILL.md`, `SLO_ALERTING_AND_OBSERVABILITY_RUNBOOK.md`, `PRODUCTION_LAUNCH_GATES_AND_DR_DRILL.md`, `infrastructure/monitoring/slo-alert-rules.yaml` | **PASS (LOCAL)** | Live Prometheus/Alertmanager firing & timed DR restore drills |
-| **Phase 12** | Production Release Acceptance (Dossier, One-Command Runner, External Staging & Independent VAPT) | `docs/release/RELEASE_ACCEPTANCE_DOSSIER.md`, `infrastructure/scripts/run-staging-acceptance-pack.sh`, `src/server/__tests__/releaseAcceptancePack.test.ts`, `docs/audit/PRODUCTION_ACCEPTANCE_CHECKLIST.md` & this ledger | **PASS (DOSSIER & RUNNER); EXTERNAL STAGING / VAPT PENDING** | Live staging cluster, `go`/`psql`/`helm`/`docker` CI runs, 60m endurance soak, independent VAPT, and formal Go-Live sign-off |
+| **Phase 12** | Production Release Acceptance (Dossier, One-Command Runner, Pilot Package, External Staging & Independent VAPT) | `docs/release/RELEASE_ACCEPTANCE_DOSSIER.md`, `docs/governance/GOVERNMENT_PILOT_READINESS_PACKAGE.md`, `docs/production/FINAL_ACCEPTANCE_REPORT.md`, `infrastructure/scripts/run-staging-acceptance-pack.sh`, `src/server/__tests__/releaseAcceptancePack.test.ts`, `docs/audit/PRODUCTION_ACCEPTANCE_CHECKLIST.md` & this ledger | **PASS (DOSSIER, PILOT PACKAGE & RUNNER); EXTERNAL STAGING / VAPT PENDING** | Live staging cluster, `go`/`psql`/`helm`/`docker` CI runs, 60m endurance soak, independent VAPT, and formal Go-Live sign-off |
 
 ---
 

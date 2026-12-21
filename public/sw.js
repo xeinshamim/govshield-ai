@@ -1,5 +1,5 @@
 /* GovShield AI — Security-Bounded Offline Shell Service Worker */
-const SHELL_CACHE = 'govshield-public-shell-v3';
+const SHELL_CACHE = 'govshield-public-shell-v4';
 
 const PUBLIC_PRECACHE_ASSETS = [
   '/manifest.webmanifest',
@@ -17,6 +17,11 @@ const NEVER_CACHE_PREFIXES = [
   '/command',
   '/assets/aistudio',
   '/.well-known/',
+  '/node_modules/',
+  '/@vite/',
+  '/@id/',
+  '/@fs/',
+  '/@react-refresh',
 ];
 
 function shouldBypass(request, url) {

@@ -6,24 +6,28 @@
 FROM node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS builder
 WORKDIR /app
 
-COPY package.json package-lock.json* ./
-RUN npm ci --legacy-peer-deps
+COPY package.json package-lock.json ./
+RUN npm ci --legacy-peer-deps --no-audit --no-fund
 
 COPY . .
 RUN npm run build
 
-# Stage 2: Production Runtime
+# Stage 2: Production Runtime (Track B Hybrid Hub — immutable /app, writable GOVSHIELD_DATA_DIR)
 FROM node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV GOVSHIELD_DATA_DIR=/var/lib/govshield
 
 RUN groupadd -g 10001 govshield && \
-    useradd -u 10001 -g govshield -m -s /bin/false govshield
+    useradd -u 10001 -g govshield -m -s /usr/sbin/nologin govshield && \
+    mkdir -p /var/lib/govshield && \
+    chown 10001:10001 /var/lib/govshield && \
+    chmod 0700 /var/lib/govshield
 
-COPY package.json package-lock.json* ./
-RUN npm ci --omit=dev --legacy-peer-deps && npm cache clean --force
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --legacy-peer-deps --no-audit --no-fund && npm cache clean --force
 
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/server.ts ./
@@ -32,8 +36,7 @@ COPY --from=builder /app/firebase-applet-config.json ./firebase-applet-config.js
 COPY --from=builder /app/docs ./docs
 COPY --from=builder /app/README.md /app/ARCHITECTURE.md /app/SECURITY.md /app/DEPLOYMENT.md /app/PROJECT_STATUS.md /app/walkthrough.md ./
 
-RUN chown -R govshield:govshield /app
-USER govshield
+USER 10001:10001
 
 EXPOSE 3000
 

@@ -1,6 +1,8 @@
 (function () {
   try {
-    var saved = window.localStorage.getItem('govshield_corporate_theme');
+    var saved =
+      window.localStorage.getItem('govshield_theme_mode') ||
+      window.localStorage.getItem('govshield_corporate_theme');
     var prefersDark =
       window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     var theme =

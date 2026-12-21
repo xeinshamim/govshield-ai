@@ -28,6 +28,7 @@ jobs:
           set -euo pipefail
           NODE_ENV=production \
           GOVSHIELD_ALLOW_LOCAL_WORM_FALLBACK=true \
+          GOVSHIELD_ALLOW_LOCAL_JSON_STORE=true \
           GOVSHIELD_ATTESTATION_KEY="ci-smoke-attestation-key-minimum-32-chars-ok" \
           GOVSHIELD_METRICS_SCRAPE_TOKEN="ci-smoke-metrics-token-minimum-32-chars-ok" \
           PORT=3099 \
@@ -73,8 +74,8 @@ jobs:
           # Re-run to assert full idempotency and checksum verification
           bash database/migrate.sh
           psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -c "SELECT * FROM v_rls_policy_audit;"
-          psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM v_rls_policy_audit WHERE policy_count = 0) THEN RAISE EXCEPTION 'Found RLS-enabled table(s) with zero policies'; END IF; END \$\$;"
-          psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND cmd IN ('ALL', 'INSERT', 'UPDATE') AND with_check IS NULL) THEN RAISE EXCEPTION 'Found mutating RLS policy with NULL WITH CHECK clause (HIGH-03)'; END IF; END \$\$;"
+          psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM (SELECT n.nspname, c.relname, COUNT(p.polname) AS policy_count FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace LEFT JOIN pg_policy p ON p.polrelid = c.oid WHERE n.nspname IN ('public', 'soc') AND c.relkind = 'r' AND c.relrowsecurity = TRUE GROUP BY n.nspname, c.relname) t WHERE t.policy_count = 0) THEN RAISE EXCEPTION 'Found RLS-enabled table(s) in public/soc with zero policies (DEF-011)'; END IF; END \$\$;"
+          psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM pg_policies WHERE schemaname IN ('public', 'soc') AND cmd IN ('ALL', 'INSERT', 'UPDATE') AND with_check IS NULL) THEN RAISE EXCEPTION 'Found mutating RLS policy in public/soc with NULL WITH CHECK clause (HIGH-03/DEF-011)'; END IF; END \$\$;"
           psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM verify_audit_worm_chain() WHERE NOT is_valid) THEN RAISE EXCEPTION 'WORM audit hash chain verification failed'; END IF; END \$\$;"
           bash -n database/tests/run_postgres_rls_tests.sh
           bash database/tests/run_postgres_rls_tests.sh
@@ -136,10 +137,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: azure/setup-helm@v4
-      - name: Lint & Render Connected, Air-Gapped & Regional Helm Manifests
+      - name: Lint & Render All 11 Environment, Air-Gapped & Regional Helm Manifests
         run: |
+          set -euo pipefail
           helm lint infrastructure/helm/govshield-platform
           helm template govshield infrastructure/helm/govshield-platform > /tmp/connected.yaml
+          for env in dev integration sectest staging pilot dr; do
+            helm template "govshield-${env}" infrastructure/helm/govshield-platform \
+              -f infrastructure/helm/govshield-platform/values.yaml \
+              -f "infrastructure/helm/govshield-platform/values-${env}.yaml" > "/tmp/${env}.yaml"
+          done
           helm template govshield infrastructure/helm/govshield-platform \
             -f infrastructure/helm/govshield-platform/values.yaml \
             -f infrastructure/helm/govshield-platform/values-airgapped.yaml > /tmp/airgapped.yaml
@@ -169,6 +176,8 @@ jobs:
       - name: Validate Air-Gap, DR, Release Pre-Flight & Pilot Scripts
         run: |
           bash -n database/migrate.sh
+          bash -n database/verify_migration_checksums.sh
+          bash database/verify_migration_checksums.sh
           bash -n infrastructure/airgap/build-airgap-bundle.sh
           bash -n infrastructure/airgap/verify-airgap-bundle.sh
           bash -n infrastructure/dr/backup-sovereign-state.sh
@@ -199,6 +208,7 @@ jobs:
       - name: Test & Build Go Ingest
         working-directory: services/ingest
         run: |
+          if [ -f go.sum ]; then go mod verify; fi
           go vet ./...
           go test -race ./...
           CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o govshield-ingest ./cmd/ingest

@@ -90,19 +90,30 @@ func TestFIMWatcherDetectsModificationWithMetadataFastPath(t *testing.T) {
 
 	fim := collector.NewFIMWatcher([]string{target})
 	// First scan establishes baseline (0 drift alerts)
-	if alerts := fim.Scan(); len(alerts) != 0 {
+	alerts, err := fim.Scan()
+	if err != nil {
+		t.Fatalf("initial baseline Scan returned error: %v", err)
+	}
+	if len(alerts) != 0 {
 		t.Fatalf("expected 0 alerts on initial baseline, got %d", len(alerts))
 	}
 	// Unchanged scan hits metadata fast-path (0 alerts)
-	if alerts := fim.Scan(); len(alerts) != 0 {
+	alerts, err = fim.Scan()
+	if err != nil {
+		t.Fatalf("unchanged fast-path Scan returned error: %v", err)
+	}
+	if len(alerts) != 0 {
 		t.Fatalf("expected 0 alerts on unchanged file, got %d", len(alerts))
 	}
 	// Modify file content & bump size -> must emit modified alert
 	if err := os.WriteFile(target, []byte("PermitRootLogin yes\n# tampered\n"), 0o600); err != nil {
 		t.Fatalf("modify file: %v", err)
 	}
-	alerts := fim.Scan()
-	if len(alerts) != 1 || alerts[0].Action != "modified" {
-		t.Fatalf("expected 1 modified alert, got %+v", alerts)
+	alerts, err = fim.Scan()
+	if err != nil {
+		t.Fatalf("post-modification Scan returned error: %v", err)
+	}
+	if len(alerts) != 1 || alerts[0].Action != "modified" || alerts[0].Path != target || alerts[0].PrevSHA256 == "" || alerts[0].NewSHA256 == "" || alerts[0].PrevSHA256 == alerts[0].NewSHA256 {
+		t.Fatalf("expected 1 modified alert with distinct SHA-256 digests for %s, got %+v", target, alerts)
 	}
 }

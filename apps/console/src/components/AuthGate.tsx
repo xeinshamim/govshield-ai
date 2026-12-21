@@ -8,11 +8,11 @@ import {
   KeyRound,
   Lock,
   Server,
-  Shield,
   XCircle,
 } from "lucide-react";
 import { useConsoleSession } from "@/context/ConsoleSessionContext";
 import type { UpstreamHealthStatus } from "@/lib/contracts";
+import { GovShieldMark } from "@/components/GovShieldMark";
 
 interface StatusProbeState {
   loading: boolean;
@@ -38,6 +38,10 @@ export function AuthGate() {
   const keycloakIssuer =
     process.env.NEXT_PUBLIC_KEYCLOAK_ISSUER || "https://auth.govshield.local/realms/govshield";
   const keycloakClientId = process.env.NEXT_PUBLIC_KEYCLOAK_CLIENT_ID || "govshield-console";
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -104,52 +108,54 @@ export function AuthGate() {
 
   return (
     <div
-      className={`min-h-screen bg-[#0A0F1E] text-slate-100 flex flex-col ${
+      className={`min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex flex-col ${
         locale === "bn" ? "font-bn" : ""
       }`}
     >
-      <header className="border-b border-slate-800 bg-[#0A0F1E]/95">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-md border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
-              <Shield className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <div className="text-sm font-semibold tracking-tight text-slate-100">
+      <header className="border-b border-[var(--border-subtle)] bg-[var(--surface)]/95">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-6 py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <GovShieldMark className="h-8 w-8 text-[var(--accent-primary)]" />
+            <div className="min-w-0">
+              <div className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                 {dict.brand.name}
               </div>
-              <div className="text-xs text-slate-400">{dict.brand.consoleLabel}</div>
+              <div className="truncate text-xs text-[var(--text-secondary)]">
+                {dict.brand.consoleLabel}
+              </div>
             </div>
           </div>
 
           <button
             type="button"
             onClick={toggleLocale}
-            className="inline-flex items-center gap-2 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/60 hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+            className="inline-flex items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] whitespace-nowrap shrink-0"
           >
-            <Globe className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
+            <Globe className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
             <span>{dict.nav.languageSwitch}</span>
           </button>
         </div>
       </header>
 
       <main className="mx-auto grid w-full max-w-5xl flex-1 grid-cols-1 gap-8 px-6 py-10 lg:grid-cols-12 lg:items-start">
-        <section className="lg:col-span-7 rounded-lg border border-slate-800 bg-[#111827] p-6 sm:p-8">
+        <section className="lg:col-span-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-6 sm:p-8">
           <div className="mb-6">
-            <p className="text-xs font-medium uppercase tracking-wider text-cyan-400">
+            <p className="text-xs font-medium uppercase tracking-wider text-[var(--accent-primary)]">
               {dict.brand.sovereignNotice}
             </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-50">
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
               {dict.auth.title}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-400">{dict.auth.subtitle}</p>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              {dict.auth.subtitle}
+            </p>
           </div>
 
           <div className="space-y-4">
             <button
               type="button"
               onClick={startSsoLogin}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-cyan-500 px-4 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-cyan-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-3 text-sm font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
             >
               <Lock className="h-4 w-4" aria-hidden="true" />
               <span>
@@ -160,7 +166,7 @@ export function AuthGate() {
             </button>
 
             <div className="flex items-center justify-between pt-2">
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-[var(--text-muted)]">
                 {locale === "bn"
                   ? "এয়ার-গ্যাপ / CLI অডিট টোকেন ব্যবহার করবেন?"
                   : "Air-gap / CLI operator token?"}
@@ -168,7 +174,7 @@ export function AuthGate() {
               <button
                 type="button"
                 onClick={() => setShowManualToken((prev) => !prev)}
-                className="text-xs font-medium text-cyan-400 hover:text-cyan-300"
+                className="text-xs font-medium text-[var(--accent-primary)] hover:underline"
               >
                 {showManualToken
                   ? locale === "bn"
@@ -195,11 +201,11 @@ export function AuthGate() {
           )}
 
           {showManualToken && (
-            <form onSubmit={handleSubmit} className="mt-5 space-y-5 border-t border-slate-800 pt-5" noValidate>
+            <form onSubmit={handleSubmit} className="mt-5 space-y-5 border-t border-[var(--border-subtle)] pt-5" noValidate>
               <div>
                 <label
                   htmlFor="oidc-token"
-                  className="mb-1.5 block text-xs font-medium text-slate-300"
+                  className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
                 >
                   {dict.auth.tokenLabel}
                 </label>
@@ -212,7 +218,7 @@ export function AuthGate() {
                   value={tokenInput}
                   onChange={(e) => setTokenInput(e.target.value)}
                   placeholder={dict.auth.tokenPlaceholder}
-                  className="font-mono-tabular w-full rounded-md border border-slate-700 bg-[#0A0F1E] px-3.5 py-2.5 text-xs leading-relaxed text-slate-100 placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  className="font-mono-tabular w-full rounded-md border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-primary)]"
                   required
                 />
               </div>
@@ -220,7 +226,7 @@ export function AuthGate() {
               <div>
                 <label
                   htmlFor="tenant-override"
-                  className="mb-1.5 block text-xs font-medium text-slate-300"
+                  className="mb-1.5 block text-xs font-medium text-[var(--text-secondary)]"
                 >
                   {dict.auth.tenantOverrideLabel}
                 </label>
@@ -233,9 +239,9 @@ export function AuthGate() {
                   value={tenantOverride}
                   onChange={(e) => setTenantOverride(e.target.value)}
                   placeholder="11111111-1111-4111-8111-111111111111"
-                  className="font-mono-tabular w-full rounded-md border border-slate-700 bg-[#0A0F1E] px-3.5 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+                  className="font-mono-tabular w-full rounded-md border border-[var(--border-strong)] bg-[var(--background)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-primary)]"
                 />
-                <p className="mt-1.5 text-xs text-slate-500">{dict.auth.tenantOverrideHint}</p>
+                <p className="mt-1.5 text-xs text-[var(--text-muted)]">{dict.auth.tenantOverrideHint}</p>
               </div>
 
               {errorMessage && (
@@ -254,7 +260,7 @@ export function AuthGate() {
               <button
                 type="submit"
                 disabled={submitting}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-cyan-500/40 bg-cyan-500/15 px-4 py-2.5 text-sm font-semibold text-cyan-200 transition-colors hover:bg-cyan-500/25 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-[var(--accent-primary)]/40 bg-[var(--accent-primary)]/15 px-4 py-2.5 text-sm font-semibold text-emerald-300 transition-colors hover:bg-[var(--accent-primary)]/25 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)]"
               >
                 <KeyRound className="h-4 w-4" aria-hidden="true" />
                 <span>{submitting ? dict.auth.verifyingButton : dict.auth.submitButton}</span>
@@ -262,31 +268,31 @@ export function AuthGate() {
             </form>
           )}
 
-          <div className="mt-6 flex items-start gap-2.5 border-t border-slate-800 pt-5 text-xs text-slate-400">
-            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+          <div className="mt-6 flex items-start gap-2.5 border-t border-[var(--border-subtle)] pt-5 text-xs text-[var(--text-secondary)]">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
             <p className="leading-relaxed">{dict.auth.memoryOnlyNotice}</p>
           </div>
         </section>
 
         <aside className="lg:col-span-5 space-y-5">
-          <div className="rounded-lg border border-slate-800 bg-[#111827] p-6">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-              <Server className="h-4 w-4 text-cyan-400" aria-hidden="true" />
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-6">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              <Server className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
               <span>{dict.auth.apiStatusLabel}</span>
             </div>
 
             <div className="mt-4 space-y-3 text-xs">
-              <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
-                <span className="text-slate-400">Control Plane</span>
+              <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+                <span className="text-[var(--text-secondary)]">Control Plane</span>
                 {statusProbe.loading ? (
-                  <span className="font-mono-tabular text-slate-400">...</span>
+                  <span className="font-mono-tabular text-[var(--text-muted)]">...</span>
                 ) : statusProbe.reachable ? (
-                  <span className="inline-flex items-center gap-1.5 font-medium text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-emerald-500">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     {dict.auth.apiReachable}
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 font-medium text-amber-400">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-amber-500">
                     <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
                     {dict.auth.apiUnreachable}
                   </span>
@@ -295,15 +301,15 @@ export function AuthGate() {
 
               {statusProbe.upstream && (
                 <>
-                  <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
-                    <span className="text-slate-400">{dict.auth.profileLabel}</span>
-                    <span className="font-mono-tabular text-slate-200">
+                  <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
+                    <span className="text-[var(--text-secondary)]">{dict.auth.profileLabel}</span>
+                    <span className="font-mono-tabular text-[var(--text-primary)]">
                       {statusProbe.upstream.deployment_profile}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400">{dict.auth.rulesLoadedLabel}</span>
-                    <span className="font-mono-tabular text-cyan-300">
+                    <span className="text-[var(--text-secondary)]">{dict.auth.rulesLoadedLabel}</span>
+                    <span className="font-mono-tabular text-[var(--accent-primary)]">
                       {statusProbe.upstream.rules_loaded}
                     </span>
                   </div>
@@ -311,25 +317,29 @@ export function AuthGate() {
               )}
 
               {!statusProbe.loading && !statusProbe.reachable && statusProbe.detail && (
-                <p className="text-xs leading-relaxed text-slate-400">{statusProbe.detail}</p>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {statusProbe.detail}
+                </p>
               )}
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-800 bg-[#111827] p-6">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-6">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               {dict.auth.keycloakHeader}
             </h2>
             <dl className="mt-4 space-y-3 text-xs">
               <div>
-                <dt className="text-slate-500">{dict.auth.issuerLabel}</dt>
-                <dd className="font-mono-tabular mt-1 break-all text-slate-200">
+                <dt className="text-[var(--text-muted)]">{dict.auth.issuerLabel}</dt>
+                <dd className="font-mono-tabular mt-1 break-all text-[var(--text-primary)]">
                   {keycloakIssuer}
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500">{dict.auth.clientIdLabel}</dt>
-                <dd className="font-mono-tabular mt-1 text-slate-200">{keycloakClientId}</dd>
+                <dt className="text-[var(--text-muted)]">{dict.auth.clientIdLabel}</dt>
+                <dd className="font-mono-tabular mt-1 text-[var(--text-primary)]">
+                  {keycloakClientId}
+                </dd>
               </div>
             </dl>
           </div>

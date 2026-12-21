@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight, BookOpen, FileDown } from 'lucide-react';
 import { SiteLocale } from '../../localization/siteContent';
 import { RESOURCE_LIBRARY, ResourceCategory } from '../../localization/corporateCatalog';
 
@@ -53,6 +53,19 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ locale, onNavigate
               ? 'সিকিউরিটি আর্কিটেক্ট, SOC লিড এবং অডিটরদের জন্য GovShield AI-এর যাচাইযোগ্য কারিগরি ডকুমেন্টেশন, ডিপ্লয়মেন্ট প্রোফাইল এবং অপারেটর ম্যানুয়াল।'
               : 'Technical documentation, deployment comparisons, Sigma governance notes, and operator guides for security architects, SOC leads, and compliance reviewers.'}
           </p>
+          <div className="pt-2 flex flex-wrap items-center gap-3">
+            <a
+              href="/whitepapers/GovShield-AI-Architecture-Whitepaper.pdf"
+              download="GovShield-AI-Architecture-Whitepaper.pdf"
+              className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors"
+            >
+              <FileDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{bn ? 'আর্কিটেকচার হোয়াইটপেপার ডাউনলোড (PDF)' : 'Download Architecture Whitepaper (PDF)'}</span>
+            </a>
+            <span className="text-xs font-mono text-slate-400">
+              {bn ? 'v2.0 · ৬ পৃষ্ঠা · পাবলিক টেকনিক্যাল রেফারেন্স' : 'v2.0 · 6 Pages · Public Technical Reference'}
+            </span>
+          </div>
         </div>
       </section>
 
@@ -130,7 +143,8 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ locale, onNavigate
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
         >
           {visibleResources.map((doc) => {
-            const href = resolveHref(doc.targetPath);
+            const isDownload = Boolean(doc.downloadFilename);
+            const href = isDownload ? doc.targetPath : resolveHref(doc.targetPath);
             return (
               <article
                 key={doc.id}
@@ -149,14 +163,25 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ locale, onNavigate
                 </div>
 
                 <div className="pt-4 border-t border-[var(--border-subtle)]">
-                  <a
-                    href={href}
-                    onClick={(e) => handleLinkClick(e, href)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
-                  >
-                    <span>{doc.ctaLabel[locale]}</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </a>
+                  {isDownload ? (
+                    <a
+                      href={href}
+                      download={doc.downloadFilename}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:underline transition-colors cursor-pointer"
+                    >
+                      <FileDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{doc.ctaLabel[locale]}</span>
+                    </a>
+                  ) : (
+                    <a
+                      href={href}
+                      onClick={(e) => handleLinkClick(e, href)}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+                    >
+                      <span>{doc.ctaLabel[locale]}</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  )}
                 </div>
               </article>
             );

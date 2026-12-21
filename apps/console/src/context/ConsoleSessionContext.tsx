@@ -88,8 +88,7 @@ export function ConsoleSessionProvider({ children }: { children: React.ReactNode
               tenantId: data.principal.tenantId,
               mfaVerified: data.principal.mfaVerified,
               issuer: process.env.NEXT_PUBLIC_KEYCLOAK_ISSUER || "sovereign-oidc",
-              audience: "govshield-api",
-              expiresAtIso: new Date(data.principal.expiresAtEpochSec * 1000).toISOString(),
+              expiresAt: data.principal.expiresAtEpochSec,
             });
             setActiveTenantIdState(data.principal.tenantId);
             setAuthMode("sso_cookie");

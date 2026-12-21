@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import {
   Building2,
   ClipboardCheck,
+  Eye,
+  EyeOff,
   FileCheck2,
   FileCode2,
   Globe,
@@ -14,13 +16,17 @@ import {
   Moon,
   OctagonAlert,
   RefreshCw,
-  Shield,
   ShieldAlert,
   Sun,
   UserCheck,
   X,
 } from "lucide-react";
 import { useConsoleSession, type ConsoleSection } from "@/context/ConsoleSessionContext";
+import { GovShieldMark } from "@/components/GovShieldMark";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
+
+const CANONICAL_THEME_KEY = "govshield_theme_mode";
+const LEGACY_CONSOLE_THEME_KEY = "govshield_console_theme";
 
 interface ConsoleShellProps {
   activeSection: ConsoleSection;
@@ -39,15 +45,19 @@ export function ConsoleShell({
 }: ConsoleShellProps) {
   const { locale, dict, toggleLocale, principal, activeTenantId, signOut } = useConsoleSession();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [privacyMode, setPrivacyMode] = useState(false);
   const [themePref, setThemePref] = useState<"dark" | "light" | "system">("dark");
   const [systemTheme, setSystemTheme] = useState<"dark" | "light">("dark");
   const theme: "dark" | "light" = themePref === "system" ? systemTheme : themePref;
+  const mobileDrawerRef = useFocusTrap<HTMLElement>(mobileNavOpen, () => setMobileNavOpen(false));
 
   useEffect(() => {
     try {
       const media = window.matchMedia("(prefers-color-scheme: dark)");
       setSystemTheme(media.matches ? "dark" : "light");
-      const saved = window.localStorage.getItem("govshield_console_theme");
+      const saved =
+        window.localStorage.getItem(CANONICAL_THEME_KEY) ||
+        window.localStorage.getItem(LEGACY_CONSOLE_THEME_KEY);
       if (saved === "light" || saved === "dark" || saved === "system") {
         setThemePref(saved);
       }
@@ -63,11 +73,23 @@ export function ConsoleShell({
     document.documentElement.dataset.theme = theme;
     document.documentElement.classList.toggle("dark", theme === "dark");
     try {
-      window.localStorage.setItem("govshield_console_theme", themePref);
+      window.localStorage.setItem(CANONICAL_THEME_KEY, themePref);
+      window.localStorage.setItem(LEGACY_CONSOLE_THEME_KEY, themePref);
     } catch {
       // Ignore storage restrictions
     }
   }, [theme, themePref]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  useEffect(() => {
+    document.documentElement.dataset.privacyMode = privacyMode ? "true" : "false";
+    return () => {
+      document.documentElement.dataset.privacyMode = "false";
+    };
+  }, [privacyMode]);
 
   function selectTheme(next: "dark" | "light" | "system") {
     setThemePref(next);
@@ -95,57 +117,76 @@ export function ConsoleShell({
     setMobileNavOpen(false);
   }
 
+  const renderThemeControl = (touchLarge = false) => (
+    <div
+      role="group"
+      aria-label={locale === "bn" ? "থিম নির্বাচন করুন" : "Select theme mode"}
+      className="inline-flex items-center rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-0.5 shrink-0"
+    >
+      {(
+        [
+          { id: "light", label: dict.nav.themeToLight, icon: Sun },
+          { id: "dark", label: dict.nav.themeToDark, icon: Moon },
+          { id: "system", label: locale === "bn" ? "সিস্টেম" : "System", icon: Monitor },
+        ] as const
+      ).map((opt) => {
+        const Icon = opt.icon;
+        const active = themePref === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            onClick={() => selectTheme(opt.id)}
+            aria-pressed={active}
+            title={opt.label}
+            aria-label={opt.label}
+            className={`inline-flex items-center justify-center rounded text-xs font-medium transition-colors cursor-pointer ${
+              touchLarge ? "min-h-[44px] min-w-[44px]" : "min-h-[32px] min-w-[32px] px-2 py-1"
+            } ${
+              active
+                ? "bg-[var(--surface)] text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--border-subtle)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div
       data-theme={theme}
-      className={`gs-console-shell min-h-screen bg-[#0A0F1E] text-slate-100 flex ${
+      className={`gs-console-shell min-h-dvh bg-[var(--background)] text-[var(--text-primary)] flex ${
         locale === "bn" ? "font-bn" : ""
       }`}
     >
       <a
         href="#console-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-cyan-500 focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-slate-950"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[var(--accent-primary)] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--accent-primary-fg)]"
       >
         {dict.nav.skipToContent}
       </a>
 
-      {mobileNavOpen && (
-        <div
-          className="fixed inset-0 z-30 bg-slate-950/70 lg:hidden"
-          onClick={() => setMobileNavOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-
+      {/* Tablet Icon Rail (md: 768px–1023px) & Full Desktop Sidebar (lg+: 1024px+) */}
       <aside
         aria-label="Console primary navigation"
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-800 bg-[#0D1426] transition-transform duration-150 lg:static lg:translate-x-0 ${
-          mobileNavOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className="hidden md:flex md:w-16 lg:w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--surface)] transition-[width] duration-150"
       >
-        <div className="flex h-16 items-center justify-between border-b border-slate-800 px-5">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-md border border-cyan-500/30 bg-cyan-500/10 text-cyan-400">
-              <Shield className="h-4 w-4" aria-hidden="true" />
-            </div>
-            <div>
-              <div className="text-sm font-semibold tracking-tight text-slate-100">
+        <div className="flex h-16 items-center justify-center lg:justify-between border-b border-[var(--border-subtle)] px-3 lg:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <GovShieldMark className="h-7 w-7 shrink-0 text-[var(--accent-primary)]" />
+            <div className="hidden lg:block min-w-0">
+              <div className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                 {dict.brand.name}
               </div>
-              <div className="text-[11px] text-slate-400">SOC Console</div>
+              <div className="truncate text-[11px] text-[var(--text-secondary)]">SOC Console</div>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen(false)}
-            className="rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100 lg:hidden"
-            aria-label="Close navigation"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3 py-4">
+        <nav className="flex-1 space-y-1 px-2 lg:px-3 py-4 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeSection === item.id;
@@ -154,35 +195,45 @@ export function ConsoleShell({
                 key={item.id}
                 type="button"
                 onClick={() => handleNavClick(item.id)}
+                title={item.label}
+                aria-label={item.label}
                 aria-current={active ? "page" : undefined}
-                className={`flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 ${
+                className={`relative flex w-full min-h-[44px] items-center justify-center lg:justify-start gap-3 rounded-md px-2 lg:px-3 py-2.5 text-left text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] cursor-pointer ${
                   active
-                    ? "bg-cyan-500/12 text-cyan-300 border border-cyan-500/25"
-                    : "border border-transparent text-slate-400 hover:bg-slate-800/60 hover:text-slate-100"
+                    ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] border border-[var(--border-strong)]"
+                    : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-[var(--accent-primary)]"
+                  />
+                )}
                 <Icon
-                  className={`h-4 w-4 shrink-0 ${active ? "text-cyan-400" : "text-slate-500"}`}
+                  className={`h-4 w-4 shrink-0 ${
+                    active ? "text-[var(--accent-primary)]" : "text-[var(--text-muted)]"
+                  }`}
                   aria-hidden="true"
                 />
-                <span className="truncate">{item.label}</span>
+                <span className="hidden lg:inline truncate">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
         {principal && (
-          <div className="border-t border-slate-800 px-4 py-4 text-xs">
-            <div className="font-medium text-slate-200 truncate">{principal.sub}</div>
-            <div className="mt-1 text-slate-400">
+          <div className="hidden lg:block border-t border-[var(--border-subtle)] px-4 py-4 text-xs">
+            <div className="font-medium text-[var(--text-primary)] truncate">{principal.sub}</div>
+            <div className="mt-1 text-[var(--text-secondary)]">
               {dict.roles[principal.role]}
               {" · "}
-              <span className={principal.mfaVerified ? "text-emerald-400" : "text-amber-400"}>
+              <span className={principal.mfaVerified ? "text-emerald-500" : "text-amber-500"}>
                 {principal.mfaVerified ? "MFA" : "No MFA"}
               </span>
             </div>
             {activeTenantId && (
-              <div className="font-mono-tabular mt-2 truncate text-[11px] text-slate-500">
+              <div className="font-mono-tabular mt-2 truncate text-[11px] text-[var(--text-muted)]">
                 {activeTenantId}
               </div>
             )}
@@ -190,129 +241,270 @@ export function ConsoleShell({
         )}
       </aside>
 
+      {/* Mobile Navigation Drawer (<md) — Conditionally mounted with Focus Trap & Escape close */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-40 flex md:hidden">
+          <div
+            className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+          <aside
+            ref={mobileDrawerRef}
+            id="console-a-mobile-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Console mobile navigation"
+            tabIndex={-1}
+            className="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-[var(--border-subtle)] bg-[var(--surface)] shadow-2xl gs-safe-top gs-safe-bottom focus:outline-none"
+          >
+            <div className="flex h-16 items-center justify-between border-b border-[var(--border-subtle)] px-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <GovShieldMark className="h-7 w-7 shrink-0 text-[var(--accent-primary)]" />
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+                    {dict.brand.name}
+                  </div>
+                  <div className="truncate text-[11px] text-[var(--text-secondary)]">SOC Console</div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileNavOpen(false)}
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)] shrink-0 cursor-pointer"
+                aria-label="Close navigation"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <nav className="flex-1 space-y-1 px-3 py-4 overflow-y-auto" aria-label="Mobile sections">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNavClick(item.id)}
+                    aria-current={active ? "page" : undefined}
+                    className={`relative flex w-full min-h-[44px] items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] border border-[var(--border-strong)]"
+                        : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-[var(--accent-primary)]"
+                      />
+                    )}
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        active ? "text-[var(--accent-primary)]" : "text-[var(--text-muted)]"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="border-t border-[var(--border-subtle)] px-4 py-3 space-y-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-[var(--text-secondary)]">
+                  {locale === "bn" ? "থিম মোড" : "Theme"}
+                </span>
+                {renderThemeControl(true)}
+              </div>
+
+              {principal && (
+                <div className="pt-2 border-t border-[var(--border-subtle)]">
+                  <div className="font-medium text-[var(--text-primary)] truncate">{principal.sub}</div>
+                  <div className="mt-0.5 text-[var(--text-secondary)]">
+                    {dict.roles[principal.role]}
+                    {" · "}
+                    <span className={principal.mfaVerified ? "text-emerald-500" : "text-amber-500"}>
+                      {principal.mfaVerified ? "MFA" : "No MFA"}
+                    </span>
+                  </div>
+                  {activeTenantId && (
+                    <div className="font-mono-tabular mt-1.5 truncate text-[11px] text-[var(--text-muted)]">
+                      {activeTenantId}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  signOut();
+                }}
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500 dark:text-rose-300 cursor-pointer"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>{dict.nav.signOut}</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-800 bg-[#0A0F1E]/95 px-4 backdrop-blur sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface)]/95 px-3 backdrop-blur sm:px-6 gs-safe-top">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="rounded-md border border-slate-800 p-2 text-slate-300 hover:bg-slate-800 lg:hidden"
+              aria-expanded={mobileNavOpen}
+              aria-controls="console-a-mobile-drawer"
+              className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] md:hidden shrink-0 cursor-pointer"
               aria-label="Open navigation"
             >
-              <Menu className="h-4 w-4" aria-hidden="true" />
+              <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
 
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <span>{dict.brand.consoleLabel}</span>
-                <span aria-hidden="true">/</span>
-                <span className="truncate font-medium text-slate-100">{currentNavLabel}</span>
+              <div className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                <span className="hidden sm:inline shrink-0">{dict.brand.consoleLabel}</span>
+                <span className="hidden sm:inline" aria-hidden="true">/</span>
+                <span className="truncate font-semibold text-[var(--text-primary)]">
+                  {currentNavLabel}
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* 1. Privacy Mode (Blur PII during screen shares) */}
+            <button
+              type="button"
+              onClick={() => setPrivacyMode((prev) => !prev)}
+              aria-pressed={privacyMode}
+              aria-label={
+                privacyMode
+                  ? locale === "bn"
+                    ? "প্রাইভেসি মোড বন্ধ করুন (PII দেখান)"
+                    : "Disable Privacy Mode (show PII)"
+                  : locale === "bn"
+                    ? "প্রাইভেসি মোড চালু করুন (PII ব্লার করুন)"
+                    : "Enable Privacy Mode (blur PII)"
+              }
+              title={
+                privacyMode
+                  ? locale === "bn"
+                    ? "PII ব্লার সক্রিয়"
+                    : "PII blur active"
+                  : locale === "bn"
+                    ? "প্রাইভেসি মোড"
+                    : "Privacy mode"
+              }
+              className={`hidden md:inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md border transition-colors shrink-0 cursor-pointer ${
+                privacyMode
+                  ? "border-amber-500/50 bg-amber-500/15 text-amber-500"
+                  : "border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              {privacyMode ? (
+                <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+
+            {/* 2. Environment Pill */}
+            <span className="hidden xl:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2.5 py-1 font-mono text-[10px] font-medium tracking-wider text-[var(--text-secondary)] whitespace-nowrap shrink-0">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" aria-hidden="true" />
+              SOVEREIGN SOC
+            </span>
+
+            {/* 3. Theme Switcher */}
+            <div className="hidden sm:inline-flex shrink-0">{renderThemeControl(false)}</div>
+
+            {/* 4. Language Toggle */}
+            <button
+              type="button"
+              onClick={toggleLocale}
+              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Globe className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+              <span>{dict.nav.languageSwitch}</span>
+            </button>
+
+            {/* 5. Primary Sovereign Emerald Action */}
             <button
               type="button"
               onClick={onRefresh}
               disabled={refreshing}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/60 hover:text-cyan-300 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+              aria-label={dict.nav.refresh}
+              className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] px-2.5 sm:px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 text-cyan-400 ${refreshing ? "animate-spin" : ""}`}
+                className={`h-4 w-4 sm:h-3.5 sm:w-3.5 ${refreshing ? "animate-spin" : ""}`}
                 aria-hidden="true"
               />
               <span className="hidden sm:inline">{dict.nav.refresh}</span>
             </button>
 
-            <div
-              role="group"
-              aria-label={locale === "bn" ? "থিম নির্বাচন করুন" : "Select theme mode"}
-              className="inline-flex items-center rounded-md border border-slate-700 bg-[#111827] p-0.5"
-            >
-              {(
-                [
-                  { id: "light", label: dict.nav.themeToLight, icon: Sun },
-                  { id: "dark", label: dict.nav.themeToDark, icon: Moon },
-                  { id: "system", label: locale === "bn" ? "সিস্টেম" : "System", icon: Monitor },
-                ] as const
-              ).map((opt) => {
-                const Icon = opt.icon;
-                const active = themePref === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => selectTheme(opt.id)}
-                    aria-pressed={active}
-                    title={opt.label}
-                    aria-label={opt.label}
-                    className={`inline-flex items-center justify-center rounded px-2 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                      active
-                        ? "bg-cyan-500/20 text-cyan-300"
-                        : "text-slate-400 hover:text-slate-200"
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={toggleLocale}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/60 hover:text-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
-            >
-              <Globe className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
-              <span>{dict.nav.languageSwitch}</span>
-            </button>
-
             <button
               type="button"
               onClick={signOut}
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-[#111827] px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-rose-500/50 hover:text-rose-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
+              aria-label={dict.nav.signOut}
+              className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-rose-500/50 hover:text-rose-400 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">{dict.nav.signOut}</span>
+              <span className="hidden md:inline">{dict.nav.signOut}</span>
             </button>
           </div>
         </header>
 
         <nav
           aria-label="Connected Console Portals"
-          className="flex flex-wrap items-center gap-2 border-b border-slate-800 bg-[#0D1426] px-4 py-2 text-xs sm:px-6"
+          className="flex flex-nowrap overflow-x-auto items-center gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-1.5 text-xs sm:px-6"
         >
           {(
             [
-              { id: "alerts", labelBn: "১. SOC অ্যানালিস্ট", labelEn: "1. SOC Console" },
-              { id: "audit", labelBn: "২. AI ফরেনসিক ও অডিট", labelEn: "2. Forensic & Audit" },
-              { id: "rules", labelBn: "৩. AI রুল বিল্ডার", labelEn: "3. AI Rule Builder" },
-              { id: "compliance", labelBn: "৪. CISO ও গভর্নেন্স", labelEn: "4. CISO & Governance" },
-              { id: "agency", labelBn: "৫. এজেন্সি পোর্টাল", labelEn: "5. Agency Portal" },
-              { id: "admin", labelBn: "৬. প্ল্যাটফর্ম অ্যাডমিন", labelEn: "6. Platform Admin" },
+              { id: "alerts", labelBn: "SOC অ্যানালিস্ট", labelEn: "SOC Console" },
+              { id: "audit", labelBn: "AI ফরেনসিক ও অডিট", labelEn: "Forensic & Audit" },
+              { id: "rules", labelBn: "AI রুল বিল্ডার", labelEn: "AI Rule Builder" },
+              { id: "compliance", labelBn: "CISO ও গভর্নেন্স", labelEn: "CISO & Governance" },
+              { id: "agency", labelBn: "এজেন্সি পোর্টাল", labelEn: "Agency Portal" },
+              { id: "admin", labelBn: "প্ল্যাটফর্ম অ্যাডমিন", labelEn: "Platform Admin" },
             ] as const
-          ).map((portal) => (
-            <button
-              key={portal.id}
-              type="button"
-              onClick={() => handleNavClick(portal.id)}
-              aria-pressed={activeSection === portal.id}
-              className={`rounded-md border px-2.5 py-1 font-medium transition-colors ${
-                activeSection === portal.id
-                  ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-300"
-                  : "border-slate-800 bg-[#111827] text-slate-300 hover:border-cyan-500/40"
-              }`}
-            >
-              {locale === "bn" ? portal.labelBn : portal.labelEn}
-            </button>
-          ))}
+          ).map((portal) => {
+            const active = activeSection === portal.id;
+            return (
+              <button
+                key={portal.id}
+                type="button"
+                onClick={() => handleNavClick(portal.id)}
+                aria-current={active ? "page" : undefined}
+                className={`relative min-h-[36px] rounded-md border px-2.5 py-1.5 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  active
+                    ? "border-[var(--border-strong)] bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]"
+                    : "border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {locale === "bn" ? portal.labelBn : portal.labelEn}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-[var(--accent-primary)]"
+                  />
+                )}
+              </button>
+            );
+          })}
           <span className="sr-only" aria-live="polite">
             {currentNavLabel}
           </span>
         </nav>
 
-        <main id="console-main" className="flex-1 p-4 sm:p-6">
+        <main id="console-main" tabIndex={-1} className="flex-1 p-3.5 sm:p-6 gs-safe-bottom focus:outline-none">
           {children}
         </main>
       </div>

@@ -23,8 +23,32 @@ export class ErrorBoundary extends Component<Props, State> {
     };
   }
 
+  private static readonly STALE_RELOAD_KEY = 'govshield:stale_chunk_reload_at';
+
+  private static isStaleModuleMismatch(error: Error): boolean {
+    const msg = error?.message || '';
+    return (
+      /Cannot read properties of null \(reading 'use[A-Z]/.test(msg) ||
+      /Failed to fetch dynamically imported module/i.test(msg) ||
+      /Importing a module script failed/i.test(msg) ||
+      /Outdated Optimize Dep/i.test(msg)
+    );
+  }
+
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('GovShield ErrorBoundary caught:', error, errorInfo);
+    if (typeof window !== 'undefined' && ErrorBoundary.isStaleModuleMismatch(error)) {
+      try {
+        const last = Number(window.sessionStorage.getItem(ErrorBoundary.STALE_RELOAD_KEY) || '0');
+        const now = Date.now();
+        if (!Number.isFinite(last) || now - last > 15_000) {
+          window.sessionStorage.setItem(ErrorBoundary.STALE_RELOAD_KEY, String(now));
+          window.location.reload();
+        }
+      } catch {
+        // Ignore sessionStorage restrictions in private iframes
+      }
+    }
   }
 
   private handleReload = () => {

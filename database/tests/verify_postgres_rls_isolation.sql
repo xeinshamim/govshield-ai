@@ -61,6 +61,38 @@ BEGIN
     IF v_unprotected_count <> 0 THEN
         RAISE EXCEPTION 'RLS_TEST_FAIL: % critical tenant tables lack ENABLE+FORCE ROW LEVEL SECURITY.', v_unprotected_count;
     END IF;
+
+    -- Confirm Migration 014/016 runtime role (govshield_runtime) and soc.domain_state_snapshots FORCE RLS (DEF-012)
+    SELECT rolsuper, rolbypassrls
+      INTO v_super, v_bypass
+      FROM pg_roles
+     WHERE rolname = 'govshield_runtime';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'RLS_TEST_FAIL: Role govshield_runtime does not exist (run migrations 014..016 first).';
+    END IF;
+    IF v_super OR v_bypass THEN
+        RAISE EXCEPTION 'RLS_TEST_FAIL: govshield_runtime MUST be NOSUPERUSER and NOBYPASSRLS.';
+    END IF;
+
+    SELECT count(*)
+      INTO v_unprotected_count
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'soc'
+       AND c.relname IN (
+           'ai_kill_switch_controls',
+           'critical_action_proposals',
+           'governance_policies',
+           'governance_risk_register',
+           'registered_client_devices',
+           'domain_state_snapshots'
+       )
+       AND (NOT c.relrowsecurity OR NOT c.relforcerowsecurity);
+
+    IF v_unprotected_count <> 0 THEN
+        RAISE EXCEPTION 'RLS_TEST_FAIL: % critical soc.* tables lack ENABLE+FORCE ROW LEVEL SECURITY.', v_unprotected_count;
+    END IF;
 END $$;
 
 -- 2. Seed two isolated tenants and tenant-scoped rows (as migration owner before switching role)
@@ -86,6 +118,17 @@ INSERT INTO soc_alert_triage_events (
 ) VALUES
     ('rls-test-alpha', 'ALERT-RLS-ALPHA-001', 'NEW', 'TRIAGING', 'analyst-alpha', 'alpha triage', 'corr-alpha-1'),
     ('rls-test-beta',  'ALERT-RLS-BETA-001',  'NEW', 'TRIAGING', 'analyst-beta',  'beta triage',  'corr-beta-1');
+
+-- Seed Migration 016 soc.domain_state_snapshots fixtures under platform_superadmin context
+SELECT set_config('app.current_role', 'platform_superadmin', true);
+INSERT INTO soc.domain_state_snapshots (
+    domain_name, tenant_key, tenant_id, state_version, payload_json, payload_sha256, updated_by_uid
+) VALUES
+    ('soc_siem', 'rls-test-alpha', '11111111-1111-4111-8111-1111111111a1'::uuid, 1,
+     '{"tenant":"alpha","marker":"alpha-snapshot-original"}'::jsonb, repeat('a', 64), 'rls-seeder'),
+    ('soc_siem', 'rls-test-beta',  '22222222-2222-4222-8222-2222222222b2'::uuid, 1,
+     '{"tenant":"beta","marker":"beta-snapshot-original"}'::jsonb,  repeat('b', 64), 'rls-seeder');
+SELECT set_config('app.current_role', '', true);
 
 -- Clear command override and switch to real NOBYPASSRLS application role
 SELECT set_config('app.is_cirt_command', 'false', true);
@@ -233,7 +276,82 @@ BEGIN
     END IF;
 END $$;
 
--- 4. Verify WORM audit chain integrity has 0 broken links
+-- 4. Verify Migration 016 soc.domain_state_snapshots RLS isolation under govshield_runtime (DEF-012)
+RESET ROLE;
+SET LOCAL ROLE govshield_runtime;
+
+DO $$
+DECLARE
+    v_alpha_id UUID := '11111111-1111-4111-8111-1111111111a1'::uuid;
+    v_beta_id  UUID := '22222222-2222-4222-8222-2222222222b2'::uuid;
+    v_count INT;
+    v_affected INT;
+    v_blocked BOOLEAN;
+    v_marker TEXT;
+BEGIN
+    PERFORM set_config('app.current_role', 'soc_analyst', true);
+
+    -- Empty tenant context must see 0 rows in soc.domain_state_snapshots
+    PERFORM soc.set_request_tenant_context_v2(NULL, '', NULL);
+    SELECT count(*) INTO v_count
+      FROM soc.domain_state_snapshots
+     WHERE tenant_key IN ('rls-test-alpha', 'rls-test-beta');
+    IF v_count <> 0 THEN
+        RAISE EXCEPTION 'RLS_TEST_FAIL [Case 8a]: Empty context leaked % soc.domain_state_snapshots row(s).', v_count;
+    END IF;
+
+    -- Tenant A sees only Alpha snapshot
+    PERFORM soc.set_request_tenant_context_v2(v_alpha_id, 'rls-test-alpha', v_alpha_id);
+    SELECT count(*) INTO v_count
+      FROM soc.domain_state_snapshots
+     WHERE tenant_key IN ('rls-test-alpha', 'rls-test-beta');
+    IF v_count <> 1 THEN
+        RAISE EXCEPTION 'RLS_TEST_FAIL [Case 8b]: Tenant A expected 1 snapshot row, saw %.', v_count;
+    END IF;
+
+    -- Cross-tenant INSERT into soc.domain_state_snapshots blocked by WITH CHECK (42501)
+    v_blocked := FALSE;
+    BEGIN
+        INSERT INTO soc.domain_state_snapshots (
+            domain_name, tenant_key, tenant_id, state_version, payload_json, payload_sha256, updated_by_uid
+        ) VALUES (
+            'forensics_vault', 'rls-test-beta', v_beta_id, 1,
+            '{"forged":true}'::jsonb, repeat('f', 64), 'attacker-alpha'
+        );
+    EXCEPTION WHEN insufficient_privilege THEN
+        v_blocked := TRUE;
+    END;
+    IF NOT v_blocked THEN
+        RAISE EXCEPTION 'RLS_TEST_FAIL [Case 8c]: Cross-tenant INSERT into soc.domain_state_snapshots was NOT blocked by WITH CHECK!';
+    END IF;
+
+    -- Cross-tenant UPDATE affects 0 rows
+    UPDATE soc.domain_state_snapshots
+       SET payload_json = '{"tampered":true}'::jsonb
+     WHERE tenant_key = 'rls-test-beta';
+    GET DIAGNOSTICS v_affected = ROW_COUNT;
+    IF v_affected <> 0 THEN
+        RAISE EXCEPTION 'RLS_TEST_FAIL [Case 8d]: Tenant A updated % Tenant B snapshot row(s)!', v_affected;
+    END IF;
+
+    -- Tenant B sees its own untampered snapshot and 0 Alpha snapshots
+    PERFORM soc.set_request_tenant_context_v2(v_beta_id, 'rls-test-beta', v_beta_id);
+    SELECT count(*) INTO v_count
+      FROM soc.domain_state_snapshots
+     WHERE tenant_key = 'rls-test-alpha';
+    IF v_count <> 0 THEN
+        RAISE EXCEPTION 'RLS_TEST_FAIL [Case 8e]: Tenant B read % Tenant A snapshot row(s)!', v_count;
+    END IF;
+
+    SELECT payload_json->>'marker' INTO v_marker
+      FROM soc.domain_state_snapshots
+     WHERE domain_name = 'soc_siem' AND tenant_key = 'rls-test-beta';
+    IF v_marker IS DISTINCT FROM 'beta-snapshot-original' THEN
+        RAISE EXCEPTION 'RLS_TEST_FAIL [Case 8e]: Tenant B snapshot tampered or unreadable (got: %).', v_marker;
+    END IF;
+END $$;
+
+-- 5. Verify WORM audit chain integrity has 0 broken links
 RESET ROLE;
 DO $$
 DECLARE
@@ -243,7 +361,7 @@ BEGIN
       FROM verify_audit_worm_chain()
      WHERE is_valid = FALSE;
     IF v_broken <> 0 THEN
-        RAISE EXCEPTION 'RLS_TEST_FAIL [Case 8]: WORM audit chain has % invalid link(s).', v_broken;
+        RAISE EXCEPTION 'RLS_TEST_FAIL [Case 9]: WORM audit chain has % invalid link(s).', v_broken;
     END IF;
 END $$;
 

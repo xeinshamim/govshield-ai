@@ -39,8 +39,42 @@ import { MasterDocsReader } from './MasterDocsReader';
 import { useTheme } from '../../context/ThemeContext';
 import { ThemeModeSegmentedControl } from '../ui/PlatformPrimitives';
 import { GovShieldMark } from '../ui/GovShieldMark';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 const PUBLIC_DOC_CATEGORIES = new Set<GuideCategory>(['windows', 'docker', 'websites_50k', 'system_docs']);
+const VALID_DOC_CATEGORIES = new Set<GuideCategory>([
+  'windows',
+  'docker',
+  'websites_50k',
+  'soc_manual',
+  'radar_sim',
+  'approvals_cli',
+  'soar_range',
+  'ciso_forensics',
+  'rbac_matrix',
+  'pilot_iso',
+  'nextgen_soc',
+  'pqc_critical_infra',
+  'system_docs',
+]);
+const SAFE_DOC_ID_REGEX = /^[a-z0-9\-]{2,64}$/;
+
+function readInitialDocsParams(): { category: GuideCategory; docId: string | null } {
+  if (typeof window === 'undefined') {
+    return { category: 'windows', docId: null };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const rawDoc = params.get('doc')?.trim() || '';
+  const validDoc = SAFE_DOC_ID_REGEX.test(rawDoc) ? rawDoc : null;
+  if (validDoc) {
+    return { category: 'system_docs', docId: validDoc };
+  }
+  const rawCat = params.get('cat')?.trim() as GuideCategory | undefined;
+  if (rawCat && VALID_DOC_CATEGORIES.has(rawCat)) {
+    return { category: rawCat, docId: null };
+  }
+  return { category: 'windows', docId: null };
+}
 
 interface HelpCenterPortalProps {
   initialLocale?: SiteLocale;
@@ -92,8 +126,10 @@ type GuideCategory =
 interface CodeSnippet {
   language: 'powershell' | 'bash' | 'python' | 'json' | 'yaml';
   title: string;
+  titleEn?: string;
   code: string;
   description?: string;
+  descriptionEn?: string;
 }
 
 interface DocArticle {
@@ -118,17 +154,36 @@ export const HelpCenterPortal: React.FC<HelpCenterPortalProps> = ({
   onOpenCommand,
   onLocaleChange,
 }) => {
+  const [initialParams] = useState(readInitialDocsParams);
   const [locale, setLocale] = useState<SiteLocale>(initialLocale);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<GuideCategory>('windows');
+  const [activeCategory, setActiveCategory] = useState<GuideCategory>(initialParams.category);
   const [copiedSnippet, setCopiedSnippet] = useState<string | null>(null);
   const [signedInUser, setSignedInUser] = useState<User | null>(null);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [externalSelectedDocId, setExternalSelectedDocId] = useState<string | null>(null);
+  const [externalSelectedDocId, setExternalSelectedDocId] = useState<string | null>(initialParams.docId);
+  const [activeMasterDocId, setActiveMasterDocId] = useState<string | null>(initialParams.docId);
   const [restrictedAuthState, setRestrictedAuthState] = useState<RestrictedAuthState>({
     status: 'IDLE',
     runbooks: [],
   });
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (activeCategory === 'windows' && !activeMasterDocId) {
+      url.searchParams.delete('cat');
+      url.searchParams.delete('doc');
+    } else {
+      url.searchParams.set('cat', activeCategory);
+      if (activeCategory === 'system_docs' && activeMasterDocId) {
+        url.searchParams.set('doc', activeMasterDocId);
+      } else {
+        url.searchParams.delete('doc');
+      }
+    }
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [activeCategory, activeMasterDocId]);
 
   useEffect(() => {
     setLocale(initialLocale);
@@ -305,7 +360,7 @@ export const HelpCenterPortal: React.FC<HelpCenterPortalProps> = ({
       labelBn: '১৩. টেকনিক্যাল স্পেকস, এডিআর ও রানবুক (Docs Hub)',
       labelEn: '13. Technical Specs, ADRs & Runbooks (Docs Hub)',
       icon: FileCode,
-      badge: '15 Master Docs',
+      badge: '23 Master Docs',
     },
   ];
 
@@ -320,7 +375,7 @@ export const HelpCenterPortal: React.FC<HelpCenterPortalProps> = ({
         summaryBn:
           'উইন্ডোজ PowerShell ব্যবহার করে ভার্চুয়াল এনভায়রনমেন্ট তৈরি, নির্ভরতা ইনস্টলেশন, সভরেন OIDC সিক্রেট সেটআপ এবং ব্যাকএন্ড-ফ্রন্টএন্ড একসাথে চালু করার ধাপ।',
         summaryEn:
-          'Step-by-step setup using Windows PowerShell: venv creation, Python/Node dependency installation, sovereign HS256 secret configuration, and running servers concurrently.',
+          'Step-by-step setup using Windows PowerShell: venv creation, Python/Node dependency installation, sovereign OIDC / RS256 and secret configuration, and running servers concurrently.',
         readTime: '5 min read',
         badgeBn: 'উইন্ডোজ ১০ / ১১',
         badgeEn: 'Windows 10 / 11',
@@ -328,14 +383,19 @@ export const HelpCenterPortal: React.FC<HelpCenterPortalProps> = ({
           {
             language: 'powershell',
             title: 'ধাপ ১: PowerShell Execution Policy অনুমতি নিশ্চিতকরণ',
+            titleEn: 'Step 1: Confirm PowerShell Execution Policy',
             description:
               'যদি স্ক্রিপ্ট রান করার সময় ExecutionPolicy সংক্রান্ত লাল ত্রুটি আসে, তবে অ্যাডমিনিস্ট্রেটর হিসেবে PowerShell খুলে এটি রান করুন:',
+            descriptionEn:
+              'If PowerShell blocks script execution with an ExecutionPolicy error, open PowerShell as Administrator and run:',
             code: `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`,
           },
           {
             language: 'powershell',
             title: 'ধাপ ২: রুট ওয়ার্কস্পেস ও এক্সপ্রেস সার্ভার চালু (Node.js 22 LTS)',
+            titleEn: 'Step 2: Start Root Workspace & Express Server (Node.js 22 LTS)',
             description: 'প্রজেক্ট রুটে প্রবেশ করে ডিপেন্ডেন্সি ইনস্টল এবং পোর্ট ৩০০০-এ সার্ভার চালু করুন:',
+            descriptionEn: 'Navigate to the project root, install dependencies, and start the server on port 3000:',
             code: `cd \\path\\to\\govshield-ai
 copy .env.example .env
 npm install
@@ -346,7 +406,9 @@ npm run dev`,
           {
             language: 'powershell',
             title: 'ধাপ ৩: সভরেন এনভায়রনমেন্ট ও সার্ভার-সাইড MFA স্টেপ-আপ ভেরিয়েবল সেটআপ',
+            titleEn: 'Step 3: Configure Sovereign Environment & Server-Side MFA Step-Up Vars',
             description: 'প্রোডাকশন/স্টেজিং রান করার আগে ৩২+ অক্ষরের ইউনিক সিক্রেট জেনারেট করে সেট করুন (কখনোই সোর্স কোডে লিখবেন না):',
+            descriptionEn: 'Generate and export a unique 32+ character secret before staging or production runs (never commit secrets to source code):',
             code: `$env:NODE_ENV="development"
 $env:GOVSHIELD_MFA_MODE="hmac_stepup"
 $env:GOVSHIELD_MFA_STEPUP_SECRET="<GENERATE_32_PLUS_CHAR_SECRET>"
@@ -356,14 +418,18 @@ $env:REDIS_URL="redis://127.0.0.1:6379"`,
           {
             language: 'powershell',
             title: 'ধাপ ৪: পাইথন কন্ট্রোল প্লেন ইউনিট ও ইন্টিগ্রেশন টেস্ট (services/api)',
+            titleEn: 'Step 4: Run Python Control Plane Unit & Integration Tests (services/api)',
             description: 'FastAPI/Python কোর মডিউল ও রেগুলেটরি চেক রান করুন:',
+            descriptionEn: 'Run the FastAPI/Python core control-plane modules and regulatory checks:',
             code: `$env:PYTHONPATH="services\\api"
 python -m unittest discover -s services\\api\\tests -v`,
           },
           {
             language: 'powershell',
             title: 'ধাপ ৫: লোকাল হেলথ ও ডিস্ট্রিবিউটেড লিমিটার ভেরিফিকেশন',
+            titleEn: 'Step 5: Verify Local Health & Distributed Rate Limiter',
             description: 'এন্ডপয়েন্ট ও সিকিউরিটি টেস্ট সঠিকভাবে কাজ করছে কি না যাচাই করুন:',
+            descriptionEn: 'Confirm the health endpoint and security middleware respond as expected:',
             code: `# হেলথ ও রেট-লিমিটার প্রোব (Port 3000)
 Invoke-RestMethod -Uri "http://127.0.0.1:3000/api/health" -Method Get`,
           },
@@ -375,11 +441,11 @@ Invoke-RestMethod -Uri "http://127.0.0.1:3000/api/health" -Method Get`,
               ১১ এর সাধারণ <strong>PowerShell</strong> টার্মিনাল ব্যবহার করে পাইথন ৩.১১+ এবং নোড.জেএস
               ১৮+ এর মাধ্যমে সম্পূর্ণ প্ল্যাটফর্মটি লোকাল মেশিনে চালাতে পারবেন।
             </p>
-            <div className="rounded-md border border-cyan-500/30 bg-cyan-950/20 p-4">
-              <h4 className="text-xs font-semibold text-cyan-300 uppercase tracking-wide">
+            <div className="rounded-md border border-[var(--status-info-border)] bg-[var(--status-info-bg)] p-4">
+              <h4 className="text-xs font-semibold text-[var(--accent-primary)] uppercase tracking-wide">
                 প্রয়োজনীয় প্রি-রিকুইজিট (Windows Prerequisites):
               </h4>
-              <ul className="mt-2 list-disc list-inside space-y-1 text-slate-300 text-xs font-mono">
+              <ul className="mt-2 list-disc list-inside space-y-1 text-[var(--text-secondary)] text-xs font-mono">
                 <li>Python 3.11 অথবা 3.12 (Add python.exe to PATH টিক দেওয়া থাকতে হবে)</li>
                 <li>Node.js 18.x অথবা 20.x LTS</li>
                 <li>Git for Windows</li>
@@ -393,17 +459,17 @@ Invoke-RestMethod -Uri "http://127.0.0.1:3000/api/health" -Method Get`,
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               Docker is completely optional for running GovShield AI on Windows. You can execute both
               the FastAPI sovereign core and the React SOC console natively on Windows 10/11 using
               standard <strong>PowerShell</strong>, Python 3.11+, and Node.js 18+.
             </p>
-            <div className="rounded-md border border-cyan-500/30 bg-cyan-950/20 p-4">
-              <h4 className="text-xs font-semibold text-cyan-300 uppercase tracking-wide">
+            <div className="rounded-md border border-[var(--status-info-border)] bg-[var(--status-info-bg)] p-4">
+              <h4 className="text-xs font-semibold text-[var(--accent-primary)] uppercase tracking-wide">
                 Windows Prerequisites:
               </h4>
-              <ul className="mt-2 list-disc list-inside space-y-1 text-slate-300 text-xs font-mono">
+              <ul className="mt-2 list-disc list-inside space-y-1 text-[var(--text-secondary)] text-xs font-mono">
                 <li>Python 3.11 or 3.12 (ensure &quot;Add python.exe to PATH&quot; was selected)</li>
                 <li>Node.js 18.x or 20.x LTS</li>
                 <li>Git for Windows</li>
@@ -434,7 +500,9 @@ Invoke-RestMethod -Uri "http://127.0.0.1:3000/api/health" -Method Get`,
           {
             language: 'bash',
             title: 'ডকার কম্পোজ ১-কমান্ড স্টার্টআপ',
+            titleEn: 'Docker Compose One-Command Startup',
             description: 'ইনফ্রাস্ট্রাকচার ফোল্ডার থেকে সম্পূর্ণ স্ট্যাক ব্যাকগ্রাউন্ডে চালু করুন:',
+            descriptionEn: 'Launch the full platform stack in detached mode from the infrastructure folder:',
             code: `# সম্পূর্ণ প্ল্যাটফর্ম চালু করুন
 docker compose -f infrastructure/docker/docker-compose.platform.yml up -d
 
@@ -444,7 +512,9 @@ docker compose -f infrastructure/docker/docker-compose.platform.yml ps`,
           {
             language: 'bash',
             title: 'লাইভ লগস পর্যবেক্ষণ',
+            titleEn: 'Tail Live Container Logs',
             description: 'কোর সার্ভিস ও ডিটেকশন ইঞ্জিনের লাইভ লগ দেখার কমান্ড:',
+            descriptionEn: 'Follow live logs for core API services and the SOC console:',
             code: `# API কোর লুপ লগ
 docker logs -f govshield-api-core
 
@@ -454,6 +524,7 @@ docker logs -f govshield-soc-console`,
           {
             language: 'bash',
             title: 'ডকার স্ট্যাক বন্ধ বা রিস্টার্ট করা',
+            titleEn: 'Stop or Restart the Docker Stack',
             code: `# সার্ভিস বন্ধ করুন
 docker compose -f infrastructure/docker/docker-compose.platform.yml down
 
@@ -527,8 +598,11 @@ docker compose -f infrastructure/docker/docker-compose.platform.yml up -d --buil
           {
             language: 'json',
             title: 'সিগমা এফআইএম ডিটেকশন রুল উদাহরণ (gs-fim-webroot-defacement-001)',
+            titleEn: 'Sample Sigma FIM Detection Rule (gs-fim-webroot-defacement-001)',
             description:
               'ওয়েবরুটে অননুমোদিত ফাইল পরিবর্তন শনাক্ত করে ৪-আইস রিভিউ কিউতে পাঠানোর ডিটেকশন রুল:',
+            descriptionEn:
+              'Detection rule that flags unauthorized webroot file changes and routes them to the four-eyes review queue:',
             code: `{
   "id": "gs-fim-webroot-defacement-001",
   "title": "Unauthorized Webroot Modification (Defacement Detection)",
@@ -559,7 +633,9 @@ docker compose -f infrastructure/docker/docker-compose.platform.yml up -d --buil
           {
             language: 'python',
             title: 'রেফারেন্স অ্যাসিনক্রোনাস ডোম ইন্টিগ্রিটি চেকার প্যাটার্ন (Illustrative)',
+            titleEn: 'Reference Async DOM Integrity Checker Pattern (Illustrative)',
             description: 'অনুমোদিত স্কোপভুক্ত পোর্টালগুলোর SHA-256 হ্যাশ যাচাইয়ের রেফারেন্স প্যাটার্ন (সার্ভার-অথরাইজড কনকারেন্সি):',
+            descriptionEn: 'Illustrative pattern for checking SHA-256 hashes across authorized portals with server-controlled concurrency:',
             code: `import asyncio
 import hashlib
 from typing import Dict, List
@@ -720,7 +796,9 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           {
             language: 'bash',
             title: 'OIDC Bearer Token দিয়ে API-তে অ্যালার্ট কোয়েরি (cURL)',
+            titleEn: 'Query Alerts API with OIDC Bearer Token (cURL)',
             description: 'সরাসরি টার্মিনাল বা স্ক্রিপ্ট থেকে অ্যালার্ট তালিকা পাওয়ার নির্দেশ:',
+            descriptionEn: 'Fetch the alert list directly from a terminal or automation script:',
             code: `curl -X GET "http://127.0.0.1:8000/api/v1/alerts" \\
   -H "Authorization: Bearer <YOUR_OIDC_JWT_TOKEN>" \\
   -H "Content-Type: application/json"`,
@@ -728,21 +806,23 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           {
             language: 'bash',
             title: 'লোকাল সভরেন এআই অ্যানালাইসিস ইনভোকেশন (cURL)',
+            titleEn: 'Invoke Local Sovereign AI Analysis (cURL)',
             description: 'ডেটা এক্সফিলট্রেশন ছাড়া এয়ার-গ্যাপড এলএলএম ফরেনসিক ইনফারেন্স:',
-            code: `curl -X POST "http://127.0.0.1:8000/api/v1/ai/analyze" \\
+            descriptionEn: 'Run air-gapped sovereign LLM forensic triage without external data egress:',
+            code: `curl -X POST "http://127.0.0.1:8000/api/v1/alerts/<ALERT_ID>/analyze" \\
   -H "Authorization: Bearer <YOUR_OIDC_JWT_TOKEN>" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "alert_id": "a71b8e40-5f21-42cb-9861-12f864aa9101",
-    "mode": "deterministic_forensic",
-    "language": "bn"
+    "tenant_id": "<TENANT_UUID>"
   }'`,
           },
           {
             language: 'bash',
             title: 'ডুয়াল-কন্ট্রোল (Four-Eyes) অনুমোদন সাবমিশন (cURL)',
+            titleEn: 'Submit Dual-Control (Four-Eyes) Approval Request (cURL)',
             description: 'গুরুত্বপূর্ণ অ্যাকশন (আইসোলেশন বা রুল পরিবর্তন) অনুমোদনের জন্য প্রেরণ:',
-            code: `curl -X POST "http://127.0.0.1:8000/api/v1/approvals/submit" \\
+            descriptionEn: 'Submit high-impact actions (host isolation or rule changes) for peer approval:',
+            code: `curl -X POST "http://127.0.0.1:8000/api/v1/approvals/requests" \\
   -H "Authorization: Bearer <YOUR_OIDC_JWT_TOKEN>" \\
   -H "Content-Type: application/json" \\
   -d '{
@@ -846,14 +926,18 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           {
             language: 'bash',
             title: 'টেন্যান্ট-স্কোপড FIM ও অ্যালার্ট স্ট্যাটাস যাচাই (API)',
+            titleEn: 'Check Tenant-Scoped FIM & Alert Status (API)',
             description: 'অথেনটিকেটেড টেন্যান্টের বর্তমান অ্যালার্ট ও অ্যাসেট টেলিমেট্রি যাচাই:',
+            descriptionEn: 'Inspect active alerts and asset telemetry for the authenticated tenant:',
             code: `curl -s "http://127.0.0.1:8000/api/v1/alerts" \\
   -H "Authorization: Bearer <YOUR_OIDC_JWT_TOKEN>"`,
           },
           {
             language: 'bash',
             title: 'Go Ingest গেটওয়ে হেলথ ও রেডিনেস যাচাই',
+            titleEn: 'Verify Go Ingest Gateway Health & Readiness',
             description: 'NATS JetStream কানেক্টিভিটি ও ইনজেশন স্ট্যাটাস পরীক্ষা:',
+            descriptionEn: 'Check NATS JetStream connectivity and ingestion gateway readiness:',
             code: `curl -s "http://127.0.0.1:9091/readyz"`,
           },
         ],
@@ -919,7 +1003,9 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           {
             language: 'bash',
             title: 'সিএলআই টার্মিনাল থেকে অনুমোদন রিকোয়েস্ট তৈরি',
+            titleEn: 'Create Approval Request from CLI Terminal',
             description: 'একটি ব্যাংকিং সার্ভার বিচ্ছিন্ন করতে রিকোয়েস্ট সাবমিশন:',
+            descriptionEn: 'Submit an isolation approval request for a banking server:',
             code: `govshield approval submit \\
   --action network_isolate_host \\
   --target gw-cbs-prd-01.bank.internal \\
@@ -928,7 +1014,9 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           {
             language: 'bash',
             title: 'দ্বিতীয় সিনিয়র অফিসার হিসেবে ডিজিটাল সাইন ও অনুমোদন',
+            titleEn: 'Cosign & Approve as Second Senior Officer',
             description: 'ওআইডিসি টোকেন ভ্যালিডেশন সহ ফোর-আইজ অনুমোদন:',
+            descriptionEn: 'Approve a pending request with OIDC token validation under four-eyes policy:',
             code: `govshield approval sign --request-id appr-2026-091 --mfa-totp 849201`,
           },
         ],
@@ -991,20 +1079,24 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           {
             language: 'bash',
             title: 'SOAR প্লেবুক ড্রাই-রান সিমুলেশন ও অনুমোদন অনুরোধ (API)',
+            titleEn: 'SOAR Playbook Dry-Run Simulation & Approval Request (API)',
             description: 'উচ্চ-প্রভাব প্লেবুক চালানোর আগে ব্লাস্ট-রেডিয়াস যাচাই ও ৪-আইস কিউতে সাবমিট করুন:',
-            code: `curl -X POST "http://127.0.0.1:3000/api/v1/soar/executions" \\
+            descriptionEn: 'Assess blast radius and enqueue high-impact playbooks for four-eyes approval before execution:',
+            code: `curl -X POST "http://127.0.0.1:3000/api/v1/soar/dry-run" \\
   -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>" \\
   -H "Content-Type: application/json" \\
-  -d '{"playbookId":"pb-host-containment","targetAssetId":"asset-demo-01","dryRun":true}'`,
+  -d '{"playbookId":"pb-host-containment","targetAssetId":"asset-demo-01","tenantId":"<TENANT_ID>"}'`,
           },
           {
             language: 'bash',
-            title: 'দ্বিতীয় অনুমোদনকারীর (Peer Officer) অনুমোদন প্রদান',
-            description: 'সেপারেশন-অব-ডিউটিজ নীতি অনুসারে ভিন্ন অপারেটরের অনুমোদন:',
-            code: `curl -X POST "http://127.0.0.1:3000/api/v1/soar/executions/<EXEC_ID>/approve" \\
+            title: 'দ্বিতীয় অনুমোদনকারীর (Peer Officer) এক্সিকিউশন গেট যাচাই',
+            titleEn: 'Verify Second Approver (Peer Officer) Execution Gate',
+            description: 'সেপারেশন-অব-ডিউটিজ নীতি অনুসারে ভিন্ন অনুমোদনকারীর MFA-যাচাইকৃত সিদ্ধান্ত:',
+            descriptionEn: 'Execute the MFA-verified decision from a distinct peer officer under separation-of-duties rules:',
+            code: `curl -X POST "http://127.0.0.1:3000/api/v1/soar/evaluate-execution" \\
   -H "Authorization: Bearer <PEER_APPROVER_TOKEN>" \\
   -H "Content-Type: application/json" \\
-  -d '{"justification":"Verified dry-run blast radius and approved rollback plan"}'`,
+  -d '{"playbookId":"pb-host-containment","dryRunId":"<DRY_RUN_ID>","justification":"Verified dry-run blast radius and approved rollback plan"}'`,
           },
         ],
         contentBn: (
@@ -1069,7 +1161,9 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           {
             language: 'bash',
             title: 'WORM ফরেনসিক কেস এভিডেন্স ডসিয়ার সিল ও এক্সপোর্ট (API)',
+            titleEn: 'Seal & Export WORM Forensic Evidence Dossier (API)',
             description: 'SHA-256 কাস্টডি হ্যাশসহ ফরেনসিক ডসিয়ার সিল করার API কল:',
+            descriptionEn: 'API call to seal and export a forensic case dossier with SHA-256 chain-of-custody hashing:',
             code: `curl -X POST "http://127.0.0.1:3000/api/v1/forensics/dossiers" \\
   -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>" \\
   -H "Content-Type: application/json" \\
@@ -1137,7 +1231,9 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           {
             language: 'json',
             title: 'সোনালী ব্যাংক এসওসি লিড রোল টোকেন পেলোড (soc_lead)',
+            titleEn: 'Sonali Bank SOC Lead Token Payload (soc_lead)',
             description: 'যেখানে cross_tenant_scope কঠোরভাবে False থাকে:',
+            descriptionEn: 'Scoped tenant token where cross_tenant_scope is strictly false:',
             code: `{
   "sub": "soc-lead-sonali-01",
   "iss": "https://auth.govshield.bd/realms/govshield-sovereign",
@@ -1157,7 +1253,9 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           {
             language: 'json',
             title: 'জাতীয় সেন্ট্রাল সুপারএডমিন রোল টোকেন পেলোড (platform_superadmin)',
+            titleEn: 'National Central Superadmin Token Payload (platform_superadmin)',
             description: 'যেখানে cross_tenant_scope True অনুমোদিত থাকে:',
+            descriptionEn: 'National oversight token where cross_tenant_scope is authorized true:',
             code: `{
   "sub": "superadmin-cirt-lead",
   "iss": "https://auth.govshield.bd/realms/govshield-sovereign",
@@ -1338,7 +1436,9 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           {
             language: 'bash',
             title: 'নতুন পাইলট টেন্যান্ট প্রোভিশনিং স্ক্রিপ্ট (Illustrative Dry-Run)',
+            titleEn: 'Pilot Tenant Provisioning Script (Illustrative Dry-Run)',
             description: 'infrastructure/pilots/onboard-pilot-tenant.sh ব্যবহার করে ড্রাই-রান যাচাই করুন:',
+            descriptionEn: 'Validate tenant onboarding safely using infrastructure/pilots/onboard-pilot-tenant.sh in dry-run mode:',
             code: `DRY_RUN=1 bash infrastructure/pilots/onboard-pilot-tenant.sh \\
   --tenant-id "11111111-1111-4111-8111-111111111111" \\
   --tenant-name "Example Pilot Institution" \\
@@ -1347,7 +1447,9 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           {
             language: 'bash',
             title: 'পূর্ণাঙ্গ সিকিউরিটি ও কন্ট্রোল প্লেন টেস্ট সুইট রান (Root + Track A + Python)',
+            titleEn: 'Run Full Security & Control Plane Test Suite (Root + Track A + Python)',
             description: 'সকল RBAC, OIDC, রেট-লিমিট, ব্যাকআপ ড্রিল, কনটেন্ট অডিট ও ৪-আইজ অ্যাপ্রুভাল যাচাই:',
+            descriptionEn: 'Verify RBAC, OIDC, rate limiting, backup drills, content audits, and four-eyes approvals:',
             code: `npm test
 npm --prefix apps/corporate-web test
 PYTHONPATH=services/api GOVSHIELD_TESTING=1 python3 -m unittest discover -s services/api/tests -v`,
@@ -1465,7 +1567,9 @@ PYTHONPATH=services/api GOVSHIELD_TESTING=1 python3 -m unittest discover -s serv
           {
             language: 'yaml',
             title: 'সিগমা ডিটেকশন রুল স্পেসিফিকেশন উদাহরণ (Sigma YAML)',
+            titleEn: 'Sample Sigma Detection Rule Specification (Sigma YAML)',
             description: 'ওয়েবশেল ও সন্দেহজনক POST পেলোড শনাক্তের জন্য ড্রাফট সিগমা রুল:',
+            descriptionEn: 'Draft Sigma rule targeting webshells and suspicious base64 POST payloads:',
             code: `title: Suspicious Webshell Payload in Uploads Directory
 id: gs-sigma-webshell-example-001
 status: test
@@ -1487,7 +1591,9 @@ tags:
           {
             language: 'bash',
             title: 'ডিটেকশন রুল ভ্যালিডেশন ও ড্রাফট সাবমিশন (API)',
+            titleEn: 'Validate & Submit Draft Detection Rule (API)',
             description: 'স্কিমা যাচাই ও পিয়ার রিভিউয়ের জন্য ড্রাফট রুল নিবন্ধন:',
+            descriptionEn: 'Validate rule schema and submit a draft rule for peer review:',
             code: `curl -X POST "http://127.0.0.1:3000/api/v1/detections/rules" \\
   -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>" \\
   -H "Content-Type: application/json" \\
@@ -1564,7 +1670,9 @@ tags:
           {
             language: 'bash',
             title: 'REST API-এর মাধ্যমে HIBP K-Anonymity পাসওয়ার্ড এক্সপোজার যাচাই',
+            titleEn: 'Check HIBP K-Anonymity Password Exposure via REST API',
             description: 'ভেরিফায়েড Bearer টোকেনসহ K-Anonymity API (/api/v1/live/check-hibp-pwned) ব্যবহার করুন:',
+            descriptionEn: 'Call the k-anonymity password breach check API (/api/v1/live/check-hibp-pwned) with a verified Bearer token:',
             code: `curl -X POST "http://127.0.0.1:3000/api/v1/live/check-hibp-pwned" \\
   -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>" \\
   -H "Content-Type: application/json" \\
@@ -1573,7 +1681,9 @@ tags:
           {
             language: 'bash',
             title: 'কম্প্রোমাইজড সেশন প্রত্যাহার (Global Logout / Revocation Ledger)',
+            titleEn: 'Revoke Compromised Sessions (Global Logout / Revocation Ledger)',
             description: 'অথেনটিকেটেড ব্যবহারকারীর সকল সক্রিয় সেশন প্রত্যাহারের API কল:',
+            descriptionEn: 'Revoke every active session for the authenticated principal:',
             code: `curl -X POST "http://127.0.0.1:3000/api/v1/auth/logout-all" \\
   -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>" \\
   -H "Content-Type: application/json" \\
@@ -1640,7 +1750,9 @@ tags:
           {
             language: 'bash',
             title: 'Kubernetes Default-Deny ও Air-Gap NetworkPolicy যাচাই',
+            titleEn: 'Verify Kubernetes Default-Deny & Air-Gap NetworkPolicy',
             description: 'Helm চার্ট থেকে জিরো-ইগ্রেস নেটওয়ার্ক পলিসি টেমপ্লেট পরীক্ষা করুন:',
+            descriptionEn: 'Render and inspect zero-egress NetworkPolicy templates from the Helm chart:',
             code: `helm template govshield infrastructure/helm/govshield-platform \\
   -f infrastructure/helm/govshield-platform/values-airgapped.yaml \\
   --show-only templates/networkpolicies.yaml`,
@@ -1698,11 +1810,13 @@ tags:
           {
             language: 'bash',
             title: 'অ্যাসেট এক্সটার্নাল সারফেস ও DNS/TLS পসচার প্রোব (API)',
+            titleEn: 'Probe External Asset Surface & DNS/TLS Posture (API)',
             description: 'অনুমোদিত ডোমেইনের DNS/TLS কনফিগারেশন যাচাইয়ের জন্য ASM এন্ডপয়েন্ট:',
-            code: `curl -X POST "http://127.0.0.1:3000/api/v1/asm/scans" \\
+            descriptionEn: 'Use the ASM endpoint to inspect DNS and TLS posture for authorized domains:',
+            code: `curl -X POST "http://127.0.0.1:3000/api/v1/asm/scan-surface" \\
   -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>" \\
   -H "Content-Type: application/json" \\
-  -d '{"domain":"example.org"}'`,
+  -d '{"tenantId":"<TENANT_ID>","domain":"example.org"}'`,
           },
         ],
         contentBn: (
@@ -1775,7 +1889,9 @@ tags:
           {
             language: 'bash',
             title: 'ট্যাকটিক্যাল বুলেটিন ও অপারেটর অ্যাকনলেজমেন্ট (API)',
+            titleEn: 'Tactical Bulletin & Operator Acknowledgment (API)',
             description: 'টেন্যান্ট-স্কোপড অপারেটর বুলেটিন পোস্ট করার বাস্তব এন্ডপয়েন্ট:',
+            descriptionEn: 'Live endpoint for publishing tenant-scoped operator bulletins and acknowledgments:',
             code: `curl -X POST "http://127.0.0.1:3000/api/v1/operations/bulletins" \\
   -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>" \\
   -H "Content-Type: application/json" \\
@@ -1842,7 +1958,9 @@ tags:
           {
             language: 'bash',
             title: 'টেন্যান্ট PQC HNDL ঝুঁকি ও TLS পসচার অ্যাসেসমেন্ট (API)',
+            titleEn: 'Tenant PQC HNDL Risk & TLS Posture Assessment (API)',
             description: 'লাইভ TLS হ্যান্ডশেক বিশ্লেষণ করে PQC ইনভেন্টরিতে সংরক্ষণের বাস্তব এন্ডপয়েন্ট:',
+            descriptionEn: 'Analyze live TLS handshakes and store findings in the tenant PQC risk inventory:',
             code: `curl -X POST "http://127.0.0.1:3000/api/v1/sector/pqc-assets" \\
   -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>" \\
   -H "Content-Type: application/json" \\
@@ -1926,7 +2044,9 @@ tags:
           {
             language: 'bash',
             title: 'এয়ার-গ্যাপ অফলাইন বান্ডল ও Syft SBOM যাচাই স্ক্রিপ্ট',
+            titleEn: 'Air-Gapped Offline Bundle & Syft SBOM Verification Script',
             description: 'রিপোজিটরিতে থাকা বাস্তব এয়ার-গ্যাপ ভেরিফিকেশন স্ক্রিপ্ট ব্যবহার করুন:',
+            descriptionEn: 'Run the repository air-gapped bundle and SBOM verification script:',
             code: `bash infrastructure/airgap/build-airgap-bundle.sh
 bash infrastructure/airgap/verify-airgap-bundle.sh`,
           },
@@ -1989,7 +2109,9 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
           {
             language: 'bash',
             title: 'প্যাসিভ OT পর্যবেক্ষণ রেকর্ড ও অ্যাক্টিভ-রাইট ইন্টারলক যাচাই (API)',
+            titleEn: 'Record Passive OT Observation & Verify Active-Write Interlock (API)',
             description: 'প্যাসিভ SPAN/TAP ইভেন্ট সংরক্ষণ (অ্যাক্টিভ রাইট রিকোয়েস্ট সার্ভার HTTP 403-এ ব্লক করে):',
+            descriptionEn: 'Store passive SPAN/TAP observations (active write requests are blocked fail-closed with HTTP 403):',
             code: `curl -X POST "http://127.0.0.1:3000/api/v1/sector/ot-observations" \\
   -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>" \\
   -H "Content-Type: application/json" \\
@@ -2051,7 +2173,9 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
           {
             language: 'bash',
             title: 'প্যাসিভ অরবিটাল ও মেরিটাইম টেলিমেট্রি রেকর্ড (API)',
+            titleEn: 'Record Passive Orbital & Maritime Telemetry (API)',
             description: 'কনসোলের স্যাটেলাইট/মেরিটাইম ভিউ থেকে প্যাসিভ অবজারভেশন লগ করার কাঠামো:',
+            descriptionEn: 'Payload structure for logging passive satellite and maritime observations from the console:',
             code: `# Console module computes spherical-trigonometry look angles locally
 # and records immutable passive telemetry via authenticated tenant APIs`,
           },
@@ -2127,7 +2251,9 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
           {
             language: 'bash',
             title: 'মিডিয়া ফাইলের SHA-256 হ্যাশ ও কাস্টডি রেকর্ড তৈরি',
+            titleEn: 'Compute SHA-256 Hash & Custody Record for Media Files',
             description: 'সন্দেহজনক মিডিয়া ফাইলের অখণ্ডতা যাচাইয়ে স্থানীয় SHA-256 ডাইজেস্ট গণনা:',
+            descriptionEn: 'Compute a local SHA-256 digest to preserve forensic integrity for media files:',
             code: `sha256sum ./evidence_media_sample.mp4`,
           },
         ],
@@ -2192,7 +2318,9 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
           {
             language: 'bash',
             title: 'মনোরিপো টাইপচেক, ফায়ারস্টোর রুলস ও সিকিউরিটি টেস্ট সুট',
+            titleEn: 'Monorepo Typecheck, Firestore Rules & Security Test Suite',
             description: 'রুট ওয়ার্কস্পেস ও স্ট্যান্ডঅ্যালোন পোর্টাল যাচাইয়ের বাস্তব কমান্ড:',
+            descriptionEn: 'Commands to typecheck, lint, test, and validate Firestore rules across the workspace:',
             code: `npm run lint
 npx eslint firestore.rules
 npm test
@@ -2201,7 +2329,9 @@ npm run build`,
           {
             language: 'bash',
             title: 'ডকুমেন্টেশন ক্যাটালগ ও সার্ভার এন্ডপয়েন্ট যাচাইকরণ',
+            titleEn: 'Verify Documentation Catalog & Server Endpoints',
             description: 'লাইভ ডকুমেন্টেশন ক্যাটালগ এবং রেস্ট্রিক্টেড অ্যাক্সেস গেট যাচাইয়ের বাস্তব কমান্ড:',
+            descriptionEn: 'Verify the live documentation catalog endpoint and restricted access gate:',
             code: `curl -s http://127.0.0.1:3000/api/v1/docs/catalog
 curl -s http://127.0.0.1:3000/api/v1/docs/document?docId=architecture
 curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>"`,
@@ -2223,7 +2353,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
               </div>
               <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
                 <strong className="text-cyan-300 block mb-1">৩. আর্কিটেকচার ডিসিশন রেকর্ডস (ADR)</strong>
-                গভর্ন্যান্স, ডাটাবেস ডিজাইন ও কোর প্ল্যাটফর্ম সিদ্ধান্তসমূহ (ADR-001 থেকে ADR-017)।
+                গভর্ন্যান্স, ডাটাবেস ডিজাইন ও কোর প্ল্যাটফর্ম সিদ্ধান্তসমূহ (ADR-001 থেকে ADR-006 ও ADR-013)।
               </div>
               <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
                 <strong className="text-cyan-300 block mb-1">৪. জিরো-ট্রাস্ট আইএএম ও এপিআই কন্ট্র্যাক্ট</strong>
@@ -2248,7 +2378,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
               </div>
               <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
                 <strong className="text-cyan-300 block mb-1">3. Architecture Decision Records (ADRs)</strong>
-                Core governance, database topology, and platform design records (ADR-001 through ADR-017).
+                Core governance, database topology, and platform design records (ADR-001 through ADR-006 and ADR-013).
               </div>
               <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
                 <strong className="text-cyan-300 block mb-1">4. Zero-Trust IAM &amp; API Contracts</strong>
@@ -2264,28 +2394,36 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
 
   const isSearching = searchQuery.trim().length > 0;
 
-  // Cross-category search when query is active; active category filter otherwise
+  // Cross-category search when query is active; active category filter otherwise.
+  // Prevent search-oracle probing of restricted article summaries/snippets for unverified visitors.
   const filteredArticles = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return articles.filter((art) => {
       if (!q) {
         return art.category === activeCategory;
       }
+      const isRestrictedLockedArt = !PUBLIC_DOC_CATEGORIES.has(art.category) && !isRestrictedVerified;
+      const titleMatch =
+        art.titleBn.toLowerCase().includes(q) || art.titleEn.toLowerCase().includes(q);
+      if (isRestrictedLockedArt) {
+        return titleMatch;
+      }
       return (
-        art.titleBn.toLowerCase().includes(q) ||
-        art.titleEn.toLowerCase().includes(q) ||
+        titleMatch ||
         art.summaryBn.toLowerCase().includes(q) ||
         art.summaryEn.toLowerCase().includes(q) ||
         (art.snippets &&
           art.snippets.some(
             (s) =>
               s.title.toLowerCase().includes(q) ||
+              (s.titleEn && s.titleEn.toLowerCase().includes(q)) ||
               s.code.toLowerCase().includes(q) ||
-              (s.description && s.description.toLowerCase().includes(q))
+              (s.description && s.description.toLowerCase().includes(q)) ||
+              (s.descriptionEn && s.descriptionEn.toLowerCase().includes(q))
           ))
       );
     });
-  }, [articles, activeCategory, searchQuery]);
+  }, [articles, activeCategory, searchQuery, isRestrictedVerified]);
 
   const categoryMap = useMemo(
     () => new Map(categories.map((c) => [c.id, c])),
@@ -2293,9 +2431,10 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
   );
 
   const { preference, setPreference } = useTheme();
+  const mobileMenuRef = useFocusTrap<HTMLDivElement>(mobileNavOpen, () => setMobileNavOpen(false));
 
   return (
-    <div className="gs-docs-shell min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex flex-col font-sans">
+    <div className="gs-docs-shell min-h-dvh bg-[var(--background)] text-[var(--text-primary)] flex flex-col font-sans">
       <a href="#main-content" className="gs-skip-link">
         {bn ? 'মূল কনটেন্টে যান' : 'Skip to main content'}
       </a>
@@ -2311,8 +2450,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                 <span className="text-xs font-semibold text-[var(--accent-primary)] hidden sm:inline">
                   {bn ? 'হেল্প সেন্টার ও ম্যানুয়াল' : 'Help Center & Manual'}
                 </span>
-                <span className="hidden md:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-[var(--text-secondary)] ml-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)]" aria-hidden="true" />
+                <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-[var(--text-secondary)] ml-1">
                   {bn ? 'সভরেন ডক্স' : 'Sovereign Docs'}
                 </span>
               </div>
@@ -2325,53 +2463,34 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
           </div>
 
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* Direct Link: National Command Portal */}
-            {onOpenCommand ? (
-              <button
-                type="button"
-                onClick={onOpenCommand}
-                className="hidden md:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Server className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-                <span>{bn ? 'কমান্ড পোর্টাল' : 'Command Portal'}</span>
-              </button>
-            ) : (
-              <a
-                href="/command"
-                className="hidden md:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors whitespace-nowrap"
-              >
-                <Server className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-                <span>{bn ? 'কমান্ড পোর্টাল' : 'Command Portal'}</span>
-              </a>
-            )}
+            {/* Environment Pill (Track B Guardrail) */}
+            <span
+              className="hidden 2xl:inline-flex min-h-[36px] items-center px-2 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] font-mono text-[10px] font-medium tracking-wider text-[var(--text-muted)] whitespace-nowrap shrink-0"
+              title={bn ? 'ট্র্যাক বি ডেভেলপমেন্ট ও স্যান্ডবক্স হাব' : 'Track B Development & Sandbox Hub'}
+            >
+              SANDBOX / DEV HUB
+            </span>
 
-            {/* Direct Link: Enterprise SOC Console */}
-            {onOpenConsole ? (
-              <button
-                type="button"
-                onClick={onOpenConsole}
-                className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Shield className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-                <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
-              </button>
-            ) : (
-              <a
-                href="/console"
-                className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors whitespace-nowrap"
-              >
-                <Shield className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-                <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
-              </a>
-            )}
+            {/* Print Current Guide */}
+            <button
+              type="button"
+              onClick={() => window.print()}
+              aria-label={bn ? 'ডকুমেন্ট প্রিন্ট করুন' : 'Print documentation'}
+              title={bn ? 'প্রিন্ট / PDF সংরক্ষণ' : 'Print / Save as PDF'}
+              className="gs-no-print hidden md:inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors shrink-0 cursor-pointer"
+            >
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
 
-            {/* Unified 3-State Theme Switcher */}
-            <ThemeModeSegmentedControl
-              value={preference}
-              onChange={setPreference}
-              bn={bn}
-              compact
-            />
+            {/* Unified 3-State Theme Switcher (hidden in <sm header, available in mobile menu) */}
+            <div className="hidden sm:inline-flex shrink-0">
+              <ThemeModeSegmentedControl
+                value={preference}
+                onChange={setPreference}
+                bn={bn}
+                compact
+              />
+            </div>
 
             {/* Unified Language Selector */}
             <div
@@ -2383,9 +2502,9 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                 type="button"
                 onClick={() => handleSelectLocale('bn')}
                 aria-pressed={locale === 'bn'}
-                className={`px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-[28px] px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
                   locale === 'bn'
-                    ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
+                    ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--border-subtle)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -2395,9 +2514,9 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                 type="button"
                 onClick={() => handleSelectLocale('en')}
                 aria-pressed={locale === 'en'}
-                className={`px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-[28px] px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
                   locale === 'en'
-                    ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
+                    ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--border-subtle)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -2405,95 +2524,146 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
               </button>
             </div>
 
-            {/* Print Current Guide */}
-            <button
-              type="button"
-              onClick={() => window.print()}
-              aria-label={bn ? 'ডকুমেন্ট প্রিন্ট করুন' : 'Print documentation'}
-              title={bn ? 'প্রিন্ট / PDF সংরক্ষণ' : 'Print / Save as PDF'}
-              className="gs-no-print hidden md:inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
-            >
-              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-
+            {/* Secondary Cross-Portal Links */}
             <button
               type="button"
               onClick={() => onReturnToWebsite(locale)}
-              className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
+              className="hidden lg:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors shrink-0 cursor-pointer whitespace-nowrap"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{bn ? 'সাইটে ফিরুন' : 'Website'}</span>
             </button>
+
+            {onOpenCommand ? (
+              <button
+                type="button"
+                onClick={onOpenCommand}
+                className="hidden xl:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors shrink-0 cursor-pointer whitespace-nowrap"
+              >
+                <Server className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                <span>{bn ? 'কমান্ড পোর্টাল' : 'Command Portal'}</span>
+              </button>
+            ) : (
+              <a
+                href="/command"
+                className="hidden xl:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors shrink-0 whitespace-nowrap"
+              >
+                <Server className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                <span>{bn ? 'কমান্ড পোর্টাল' : 'Command Portal'}</span>
+              </a>
+            )}
+
+            {/* Primary Sovereign Emerald CTA — Enterprise SOC Console */}
+            {onOpenConsole ? (
+              <button
+                type="button"
+                onClick={onOpenConsole}
+                className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] px-3 py-1.5 text-xs font-semibold transition-colors shrink-0 cursor-pointer whitespace-nowrap"
+              >
+                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
+              </button>
+            ) : (
+              <a
+                href="/console"
+                className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] px-3 py-1.5 text-xs font-semibold transition-colors shrink-0 whitespace-nowrap"
+              >
+                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
+              </a>
+            )}
 
             {/* Mobile Quick Navigation Toggle */}
             <button
               type="button"
               onClick={() => setMobileNavOpen((prev) => !prev)}
               aria-expanded={mobileNavOpen}
+              aria-controls="docs-mobile-portal-menu"
               aria-label={bn ? 'পোর্টাল মেনু খুলুন' : 'Toggle portal navigation menu'}
-              className="md:hidden inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
+              className="md:hidden inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
             >
-              {mobileNavOpen ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
+              {mobileNavOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
             </button>
           </div>
         </div>
 
         {/* Mobile Quick Portal Switcher Drawer */}
         {mobileNavOpen && (
-          <div className="md:hidden border-t border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-3 flex flex-wrap gap-2">
-            {onOpenCommand ? (
+          <div
+            ref={mobileMenuRef}
+            id="docs-mobile-portal-menu"
+            role="dialog"
+            aria-modal="true"
+            tabIndex={-1}
+            aria-label={bn ? 'ডকুমেন্টেশন পোর্টাল মেনু' : 'Documentation portal menu'}
+            className="md:hidden border-t border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-3 space-y-3 focus:outline-none"
+          >
+            <div className="flex flex-wrap gap-2">
+              {onOpenCommand ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    onOpenCommand();
+                  }}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                >
+                  <Server className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                  <span>{bn ? 'কমান্ড পোর্টাল' : 'Command Portal'}</span>
+                </button>
+              ) : (
+                <a
+                  href="/command"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  <Server className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                  <span>{bn ? 'কমান্ড পোর্টাল' : 'Command Portal'}</span>
+                </a>
+              )}
+              {onOpenConsole ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    onOpenConsole();
+                  }}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                >
+                  <Shield className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                  <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
+                </button>
+              ) : (
+                <a
+                  href="/console"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
+                >
+                  <Shield className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                  <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
+                </a>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   setMobileNavOpen(false);
-                  onOpenCommand();
+                  onReturnToWebsite(locale);
                 }}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] cursor-pointer"
               >
-                <Server className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                <span>{bn ? 'কমান্ড পোর্টাল' : 'Command Portal'}</span>
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>{bn ? 'কর্পোরেট সাইট' : 'Corporate Website'}</span>
               </button>
-            ) : (
-              <a
-                href="/command"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
-              >
-                <Server className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                <span>{bn ? 'কমান্ড পোর্টাল' : 'Command Portal'}</span>
-              </a>
-            )}
-            {onOpenConsole ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileNavOpen(false);
-                  onOpenConsole();
-                }}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
-              >
-                <Shield className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
-              </button>
-            ) : (
-              <a
-                href="/console"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)]"
-              >
-                <Shield className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileNavOpen(false);
-                onReturnToWebsite(locale);
-              }}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{bn ? 'কর্পোরেট সাইট' : 'Corporate Website'}</span>
-            </button>
+            </div>
+            <div className="sm:hidden pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {bn ? 'থিম মোড' : 'Theme'}
+              </span>
+              <ThemeModeSegmentedControl
+                value={preference}
+                onChange={setPreference}
+                bn={bn}
+                compact
+              />
+            </div>
           </div>
         )}
       </header>
@@ -2597,13 +2767,14 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                   <button
                     key={cat.id}
                     type="button"
+                    aria-current={isActive ? 'page' : undefined}
                     onClick={() => {
                       setActiveCategory(cat.id);
                       setSearchQuery('');
                     }}
-                    className={`relative w-full flex items-center justify-between p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                    className={`w-full flex items-center justify-between p-3 rounded-lg border text-left transition-colors cursor-pointer ${
                       isActive
-                        ? 'border-[var(--border-strong)] bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
+                        ? 'border-[var(--accent-primary)]/50 bg-[var(--accent-subtle)] text-[var(--text-primary)] font-semibold'
                         : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                   >
@@ -2615,12 +2786,6 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                       {isRestricted && !isRestrictedVerified && <Lock className="h-3 w-3 text-[var(--status-warning)]" />}
                       <span>{cat.badge}</span>
                     </span>
-                    {isActive && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute left-0 top-2 bottom-2 w-0.5 rounded-full bg-[var(--accent-primary)]"
-                      />
-                    )}
                   </button>
                 );
               })}
@@ -2648,8 +2813,8 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
           <main id="main-content" tabIndex={-1} className="lg:col-span-8 space-y-6 focus:outline-none">
             {/* Cross-Category Search Banner */}
             {isSearching && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-cyan-500/30 bg-cyan-950/20 px-4 py-2.5 text-xs">
-                <span className="font-mono text-cyan-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-4 py-2.5 text-xs">
+                <span className="font-mono text-[var(--text-primary)]">
                   {bn
                     ? `সকল ক্যাটাগরিতে "${searchQuery.trim()}" অনুসন্ধানে ${filteredArticles.length}টি ফলাফল পাওয়া গেছে`
                     : `Found ${filteredArticles.length} match(es) across all categories for "${searchQuery.trim()}"`}
@@ -2657,7 +2822,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="text-xs font-semibold text-cyan-300 hover:text-white cursor-pointer"
+                  className="text-xs font-semibold text-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)] cursor-pointer"
                 >
                   {bn ? 'ফিল্টার রিসেট করুন' : 'Reset search'}
                 </button>
@@ -2666,50 +2831,50 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
 
             {/* Server-Verified Operator Provenance Banner for Restricted Categories */}
             {!isSearching && isActiveCategoryRestricted && signedInUser && restrictedAuthState.status === 'VERIFIED' && restrictedAuthState.verifiedOperator && (
-              <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/20 p-4 space-y-3">
+              <div className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 text-xs font-mono text-emerald-300">
-                    <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-xs font-mono text-[var(--status-success)]">
+                    <ShieldCheck className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                     <span>
                       PROVENANCE: REAL · {bn ? 'সার্ভার-যাচাইকৃত অপারেটর সেশন' : 'SERVER-VERIFIED OPERATOR SESSION'}
                     </span>
                   </div>
-                  <span className="rounded bg-[#0D1426] border border-emerald-500/30 px-2 py-0.5 text-[10px] font-mono text-emerald-200">
+                  <span className="rounded bg-[var(--surface)] border border-[var(--status-success-border)] px-2 py-0.5 text-[10px] font-mono text-[var(--text-primary)]">
                     {restrictedAuthState.verifiedOperator.roles.join(' · ')}
                   </span>
                 </div>
-                <div className="text-[11px] font-mono text-slate-300">
+                <div className="text-[11px] font-mono text-[var(--text-secondary)]">
                   {restrictedAuthState.verifiedOperator.email} · roleSource={restrictedAuthState.verifiedOperator.roleSource} · mfaVerified={String(restrictedAuthState.verifiedOperator.mfaVerified)}
                 </div>
                 {restrictedAuthState.runbooks.filter((rb) => rb.category === activeCategory).map((rb) => (
-                  <div key={rb.id} className="rounded border border-slate-800 bg-[#0D1426] p-3 space-y-1">
-                    <div className="text-xs font-semibold text-cyan-300">{bn ? rb.titleBn : rb.titleEn}</div>
-                    <div className="text-[11px] text-slate-300 leading-relaxed">{bn ? rb.noteBn : rb.noteEn}</div>
-                    <div className="text-[10px] font-mono text-emerald-300 pt-0.5">{rb.commandReference}</div>
+                  <div key={rb.id} className="rounded border border-[var(--border-subtle)] bg-[var(--surface)] p-3 space-y-1">
+                    <div className="text-xs font-semibold text-[var(--accent-primary)]">{bn ? rb.titleBn : rb.titleEn}</div>
+                    <div className="text-[11px] text-[var(--text-secondary)] leading-relaxed">{bn ? rb.noteBn : rb.noteEn}</div>
+                    <div className="text-[10px] font-mono text-[var(--status-success)] pt-0.5">{rb.commandReference}</div>
                   </div>
                 ))}
               </div>
             )}
 
             {!isSearching && isActiveCategoryRestricted && signedInUser && restrictedAuthState.status === 'LOADING' ? (
-              <div className="rounded-lg border border-slate-800 bg-[#111827] p-8 text-center text-xs font-mono text-slate-300">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-8 text-center text-xs font-mono text-[var(--text-secondary)]">
                 {bn ? 'সার্ভার থেকে অপারেটর রোল যাচাই করা হচ্ছে...' : 'Verifying server operator identity & roles...'}
               </div>
             ) : !isSearching && isRestrictedLocked ? (
-              <div className="rounded-lg border border-amber-500/40 bg-[#111C2E] p-8 text-center space-y-4">
-                <Lock className="h-9 w-9 text-amber-400 mx-auto" />
+              <div className="rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-8 text-center space-y-4">
+                <Lock className="h-9 w-9 text-[var(--status-warning)] mx-auto" />
                 <div className="space-y-1.5">
-                  <div className="text-xs font-mono text-amber-300">
+                  <div className="text-xs font-mono text-[var(--status-warning)]">
                     {restrictedAuthState.status === 'UNVERIFIED'
                       ? `PROVENANCE: UNVERIFIED · ${restrictedAuthState.error || 'SERVER AUTHORIZATION REQUIRED'}`
                       : 'RESTRICTED OPERATIONAL RUNBOOK · SERVER AUTHENTICATION REQUIRED'}
                   </div>
-                  <h2 className="text-lg font-bold text-slate-100">
+                  <h2 className="text-lg font-bold text-[var(--text-primary)]">
                     {bn
                       ? 'সংরক্ষিত অপারেশনাল ডকুমেন্টেশন দেখতে যাচাইকৃত সাইন ইন করুন'
                       : 'Sign In to View Restricted Operational Runbooks'}
                   </h2>
-                  <p className="text-xs text-slate-400 max-w-lg mx-auto leading-relaxed">
+                  <p className="text-xs text-[var(--text-secondary)] max-w-lg mx-auto leading-relaxed">
                     {bn
                       ? 'পাবলিক সেটআপ ও আর্কিটেকচার গাইড সবার জন্য উন্মুক্ত। এসওসি এসওপি, ব্রেক-গ্লাস, এবং আরব্যাক রানবুক অ্যাক্সেস করতে সার্ভার-যাচাইকৃত প্রাতিষ্ঠানিক সেশন প্রয়োজন।'
                       : 'Public architecture and setup guides remain open. Internal SOC SOPs, break-glass protocols, and RBAC matrices require a server-verified institutional sign-in.'}
@@ -2825,6 +2990,9 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                           locale={locale}
                           externalSelectedDocId={externalSelectedDocId}
                           onClearExternalSelection={() => setExternalSelectedDocId(null)}
+                          isRestrictedVerified={isRestrictedVerified}
+                          onRequestSignIn={() => void signInWithGoogle()}
+                          onActiveDocChange={setActiveMasterDocId}
                         />
                       </div>
                     )}
@@ -2832,56 +3000,61 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                     {/* Code Snippets with 1-Click Copy (Print-Ready .gs-dark-terminal) */}
                     {article.snippets && article.snippets.length > 0 && (
                       <div className="space-y-4 pt-2">
-                        <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)] flex items-center gap-1.5">
-                          <Terminal className="h-3.5 w-3.5" />
+                        <div className="text-xs font-semibold text-[var(--accent-primary)] flex items-center gap-1.5">
+                          <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>
                             {bn ? 'কপিযোগ্য কমান্ড ও কনফিগারেশন রেফারেন্স' : 'Command & Configuration Reference'}
                           </span>
                         </div>
 
-                        <div className="space-y-3">
+                        <div className="space-y-3.5">
                           {article.snippets.map((snip, sIdx) => {
                             const snippetKey = `${article.id}-${sIdx}`;
                             const isCopied = copiedSnippet === snippetKey;
+                            const snippetTitle = bn ? snip.title : snip.titleEn || snip.title;
+                            const snippetDesc = bn ? snip.description : snip.descriptionEn || snip.description;
                             return (
                               <div
                                 key={snippetKey}
-                                className="gs-dark-terminal rounded-md border border-slate-800 bg-[#080C14] overflow-hidden"
+                                className="gs-dark-terminal rounded-md border overflow-hidden"
                               >
-                                <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#0D131F] border-b border-slate-800/80">
-                                  <span className="text-xs font-medium text-slate-200">
-                                    {snip.title}
-                                  </span>
+                                <div className="gs-terminal-header flex items-center justify-between gap-3 px-3.5 py-2.5">
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <span className="text-xs font-medium truncate">
+                                      {snippetTitle}
+                                    </span>
+                                    <span className="gs-terminal-lang hidden sm:inline font-mono text-[10px] shrink-0">
+                                      {snip.language}
+                                    </span>
+                                  </div>
                                   <button
                                     type="button"
                                     onClick={() => copyToClipboard(snip.code, snippetKey)}
-                                    className={`gs-no-print inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-                                      isCopied
-                                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                        : 'bg-[#111927] text-slate-300 hover:text-white border border-slate-700'
+                                    className={`gs-no-print inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
+                                      isCopied ? 'gs-terminal-copy-done' : 'gs-terminal-copy'
                                     }`}
                                   >
                                     {isCopied ? (
                                       <>
-                                        <Check className="h-3 w-3 text-emerald-400" />
+                                        <Check className="h-3 w-3" aria-hidden="true" />
                                         <span>{bn ? 'কপি হয়েছে' : 'Copied'}</span>
                                       </>
                                     ) : (
                                       <>
-                                        <Copy className="h-3 w-3 text-slate-400" />
+                                        <Copy className="h-3 w-3" aria-hidden="true" />
                                         <span>{bn ? 'কপি করুন' : 'Copy'}</span>
                                       </>
                                     )}
                                   </button>
                                 </div>
 
-                                {snip.description && (
-                                  <div className="px-3 py-1.5 text-[11px] text-slate-400 border-b border-slate-800/60 bg-[#0B111C]">
-                                    {snip.description}
+                                {snippetDesc && (
+                                  <div className="gs-terminal-desc px-3.5 py-2 text-[11px] leading-relaxed">
+                                    {snippetDesc}
                                   </div>
                                 )}
 
-                                <pre className="p-3 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed">
+                                <pre className="gs-terminal-code p-3.5 text-xs font-mono overflow-x-auto leading-relaxed">
                                   <code>{snip.code}</code>
                                 </pre>
                               </div>

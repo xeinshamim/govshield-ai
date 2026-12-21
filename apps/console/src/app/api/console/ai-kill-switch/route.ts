@@ -25,9 +25,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const originCheck = verifyConsoleMutationOrigin(request);
-  if (!originCheck.ok) {
-    return jsonNoStore({ detail: originCheck.error }, 403);
+  const csrfError = verifyConsoleMutationOrigin(request);
+  if (csrfError) {
+    return jsonNoStore({ detail: csrfError }, 403);
   }
 
   const authorization = extractBearerHeader(request);

@@ -71,6 +71,7 @@ import {
   SessionExpiryDialog,
 } from '../ui/SecurityDialogs';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { UnifiedCommandPalette } from './UnifiedCommandPalette';
 import { LiveSystemHealth, NotificationCenterPopover } from './NotificationCenterPopover';
 import { PortalWorkspaceBanner } from './PortalWorkspaceBanner';
@@ -259,6 +260,8 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
   const [signOutAllDialogOpen, setSignOutAllDialogOpen] = useState(false);
   const [sessionRevokedModalOpen, setSessionRevokedModalOpen] = useState(false);
   const [privacyMode, setPrivacyMode] = useState(false);
+  const mobileDrawerRef = useFocusTrap<HTMLElement>(mobileNavOpen, () => setMobileNavOpen(false));
+  const profileMenuRef = useFocusTrap<HTMLDivElement>(profileMenuOpen, () => setProfileMenuOpen(false));
 
   useEffect(() => {
     document.documentElement.dataset.privacyMode = privacyMode ? 'true' : 'false';
@@ -752,15 +755,15 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
   );
 
   return (
-    <div className="gs-portal-shell min-h-screen bg-[var(--gs-bg-canvas)] text-[var(--gs-text-primary)] flex flex-col font-sans">
+    <div className="gs-portal-shell min-h-dvh bg-[var(--gs-bg-canvas)] text-[var(--gs-text-primary)] flex flex-col font-sans">
       <a href="#gs-main-workspace" className="gs-skip-link">
         {bn ? 'মূল ওয়ার্কস্পেসে যান' : 'Skip to main workspace'}
       </a>
 
       {/* Unified Sovereign Top Navigation Header */}
-      <header className="sticky top-0 z-[var(--z-header)] h-14 border-b border-[var(--gs-border)] bg-[var(--gs-bg-secondary)]/95 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3">
+      <header className="sticky top-0 z-[var(--z-header)] min-h-14 border-b border-[var(--gs-border)] bg-[var(--gs-bg-secondary)]/95 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-3 gs-safe-top">
         {/* Left: Drawer trigger + Brand + 4-Portal Switcher */}
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <button
             type="button"
             onClick={() => setMobileNavOpen((prev) => !prev)}
@@ -775,12 +778,12 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
                   ? 'কনসোল মেনু খুলুন'
                   : 'Open console navigation'
             }
-            className="lg:hidden min-h-[40px] min-w-[40px] -ml-1 inline-flex items-center justify-center rounded-md text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)] cursor-pointer shrink-0"
+            className="md:hidden min-h-[44px] min-w-[44px] -ml-1 inline-flex items-center justify-center rounded-md text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)] cursor-pointer shrink-0"
           >
             {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <GovShieldMark size={28} className="shrink-0" />
             <div className="leading-tight">
               <div className="flex items-center gap-1.5 whitespace-nowrap">
@@ -797,10 +800,10 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             </div>
           </div>
 
-          {/* 4-Portal Unified Switcher (Desktop) — Neutral Active Surface + 2px Emerald Bar */}
+          {/* 4-Portal Unified Switcher (Desktop & Landscape Tablet lg+) — Neutral Active Surface + 2px Emerald Bar */}
           <nav
             aria-label={bn ? 'প্রাথমিক পোর্টাল সুইচার' : 'Primary Portal Switcher'}
-            className="hidden xl:flex items-center gap-1 ml-2 pl-3 border-l border-[var(--gs-border)]"
+            className="hidden lg:flex items-center gap-1 ml-2 pl-3 border-l border-[var(--gs-border)]"
           >
             {visiblePortals.map((portal) => {
               const active = portal.id === activePortalId;
@@ -836,11 +839,11 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
             aria-label={bn ? 'কমান্ড প্যালেট খুলুন (Ctrl+K)' : 'Open command palette (Ctrl+K)'}
-            className="inline-flex min-h-[34px] items-center gap-2 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs text-[var(--gs-text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--gs-text-primary)] cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 items-center justify-center gap-2 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2 sm:px-2.5 py-1 text-xs text-[var(--gs-text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--gs-text-primary)] cursor-pointer whitespace-nowrap"
           >
-            <Search className="h-3.5 w-3.5" aria-hidden="true" />
+            <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
             <span className="hidden md:inline">{bn ? 'অনুসন্ধান' : 'Search'}</span>
-            <kbd className="hidden lg:inline-block rounded border border-[var(--gs-border)] px-1 font-mono text-[10px] text-[var(--gs-text-muted)]">
+            <kbd className="hidden xl:inline-block rounded border border-[var(--gs-border)] px-1 font-mono text-[10px] text-[var(--gs-text-muted)]">
               ⌘K
             </kbd>
           </button>
@@ -880,11 +883,11 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               onClick={() => setNotificationsOpen((prev) => !prev)}
               aria-expanded={notificationsOpen}
               aria-label={bn ? 'সিস্টেম নোটিফিকেশন খুলুন' : 'Open system notifications'}
-              className="relative inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--gs-text-primary)] cursor-pointer"
+              className="relative inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--gs-text-primary)] cursor-pointer"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               <span
-                className={`absolute top-1.5 right-1.5 h-2 w-2 rounded-full ${
+                className={`absolute top-2 right-2 sm:top-1.5 sm:right-1.5 h-2 w-2 rounded-full ${
                   systemHealth.status === 'offline' || notificationAttentionCount > 0
                     ? 'bg-red-500'
                     : systemHealth.status === 'online'
@@ -943,22 +946,26 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
 
-          {/* Cross-Platform PWA Install Button (hidden once installed) */}
-          <PWAInstallButton
-            bn={bn}
-            isInstallable={pwaInstall.isInstallable}
-            isInstalled={pwaInstall.isInstalled}
-            isIOS={pwaInstall.isIOS}
-            onInstall={pwaInstall.install}
-          />
+          {/* Cross-Platform PWA Install Button (hidden on <sm header, available in mobile drawer) */}
+          <div className="hidden sm:inline-flex">
+            <PWAInstallButton
+              bn={bn}
+              isInstallable={pwaInstall.isInstallable}
+              isInstalled={pwaInstall.isInstalled}
+              isIOS={pwaInstall.isIOS}
+              onInstall={pwaInstall.install}
+            />
+          </div>
 
-          {/* Unified 3-State Theme Switcher (Light / Dark / System) */}
-          <ThemeModeSegmentedControl
-            value={preference}
-            onChange={setPreference}
-            bn={bn}
-            compact
-          />
+          {/* Unified 3-State Theme Switcher (Desktop/Tablet header; moved into drawer on <sm) */}
+          <div className="hidden sm:inline-flex">
+            <ThemeModeSegmentedControl
+              value={preference}
+              onChange={setPreference}
+              bn={bn}
+              compact
+            />
+          </div>
 
           {/* Bilingual Selector (বাংলা / EN) */}
           <div
@@ -970,7 +977,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               type="button"
               onClick={() => setLocale('bn')}
               aria-pressed={locale === 'bn'}
-              className={`px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-h-[36px] sm:min-h-0 px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
                 locale === 'bn'
                   ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                   : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)]'
@@ -982,7 +989,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               type="button"
               onClick={() => setLocale('en')}
               aria-pressed={locale === 'en'}
-              className={`px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-h-[36px] sm:min-h-0 px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
                 locale === 'en'
                   ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                   : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)]'
@@ -999,19 +1006,22 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               onClick={() => setProfileMenuOpen((prev) => !prev)}
               aria-expanded={profileMenuOpen}
               aria-label={bn ? 'অপারেটর প্রোফাইল ও সেশন' : 'Operator profile and session menu'}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] cursor-pointer whitespace-nowrap"
+              className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 items-center justify-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2 sm:px-2.5 py-1 text-xs text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] cursor-pointer whitespace-nowrap"
             >
-              <UserCheck className="h-3.5 w-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+              <UserCheck className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
               <span className="hidden md:inline max-w-[120px] truncate font-medium">
                 {formatRoleLabel(currentRole, bn)}
               </span>
-              <ChevronDown className="h-3.5 w-3.5 text-[var(--gs-text-muted)]" aria-hidden="true" />
+              <ChevronDown className="hidden sm:inline h-3.5 w-3.5 text-[var(--gs-text-muted)]" aria-hidden="true" />
             </button>
 
             {profileMenuOpen && (
               <div
+                ref={profileMenuRef}
                 role="menu"
-                className="absolute right-0 top-11 z-[var(--z-dropdown)] w-72 rounded-xl border border-[var(--gs-border-strong)] bg-[var(--surface-elevated)] gs-card-elevated shadow-2xl overflow-hidden text-xs"
+                tabIndex={-1}
+                aria-label={bn ? 'অপারেটর প্রোফাইল মেনু' : 'Operator profile menu'}
+                className="fixed inset-x-3 top-[4.25rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 z-[var(--z-dropdown)] sm:w-72 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-xl border border-[var(--gs-border-strong)] bg-[var(--surface-elevated)] gs-card-elevated shadow-2xl text-xs focus:outline-none"
               >
                 <div className="p-3.5 border-b border-[var(--gs-border)] space-y-1">
                   <div className="font-semibold text-[var(--gs-text-primary)] truncate gs-pii">{currentSub}</div>
@@ -1122,7 +1132,10 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
       </header>
 
       {/* Tablet / Mobile 4-Portal Quick Switcher Strip (Non-sticky to preserve viewport height) */}
-      <div className="xl:hidden border-b border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-3 sm:px-5 py-2 flex items-center gap-1.5 overflow-x-auto">
+      <nav
+        aria-label={bn ? 'প্রাথমিক পোর্টাল সুইচার' : 'Primary Portal Switcher'}
+        className="lg:hidden border-b border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-3 sm:px-5 py-1.5 flex items-center gap-1.5 overflow-x-auto"
+      >
         {visiblePortals.map((portal) => {
           const active = portal.id === activePortalId;
           return (
@@ -1130,7 +1143,8 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               key={portal.id}
               type="button"
               onClick={() => handleSelectPortal(portal.id)}
-              className={`relative px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+              aria-current={active ? 'page' : undefined}
+              className={`relative min-h-[36px] px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 active
                   ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
                   : 'text-[var(--gs-text-secondary)] hover:bg-[var(--gs-bg-surface)] hover:text-[var(--gs-text-primary)]'
@@ -1146,10 +1160,19 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             </button>
           );
         })}
-      </div>
+      </nav>
 
-      {/* Main Workspace with Collapsible Sidebar + Responsive Drawer */}
+      {/* Main Workspace with Tablet Icon Rail (md) + Collapsible Desktop Sidebar (lg+) + Mobile Focus-Trapped Drawer */}
       <div className="flex-1 flex overflow-hidden">
+        {/* Tablet compact icon rail (md: 768px–1023px) */}
+        <aside
+          aria-label={bn ? 'ট্যাবলেট নেভিগেশন রেল' : 'Tablet navigation rail'}
+          className="hidden md:flex lg:hidden flex-col w-16 border-r border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] shrink-0"
+        >
+          {renderSidebarNav(true)}
+        </aside>
+
+        {/* Full / Collapsible Desktop Sidebar (lg+: 1024px+) */}
         <aside
           className={`hidden lg:flex lg:flex-col border-r border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] shrink-0 transition-[width] duration-200 ${
             sidebarCollapsed ? 'w-16' : 'w-64'
@@ -1159,14 +1182,21 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         </aside>
 
         {mobileNavOpen && (
-          <div id="console-mobile-drawer" className="fixed inset-0 z-[var(--z-drawer)] lg:hidden flex">
+          <div id="console-mobile-drawer" className="fixed inset-0 z-[var(--z-drawer)] md:hidden flex">
             <div
-              className="fixed inset-0 bg-slate-950/75"
+              className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs"
               onClick={() => setMobileNavOpen(false)}
               aria-hidden="true"
             />
-            <aside className="relative z-10 w-72 max-w-[85vw] bg-[var(--gs-bg-secondary)] border-r border-[var(--gs-border)] flex flex-col">
-              <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--gs-border)]">
+            <aside
+              ref={mobileDrawerRef}
+              role="dialog"
+              aria-modal="true"
+              tabIndex={-1}
+              aria-label={bn ? 'প্ল্যাটফর্ম মডিউল নেভিগেশন' : 'Platform module navigation'}
+              className="relative z-10 w-72 max-w-[85vw] bg-[var(--gs-bg-secondary)] border-r border-[var(--gs-border)] flex flex-col gs-safe-top gs-safe-bottom focus:outline-none"
+            >
+              <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--gs-border)] shrink-0">
                 <span className="text-sm font-bold text-[var(--gs-text-primary)]">
                   {bn ? 'প্ল্যাটফর্ম মডিউল (১৪ গ্রুপ)' : 'Platform Modules (14 Groups)'}
                 </span>
@@ -1174,12 +1204,32 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
                   type="button"
                   onClick={() => setMobileNavOpen(false)}
                   aria-label={bn ? 'মেনু বন্ধ করুন' : 'Close menu'}
-                  className="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)] cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
               {renderSidebarNav(false, () => setMobileNavOpen(false))}
+              <div className="sm:hidden border-t border-[var(--gs-border)] px-4 py-3 space-y-2.5 shrink-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[var(--gs-text-secondary)]">
+                    {bn ? 'থিম মোড' : 'Theme'}
+                  </span>
+                  <ThemeModeSegmentedControl
+                    value={preference}
+                    onChange={setPreference}
+                    bn={bn}
+                    compact
+                  />
+                </div>
+                <PWAInstallButton
+                  bn={bn}
+                  isInstallable={pwaInstall.isInstallable}
+                  isInstalled={pwaInstall.isInstalled}
+                  isIOS={pwaInstall.isIOS}
+                  onInstall={pwaInstall.install}
+                />
+              </div>
             </aside>
           </div>
         )}
@@ -1188,7 +1238,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         <main
           id="gs-main-workspace"
           tabIndex={-1}
-          className="flex-1 min-w-0 p-3.5 sm:p-5 overflow-y-auto space-y-4 focus:outline-none"
+          className="flex-1 min-w-0 p-3.5 sm:p-5 overflow-y-auto space-y-4 gs-safe-bottom focus:outline-none"
         >
           {/* Mobile/Tablet Tenant Switcher */}
           <div className="flex lg:hidden items-center justify-between gap-2 rounded-lg border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-3 py-2 text-xs">

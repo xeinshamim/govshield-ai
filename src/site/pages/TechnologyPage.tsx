@@ -1,4 +1,5 @@
 import React from 'react';
+import { FileDown } from 'lucide-react';
 import {
   APPROVED_STACK_GROUPS,
   PERFORMANCE_TARGETS,
@@ -31,6 +32,19 @@ export const TechnologyPage: React.FC<TechnologyPageProps> = ({ locale }) => {
               ? 'GovShield AI-এর প্রতিটি প্রযুক্তি নির্বাচন নথিভুক্ত ADR (Architecture Decision Record)-এর মাধ্যমে নিয়ন্ত্রিত—যাতে বিচ্ছিন্ন সার্ভার থেকে হাই-অ্যাভেইলেবিলিটি ক্লাস্টার পর্যন্ত স্থিতিশীল অপারেশন বজায় থাকে।'
               : 'Every core technology choice in GovShield AI is governed by documented Architecture Decision Records (ADRs) designed for single-site air-gapped estates through HA Kubernetes clusters.'}
           </p>
+          <div className="pt-2 flex flex-wrap items-center gap-3">
+            <a
+              href="/whitepapers/GovShield-AI-Architecture-Whitepaper.pdf"
+              download="GovShield-AI-Architecture-Whitepaper.pdf"
+              className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors"
+            >
+              <FileDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{bn ? 'আর্কিটেকচার হোয়াইটপেপার ডাউনলোড (PDF)' : 'Download Architecture Whitepaper (PDF)'}</span>
+            </a>
+            <span className="text-xs font-mono text-slate-400">
+              {bn ? 'v2.0 · ৬ পৃষ্ঠা · Z1–Z4 ও ADR রেফারেন্স' : 'v2.0 · 6 Pages · Z1–Z4 & ADR Reference'}
+            </span>
+          </div>
         </div>
       </section>
 

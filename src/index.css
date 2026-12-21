@@ -113,9 +113,9 @@
 
   --status-high: #c2410c;
 
-  /* Strict Sovereign Emerald Primary Action & Indicator System */
-  --accent-primary: #059669;
-  --accent-primary-hover: #047857;
+  /* Strict Sovereign Emerald Primary Action & Indicator System (5.48:1 AA on white) */
+  --accent-primary: #047857;
+  --accent-primary-hover: #065f46;
   --accent-primary-fg: #ffffff;
   --accent-subtle: rgba(5, 150, 105, 0.1);
 
@@ -178,6 +178,11 @@
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   html {
     font-family: "Plus Jakarta Sans", "Hind Siliguri", system-ui, -apple-system, sans-serif;
     background-color: var(--background);
@@ -241,6 +246,28 @@
   }
 }
 
+/* Prevent iOS Safari forced viewport auto-zoom on mobile controls < 16px (unlayered to beat @layer utilities) */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: max(16px, 1rem);
+  }
+}
+
+.gs-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.gs-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.gs-safe-x {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
 /* Dark-mode subtle architectural top highlight for elevated cards & popovers */
 .dark .gs-card-elevated,
 [data-theme="dark"] .gs-card-elevated {
@@ -271,107 +298,158 @@
   color: var(--text-primary);
 }
 
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#070B14]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#080C14]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#090D1A]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#090E1A]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#0A0F1E]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#0B1120]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#0B1220]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#0D131F]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#0D1426]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#0F172A]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-slate-950"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-[#080C14]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-[#090E1A]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-[#0A0F1E]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-[#0B1220]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-[#0D131F]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-[#0D1426]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-[#0F172A]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-slate-950"]:not(.gs-dark-terminal) {
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#070B14]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#080C14]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#090D1A]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#090E1A]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#0A0F1E]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#0B1120]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#0B1220]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#0D131F]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#0D1426]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#0F172A]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-slate-950"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-[#080C14]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-[#090E1A]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-[#0A0F1E]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-[#0B1220]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-[#0D131F]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-[#0D1426]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-[#0F172A]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-slate-950"]:not(.gs-dark-terminal):not(.gs-dark-terminal *) {
   background-color: var(--surface-secondary);
   color: var(--text-primary);
 }
 
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#111827]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#111B2E]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#162033]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#172338]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-slate-900"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-[#111827]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-[#111B2E]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-[#162033]"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-slate-900"]:not(.gs-dark-terminal) {
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#111827]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#111B2E]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#162033]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-[#172338]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-slate-900"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-[#111827]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-[#111B2E]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-[#162033]"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-slate-900"]:not(.gs-dark-terminal):not(.gs-dark-terminal *) {
   background-color: var(--surface);
   border-color: var(--border-subtle);
   color: var(--text-primary);
 }
 
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-slate-800"]:not(.gs-dark-terminal),
-[data-theme="light"] .gs-docs-shell [class*="bg-slate-800"]:not(.gs-dark-terminal) {
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="bg-slate-800"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="bg-slate-800"]:not(.gs-dark-terminal):not(.gs-dark-terminal *) {
   background-color: var(--surface-secondary);
   color: var(--text-primary);
 }
 
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-slate-100"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-slate-200"],
-[data-theme="light"] .gs-docs-shell [class*="text-slate-100"],
-[data-theme="light"] .gs-docs-shell [class*="text-slate-200"] {
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-slate-100"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-slate-200"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="text-slate-100"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="text-slate-200"]:not(.gs-dark-terminal):not(.gs-dark-terminal *) {
   color: var(--text-primary);
 }
 
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-slate-300"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-slate-400"],
-[data-theme="light"] .gs-docs-shell [class*="text-slate-300"],
-[data-theme="light"] .gs-docs-shell [class*="text-slate-400"] {
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-slate-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-slate-400"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="text-slate-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="text-slate-400"]:not(.gs-dark-terminal):not(.gs-dark-terminal *) {
   color: var(--text-secondary);
 }
 
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="border-slate-800"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="border-slate-700"],
-[data-theme="light"] .gs-docs-shell [class*="border-slate-800"],
-[data-theme="light"] .gs-docs-shell [class*="border-slate-700"] {
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="border-slate-800"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="border-slate-700"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="border-slate-800"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="border-slate-700"]:not(.gs-dark-terminal):not(.gs-dark-terminal *) {
   border-color: var(--border-subtle);
 }
 
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-cyan-300"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-cyan-400"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-sky-300"],
-[data-theme="light"] .gs-docs-shell [class*="text-cyan-300"],
-[data-theme="light"] .gs-docs-shell [class*="text-cyan-400"] {
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-cyan-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-cyan-400"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-sky-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="text-cyan-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="text-cyan-400"]:not(.gs-dark-terminal):not(.gs-dark-terminal *) {
   color: #047857;
 }
 
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-emerald-300"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-emerald-400"],
-[data-theme="light"] .gs-docs-shell [class*="text-emerald-300"],
-[data-theme="light"] .gs-docs-shell [class*="text-emerald-400"] {
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-emerald-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-emerald-400"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="text-emerald-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="text-emerald-400"]:not(.gs-dark-terminal):not(.gs-dark-terminal *) {
   color: #047857;
 }
 
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-amber-300"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-amber-400"],
-[data-theme="light"] .gs-docs-shell [class*="text-amber-300"],
-[data-theme="light"] .gs-docs-shell [class*="text-amber-400"] {
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-amber-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-amber-400"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="text-amber-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="text-amber-400"]:not(.gs-dark-terminal):not(.gs-dark-terminal *) {
   color: #b45309;
 }
 
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-rose-300"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-rose-400"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-red-300"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-red-400"],
-[data-theme="light"] .gs-docs-shell [class*="text-rose-300"],
-[data-theme="light"] .gs-docs-shell [class*="text-red-300"] {
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-rose-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-rose-400"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-red-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-red-400"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="text-rose-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-docs-shell [class*="text-red-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *) {
   color: #b91c1c;
 }
 
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-blue-300"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-blue-400"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-indigo-300"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-violet-300"],
-[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-purple-300"] {
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-blue-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-blue-400"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-indigo-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-violet-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *),
+[data-theme="light"] .gs-portal-shell .gs-module-viewport [class*="text-purple-300"]:not(.gs-dark-terminal):not(.gs-dark-terminal *) {
   color: #047857;
+}
+
+/* Cohesive high-contrast dark terminal surfaces across both Light & Dark themes */
+.gs-dark-terminal {
+  background-color: #0b1120;
+  border-color: #1e293b;
+  color: #e2e8f0;
+  color-scheme: dark;
+}
+
+.gs-dark-terminal .gs-terminal-header {
+  background-color: #111827;
+  border-bottom: 1px solid #1e293b;
+  color: #f1f5f9;
+}
+
+.gs-dark-terminal .gs-terminal-desc {
+  background-color: #0d1422;
+  border-bottom: 1px solid #1e293b;
+  color: #cbd5e1;
+}
+
+.gs-dark-terminal .gs-terminal-lang {
+  color: #94a3b8;
+}
+
+.gs-dark-terminal .gs-terminal-code {
+  background-color: #080c14;
+  color: #6ee7b7;
+}
+
+.gs-dark-terminal .gs-terminal-code-neutral {
+  background-color: #080c14;
+  color: #e2e8f0;
+}
+
+.gs-dark-terminal .gs-terminal-copy {
+  background-color: #1e293b;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+.gs-dark-terminal .gs-terminal-copy:hover {
+  background-color: #334155;
+  border-color: #475569;
+}
+
+.gs-dark-terminal .gs-terminal-copy-done {
+  background-color: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #6ee7b7;
 }
 
 [data-theme="light"] .gs-portal-shell .gs-module-viewport input,

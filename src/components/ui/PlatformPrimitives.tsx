@@ -250,7 +250,7 @@ export const ModalDialog: React.FC<{
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className={`w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] gs-card-elevated p-5 shadow-2xl space-y-4 focus:outline-none`}
+        className={`w-full ${maxWidthClass} max-h-[90dvh] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] gs-card-elevated p-5 shadow-2xl space-y-4 focus:outline-none gs-safe-bottom`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
           <div className="space-y-0.5">
@@ -263,7 +263,7 @@ export const ModalDialog: React.FC<{
             type="button"
             onClick={onClose}
             aria-label={closeLabel}
-            className="min-h-[36px] min-w-[36px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] -mr-2 -mt-1 inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -303,7 +303,7 @@ export const ThemeModeSegmentedControl: React.FC<{
             aria-pressed={active}
             title={label}
             aria-label={label}
-            className={`inline-flex min-h-[28px] items-center justify-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            className={`inline-flex min-h-[36px] min-w-[36px] sm:min-h-[28px] sm:min-w-[28px] items-center justify-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
               active
                 ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -749,7 +749,52 @@ export function DataTable<T>({
           )}
         </div>
       )}
-      <div className="overflow-x-auto">
+      {/* Mobile Responsive Card List (<md: eliminates forced horizontal scroll while preserving every column) */}
+      <div className="md:hidden divide-y divide-[var(--border-subtle)]">
+        {visibleRows.map((row) => {
+          const id = rowKey(row);
+          const isSelected = selectedKeys.includes(id);
+          return (
+            <div
+              key={id}
+              className={`p-3.5 space-y-2 text-xs transition-colors ${
+                isSelected ? 'bg-[var(--accent-subtle)]' : ''
+              }`}
+            >
+              {selectable && (
+                <label className="inline-flex min-h-[36px] items-center gap-2 text-[11px] font-medium text-[var(--text-secondary)] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onChange={() => toggleOne(id)}
+                    aria-label={`Select row ${id}`}
+                    className="h-4 w-4 accent-[var(--accent-primary)] cursor-pointer"
+                  />
+                  <span>Select</span>
+                </label>
+              )}
+              <dl className="grid grid-cols-1 gap-1.5">
+                {columns.map((col) => (
+                  <div
+                    key={col.key}
+                    className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-0.5 border-b border-[var(--border-subtle)]/50 last:border-b-0"
+                  >
+                    <dt className="text-[11px] font-medium text-[var(--text-muted)] shrink-0">
+                      {col.header}
+                    </dt>
+                    <dd className="text-xs text-[var(--text-primary)] text-right break-words min-w-0">
+                      {col.render(row)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Tablet & Desktop Sortable Data Table (md+) */}
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[11px] font-semibold text-[var(--text-secondary)]">
@@ -846,12 +891,12 @@ export function DataTable<T>({
           <span className="tabular-nums">
             {clampedPage + 1} / {totalPages} ({sortedRows.length})
           </span>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               disabled={clampedPage === 0}
               onClick={() => setPage((p) => Math.max(0, p - 1))}
-              className="min-h-[36px] min-w-[36px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded border border-[var(--border-subtle)] disabled:opacity-40 cursor-pointer"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded border border-[var(--border-subtle)] disabled:opacity-40 cursor-pointer"
               aria-label="Previous page"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -860,7 +905,7 @@ export function DataTable<T>({
               type="button"
               disabled={clampedPage >= totalPages - 1}
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-              className="min-h-[36px] min-w-[36px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded border border-[var(--border-subtle)] disabled:opacity-40 cursor-pointer"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded border border-[var(--border-subtle)] disabled:opacity-40 cursor-pointer"
               aria-label="Next page"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -889,7 +934,7 @@ export const FilterPanel: React.FC<{
         onChange={(e) => onSearchChange(e.target.value)}
         placeholder={searchPlaceholder}
         aria-label={searchPlaceholder}
-        className="w-full min-h-[40px] rounded-md border border-[var(--border-strong)] bg-[var(--surface)] pl-9 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+        className="w-full min-h-[44px] sm:min-h-[40px] rounded-md border border-[var(--border-strong)] bg-[var(--surface)] pl-9 pr-3 py-1.5 text-base sm:text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
       />
     </div>
     {options && onOptionChange && (
@@ -899,7 +944,7 @@ export const FilterPanel: React.FC<{
             key={opt.id}
             type="button"
             onClick={() => onOptionChange(opt.id)}
-            className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
+            className={`min-h-[38px] sm:min-h-0 px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
               activeOption === opt.id
                 ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'

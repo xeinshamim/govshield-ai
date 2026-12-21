@@ -20,6 +20,12 @@ Ordered, idempotent SQL migrations executed via `./database/migrate.sh`:
 10. `010_portal_workflows_and_artifacts.sql` — Portal workflow state and signed operational artifact metadata.
 11. `011_security_cases_and_asm.sql` — Security case management and attack surface discovery tables with explicit tenant RLS policies.
 12. `012_timescaledb_retention_and_migration_ledger.sql` — `schema_migrations` SHA-256 checksum ledger, TimescaleDB 1-day chunk interval, 7-day compression policy, 365-day retention policy, and `v_rls_policy_audit` zero-orphan RLS audit view.
+13. `013_fix_migration_010_rls_and_guc.sql` — Restores explicit `WITH CHECK` policies on all 7 Migration `010` RLS tables and safe UUID GUC helper.
+14. `014_harden_rls_immutability_and_runtime_role.sql` — Enforces `FORCE ROW LEVEL SECURITY`, WORM immutability triggers, and non-superuser `NOBYPASSRLS` `govshield_app` runtime role.
+15. `015_governance_kill_switch_and_device_registry.sql` — Persistent AI kill-switch hierarchy state, governance risk register, and device registry tables with tenant RLS.
+16. `016_canonical_domain_views_and_indexes.sql` — Canonical reporting views and composite tenant/timestamp performance indexes.
+
+*Historical migrations `001`–`016` are immutable; authoritative SHA-256 checksums and live RLS validation status are tracked in `docs/database/MIGRATION_AND_RLS_VALIDATION.md`.*
 
 ---
 

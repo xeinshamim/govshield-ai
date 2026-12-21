@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import {
   AlertTriangle,
   Bell,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { ExecutivePlatformSummary } from '../../lib/sectorStore';
 import type { ConsoleSection } from './EnterpriseConsolePortal';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 export interface LiveSystemHealth {
   status: 'online' | 'degraded' | 'offline' | 'checking';
@@ -41,25 +42,20 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
   onRefresh,
   onNavigateSection,
 }) => {
-  const panelRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useFocusTrap<HTMLDivElement>(open, onClose);
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
     const onClickOutside = (e: MouseEvent) => {
       if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
         onClose();
       }
     };
-    window.addEventListener('keydown', onKey);
     document.addEventListener('mousedown', onClickOutside);
     return () => {
-      window.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onClickOutside);
     };
-  }, [open, onClose]);
+  }, [open, onClose, panelRef]);
 
   if (!open) return null;
 
@@ -155,38 +151,46 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
   }
 
   return (
-    <div
-      ref={panelRef}
-      role="dialog"
-      aria-label={bn ? 'সিস্টেম নোটিফিকেশন কেন্দ্র' : 'System Notification Center'}
-      className="absolute right-0 top-12 z-[var(--z-dropdown)] w-[340px] max-w-[92vw] rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] gs-card-elevated shadow-2xl overflow-hidden"
-    >
-      <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3.5 py-2.5">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-          <Bell className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-          <span>{bn ? 'রিয়েল-টাইম নোটিফিকেশন' : 'Live Notifications'}</span>
+    <>
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="fixed inset-0 z-[var(--z-dropdown)] bg-slate-950/50 backdrop-blur-[1px] sm:hidden"
+      />
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
+        aria-label={bn ? 'সিস্টেম নোটিফিকেশন কেন্দ্র' : 'System Notification Center'}
+        className="fixed inset-x-3 top-[4.25rem] sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 z-[var(--z-dropdown)] sm:w-[340px] max-h-[calc(100dvh-5.5rem)] flex flex-col rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] gs-card-elevated shadow-2xl overflow-hidden focus:outline-none"
+      >
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3.5 py-2.5 shrink-0">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+            <Bell className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+            <span>{bn ? 'রিয়েল-টাইম নোটিফিকেশন' : 'Live Notifications'}</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={onRefresh}
+              aria-label={bn ? 'রিফ্রেশ করুন' : 'Refresh notifications'}
+              className="min-h-[40px] min-w-[40px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={bn ? 'বন্ধ করুন' : 'Close notifications'}
+              className="min-h-[40px] min-w-[40px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
+            >
+              <X className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={onRefresh}
-            aria-label={bn ? 'রিফ্রেশ করুন' : 'Refresh notifications'}
-            className="p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={bn ? 'বন্ধ করুন' : 'Close notifications'}
-            className="p-1.5 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
 
-      <div className="max-h-80 overflow-y-auto divide-y divide-[var(--border-subtle)]">
+        <div className="flex-1 max-h-80 overflow-y-auto divide-y divide-[var(--border-subtle)]">
         {items.length === 0 ? (
           <div className="p-6 text-center text-xs text-[var(--text-muted)]">
             {bn ? 'টেলিমেট্রি সংকেতের জন্য অপেক্ষা করা হচ্ছে।' : 'Awaiting live backend telemetry signals.'}
@@ -235,7 +239,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
         )}
       </div>
 
-      <div className="border-t border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3.5 py-2 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+      <div className="border-t border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3.5 py-2 flex items-center justify-between text-[11px] text-[var(--text-muted)] shrink-0">
         <span className="inline-flex items-center gap-1">
           <CheckCircle2 className="h-3 w-3 text-[var(--status-success)]" aria-hidden="true" />
           <span>{bn ? 'কোনো সিমুলেটেড অ্যালার্ট নেই' : 'Live backend signals only'}</span>
@@ -243,5 +247,6 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
         <span className="font-mono tabular-nums">{health.checkedAtIso ? health.checkedAtIso.slice(11, 19) : '—'}</span>
       </div>
     </div>
+    </>
   );
 };

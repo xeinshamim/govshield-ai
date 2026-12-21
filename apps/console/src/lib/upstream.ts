@@ -6,7 +6,11 @@ import {
   verifyConsoleMutationOrigin,
 } from "./upstreamPolicy.ts";
 
-export { resolveSafeUpstreamBaseUrl, verifyConsoleMutationOrigin };
+export {
+  resolveSafeUpstreamBaseUrl,
+  resolveSafeUpstreamBaseUrl as getUpstreamApiBaseUrl,
+  verifyConsoleMutationOrigin,
+};
 
 export function extractBearerHeader(request: Request): string | null {
   const explicit = extractExplicitBearerHeader(request);

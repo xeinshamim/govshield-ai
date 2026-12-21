@@ -38,9 +38,12 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
       },
-      dedupe: ['react', 'react-dom'],
+      dedupe: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
     },
     optimizeDeps: {
+      // Prevent runtime dep re-optimization from bumping browserHash (?v=...) mid-session
+      // when DISABLE_HMR=true, which otherwise loads a second copy of React in lazy routes.
+      noDiscovery: true,
       include: [
         'react',
         'react-dom',

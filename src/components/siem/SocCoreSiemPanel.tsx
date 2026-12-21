@@ -1226,7 +1226,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                   {bn ? 'OCSF-1.1 টেলিমেট্রি ব্যাচ ইনজেশন পাইপলাইন' : 'OCSF-1.1 Telemetry Batch Ingestion Pipeline'}
                 </h3>
                 <p className="text-xs text-[var(--text-secondary)]">
-                  POST /api/v1/siem/ingest → Quarantine DLQ → OCSF-1.1 → SHA-256 Dedup → Correlation Alerts
+                  Telemetry Ingest → Quarantine DLQ → OCSF-1.1 Normalization → SHA-256 Dedup → Correlation Alerts
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
