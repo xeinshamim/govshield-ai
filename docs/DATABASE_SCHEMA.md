@@ -1,6 +1,6 @@
 # GovShield AI — Database Schema & Data Models
 
-This document details the reconciled PostgreSQL 16 + TimescaleDB schema architecture (`database/migrations/001`–`012`), unified Row-Level Security (RLS) enforcement, TimescaleDB retention/compression policies, and WORM cryptographic audit verification.
+This document details the reconciled PostgreSQL 16 + TimescaleDB schema architecture (`database/migrations/` `001`–`016` checksum-protected + `017` additive), unified Row-Level Security (RLS) enforcement, TimescaleDB retention/compression policies, and WORM cryptographic audit verification.
 
 ---
 
@@ -34,13 +34,15 @@ SELECT * FROM v_rls_policy_audit WHERE policy_count = 0;
 
 ---
 
-## 2. Core Tables & Domain Coverage (`001` – `012`)
+## 2. Core Tables & Domain Coverage (`001` – `017`)
 
 - **Foundation & Governance (`001`–`005`)**: `tenants`, `telemetry_events` (TimescaleDB hypertable), `alerts`, `audit_logs` / `worm_audit_ledger`, `human_approval_requests` (4-eyes dual-control), and enterprise organizational governance models.
 - **National CII Asset Registry (`006`)**: `cii_assets`, `asset_authorizations`, and verification provenance records (all protected by explicit tenant RLS policies).
 - **SOC / SIEM & Detection Lifecycle (`007`–`008`)**: Normalized OCSF 1.1 events, correlation incidents, Sigma rule versions, positive/negative test runs, and signed deployment releases.
 - **Forensics, SOAR, Governance & Cases/ASM (`009`–`011`)**: Forensic evidence custody chains, SOAR playbook executions, CII/Banking compliance sign-offs, passive OT telemetry observations, security cases, and ASM discovery findings.
-- **Migration Checksum Ledger (`012`)**: `schema_migrations (version PRIMARY KEY, checksum_sha256 TEXT NOT NULL, applied_at TIMESTAMPTZ NOT NULL, applied_by TEXT NOT NULL)` managed by `./database/migrate.sh`.
+- **Migration Checksum Ledger (`012`)**: `schema_migrations (version PRIMARY KEY, checksum_sha256 TEXT NOT NULL, applied_at TIMESTAMPTZ NOT NULL, applied_by TEXT NOT NULL)` managed by `./database/migrate.sh` (see `ADR-022` for TimescaleDB gating remediation plan).
+- **RLS Hardening, Governance Kill Switch & Canonical Views (`013`–`016`)**: Enforces explicit RLS `WITH CHECK` predicates (`013`), WORM immutability & non-superuser runtime role `govshield_app` (`014`), AI kill switch & device/license registry (`015`), and canonical cross-module views (`016`).
+- **Additive Enterprise IP, AI Governance & FinOps (`017`)**: Strictly additive RLS-enforced tables (`ai_model_manifests`, `ai_governance_audit_events`, `ai_finops_metering`) pinned independently in `database/migrations/CHECKSUMS_ADDITIVE.sha256`.
 
 ---
 

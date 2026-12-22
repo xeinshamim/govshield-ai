@@ -218,12 +218,12 @@ class OllamaProvider:
 RULE_PLAYBOOKS: dict[str, dict[str, list[str]]] = {
     "gs-fim-webroot-defacement": {
         "bn": [
-            "প্রভাবিত ওয়েব সার্ভারের ওয়েবরুট ফাইল ও SHA-256 হ্যাশ পরিচিত গোল্ডেন ইমেজের সাথে তুলনা করুন।",
+            "প্রভাবিত ওয়েব সার্ভারের ওয়েবরুট ফাইল ও SHA-256 হ্যাশ পরিচিত গোল্ডেন ইমেজের সাথে তুলনা করুন এবং অনুমোদিত চেঞ্জ কন্ট্রোল টিকিট যাচাই করুন।",
             "সংশ্লিষ্ট ওয়েব প্রসেস, সাম্প্রতিক অ্যাডমিন সেশন ও আপলোড লগ সংরক্ষণ করে ফরেনসিক স্ন্যাপশট নিন।",
             "অনুমোদিত চেঞ্জ কন্ট্রোল ছাড়া পরিবর্তিত স্ক্রিপ্ট চিহ্নিত হলে মানব-অনুমোদন সাপেক্ষে সার্ভিস আইসোলেট করুন।",
         ],
         "en": [
-            "Compare modified webroot files and SHA-256 digests against the verified golden baseline.",
+            "Compare modified webroot files and SHA-256 digests against the verified golden baseline and confirm any authorized change control ticket.",
             "Preserve web server access logs, active process trees, and forensic memory snapshots prior to remediation.",
             "Obtain SOC Lead approval before isolating the web tier or restoring clean artifacts from offline backup.",
         ],

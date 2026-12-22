@@ -24,6 +24,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/govshield-ai/govshield/services/ingest/internal/license"
 	"github.com/govshield-ai/govshield/services/ingest/internal/schema"
 	"github.com/govshield-ai/govshield/services/ingest/internal/stream"
 )
@@ -509,7 +510,7 @@ func newIngestMux(
 		}
 
 		// Charge remaining per-event rate-limit tokens (1 token was already checked pre-decode)
-		if len(events) > 1 && !rl.Allow(rateLimitKey(id, r), len(events)-1, now) {
+		if len(events) > 1 && !rl.Allow(rateLimitKey(id, r), float64(len(events)-1), now) {
 			metrics.rejectedRate.Add(1)
 			w.Header().Set("Retry-After", "1")
 			writeJSON(w, http.StatusTooManyRequests, map[string]any{
@@ -646,6 +647,28 @@ func main() {
 	streamReplicas := parseEnvInt("GOVSHIELD_NATS_STREAM_REPLICAS", 1)
 	rateLimitRPS := float64(parseEnvInt("GOVSHIELD_INGEST_RATE_LIMIT_RPS", 200))
 	rateLimitBurst := float64(parseEnvInt("GOVSHIELD_INGEST_RATE_LIMIT_BURST", 400))
+
+	// GS2 asymmetric Ed25519 license gate (fail-closed when GOVSHIELD_REQUIRE_LICENSE=true or token provided).
+	requireLicense := strings.EqualFold(os.Getenv("GOVSHIELD_REQUIRE_LICENSE"), "true")
+	licenseToken := strings.TrimSpace(os.Getenv("GOVSHIELD_LICENSE_TOKEN"))
+	licenseKeysJSON := os.Getenv("GOVSHIELD_LICENSE_PUBLIC_KEYS_JSON")
+	if requireLicense || licenseToken != "" {
+		ring, err := license.ParsePublicKeyRing(licenseKeysJSON)
+		if err != nil {
+			log.Fatalf("fatal: invalid GS2 license public key ring: %v", err)
+		}
+		revokedMap := map[string]bool{}
+		for _, rid := range strings.Split(os.Getenv("GOVSHIELD_REVOKED_LICENSE_IDS"), ",") {
+			if trimmed := strings.TrimSpace(rid); trimmed != "" {
+				revokedMap[trimmed] = true
+			}
+		}
+		ent, err := license.VerifyGS2(licenseToken, ring, profile, "ingest_gateway", revokedMap, time.Now().UTC())
+		if err != nil {
+			log.Fatalf("fatal: GS2 offline license verification failed: %v", err)
+		}
+		log.Printf("govshield-ingest license verified (license_id=%s, kid=%s, tier=%s, max_endpoints=%d)", ent.LicenseID, ent.KeyID, ent.Tier, ent.MaxEndpoints)
+	}
 
 	publisher, err := stream.NewJetStreamPublisher(stream.NATSConfig{
 		URL:            natsURL,

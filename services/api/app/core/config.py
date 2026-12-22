@@ -28,10 +28,23 @@ class PlatformSettings:
     ai_api_key: str | None = None
     region: str = "bd_primary"
     license_verification_key: str | None = None
+    license_public_keys_json: str | None = None
+    allow_legacy_gs1_license: bool = False
+    clock_state_path: str | None = None
+    revoked_license_ids: frozenset[str] = frozenset()
+    revoked_license_key_ids: frozenset[str] = frozenset()
+    export_watermark_key: str | None = None
+    export_watermark_kid: str = "wm-local-v1"
 
     @property
     def is_airgapped(self) -> bool:
         return self.deployment_profile == "airgapped"
+
+
+def _parse_csv_set(raw: str | None) -> frozenset[str]:
+    if not raw:
+        return frozenset()
+    return frozenset(item.strip() for item in raw.split(",") if item.strip())
 
 
 def load_settings(env: dict[str, str] | None = None) -> PlatformSettings:
@@ -81,4 +94,12 @@ def load_settings(env: dict[str, str] | None = None) -> PlatformSettings:
         ai_api_key=source.get("GOVSHIELD_AI_API_KEY") or None,
         region=region,
         license_verification_key=source.get("GOVSHIELD_LICENSE_VERIFICATION_KEY") or None,
+        license_public_keys_json=source.get("GOVSHIELD_LICENSE_PUBLIC_KEYS_JSON") or None,
+        allow_legacy_gs1_license=source.get("GOVSHIELD_ALLOW_LEGACY_GS1_LICENSE", "").strip().lower()
+        == "true",
+        clock_state_path=source.get("GOVSHIELD_CLOCK_STATE_PATH", "").strip() or None,
+        revoked_license_ids=_parse_csv_set(source.get("GOVSHIELD_REVOKED_LICENSE_IDS")),
+        revoked_license_key_ids=_parse_csv_set(source.get("GOVSHIELD_REVOKED_LICENSE_KEY_IDS")),
+        export_watermark_key=source.get("GOVSHIELD_EXPORT_WATERMARK_KEY") or None,
+        export_watermark_kid=source.get("GOVSHIELD_EXPORT_WATERMARK_KID", "").strip() or "wm-local-v1",
     )

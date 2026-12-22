@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.govshield.internal/contracts/license_v2.schema.json",
+  "title": "GovShield Offline License Entitlement Payload (GS2)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "license_version",
+    "product_id",
+    "license_id",
+    "tenant_id",
+    "organization",
+    "tier",
+    "region",
+    "deployment_profile",
+    "modules",
+    "max_endpoints",
+    "issued_at",
+    "not_before",
+    "expires_at",
+    "revocation_epoch"
+  ],
+  "properties": {
+    "license_version": { "const": "2.0" },
+    "product_id": { "type": "string", "minLength": 3, "maxLength": 64 },
+    "license_id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{6,128}$" },
+    "tenant_id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{3,128}$" },
+    "organization": { "type": "string", "minLength": 2, "maxLength": 200 },
+    "tier": {
+      "type": "string",
+      "enum": ["pilot_poc", "enterprise_connected", "sovereign_airgapped"]
+    },
+    "region": {
+      "type": "string",
+      "enum": ["bd_primary", "south_asia", "gcc"]
+    },
+    "deployment_profile": {
+      "type": "string",
+      "enum": ["connected", "airgapped"]
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": { "type": "string", "minLength": 2, "maxLength": 64 },
+      "uniqueItems": true
+    },
+    "max_endpoints": { "type": "integer", "minimum": 1, "maximum": 1000000 },
+    "issued_at": { "type": "string", "format": "date-time" },
+    "not_before": { "type": "string", "format": "date-time" },
+    "expires_at": { "type": "string", "format": "date-time" },
+    "revocation_epoch": { "type": "integer", "minimum": 0 },
+    "hardware_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "fingerprint_sha256"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["optional", "strict", "tpm2_ek_pub"] },
+        "fingerprint_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  }
+}

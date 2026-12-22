@@ -64,4 +64,13 @@ if [[ "${ERRORS}" -gt 0 ]]; then
   exit 1
 fi
 
+ADDITIVE_CHECKSUM_FILE="${MIG_DIR}/CHECKSUMS_ADDITIVE.sha256"
+if [[ -s "${ADDITIVE_CHECKSUM_FILE}" ]]; then
+  echo "=== GovShield AI Additive Migration Integrity Check ==="
+  if ! (cd "${MIG_DIR}" && sha256sum -c CHECKSUMS_ADDITIVE.sha256); then
+    echo "[FAIL] Cryptographic SHA-256 mismatch detected in additive migrations (${ADDITIVE_CHECKSUM_FILE})" >&2
+    exit 1
+  fi
+fi
+
 echo "=== ALL 16 PROTECTED MIGRATIONS CRYPTOGRAPHICALLY VERIFIED ==="

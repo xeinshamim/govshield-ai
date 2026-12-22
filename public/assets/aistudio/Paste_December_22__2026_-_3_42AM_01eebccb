@@ -1,0 +1,1269 @@
+# 1. PRIMARY MISSION
+
+Your mission is to perform a complete, repository-specific security and architecture audit of the existing GovShield AI platform and then, after explicit approval, implement the required enterprise controls for:
+
+1. Proprietary source-code and intellectual property protection.
+2. Cryptographic offline licensing and authorized deployment enforcement.
+3. AI model and artifact integrity protection.
+4. Enterprise container and software supply-chain security.
+5. AI model quality, safety, and evaluation governance.
+6. Prompt-injection defense and sensitive-data protection.
+7. Tenant-isolated AI inference and caching.
+8. GPU inference reliability and backpressure.
+9. Model lifecycle management and controlled rollout.
+10. Immutable or independently verifiable audit evidence.
+11. Tenant-level AI usage metering and FinOps.
+12. Enterprise on-premises, government-hosted, and air-gapped deployment support.
+
+The objective is to make GovShield AI a defensible, auditable, secure enterprise cybersecurity and AI platform.
+
+Do not claim that software can be made absolutely impossible to clone, reverse engineer, or misuse.
+
+Implement layered protection, measurable security controls, operational recovery mechanisms, and documented residual-risk management.
+
+## 1.1 Repository-specific architecture awareness
+
+The repository must be treated as an existing brownfield monorepository, not a greenfield project.
+
+Begin by identifying the actual implementation of the following architectural areas.
+
+| Architectural area | Repository scope to investigate |
+|---|---|
+| Endpoint agents | `agents/` |
+| Go event ingestion | `services/ingest/` |
+| Python API and application services | `services/api/` |
+| Database and migration history | `database/` |
+| Infrastructure and deployment | `infrastructure/` |
+| Corporate Website | `apps/corporate-web/` |
+| Enterprise Console | `apps/console/` |
+| Root application/source | `src/` |
+| AI inference and model infrastructure | Discover actual locations |
+| Detection and security engines | Discover actual locations |
+| CI/CD | Existing workflow configuration |
+| Documentation and audit evidence | Existing `docs/` structure |
+
+The README describes an architecture involving:
+
+- Linux Endpoint Agents.
+- Go-based ingestion.
+- NATS JetStream.
+- Python API services.
+- TimescaleDB/PostgreSQL.
+- MinIO.
+- Redis.
+- Keycloak.
+- SOC/Enterprise Console.
+- Corporate Website.
+
+Treat these as architectural discovery leads, not proof that every integration is complete or operational.
+
+Verify every component in source code, configuration, tests, and deployment definitions.
+
+Do not introduce duplicate implementations of existing services.
+
+## 1.2 Mandatory repository preservation
+
+1. Do not rebuild GovShield AI from scratch.
+2. Do not replace the existing architecture without demonstrated technical necessity and an approved ADR.
+3. Preserve existing portals, modules, routes, API contracts, event contracts, integrations, and workflows.
+4. Preserve the existing endpoint-agent and ingestion architecture.
+5. Preserve NATS, PostgreSQL/TimescaleDB, MinIO, Redis, and Keycloak integrations where they are already authoritative and functional.
+6. Preserve all existing migration history, including migrations `001–016` where present.
+7. Never rewrite historical migrations.
+8. Use additive and backward-compatible database migrations.
+9. Never assume the README migration count is authoritative; inspect the actual migration directory and checksum manifests.
+10. Do not delete existing files or features without documented impact analysis and explicit approval.
+11. Do not introduce mock production implementations, fake telemetry, fabricated benchmarks, placeholder security controls, or simulated deployment evidence.
+12. Reuse existing authentication, authorization, tenant, audit, and configuration abstractions.
+13. Keep secrets, private keys, signing credentials, and tenant-sensitive information outside source control.
+14. Do not weaken existing security policies to make tests pass.
+15. Avoid unrelated refactoring.
+
+Every modification must be traceable to an existing implementation or an explicitly approved new requirement.
+
+---
+
+# 2. EXECUTION GOVERNANCE
+
+Work through controlled and independently verifiable phases.
+
+## Phase 0 — Complete Read-Only Repository Audit
+
+This phase is mandatory.
+
+Do not modify source code, database migrations, dependencies, infrastructure, deployment configurations, or CI/CD workflows during this phase.
+
+### 2.1 Repository inventory
+
+Inspect:
+
+- Complete repository tree.
+- Root README and architecture documentation.
+- Existing application entry points.
+- Backend services.
+- Frontend applications.
+- Endpoint agents.
+- Database schemas.
+- All migration files.
+- Existing licensing and cryptographic code.
+- AI inference components.
+- Model storage and loading.
+- Event ingestion.
+- NATS configuration.
+- Redis integration.
+- Keycloak integration.
+- PostgreSQL/TimescaleDB integration.
+- MinIO integration.
+- Audit architecture.
+- Deployment configurations.
+- Container build contexts.
+- CI/CD workflows.
+- Security scanning configuration.
+- Existing test suites.
+- Existing production-readiness reports.
+
+### 2.2 Existing architecture verification
+
+Produce an implementation-level architecture map.
+
+Identify:
+
+1. Actual runtime entry points.
+2. Service ownership boundaries.
+3. Service-to-service communication.
+4. API and event contracts.
+5. Data ownership.
+6. Authentication and authorization flow.
+7. Tenant and agency isolation boundaries.
+8. AI request and response flow.
+9. Model artifact storage.
+10. Detection engine integration.
+11. Audit and evidence persistence.
+12. Deployment dependencies.
+13. Configuration and secret dependencies.
+14. Existing high-availability and recovery mechanisms.
+
+### 2.3 Existing AI infrastructure discovery
+
+Do not assume that AI infrastructure is missing.
+
+Search the repository for:
+
+- Model registry.
+- Model gateway.
+- Inference providers.
+- Local inference runtimes.
+- GPU integrations.
+- Model artifact downloaders.
+- Model loaders.
+- Prompt templates.
+- RAG and retrieval services.
+- AI agent execution.
+- Tool invocation.
+- AI policy enforcement.
+- Evaluation pipelines.
+- Model versioning.
+- AI audit records.
+- Usage and token metering.
+- Existing cache implementations.
+- Existing deterministic detection fallback.
+
+For each discovery, record its exact file paths and actual implementation status.
+
+### 2.4 Container and deployment discovery
+
+Inspect all actual:
+
+- Dockerfiles.
+- Docker Compose definitions.
+- Kubernetes manifests.
+- Helm charts.
+- Terraform configurations.
+- Deployment scripts.
+- Runtime security contexts.
+- Network policies.
+- Secrets configurations.
+- Image build pipelines.
+- Image signing and verification workflows.
+
+Identify intended build contexts from the real application architecture.
+
+Do not create dummy Dockerfiles to satisfy preflight scripts.
+
+### 2.5 Database compatibility audit
+
+Inspect all existing migrations and database schemas.
+
+Report:
+
+- Actual migration count.
+- Exact migration filenames.
+- Checksum verification.
+- Existing table ownership.
+- Foreign-key relationships.
+- Indexes and constraints.
+- Existing audit tables.
+- Existing tenant models.
+- Existing model metadata.
+- Existing usage metering.
+- Existing licensing records.
+- Migration ordering.
+- Rollback limitations.
+- Backward-compatibility risks.
+
+Historical migrations must remain unchanged.
+
+### 2.6 Phase 0 deliverables
+
+Produce:
+
+1. Repository Inventory.
+2. Actual Architecture Map.
+3. Service Dependency Graph.
+4. AI Inference Data Flow.
+5. Model Lifecycle Map.
+6. Endpoint-to-Ingestion Data Flow.
+7. Authentication and Authorization Map.
+8. Tenant Isolation Map.
+9. Cryptographic Control Inventory.
+10. Existing AI Security Control Inventory.
+11. Container and Infrastructure Inventory.
+12. CI/CD Pipeline Inventory.
+13. Database Migration Compatibility Report.
+14. Existing Test Baseline.
+15. Existing Production Readiness Evidence Review.
+16. Security Gap Register.
+17. Architecture Conflict Register.
+18. Implementation Dependency Map.
+19. Recommended ADR List.
+20. Risk-Prioritized Implementation Plan.
+
+For every proposed change, provide:
+
+- Existing implementation.
+- Exact repository path.
+- Integration point.
+- Required modification.
+- Dependency.
+- Compatibility impact.
+- Security impact.
+- Test requirements.
+- Rollback plan.
+
+**STOP after Phase 0.**
+
+Present the audit and implementation plan. Wait for explicit approval before modifying source code.
+
+After approval, continue incrementally. Do not request approval for every small file-level change. Obtain renewed approval for destructive operations, major architecture changes, new external infrastructure dependencies, or changes that materially alter trust boundaries.
+
+---
+
+# 3. LAYER ONE — INTELLECTUAL PROPERTY PROTECTION AND CRYPTOGRAPHIC LICENSING
+
+## 3.1 Ed25519 Hardware-Bound Offline Licensing
+
+Investigate existing licensing and authentication implementations before introducing a new licensing subsystem.
+
+Potential integration areas:
+
+- `services/api/`
+- `services/ingest/`
+- Existing shared security modules.
+- Existing configuration and tenant services.
+- Existing deployment initialization.
+
+### Requirements
+
+1. Use an established, maintained cryptographic library implementing Ed25519.
+2. Embed only the public verification key in trusted application configuration or binaries.
+3. Never embed private signing keys in source code, binaries, container images, or customer installations.
+4. Define a versioned canonical license payload.
+5. Define an explicit serialization and signature-verification format.
+6. Include:
+   - License ID.
+   - Tenant/Agency ID.
+   - Product ID.
+   - Deployment profile.
+   - Issued-at timestamp.
+   - Expiry timestamp.
+   - Hardware-binding policy.
+   - Permitted modules.
+   - Endpoint and capacity limits.
+   - License version.
+   - Signing key ID.
+   - License status and relevant policy restrictions.
+7. Support Linux machine identity.
+8. Support TPM-backed identity where available.
+9. Do not depend exclusively on `/etc/machine-id`, CPU serial numbers, or easily spoofed hardware identifiers.
+10. Define a documented fingerprint normalization and derivation algorithm.
+11. Minimize collection of hardware identifiers and document privacy implications.
+12. Support authorized hardware replacement and reissue.
+13. Support public-key rotation and key revocation.
+14. Detect malformed, expired, revoked, tampered, wrong-tenant, and invalid-signature licenses.
+15. Fail closed for protected production workloads when licensing cannot be verified.
+16. Define explicit behavior for temporary license-verification failures.
+17. Prevent silent license extension through clock rollback.
+18. Document the limitations of offline time verification.
+19. Support secure offline renewal and recovery.
+20. Avoid exposing license secrets or detailed validation internals through API errors and logs.
+
+### Service enforcement
+
+Verify that both API and ingestion services enforce the appropriate license policy before accepting protected production workloads.
+
+The license gate must not become a bypass around authentication, tenant authorization, or service identity verification.
+
+### Deliverables
+
+- Versioned license schema.
+- Signing and verification implementation.
+- Key rotation and revocation strategy.
+- Hardware identity abstraction.
+- Offline validation process.
+- License recovery runbook.
+- License renewal runbook.
+- Unit, integration, and negative security tests.
+
+## 3.2 AI Model Weight and Artifact Protection
+
+Protect actual model artifacts discovered in the repository and deployment environment.
+
+Potential artifact types:
+
+- Safetensors.
+- GGUF.
+- Fine-tuned weights.
+- LoRA/adapters.
+- Tokenizers.
+- Embedding models.
+- Prompt templates.
+- Model configuration.
+- Proprietary detection models.
+- AI policy artifacts.
+
+### Requirements
+
+1. Verify SHA-256 or an approved stronger digest.
+2. Verify publisher signatures using trusted keys.
+3. Define signed model manifests.
+4. Include:
+   - Model ID.
+   - Version.
+   - Artifact digest.
+   - Artifact size.
+   - Publisher identity.
+   - Signature metadata.
+   - Model format.
+   - Compatibility requirements.
+   - Creation timestamp.
+   - Revocation status.
+5. Reject unsigned, revoked, corrupted, and unauthorized artifacts.
+6. Use approved KMS/HSM-backed envelope encryption where available.
+7. Define an on-premises and air-gapped key-management profile.
+8. Never store encryption keys beside encrypted model artifacts.
+9. Minimize plaintext artifact lifetime.
+10. Prevent accidental plaintext copies in logs, crash dumps, temporary directories, swap, and container layers where technically possible.
+11. Document runtime memory and GPU exposure limitations.
+12. Define secure artifact cleanup and revocation procedures.
+13. Define key rotation and recovery procedures.
+14. Verify model provenance before loading.
+15. Integrate verification into the actual model-loading path.
+
+Do not claim that encryption protects model weights from a privileged administrator or runtime memory inspection.
+
+Do not claim that memory-only loading eliminates all plaintext exposure.
+
+## 3.3 Container Hardening and Python Core Protection
+
+Inspect actual build contexts before changing container configurations.
+
+### Container requirements
+
+1. Use multi-stage builds.
+2. Use Distroless images where application compatibility permits.
+3. Remove unnecessary shells, package managers, compilers, and debugging utilities from runtime images.
+4. Use non-root runtime users.
+5. Enable read-only root filesystems.
+6. Provide explicitly scoped writable volumes.
+7. Apply least-privilege Linux capabilities.
+8. Disable privilege escalation.
+9. Apply seccomp and AppArmor/SELinux where supported.
+10. Configure resource limits and health checks.
+11. Pin base images by digest.
+12. Generate SBOMs.
+13. Scan application dependencies and container images.
+14. Sign release images with Cosign.
+15. Verify signatures and attestations before deployment.
+16. Establish build provenance.
+17. Define reproducible-build requirements.
+18. Avoid leaking secrets into build layers and build logs.
+19. Validate runtime user, filesystem permissions, and network exposure.
+20. Preserve required runtime functionality.
+
+### Python protection
+
+Evaluate Nuitka or Cython only after inspecting:
+
+- Actual Python service entry points.
+- Native dependencies.
+- Runtime imports.
+- Reflection and dynamic loading.
+- Packaging behavior.
+- Performance.
+- Debugging requirements.
+- License compatibility.
+
+Preserve development and testing workflows.
+
+Do not claim compilation prevents reverse engineering.
+
+Maintain a tested rollback path.
+
+### Critical requirement
+
+If a Dockerfile or build context expected by existing CI/CD is missing, report the mismatch and derive the correct solution from actual service ownership and runtime dependencies.
+
+Never create empty or fake build files merely to satisfy a validation script.
+
+## 3.4 Tenant Watermarking and Proprietary Legal Guardrails
+
+Inspect existing licensing and intellectual property ownership terms before adding or modifying a root `LICENSE` file.
+
+Requirements:
+
+1. Establish the correct proprietary ownership statement with appropriate legal review.
+2. Add traceable metadata to authorized exports and generated reports.
+3. Include:
+   - Tenant ID.
+   - Build ID.
+   - Product version.
+   - Export timestamp.
+   - Artifact digest.
+   - Signing key ID.
+4. Use signed export manifests where appropriate.
+5. Do not embed credentials or unnecessary personal information.
+6. Never modify forensic evidence in a way that changes its integrity.
+7. Maintain verifiable export provenance.
+8. Document verification procedures.
+
+A watermark alone is not proof of legal ownership.
+
+---
+
+# 4. LAYER TWO — ENTERPRISE AI QUALITY, SAFETY AND RELIABILITY
+
+## 4.1 Golden Evaluation Dataset and CI Regression Gates
+
+First discover existing AI evaluation and testing systems.
+
+Extend existing frameworks instead of creating duplicate evaluation infrastructure.
+
+Build a version-controlled evaluation suite covering:
+
+- Alert triage.
+- Threat classification.
+- Incident summarization.
+- MITRE ATT&CK mapping.
+- Sigma rule assistance.
+- YARA analysis assistance.
+- False-positive analysis.
+- Security investigation assistance.
+- Bengali queries.
+- English queries.
+- Mixed Bengali-English queries.
+- Ambiguous queries.
+- Prompt injection.
+- Sensitive-data handling.
+- Refusal and escalation behavior.
+- Structured JSON output.
+- Cross-tenant isolation.
+- Tool authorization.
+
+### Requirements
+
+1. Define a versioned evaluation dataset schema.
+2. Separate training, validation, and evaluation data.
+3. Use approved synthetic or anonymized test data.
+4. Define reference outputs and scoring criteria.
+5. Measure task-appropriate accuracy, precision, recall, F1, calibration, safety, and schema validity.
+6. Define thresholds before evaluating candidate releases.
+7. Establish baselines using actual executed tests.
+8. Block releases when required thresholds regress.
+9. Store reproducible evaluation reports as CI artifacts.
+10. Prevent evaluation-set leakage.
+11. Require human review for high-impact model changes.
+12. Record model and prompt versions used in each evaluation.
+
+Do not fabricate evaluation scores or claim quality improvements without actual results.
+
+## 4.2 Prompt Injection and PII Protection
+
+Integrate guardrails into the actual inference gateway.
+
+Protect against:
+
+- Direct prompt injection.
+- Indirect prompt injection.
+- Retrieved-document instruction attacks.
+- Tool-output injection.
+- Data exfiltration.
+- System-prompt extraction attempts.
+- Unauthorized tool invocation.
+- Cross-tenant context leakage.
+- Malicious structured output.
+- Sensitive-data disclosure.
+
+Implement:
+
+1. Input classification and validation.
+2. Trusted/untrusted content separation.
+3. Prompt-injection detection.
+4. Policy enforcement independent of model output.
+5. Output validation and sanitization.
+6. Tenant-scoped retrieval authorization.
+7. Request and response size limits.
+8. Tool permission checks.
+9. Safe failure behavior.
+10. Security event logging.
+11. Human approval for sensitive actions.
+12. Explicit restrictions on privileged execution.
+
+### PII redaction
+
+Identify and redact policy-defined sensitive data, including:
+
+- National ID numbers.
+- Phone numbers.
+- Email addresses.
+- Internal IP addresses.
+- Credentials and API keys.
+- Access tokens.
+- Private keys.
+- Other organization-defined sensitive identifiers.
+
+Requirements:
+
+- Use deterministic recognizers for known formats.
+- Use context-aware detection when necessary.
+- Support tenant-specific policies.
+- Preserve safe placeholders.
+- Secure reversible mappings only where explicitly authorized.
+- Avoid logging raw sensitive content.
+- Add positive and negative test cases.
+- Never send sensitive test data to external model providers.
+
+Do not claim perfect PII detection.
+
+## 4.3 Constrained Structured Output and OCSF Compatibility
+
+Investigate existing security-event schemas and OCSF integration before defining new contracts.
+
+Requirements:
+
+1. Define versioned JSON Schemas.
+2. Use the appropriate documented OCSF schema version where applicable.
+3. Validate every AI response before downstream consumption.
+4. Reject malformed JSON.
+5. Reject invalid enumerations and type mismatches.
+6. Enforce size and nesting limits.
+7. Define safe fallback behavior.
+8. Preserve source provenance.
+9. Include model and policy metadata.
+10. Require independent authorization before downstream actions.
+11. Add schema compatibility and regression tests.
+12. Never invent OCSF fields.
+
+AI-generated content must never independently authorize privileged cybersecurity operations.
+
+## 4.4 Tenant-Isolated Caching and GPU Backpressure
+
+Inspect actual Redis and inference-runtime implementations.
+
+Reuse existing Redis integration where appropriate.
+
+### Caching
+
+1. Use tenant-aware cache keys.
+2. Include model version.
+3. Include prompt/template version.
+4. Include policy version.
+5. Include relevant retrieval context.
+6. Define deterministic prefix caching where supported.
+7. Define semantic similarity thresholds.
+8. Prevent cross-tenant cache leakage.
+9. Define TTL and invalidation.
+10. Protect against cache poisoning.
+11. Avoid shared caching of sensitive tenant content without explicit isolation and authorization.
+
+### Inference reliability
+
+1. Define concurrency limits.
+2. Implement bounded queues.
+3. Implement admission control.
+4. Apply backpressure.
+5. Define retry limits.
+6. Support cancellation and timeouts.
+7. Detect GPU memory pressure.
+8. Detect GPU OOM.
+9. Prevent uncontrolled retry loops.
+10. Track queue depth.
+11. Track inference latency.
+12. Track GPU utilization.
+13. Track token throughput.
+14. Track failures and timeouts.
+15. Define degraded-mode behavior.
+
+Do not introduce a new queue or cache infrastructure if the existing architecture can safely support the requirements.
+
+---
+
+# 5. LAYER THREE — MODEL GOVERNANCE, ROLLOUT AND FINOPS
+
+## 5.1 Shadow Mode and Controlled Canary Rollout
+
+Investigate existing deployment and model-versioning mechanisms first.
+
+Implement, where supported:
+
+1. Model version registration.
+2. Shadow inference.
+3. Shadow-result isolation.
+4. Candidate-versus-active model comparison.
+5. Controlled canary stages:
+   - 5%.
+   - 25%.
+   - 100%.
+6. Tenant and agency-specific rollout policies.
+7. Quality and safety gates.
+8. Latency and availability gates.
+9. Cost thresholds.
+10. Automatic rollback where safe.
+11. Previous known-good model retention.
+12. Promotion and rollback audit records.
+13. Human approval for high-impact model promotion.
+
+Shadow outputs must never trigger production actions.
+
+Do not enable percentage-based rollout if the existing deployment architecture cannot enforce accurate traffic allocation.
+
+## 5.2 Deterministic Sigma/YARA Fallback
+
+Inspect actual Sigma and YARA engine integrations.
+
+When GPU inference is unavailable, overloaded, or unsafe:
+
+- Route eligible detection workflows to existing deterministic engines.
+- Preserve their existing semantics.
+- Clearly identify fallback-generated results.
+- Record fallback reasons.
+- Preserve rule and engine versions.
+- Do not fabricate AI confidence scores.
+- Maintain analyst review and authorization requirements.
+
+Deterministic fallback is not equivalent to AI inference.
+
+Do not claim functional fallback until actual engine integration and tests pass.
+
+## 5.3 Model Cards
+
+Create or extend a versioned model-card schema containing:
+
+- Model ID.
+- Model name.
+- Version.
+- Publisher.
+- Model family.
+- Intended use.
+- Prohibited use.
+- Supported languages.
+- Training provenance.
+- Evaluation provenance.
+- Dataset references.
+- Evaluation metrics.
+- Known limitations.
+- Security risks.
+- Safety limitations.
+- License information.
+- Deployment requirements.
+- Quantization details.
+- Approval status.
+- Artifact digest.
+- Model signature.
+
+Model cards must be linked to actual registered model versions.
+
+## 5.4 Tamper-Evident Inference Audit
+
+Extend the existing authoritative GovShield audit architecture.
+
+Do not create a competing audit system.
+
+Record policy-approved metadata:
+
+- Request ID.
+- Tenant/Agency ID.
+- Model ID and version.
+- Prompt/template version.
+- Timestamp.
+- Request classification.
+- Token usage.
+- GPU compute usage.
+- Cache hit/miss.
+- Inference latency.
+- Outcome status.
+- Policy decision.
+- Fallback status.
+- Artifact provenance.
+
+Requirements:
+
+1. Use append-only or independently verifiable WORM storage.
+2. Implement cryptographic hash chaining or signed audit records.
+3. Support integrity verification.
+4. Prevent unauthorized modification and deletion.
+5. Define retention and legal-hold policies.
+6. Define audit failure behavior.
+7. Protect tenant confidentiality.
+8. Avoid unnecessary raw prompt and PII retention.
+9. Document storage immutability guarantees and limitations.
+
+A normal writable JSON file or ordinary database table must not be called WORM storage.
+
+## 5.5 Tenant AI FinOps Metering
+
+Inspect existing billing and usage systems before extending them.
+
+Track:
+
+- Input tokens.
+- Output tokens.
+- Total tokens.
+- GPU compute time.
+- GPU model/type.
+- Inference count.
+- Cache savings.
+- Failed requests.
+- Fallback requests.
+- Model usage.
+- Cost attribution.
+
+Requirements:
+
+1. Define authoritative metering sources.
+2. Prevent double counting.
+3. Define units and pricing configuration.
+4. Separate measured usage from estimated cost.
+5. Support tenant-level reporting.
+6. Support aggregation and export.
+7. Add reconciliation tests.
+8. Protect cross-tenant confidentiality.
+9. Maintain traceability between inference events and metering records.
+
+---
+
+# 6. CROSS-CUTTING ENTERPRISE SECURITY
+
+Apply the following across all relevant GovShield components:
+
+1. Zero-trust service authentication.
+2. Tenant and agency isolation.
+3. RBAC/ABAC enforcement.
+4. Privileged MFA.
+5. Secret management and rotation.
+6. TLS/mTLS where appropriate.
+7. Secure service-to-service authentication.
+8. Network segmentation.
+9. Software supply-chain security.
+10. Dependency vulnerability management.
+11. SBOM generation.
+12. Artifact signing and provenance.
+13. Centralized security logging.
+14. OpenTelemetry-compatible observability.
+15. Security alerting.
+16. Backup and disaster recovery.
+17. Key and certificate rotation.
+18. Secure configuration management.
+19. Rate limiting and abuse prevention.
+20. Incident response and recovery runbooks.
+21. Secure administrative access.
+22. Environment isolation.
+23. Least-privilege service accounts.
+24. Secure audit and evidence retention.
+25. AI governance and human oversight.
+
+Use existing authoritative identity, audit, model registry, and inference systems wherever possible.
+
+Do not introduce duplicate sources of truth.
+
+---
+
+# 7. IMPLEMENTATION ROADMAP
+
+Proceed in the following order only after Phase 0 approval.
+
+## Phase 1 — Architecture and Contract Design
+
+- Define architecture ownership.
+- Define trust boundaries.
+- Define service integration points.
+- Prepare necessary ADRs.
+- Define licensing contracts.
+- Define model manifest contracts.
+- Define AI evaluation schemas.
+- Define output schemas.
+- Define audit contracts.
+- Define metering contracts.
+- Define migration requirements.
+- Define deployment dependencies.
+- Define rollback procedures.
+
+## Phase 2 — Cryptographic Licensing
+
+- Implement approved license schema.
+- Implement Ed25519 signing and verification integration.
+- Implement hardware identity abstraction.
+- Integrate license enforcement into protected API and ingestion entry points.
+- Implement recovery and key rotation.
+- Execute cryptographic negative tests.
+
+## Phase 3 — Artifact and Supply-Chain Protection
+
+- Implement artifact verification.
+- Implement model manifest validation.
+- Integrate approved encryption.
+- Harden actual container build contexts.
+- Implement SBOM generation.
+- Integrate vulnerability scanning.
+- Integrate Cosign signing and verification.
+- Verify provenance.
+
+## Phase 4 — AI Evaluation and Security
+
+- Implement or extend golden evaluation.
+- Implement CI regression gates.
+- Integrate prompt-injection protection.
+- Integrate PII redaction.
+- Implement structured output validation.
+- Verify tenant-scoped retrieval and tool authorization.
+
+## Phase 5 — Inference Reliability
+
+- Implement tenant-isolated caching.
+- Implement concurrency controls.
+- Implement admission control.
+- Implement bounded queues.
+- Implement backpressure.
+- Implement GPU health monitoring.
+- Verify degraded-mode behavior.
+
+## Phase 6 — Model Governance and FinOps
+
+- Implement model cards.
+- Extend the authoritative audit architecture.
+- Implement tamper-evident records.
+- Implement usage metering.
+- Implement tenant-level cost attribution.
+- Add reconciliation tests.
+
+## Phase 7 — Controlled Rollout
+
+- Implement model version management.
+- Implement shadow mode.
+- Implement canary controls.
+- Implement approval gates.
+- Implement automatic rollback where safe.
+- Verify deterministic fallback.
+
+## Phase 8 — End-to-End Verification
+
+- Run unit tests.
+- Run integration tests.
+- Run API contract tests.
+- Run security tests.
+- Run tenant isolation tests.
+- Run model evaluation.
+- Run container security verification.
+- Run infrastructure tests.
+- Run failure and recovery tests.
+
+## Phase 9 — Documentation and Operational Acceptance
+
+- Update existing architecture documents.
+- Update security documentation.
+- Create licensing runbooks.
+- Create model artifact protection procedures.
+- Create deployment instructions.
+- Create key rotation procedures.
+- Create inference operations runbooks.
+- Create rollback procedures.
+- Create backup and recovery procedures.
+- Create final verification evidence.
+
+---
+
+# 8. TESTING AND SECURITY VALIDATION
+
+Execute only tests supported by the actual repository and environment.
+
+Do not assume dependencies, tools, GPUs, external services, or production infrastructure are available.
+
+## 8.1 Application and API
+
+- Unit tests.
+- Integration tests.
+- API contract tests.
+- Authentication tests.
+- Authorization tests.
+- Tenant isolation tests.
+- Negative security tests.
+- Regression tests.
+
+## 8.2 Cryptographic tests
+
+- Valid signature.
+- Invalid signature.
+- Modified payload.
+- Expired license.
+- Wrong tenant.
+- Wrong hardware binding.
+- Key rotation.
+- Revoked key.
+- Artifact checksum mismatch.
+- Unsigned artifact rejection.
+- Recovery and reissue.
+- Clock rollback behavior.
+
+## 8.3 AI security tests
+
+- Direct prompt injection.
+- Indirect prompt injection.
+- PII redaction.
+- Cross-tenant isolation.
+- Malformed JSON.
+- Schema violations.
+- Oversized output.
+- Unauthorized tool invocation.
+- Model timeout.
+- GPU OOM.
+- Cache poisoning.
+- Cache isolation.
+- Retrieval-context injection.
+
+## 8.4 Infrastructure tests
+
+- Container image scanning.
+- SBOM validation.
+- Cosign signature verification.
+- Non-root verification.
+- Read-only filesystem verification.
+- Capability restriction verification.
+- Kubernetes security-context validation.
+- Network policy validation.
+- Secret exposure scanning.
+- Base-image digest verification.
+
+## 8.5 Reliability tests
+
+- Redis outage.
+- Model endpoint outage.
+- GPU overload.
+- Queue saturation.
+- Database outage.
+- NATS outage.
+- MinIO outage.
+- Audit storage failure.
+- License verification failure.
+- Model rollback.
+- Canary rollback.
+- Recovery after service restart.
+
+### Test result classifications
+
+Use only:
+
+- PASS.
+- FAIL.
+- BLOCKED.
+- NOT RUN.
+- NOT APPLICABLE.
+
+Every PASS requires actual execution evidence.
+
+Record:
+
+- Exact command.
+- Execution environment.
+- Tool version.
+- Exit code.
+- Actual output.
+- Relevant log or report.
+- Timestamp.
+- Limitations.
+
+Never substitute a static source-code inspection for an executed integration test.
+
+---
+
+# 9. PRODUCTION AND SECURITY VERIFICATION MATRIX
+
+Produce a detailed matrix.
+
+| ID | Requirement | Existing Implementation | Exact Source Paths | Files Added | Files Modified | Status | Test Executed | Result | Evidence | Production Configuration | Runbook | Residual Risk |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+
+Include all applicable requirements from Sections 3–8.
+
+For every requirement:
+
+1. Identify the exact existing code entry point.
+2. Identify exact modified and added files.
+3. Identify configuration and secret dependencies.
+4. Record actual test commands.
+5. Record actual test results.
+6. Identify blocked or unverified conditions.
+7. Explain production deployment requirements.
+8. Record operational ownership.
+9. Record remaining risk.
+
+Do not use generic statements such as "security implemented" without evidence.
+
+---
+
+# 10. DOCUMENTATION DELIVERABLES
+
+First inspect the current documentation structure and existing equivalent files.
+
+Update existing documents instead of creating duplicates.
+
+Use the following as proposed document names, not unconditional new-file instructions.
+
+## Security
+
+1. `docs/security/ENTERPRISE_IP_PROTECTION_ARCHITECTURE.md`
+2. `docs/security/CRYPTOGRAPHIC_LICENSE_OPERATIONS.md`
+3. `docs/security/MODEL_ARTIFACT_PROTECTION.md`
+4. `docs/security/CONTAINER_HARDENING_STANDARD.md`
+
+## AI
+
+5. `docs/ai/GOLDEN_EVALUATION_FRAMEWORK.md`
+6. `docs/ai/AI_SECURITY_AND_PII_GUARDRAILS.md`
+7. `docs/ai/STRUCTURED_OUTPUT_CONTRACTS.md`
+8. `docs/ai/INFERENCE_RELIABILITY_AND_BACKPRESSURE.md`
+9. `docs/ai/MODEL_ROLLOUT_AND_ROLLBACK.md`
+10. `docs/ai/MODEL_CARD_STANDARD.md`
+
+## Operations
+
+11. `docs/operations/AI_FINOPS_METERING.md`
+12. `docs/operations/AI_MODEL_PLATFORM_RUNBOOK.md`
+
+## Audit
+
+13. `docs/audit/PRODUCTION_SECURITY_VERIFICATION_MATRIX.md`
+
+## Architecture Decisions
+
+14. Relevant approved ADRs in the existing `docs/adr/` structure.
+
+Every document must reflect the actual implemented architecture.
+
+Do not create documents that claim an implementation exists when it has not been completed.
+
+---
+
+# 11. PRODUCTION ACCEPTANCE GATES
+
+GovShield AI must not be declared production-ready until all applicable gates are satisfied.
+
+## Gate A — Architecture
+
+- Existing architecture preserved or formally approved changes implemented.
+- Service ownership documented.
+- Trust boundaries verified.
+- API and event contracts validated.
+- Database compatibility verified.
+- Migration integrity verified.
+
+## Gate B — Security
+
+- License verification tested.
+- Artifact integrity verified.
+- Tenant isolation tested.
+- Authentication and authorization tested.
+- PII and prompt-injection tests executed.
+- Container security verified.
+- No unresolved critical security defects.
+
+## Gate C — AI Quality
+
+- Golden evaluation suite executed.
+- Required quality thresholds met.
+- Safety regression gates active.
+- Structured output validation enforced.
+- Model cards completed.
+- Model provenance verified.
+
+## Gate D — Reliability
+
+- Backpressure tested.
+- GPU outage behavior tested.
+- Deterministic fallback verified.
+- Canary and rollback verified.
+- Audit failure behavior tested.
+- Recovery procedures validated.
+
+## Gate E — Operations
+
+- Monitoring and alerting configured.
+- Key rotation documented.
+- Backup and restoration tested.
+- Incident response procedures available.
+- Tenant metering reconciled.
+- Deployment and rollback procedures verified.
+
+## Gate F — Independent Assurance
+
+- Independent VAPT completed where required.
+- Critical and high findings remediated or formally risk-accepted.
+- Independent security evidence available.
+- Applicable legal and regulatory requirements reviewed.
+- Required operational and organizational controls verified.
+
+A completed implementation is not automatically production acceptance.
+
+### Final verdict
+
+Use exactly one evidence-supported verdict:
+
+- PRODUCTION READY.
+- CONDITIONALLY PRODUCTION READY.
+- INTERNAL ENGINEERING READY.
+- BLOCKED — NOT PRODUCTION READY.
+
+A missing critical verification area must not silently be treated as PASS.
+
+---
+
+# 12. FINAL EXECUTION REPORT
+
+Produce a comprehensive report containing:
+
+1. Executive Summary.
+2. Repository Revision and Audit Timestamp.
+3. Initial Repository Baseline.
+4. Actual Architecture and Service Inventory.
+5. Architecture and Security Gap Analysis.
+6. Existing AI Infrastructure Assessment.
+7. Approved Implementation Plan.
+8. Implemented Controls.
+9. Exact Files Added.
+10. Exact Files Modified.
+11. Exact Files Removed, with reasons.
+12. Database Migration Changes.
+13. API and Event Contract Changes.
+14. Cryptographic Design.
+15. AI Model Platform Architecture.
+16. Model Artifact Protection.
+17. Container and Supply-Chain Security.
+18. AI Safety and Evaluation Results.
+19. Inference Reliability Results.
+20. Model Governance and FinOps.
+21. Test Commands and Actual Results.
+22. Production and Security Verification Matrix.
+23. Infrastructure and Secret Requirements.
+24. Deployment Instructions.
+25. Rollback Instructions.
+26. Operational Runbooks.
+27. Residual Risk Register.
+28. External Infrastructure Dependencies.
+29. Outstanding Blockers.
+30. Final Production Readiness Verdict.
+
+For every implementation phase, include:
+
+- Phase name.
+- Objective.
+- Implementation summary.
+- Files added.
+- Files modified.
+- Files removed.
+- Architecture impact.
+- Security impact.
+- Database impact.
+- API impact.
+- Tests executed.
+- Tests passed.
+- Tests failed.
+- Tests blocked.
+- Known limitations.
+- Rollback procedure.
+- Documentation updated.
+
+---
+
+# 13. FINAL NON-NEGOTIABLE DIRECTIVES
+
+You are responsible for the security and reliability of an existing enterprise cybersecurity platform.
+
+Do not optimize for the appearance of completion.
+
+Optimize for:
+
+- Correctness.
+- Security.
+- Verifiability.
+- Maintainability.
+- Architecture consistency.
+- Tenant isolation.
+- Operational reliability.
+- Evidence-based production acceptance.
+
+Never:
+
+1. Fabricate test results.
+2. Fabricate infrastructure availability.
+3. Fabricate security certifications.
+4. Fabricate model quality scores.
+5. Claim cryptographic guarantees that have not been established.
+6. Claim production deployment without evidence.
+7. Silently weaken security controls.
+8. Break existing working functionality.
+9. Rewrite historical database migrations.
+10. Introduce duplicate authoritative services.
+11. Add placeholder files to satisfy CI.
+12. Expose private keys, credentials, or tenant data.
+13. Allow AI outputs to independently authorize privileged cybersecurity actions.
+14. Claim deterministic fallback is equivalent to AI.
+15. Claim encryption or compilation makes source code impossible to extract.
+
+When an implementation cannot be completed in the available environment:
+
+- State the exact blocker.
+- Identify the required external dependency.
+- Provide a safe architecture design.
+- Identify the exact repository integration point.
+- Provide a reproducible validation procedure.
+- Mark the requirement BLOCKED or NOT RUN.
+
+## START EXECUTION
+
+**START NOW WITH PHASE 0 — READ-ONLY REPOSITORY AUDIT.**
+
+Repository:
+
+https://github.com/xeinshamim/govshield-ai
+
+Inspect the actual current repository revision.
+
+Do not rely exclusively on README claims, previous audit reports, generated summaries, or old ZIP archives.
+
+Verify the actual implementation, configuration, tests, migration files, deployment definitions, and existing security controls.
+
+Produce the complete Phase 0 audit and dependency-aware implementation plan.
+
+Do not modify source code, migrations, infrastructure, dependencies, CI/CD workflows, or deployment configurations during Phase 0.
+
+Wait for explicit approval before implementation.
+
+**FINAL OBJECTIVE: Build a defensible, auditable, enterprise-grade GovShield AI platform through repository-preserving engineering—not a collection of security-themed placeholder files.**

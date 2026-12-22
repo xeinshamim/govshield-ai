@@ -69,6 +69,48 @@ approval_registry = (
     if settings.database_url
     else HumanApprovalRegistry()
 )
+from app.ai import (
+    AiFinOpsMeteringService,
+    HashChainedAiAuditLog,
+    InferenceBackpressureController,
+    ModelRolloutState,
+    build_tenant_ai_cache,
+    default_platform_model_cards,
+)
+from app.ai.rollout import FALLBACK_DISCLOSURE_TEXT
+from app.commercial.licensing import (
+    InMemoryClockStateStore,
+    JsonFileClockStateStore,
+    RevocationList,
+    parse_public_key_ring,
+)
+from app.commercial.watermarking import create_export_watermark_manifest
+
+license_public_keys = parse_public_key_ring(settings.license_public_keys_json)
+license_clock_store = (
+    JsonFileClockStateStore(settings.clock_state_path)
+    if settings.clock_state_path
+    else InMemoryClockStateStore()
+)
+license_revocation_list = RevocationList(
+    revoked_license_ids=settings.revoked_license_ids,
+    revoked_key_ids=settings.revoked_license_key_ids,
+)
+
+ai_cache = build_tenant_ai_cache(redis_url=REDIS_URL)
+ai_backpressure = InferenceBackpressureController()
+ai_audit_log = HashChainedAiAuditLog()
+ai_metering = AiFinOpsMeteringService()
+ai_model_cards = default_platform_model_cards()
+ai_model_rollouts: dict[str, ModelRolloutState] = {
+    settings.ai_model: ModelRolloutState(
+        model_id=settings.ai_model,
+        baseline_version="v1.0",
+        candidate_version="v1.1",
+        stage="shadow",
+    )
+}
+
 ai_advisor = SovereignAiAdvisor.from_settings(
     provider=settings.ai_provider,
     base_url=settings.ai_base_url,
@@ -76,6 +118,10 @@ ai_advisor = SovereignAiAdvisor.from_settings(
     allowed_hosts=settings.ai_allowed_hosts,
     timeout_seconds=settings.ai_timeout_seconds,
     api_key=settings.ai_api_key,
+    cache=ai_cache,
+    backpressure=ai_backpressure,
+    audit_log=ai_audit_log,
+    metering=ai_metering,
 )
 cold_tier_sink = build_telemetry_cold_tier_sink()
 pipeline = SovereignDefensePipeline(
@@ -83,6 +129,10 @@ pipeline = SovereignDefensePipeline(
     engine=detection_engine,
     ai_advisor=ai_advisor,
     license_verification_key=settings.license_verification_key,
+    license_public_keys=license_public_keys,
+    allow_legacy_gs1_license=settings.allow_legacy_gs1_license,
+    license_clock_store=license_clock_store,
+    license_revocation_list=license_revocation_list,
     approval_registry=approval_registry,
     cold_tier_sink=cold_tier_sink,
 )
@@ -1136,4 +1186,174 @@ def update_scoped_ai_kill_switch(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------------------
+# Phase 3–7 Enterprise AI Governance, FinOps, Rollout & Watermark APIs
+# ---------------------------------------------------------------------------
+class PromoteRolloutRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model_id: str = Field(..., min_length=1, max_length=128)
+    target_stage: Literal["canary_5", "canary_25", "canary_100"]
+    deterministic_eval_pass_rate: float = Field(..., ge=0.0, le=1.0)
+
+
+class RollbackRolloutRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model_id: str = Field(..., min_length=1, max_length=128)
+    reason: str = Field(..., min_length=4, max_length=300)
+
+
+class CreateExportWatermarkRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
+    artifact_label: str = Field(..., min_length=2, max_length=128)
+    artifact_content_utf8: str = Field(..., min_length=1, max_length=65536)
+    build_id: str = Field(default="build-local", min_length=2, max_length=128)
+
+
+@app.get("/api/v1/ai/model-cards")
+def list_ai_model_cards(
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    return {
+        "count": len(ai_model_cards),
+        "fallback_disclosure": FALLBACK_DISCLOSURE_TEXT,
+        "yara_implemented": False,
+        "model_cards": [card.to_dict() for card in ai_model_cards.values()],
+    }
+
+
+@app.get("/api/v1/ai/rollouts")
+def list_ai_model_rollouts(
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    return {
+        "count": len(ai_model_rollouts),
+        "rollouts": [r.to_dict() for r in ai_model_rollouts.values()],
+    }
+
+
+@app.post("/api/v1/ai/rollouts/promote")
+def promote_ai_model_rollout(
+    body: PromoteRolloutRequest,
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    if actor.role != "platform_superadmin" or not actor.mfa_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Model rollout promotion requires MFA-verified platform_superadmin.",
+        )
+    rollout = ai_model_rollouts.get(body.model_id)
+    if rollout is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model rollout not found.")
+    try:
+        rollout.promote(
+            target_stage=body.target_stage,
+            approver_sub=actor.sub,
+            deterministic_eval_pass_rate=body.deterministic_eval_pass_rate,
+        )
+        return {"updated": True, "rollout": rollout.to_dict()}
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/ai/rollouts/rollback")
+def rollback_ai_model_rollout(
+    body: RollbackRolloutRequest,
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    if actor.role not in ("platform_superadmin", "soc_lead") or not actor.mfa_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Model rollout rollback requires MFA-verified platform_superadmin or soc_lead.",
+        )
+    rollout = ai_model_rollouts.get(body.model_id)
+    if rollout is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model rollout not found.")
+    rollout.rollback(reason=body.reason, actor_sub=actor.sub)
+    return {"updated": True, "rollout": rollout.to_dict()}
+
+
+@app.get("/api/v1/ai/audit/chain")
+def get_ai_inference_audit_chain(
+    tenant_id: str = Query(...),
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    try:
+        authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    entries = ai_audit_log.list_for_tenant(tenant_id)
+    return {
+        "tenant_id": tenant_id,
+        "count": len(entries),
+        "chain_valid": ai_audit_log.verify_tenant_chain(tenant_id),
+        "merkle_root": ai_audit_log.merkle_root_for_tenant(tenant_id),
+        "entries": entries,
+    }
+
+
+@app.get("/api/v1/ai/finops/summary")
+def get_ai_finops_summary(
+    tenant_id: str = Query(...),
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    try:
+        authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    return ai_metering.summarize_tenant(tenant_id)
+
+
+@app.get("/api/v1/ai/reliability/metrics")
+def get_ai_reliability_metrics(
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    return {
+        "service": settings.service_name,
+        "metrics": ai_backpressure.metrics_snapshot(),
+    }
+
+
+@app.post("/api/v1/ai/cache/invalidate")
+def invalidate_tenant_ai_cache(
+    tenant_id: str = Query(...),
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    try:
+        authorize_action(actor, "rules:manage", target_tenant_id=tenant_id)
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    deleted = ai_cache.invalidate_tenant(tenant_id)
+    return {"tenant_id": tenant_id, "invalidated_entries": deleted}
+
+
+@app.post("/api/v1/exports/watermark")
+def create_tenant_export_watermark(
+    body: CreateExportWatermarkRequest,
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    tenant_id = body.tenant_id or actor.tenant_id or ""
+    try:
+        authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    signing_key = settings.export_watermark_key or os.environ.get("GOVSHIELD_EXPORT_WATERMARK_KEY")
+    if not signing_key or len(signing_key) < 16:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Dedicated export watermark signing key (GOVSHIELD_EXPORT_WATERMARK_KEY) is not configured.",
+        )
+    manifest = create_export_watermark_manifest(
+        raw_artifact_bytes=body.artifact_content_utf8.encode("utf-8"),
+        tenant_id=tenant_id,
+        build_id=body.build_id,
+        product_version=settings.version,
+        artifact_label=body.artifact_label,
+        signing_key_id=settings.export_watermark_kid,
+        hmac_signing_key=signing_key,
+    )
+    return {"manifest": manifest.to_dict()}
+
 

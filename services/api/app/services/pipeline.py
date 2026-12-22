@@ -7,7 +7,12 @@ from typing import Any
 from app.ai.service import SovereignAiAdvisor
 from app.approvals.workflow import HumanApprovalRegistry
 from app.commercial.iso27001 import build_iso27001_readiness_pack
-from app.commercial.licensing import verify_signed_license
+from app.commercial.licensing import (
+    ClockStateStore,
+    RevocationList,
+    parse_public_key_ring,
+    verify_signed_license,
+)
 from app.core.merkle import compute_merkle_root, generate_merkle_proof, verify_merkle_proof
 from app.core.security import (
     ActorPrincipal,
@@ -48,6 +53,10 @@ class SovereignDefensePipeline:
         engine: DetectionEngine,
         ai_advisor: SovereignAiAdvisor | None = None,
         license_verification_key: str | None = None,
+        license_public_keys: dict[str, str] | None = None,
+        allow_legacy_gs1_license: bool | None = None,
+        license_clock_store: ClockStateStore | None = None,
+        license_revocation_list: RevocationList | None = None,
         approval_registry: HumanApprovalRegistry | None = None,
         merkle_batch_anchoring: bool | None = None,
         cold_tier_sink: TelemetryColdTierSink | None = None,
@@ -57,6 +66,10 @@ class SovereignDefensePipeline:
         self._engine = engine
         self._ai_advisor = ai_advisor or SovereignAiAdvisor()
         self._license_verification_key = license_verification_key
+        self._license_public_keys = license_public_keys
+        self._allow_legacy_gs1_license = allow_legacy_gs1_license
+        self._license_clock_store = license_clock_store
+        self._license_revocation_list = license_revocation_list
         self._approvals = approval_registry or HumanApprovalRegistry()
         self._cold_tier: TelemetryColdTierSink = cold_tier_sink or NoopTelemetryColdTier()
         if strict_cold_tier is None:
@@ -314,9 +327,14 @@ class SovereignDefensePipeline:
 
         source_event_ids = [str(eid) for eid in (alert.get("source_event_ids") or [])]
         source_events = self._repo.get_events_by_ids(tenant_id, source_event_ids)
-        brief = self._ai_advisor.analyze_alert(alert=alert, source_events=source_events)
-
         req_id = request_id or str(uuid.uuid4())
+        brief = self._ai_advisor.analyze_alert(
+            alert=alert,
+            source_events=source_events,
+            actor_sub=actor.sub,
+            idempotency_key=f"ai-{alert_id}-{req_id[:32]}",
+        )
+
         audit_entry = self._repo.append_audit_log(
             tenant_id=tenant_id,
             actor_sub=actor.sub,
@@ -489,20 +507,55 @@ class SovereignDefensePipeline:
         deployment_profile: str = "connected",
         region: str = "bd_primary",
         verification_key: str | None = None,
+        public_keys: dict[str, str] | None = None,
+        allow_legacy_gs1: bool | None = None,
+        revocation_list: RevocationList | None = None,
+        clock_store: ClockStateStore | None = None,
         request_id: str | None = None,
     ) -> dict[str, Any]:
         authorize_action(actor, "licensing:verify", target_tenant_id=tenant_id)
+
         resolved_key = (
             verification_key
             or self._license_verification_key
             or os.environ.get("GOVSHIELD_LICENSE_VERIFICATION_KEY")
         )
+        resolved_public_keys = (
+            public_keys
+            if public_keys is not None
+            else (
+                self._license_public_keys
+                if self._license_public_keys is not None
+                else parse_public_key_ring(os.environ.get("GOVSHIELD_LICENSE_PUBLIC_KEYS_JSON"))
+            )
+        )
+        env_allow_gs1 = os.environ.get("GOVSHIELD_ALLOW_LEGACY_GS1_LICENSE")
+        if allow_legacy_gs1 is not None:
+            resolved_allow_gs1 = allow_legacy_gs1
+        elif self._allow_legacy_gs1_license is not None:
+            resolved_allow_gs1 = self._allow_legacy_gs1_license
+        elif env_allow_gs1 is not None and env_allow_gs1.strip() != "":
+            resolved_allow_gs1 = env_allow_gs1.strip().lower() == "true"
+        else:
+            # Fail safe to GS2-only unless legacy GS1 key was explicitly injected by a caller/test
+            resolved_allow_gs1 = bool(verification_key or self._license_verification_key)
+
+        resolved_revocation_list = (
+            revocation_list if revocation_list is not None else self._license_revocation_list
+        )
+        resolved_clock_store = (
+            clock_store if clock_store is not None else self._license_clock_store
+        )
         entitlement = verify_signed_license(
             license_token,
             verification_key=resolved_key,
+            public_keys=resolved_public_keys,
+            allow_legacy_gs1=resolved_allow_gs1,
             expected_tenant_id=tenant_id,
             expected_profile=deployment_profile,
             expected_region=region,
+            revocation_list=resolved_revocation_list,
+            clock_store=resolved_clock_store,
         )
 
         req_id = request_id or str(uuid.uuid4())
@@ -515,11 +568,14 @@ class SovereignDefensePipeline:
             resource_id=entitlement.license_id,
             request_id=req_id,
             metadata={
+                "token_format": entitlement.token_format,
+                "key_id": entitlement.key_id,
                 "tier": entitlement.tier,
                 "region": entitlement.region,
                 "deployment_profile": entitlement.deployment_profile,
                 "max_endpoints": entitlement.max_endpoints,
                 "expires_at": entitlement.expires_at,
+                "hardware_bound": entitlement.hardware_bound,
             },
         )
         return {"entitlement": entitlement.to_dict(), "audit_entry": audit_entry}

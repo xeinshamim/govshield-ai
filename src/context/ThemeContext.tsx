@@ -5,6 +5,7 @@ export type ThemePreference = 'dark' | 'light' | 'system';
 
 const THEME_STORAGE_KEY = 'govshield_theme_mode';
 const LEGACY_THEME_KEYS = [
+  'govshield_command_theme_mode',
   'govshield_command_theme',
   'govshield_console_theme',
   'govshield_corporate_theme',

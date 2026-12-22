@@ -435,7 +435,7 @@ Invoke-RestMethod -Uri "http://127.0.0.1:3000/api/health" -Method Get`,
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               উইন্ডোজে GovShield AI চালানোর জন্য ডকারের কোনো বাধ্যবাধকতা নেই। আপনি সরাসরি উইন্ডোজ ১০ বা
               ১১ এর সাধারণ <strong>PowerShell</strong> টার্মিনাল ব্যবহার করে পাইথন ৩.১১+ এবং নোড.জেএস
@@ -534,47 +534,47 @@ docker compose -f infrastructure/docker/docker-compose.platform.yml up -d --buil
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               সার্ভার বা ডেভ এনভায়রনমেন্টে যদি Docker Desktop বা Docker Engine থাকে, তবে একক
               কমান্ডেই সবকটি মাইক্রোসার্ভিস (Keycloak IAM, PostgreSQL DB, Redis Bus, AI Engine, API
               Core, SOC Console) স্বয়ংক্রিয়ভাবে আপ হয়ে যায়।
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <span className="text-cyan-400 font-semibold">Web Console:</span> http://localhost:3000
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <span className="text-[var(--accent-primary)] font-semibold">Web Console:</span> http://localhost:3000
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <span className="text-cyan-400 font-semibold">Core API:</span> http://localhost:8000
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <span className="text-[var(--accent-primary)] font-semibold">Core API:</span> http://localhost:8000
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <span className="text-cyan-400 font-semibold">Keycloak OIDC:</span> http://localhost:8080
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <span className="text-[var(--accent-primary)] font-semibold">Keycloak OIDC:</span> http://localhost:8080
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <span className="text-cyan-400 font-semibold">Local vLLM AI:</span> http://localhost:8001
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <span className="text-[var(--accent-primary)] font-semibold">Local vLLM AI:</span> http://localhost:8001
               </div>
             </div>
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               When deploying via Docker Engine or Docker Desktop on Windows/Linux, GovShield launches as
               a tightly orchestrated microservice stack. All communications happen on internal
               isolated bridge networks with zero outbound telemetries.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <span className="text-cyan-400 font-semibold">Web Console:</span> http://localhost:3000
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <span className="text-[var(--accent-primary)] font-semibold">Web Console:</span> http://localhost:3000
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <span className="text-cyan-400 font-semibold">Core API:</span> http://localhost:8000
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <span className="text-[var(--accent-primary)] font-semibold">Core API:</span> http://localhost:8000
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <span className="text-cyan-400 font-semibold">Keycloak OIDC:</span> http://localhost:8080
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <span className="text-[var(--accent-primary)] font-semibold">Keycloak OIDC:</span> http://localhost:8080
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <span className="text-cyan-400 font-semibold">Local vLLM AI:</span> http://localhost:8001
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <span className="text-[var(--accent-primary)] font-semibold">Local vLLM AI:</span> http://localhost:8001
               </div>
             </div>
           </div>
@@ -663,7 +663,7 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               জাতীয় ও প্রাতিষ্ঠানিক ওয়েব পোর্টাল অবকাঠামো (মন্ত্রণালয়, অধিদপ্তর ও সংস্থা পোর্টাল)
               সুরক্ষিত রাখতে GovShield AI একটি <strong>৩-স্তরীয় রেফারেন্স আর্কিটেকচার</strong>{' '}
@@ -672,31 +672,31 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
             </p>
 
             <div className="space-y-3">
-              <div className="rounded-lg border border-slate-800 bg-[#0D1426] p-4">
-                <div className="flex items-center gap-2 text-cyan-400 font-semibold text-sm">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4">
+                <div className="flex items-center gap-2 text-[var(--accent-primary)] font-semibold text-sm">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500/20 text-xs">
                     ১
                   </span>
                   স্তর-১: হোস্ট-লেভেল Linux eBPF ও SHA-256 FIM টেলিমেট্রি
                 </div>
-                <p className="mt-2 text-xs text-slate-400">
-                  ওয়েব সার্ভার হোস্টে <code className="text-cyan-300">agents/linux-endpoint</code>-এর
+                <p className="mt-2 text-xs text-[var(--text-secondary)]">
+                  ওয়েব সার্ভার হোস্টে <code className="text-[var(--accent-primary)]">agents/linux-endpoint</code>-এর
                   eBPF সেন্সর ও SHA-256 FIM কালেক্টর ওয়েবরুট ফাইল পরিবর্তন পর্যবেক্ষণ করে mTLS 1.3
                   চ্যানেলে Go ইনজেস্ট গেটওয়েতে পাঠায়। অননুমোদিত{' '}
-                  <code className="text-cyan-300">index.php</code> বা ওয়েবশেল পরিবর্তন শনাক্ত হলে
+                  <code className="text-[var(--accent-primary)]">index.php</code> বা ওয়েবশেল পরিবর্তন শনাক্ত হলে
                   Sigma রুল অ্যালার্ট তৈরি করে এবং ৪-আইস মানব অনুমোদনের মাধ্যমে WORM ব্যাকআপ থেকে
                   রিকভারি পরিচালনা করা হয়।
                 </p>
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-[#0D1426] p-4">
-                <div className="flex items-center gap-2 text-cyan-400 font-semibold text-sm">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4">
+                <div className="flex items-center gap-2 text-[var(--accent-primary)] font-semibold text-sm">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500/20 text-xs">
                     ২
                   </span>
                   স্তর-২: Go Ingest গেটওয়ে ও NATS JetStream ব্যাকপ্রেশার পাইপলাইন
                 </div>
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-[var(--text-secondary)]">
                   Go ইনজেস্ট গেটওয়ে প্রতিটি এজেন্টের mTLS সার্টিফিকেট থেকে টেন্যান্ট আইডি যাচাই
                   করে, O(1) বাউন্ডেড LRU ডিডুপ্লিকেশন প্রয়োগ করে এবং NATS JetStream-এ টেকসইভাবে
                   ইভেন্ট প্রকাশ করে। ডিজাইন টার্গেট: ৫,০০০ EPS সাসটেইনড ও ১০,০০০ EPS বার্স্ট (স্টেজিং
@@ -704,14 +704,14 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
                 </p>
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-[#0D1426] p-4">
-                <div className="flex items-center gap-2 text-cyan-400 font-semibold text-sm">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4">
+                <div className="flex items-center gap-2 text-[var(--accent-primary)] font-semibold text-sm">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500/20 text-xs">
                     ৩
                   </span>
                   স্তর-৩: PostgreSQL RLS মাল্টি-টেন্যান্ট আইসোলেশন ও STIX 2.1 শেয়ারিং
                 </div>
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-[var(--text-secondary)]">
                   প্রতিটি সংস্থার টেলিমেট্রি PostgreSQL Row-Level Security (RLS) দ্বারা সম্পূর্ণ
                   বিচ্ছিন্ন থাকে। অনুমোদিত TLP নীতিমালা অনুসরণ করে যাচাইকৃত STIX 2.1 IOC ফিড
                   কেন্দ্রীয়ভাবে শেয়ার করা যায়; কোনো স্বয়ংক্রিয় একতরফা ব্লকলিস্ট প্রয়োগ করা হয় না।
@@ -721,7 +721,7 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               To protect large multi-tenant public portal estates, GovShield AI defines a{' '}
               <strong>3-tier reference defense architecture</strong> (Note: this describes the
@@ -730,30 +730,30 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
             </p>
 
             <div className="space-y-3">
-              <div className="rounded-lg border border-slate-800 bg-[#0D1426] p-4">
-                <div className="flex items-center gap-2 text-cyan-400 font-semibold text-sm">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4">
+                <div className="flex items-center gap-2 text-[var(--accent-primary)] font-semibold text-sm">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500/20 text-xs">
                     1
                   </span>
                   Tier 1: Host-Level Linux eBPF &amp; SHA-256 FIM Telemetry
                 </div>
-                <p className="mt-2 text-xs text-slate-400">
-                  On Linux hosting clusters, <code className="text-cyan-300">agents/linux-endpoint</code>{' '}
+                <p className="mt-2 text-xs text-[var(--text-secondary)]">
+                  On Linux hosting clusters, <code className="text-[var(--accent-primary)]">agents/linux-endpoint</code>{' '}
                   monitors webroot integrity and process lineage over mTLS 1.3 with bounded local disk
-                  spooling. Unauthorized <code className="text-cyan-300">index.php</code> or webshell
+                  spooling. Unauthorized <code className="text-[var(--accent-primary)]">index.php</code> or webshell
                   changes trigger Sigma alerts and queue WORM snapshot restoration behind mandatory
                   four-eyes human approval.
                 </p>
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-[#0D1426] p-4">
-                <div className="flex items-center gap-2 text-cyan-400 font-semibold text-sm">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4">
+                <div className="flex items-center gap-2 text-[var(--accent-primary)] font-semibold text-sm">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500/20 text-xs">
                     2
                   </span>
                   Tier 2: Go Ingest Gateway &amp; NATS JetStream Pipeline
                 </div>
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-[var(--text-secondary)]">
                   The Go ingest gateway enforces mTLS certificate-to-tenant binding, O(1) bounded LRU
                   deduplication, and synchronous NATS JetStream publishing with explicit HTTP 503
                   backpressure (engineering target: 5,000 EPS sustained / 10,000 EPS burst, pending
@@ -761,14 +761,14 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
                 </p>
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-[#0D1426] p-4">
-                <div className="flex items-center gap-2 text-cyan-400 font-semibold text-sm">
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4">
+                <div className="flex items-center gap-2 text-[var(--accent-primary)] font-semibold text-sm">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500/20 text-xs">
                     3
                   </span>
                   Tier 3: PostgreSQL RLS Tenant Isolation &amp; TLP STIX 2.1 Sharing
                 </div>
-                <p className="mt-2 text-xs text-slate-400">
+                <p className="mt-2 text-xs text-[var(--text-secondary)]">
                   Each agency operates inside strict PostgreSQL Row-Level Security (RLS) boundaries.
                   Verified indicators can be exported as TLP-governed STIX 2.1 bundles for coordinated
                   defense without autonomous unilateral firewall mutations.
@@ -833,14 +833,14 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
-            <h4 className="text-sm font-semibold text-cyan-300">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <h4 className="text-sm font-semibold text-[var(--accent-primary)]">
               দৈনন্দিন এসওসি অ্যানালিস্ট স্ট্যান্ডার্ড অপারেটিং প্রসিডিউর (SOP):
             </h4>
-            <ol className="list-decimal list-inside space-y-3 text-slate-300 text-xs">
+            <ol className="list-decimal list-inside space-y-3 text-[var(--text-secondary)] text-xs">
               <li className="leading-relaxed">
                 <strong>এসওসি কনসোলে প্রবেশ:</strong> ব্রাউজারে{' '}
-                <code className="text-cyan-300">/console</code>-এ যান। সাইন-ইন গেট থেকে আপনার
+                <code className="text-[var(--accent-primary)]">/console</code>-এ যান। সাইন-ইন গেট থেকে আপনার
                 অনুমোদিত <strong>Google / Firebase</strong> অথবা অফিশিয়াল{' '}
                 <strong>Keycloak OIDC</strong> অ্যাকাউন্ট দিয়ে যাচাইকৃত সেশন চালু করুন।
               </li>
@@ -851,7 +851,7 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
               </li>
               <li className="leading-relaxed">
                 <strong>লোকাল সভরেন এআই ব্রিফ ইনভোক:</strong> অ্যালার্ট বিস্তারিত প্যানেলে গিয়ে{' '}
-                <span className="text-cyan-300 font-medium">&quot;লোকাল সভরেন এআই বিশ্লেষণ চালান&quot;</span>{' '}
+                <span className="text-[var(--accent-primary)] font-medium">&quot;লোকাল সভরেন এআই বিশ্লেষণ চালান&quot;</span>{' '}
                 বোতামে চাপ দিন। সিস্টেমটি সম্পূর্ণ অন-প্রেমিস লোকাল মডেল (অথবা অফলাইন ডিটারমিনিস্টিক
                 ফলব্যাক) ব্যবহার করে বাংলা ও ইংরেজিতে প্রমাণ-ভিত্তিক ঘটনা বিশ্লেষণ ও প্রতিকারের সুপারিশ
                 প্রদান করবে।
@@ -870,14 +870,14 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
-            <h4 className="text-sm font-semibold text-cyan-300">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <h4 className="text-sm font-semibold text-[var(--accent-primary)]">
               Daily SOC Analyst Standard Operating Procedure (SOP):
             </h4>
-            <ol className="list-decimal list-inside space-y-3 text-slate-300 text-xs">
+            <ol className="list-decimal list-inside space-y-3 text-[var(--text-secondary)] text-xs">
               <li className="leading-relaxed">
                 <strong>Connect to SOC Console:</strong> Navigate to{' '}
-                <code className="text-cyan-300">/console</code> and authenticate with your authorized{' '}
+                <code className="text-[var(--accent-primary)]">/console</code> and authenticate with your authorized{' '}
                 <strong>Google / Firebase</strong> operator account or official{' '}
                 <strong>Keycloak OIDC</strong> credentials via the Sovereign Auth Gate.
               </li>
@@ -888,7 +888,7 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
               </li>
               <li className="leading-relaxed">
                 <strong>Trigger Local Sovereign AI Brief:</strong> In the alert detail view, click{' '}
-                <span className="text-cyan-300 font-medium">
+                <span className="text-[var(--accent-primary)] font-medium">
                   &quot;Generate Local Sovereign AI Brief&quot;
                 </span>
                 . The local air-gapped model produces forensic summaries and remediation suggestions in
@@ -942,20 +942,20 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               GovShield AI কনসোলে অন্তর্ভুক্ত <strong>থ্রেট রাডার</strong> ও{' '}
               <strong>FIM রিকভারি স্যান্ডবক্স</strong> অপারেটরদের জন্য নিয়ন্ত্রিত প্রশিক্ষণ ও
               সিচুয়েশনাল অ্যাওয়ারনেস প্রদান করে।
             </p>
             <div className="space-y-2 text-xs">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">১. থ্রেট রাডার ইন্টারফেস:</strong> টেন্যান্ট-ভিত্তিক
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">১. থ্রেট রাডার ইন্টারফেস:</strong> টেন্যান্ট-ভিত্তিক
                 নথিভুক্ত অ্যাসেট ও সক্রিয় অ্যালার্টগুলোর সিভিয়ারিটি ও MITRE ATT&amp;CK ট্যাকটিক
                 ভিজ্যুয়ালাইজ করে (ল্যাব ডেমো ডেটা স্পষ্টভাবে DEMO ট্যাগে চিহ্নিত থাকে)।
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">২. FIM রিকভারি ড্রিল স্যান্ডবক্স:</strong> স্যান্ডবক্স
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">২. FIM রিকভারি ড্রিল স্যান্ডবক্স:</strong> স্যান্ডবক্স
                 পরিবেশে অননুমোদিত ফাইল পরিবর্তন সিমুলেট করে কীভাবে SHA-256 হ্যাশ অমিল শনাক্ত হয় এবং
                 মানব অনুমোদনের মাধ্যমে WORM ব্যাকআপ থেকে রিস্টোর প্রক্রিয়া পরিচালিত হয় তা অনুশীলন
                 করা যায়।
@@ -964,20 +964,20 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               The <strong>Threat Radar</strong> and <strong>FIM Recovery Sandbox</strong> provide
               operator situational awareness and controlled drill workflows inside authorized lab
               environments.
             </p>
             <div className="space-y-2 text-xs">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">1. Threat Radar Interface:</strong> Visualizes
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">1. Threat Radar Interface:</strong> Visualizes
                 tenant-scoped alerts, severity tiers, and MITRE ATT&amp;CK tactics across registered
                 assets with explicit provenance tagging (REAL vs. DEMO).
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">2. FIM Recovery Sandbox:</strong> Enables analysts to
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">2. FIM Recovery Sandbox:</strong> Enables analysts to
                 rehearse webroot hash-mismatch detection, alert triage, and four-eyes approved WORM
                 snapshot recovery in non-production environments.
               </div>
@@ -1021,19 +1021,19 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               এন্টারপ্রাইজ ব্যাংকিং ও জাতীয় সুরক্ষায় <strong>জিরো-ট্রাস্ট ডুয়াল কন্ট্রোল</strong> একটি
               মৌলিক শর্ত। কোনো একজন এসওসি অ্যানালিস্ট চাইলে একক সিদ্ধান্তে উৎপাদনশীল সার্ভার নেটওয়ার্ক বিচ্ছিন্ন
               বা ফায়ারওয়াল রুল পরিবর্তন করতে পারেন না।
             </p>
             <div className="space-y-2 text-xs">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">১ম পদক্ষেপ:</strong> ইনিশিয়েটর কর্মকর্তা সিস্টেমে
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">১ম পদক্ষেপ:</strong> ইনিশিয়েটর কর্মকর্তা সিস্টেমে
                 প্রয়োজনীয় জাস্টিফিকেশন নোট সহ অ্যাকশন রিকোয়েস্ট তৈরি করেন (`Pending Second Sign-off`)।
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">২য় পদক্ষেপ:</strong> ভিন্ন একজন ঊর্ধ্বতন কর্মকর্তা
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">২য় পদক্ষেপ:</strong> ভিন্ন একজন ঊর্ধ্বতন কর্মকর্তা
                 (যেমন: সার্ট ডিরেক্টর বা সুপারএডমিন) অডিট লগ যাচাই করে স্বাক্ষর দিলেই কেবল অ্যাকশনটি
                 হার্ডওয়্যার স্তরে কার্যকর হয় এবং WORM লেজারে SHA-256 কমিট হয়।
               </div>
@@ -1041,19 +1041,19 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               In banking and sovereign infrastructure, <strong>Zero-Trust Dual Control</strong> prevents
               insider sabotage and unilateral operational errors. Privileged actions require two distinct
               verified identities.
             </p>
             <div className="space-y-2 text-xs">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">Step 1:</strong> The initiating analyst files a request
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">Step 1:</strong> The initiating analyst files a request
                 with technical justification (`Pending Second Sign-off`).
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">Step 2:</strong> A separate authorized officer
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">Step 2:</strong> A separate authorized officer
                 (Director/Superadmin) verifies evidence and signs with MFA before hardware execution and
                 WORM SHA-256 ledger recording.
               </div>
@@ -1100,21 +1100,21 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               GovShield প্ল্যাটফর্মে <strong>SOAR Playbooks</strong> সর্বদা{' '}
               <strong>ড্রাই-রান সিমুলেশন এবং ৪-আইস মানব অনুমোদনের</strong> মাধ্যমে নিয়ন্ত্রিত হয়—কোনো
               একক বাটন বা AI স্বয়ংক্রিয়ভাবে প্রোডাকশন সিস্টেম বিচ্ছিন্ন করে না।
             </p>
             <div className="space-y-2 text-xs">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">১. মানব-অনুমোদিত এসওএআর রানবুক:</strong> প্রতিটি
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">১. মানব-অনুমোদিত এসওএআর রানবুক:</strong> প্রতিটি
                 কনটেইনমেন্ট প্লেবুক প্রথমে ব্লাস্ট-রেডিয়াস ড্রাই-রানে যাচাই হয়, প্যাসিভ OT ইন্টারলক
                 পরীক্ষা করে, এবং দ্বিতীয় অনুমোদনকারীর (Separation of Duties) সাইন-অফের পরই রোলব্যাক
                 পরিকল্পনাসহ কার্যকর হয়।
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">২. সাইবার রেঞ্জ মহড়া:</strong> অনুমোদিত নন-প্রোডাকশন
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">২. সাইবার রেঞ্জ মহড়া:</strong> অনুমোদিত নন-প্রোডাকশন
                 পরিবেশে সিন্থেটিক অ্যাটাক সিনারিও চালিয়ে SOC টিমের MTTD এবং MTTR পরিমাপ ও উন্নত করা
                 হয়।
               </div>
@@ -1122,20 +1122,20 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               <strong>SOAR Playbooks</strong> enforce mandatory dry-run simulation and{' '}
               <strong>four-eyes human approval</strong>—neither AI nor a single operator can
               unilaterally execute disruptive containment actions.
             </p>
             <div className="space-y-2 text-xs">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">1. Human-Governed SOAR Runbooks:</strong> Validates
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">1. Human-Governed SOAR Runbooks:</strong> Validates
                 policy guardrails, blocks active OT writes, evaluates blast radius in dry-run mode,
                 and records reversible rollback steps after independent peer approval.
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">2. Cyber Range Drills:</strong> Structured tabletop
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">2. Cyber Range Drills:</strong> Structured tabletop
                 and non-production exercises measuring institutional MTTD and MTTR against documented
                 MITRE ATT&amp;CK scenarios.
               </div>
@@ -1171,19 +1171,19 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               প্রযুক্তিগত প্রতিরক্ষার পাশাপাশি নির্বাহী বোর্ড গভর্নেন্স এবং প্রাতিষ্ঠানিক আইনি
               পর্যালোচনার জন্য যাচাইযোগ্য প্রমাণপত্র সংরক্ষণ GovShield AI-এর অন্যতম মূল লক্ষ্য।
             </p>
             <div className="space-y-2 text-xs">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">১. সিআইএসও এক্সিকিউটিভ হাব:</strong> টেন্যান্ট-ভিত্তিক
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">১. সিআইএসও এক্সিকিউটিভ হাব:</strong> টেন্যান্ট-ভিত্তিক
                 রিস্ক রেজিস্টার, সক্রিয় ইনসিডেন্ট সারাংশ, কমপ্লায়েন্স রেডিনেস স্ট্যাটাস এবং অ্যাটাস্টেশন
                 রিপোর্ট এক্সপোর্ট সুবিধা প্রদান করে (কোনো মনগড়া বা কাল্পনিক আর্থিক স্কোর নয়)।
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">২. ফরেনসিক এভিডেন্স ডসিয়ার:</strong> অপরিবর্তনীয়
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">২. ফরেনসিক এভিডেন্স ডসিয়ার:</strong> অপরিবর্তনীয়
                 SHA-256 হ্যাশ-চেইন ও ক্রমানুসারী চেইন-অব-কাস্টডি লগসহ ফরেনসিক প্রমাণ সংরক্ষণ করে, যা
                 প্রাতিষ্ঠানিক ও আইনি পর্যালোচনায় সহায়ক (নোট: আনুষ্ঠানিক বিচারিক গ্রহণযোগ্যতা সংশ্লিষ্ট
                 আইনি কর্তৃপক্ষের প্রক্রিয়ার অধীন)।
@@ -1192,19 +1192,19 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               GovShield bridges operational cyber defense with executive board governance and
               verifiable digital evidence preservation.
             </p>
             <div className="space-y-2 text-xs">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">1. CISO Hub:</strong> Consolidates live tenant risk
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">1. CISO Hub:</strong> Consolidates live tenant risk
                 registers, open incidents, compliance control readiness, and signed attestation exports
                 without fabricated placeholder scores.
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300">2. Forensic Dossier:</strong> Packages SHA-256
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)]">2. Forensic Dossier:</strong> Packages SHA-256
                 artifact digests, timeline records, and immutable WORM chain-of-custody logs designed
                 to support formal institutional and legal review (judicial admissibility remains
                 subject to applicable statutory procedures).
@@ -1275,13 +1275,13 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
-            <div className="rounded-md border border-amber-500/40 bg-amber-950/20 p-4">
-              <div className="flex items-center gap-2 text-amber-300 font-semibold text-xs uppercase tracking-wider">
-                <AlertTriangle className="h-4 w-4 text-amber-400" />
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <div className="rounded-md border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4">
+              <div className="flex items-center gap-2 text-[var(--status-warning)] font-semibold text-xs uppercase tracking-wider">
+                <AlertTriangle className="h-4 w-4 text-[var(--status-warning)]" />
                 গুরুত্বপূর্ণ সিকিউরিটি প্রশ্ন: `cross_tenant_scope` ডিনাইড (Denied) কেন?
               </div>
-              <p className="mt-2 text-xs text-slate-300 leading-relaxed">
+              <p className="mt-2 text-xs text-[var(--text-secondary)] leading-relaxed">
                 বাংলাদেশ ডিজিটাল নিরাপত্তা বিধি এবং বাংলাদেশ ব্যাংকের সাইবার গাইডলাইন অনুযায়ী কোনো
                 একটি নির্দিষ্ট ব্যাংকের (যেমন: সোনালী ব্যাংক) এসওসি অ্যানালিস্ট বা লিড অন্য কোনো ব্যাংকের
                 (যেমন: রূপালী ব্যাংক) বা সরকারি মন্ত্রণালয়ের সার্ভার ডেটা, নেটওয়ার্ক টপোলজি বা অ্যালার্ট
@@ -1291,55 +1291,55 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
               </p>
             </div>
 
-            <h4 className="text-sm font-semibold text-cyan-300 pt-2">
+            <h4 className="text-sm font-semibold text-[var(--accent-primary)] pt-2">
               GovShield প্ল্যাটফর্মের ৫টি নির্ধারিত রোল ও তাদের পারমিশন ম্যাট্রিক্স:
             </h4>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border border-slate-800 rounded">
-                <thead className="bg-[#111827] text-slate-300 font-mono">
+              <table className="w-full text-left text-xs border border-[var(--border-subtle)] rounded">
+                <thead className="bg-[var(--surface-secondary)] text-[var(--text-secondary)] font-mono">
                   <tr>
-                    <th scope="col" className="p-2 border-b border-slate-800">রোল (Role)</th>
-                    <th scope="col" className="p-2 border-b border-slate-800">অ্যালার্ট রিড</th>
-                    <th scope="col" className="p-2 border-b border-slate-800">ট্রায়াজ ও এআই</th>
-                    <th scope="col" className="p-2 border-b border-slate-800">রুল পরিবর্তন</th>
-                    <th scope="col" className="p-2 border-b border-slate-800">ক্রস-টেন্যান্ট স্কোপ</th>
+                    <th scope="col" className="p-2 border-b border-[var(--border-subtle)]">রোল (Role)</th>
+                    <th scope="col" className="p-2 border-b border-[var(--border-subtle)]">অ্যালার্ট রিড</th>
+                    <th scope="col" className="p-2 border-b border-[var(--border-subtle)]">ট্রায়াজ ও এআই</th>
+                    <th scope="col" className="p-2 border-b border-[var(--border-subtle)]">রুল পরিবর্তন</th>
+                    <th scope="col" className="p-2 border-b border-[var(--border-subtle)]">ক্রস-টেন্যান্ট স্কোপ</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800 text-slate-400">
-                  <tr className="bg-purple-950/20 font-medium text-purple-200">
-                    <td className="p-2 font-mono text-purple-300">platform_superadmin</td>
-                    <td className="p-2 text-emerald-400">অনুমোদিত</td>
-                    <td className="p-2 text-emerald-400">অনুমোদিত</td>
-                    <td className="p-2 text-emerald-400">অনুমোদিত</td>
-                    <td className="p-2 text-emerald-400 font-bold">অনুমোদিত (Cross-Tenant Active)</td>
+                <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-secondary)]">
+                  <tr className="bg-[var(--accent-subtle)] font-medium text-[var(--text-primary)]">
+                    <td className="p-2 font-mono text-[var(--accent-primary)]">platform_superadmin</td>
+                    <td className="p-2 text-[var(--status-success)]">অনুমোদিত</td>
+                    <td className="p-2 text-[var(--status-success)]">অনুমোদিত</td>
+                    <td className="p-2 text-[var(--status-success)]">অনুমোদিত</td>
+                    <td className="p-2 text-[var(--status-success)] font-bold">অনুমোদিত (Cross-Tenant Active)</td>
                   </tr>
                   <tr>
-                    <td className="p-2 font-mono text-cyan-300">soc_lead</td>
-                    <td className="p-2 text-emerald-400">অনুমোদিত</td>
-                    <td className="p-2 text-emerald-400">অনুমোদিত</td>
-                    <td className="p-2 text-amber-400">ফোর-আইজ অনুমোদনে</td>
-                    <td className="p-2 text-rose-400 font-semibold">Denied (Tenant Isolated)</td>
+                    <td className="p-2 font-mono text-[var(--accent-primary)]">soc_lead</td>
+                    <td className="p-2 text-[var(--status-success)]">অনুমোদিত</td>
+                    <td className="p-2 text-[var(--status-success)]">অনুমোদিত</td>
+                    <td className="p-2 text-[var(--status-warning)]">ফোর-আইজ অনুমোদনে</td>
+                    <td className="p-2 text-[var(--status-danger)] font-semibold">Denied (Tenant Isolated)</td>
                   </tr>
                   <tr>
-                    <td className="p-2 font-mono text-slate-300">soc_analyst</td>
-                    <td className="p-2 text-emerald-400">অনুমোদিত</td>
-                    <td className="p-2 text-emerald-400">অনুমোদিত</td>
-                    <td className="p-2 text-rose-400">Denied</td>
-                    <td className="p-2 text-rose-400">Denied</td>
+                    <td className="p-2 font-mono text-[var(--text-secondary)]">soc_analyst</td>
+                    <td className="p-2 text-[var(--status-success)]">অনুমোদিত</td>
+                    <td className="p-2 text-[var(--status-success)]">অনুমোদিত</td>
+                    <td className="p-2 text-[var(--status-danger)]">Denied</td>
+                    <td className="p-2 text-[var(--status-danger)]">Denied</td>
                   </tr>
                   <tr>
-                    <td className="p-2 font-mono text-slate-300">security_auditor</td>
-                    <td className="p-2 text-emerald-400">শুধু রিড-অনলি</td>
-                    <td className="p-2 text-rose-400">Denied</td>
-                    <td className="p-2 text-rose-400">Denied</td>
-                    <td className="p-2 text-rose-400">Denied</td>
+                    <td className="p-2 font-mono text-[var(--text-secondary)]">security_auditor</td>
+                    <td className="p-2 text-[var(--status-success)]">শুধু রিড-অনলি</td>
+                    <td className="p-2 text-[var(--status-danger)]">Denied</td>
+                    <td className="p-2 text-[var(--status-danger)]">Denied</td>
+                    <td className="p-2 text-[var(--status-danger)]">Denied</td>
                   </tr>
                   <tr>
-                    <td className="p-2 font-mono text-slate-300">threat_hunter</td>
-                    <td className="p-2 text-emerald-400">অনুমোদিত</td>
-                    <td className="p-2 text-emerald-400">অনুমোদিত</td>
-                    <td className="p-2 text-amber-400">সিমুলেশন মোড</td>
-                    <td className="p-2 text-rose-400">Denied</td>
+                    <td className="p-2 font-mono text-[var(--text-secondary)]">threat_hunter</td>
+                    <td className="p-2 text-[var(--status-success)]">অনুমোদিত</td>
+                    <td className="p-2 text-[var(--status-success)]">অনুমোদিত</td>
+                    <td className="p-2 text-[var(--status-warning)]">সিমুলেশন মোড</td>
+                    <td className="p-2 text-[var(--status-danger)]">Denied</td>
                   </tr>
                 </tbody>
               </table>
@@ -1347,13 +1347,13 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
-            <div className="rounded-md border border-amber-500/40 bg-amber-950/20 p-4">
-              <div className="flex items-center gap-2 text-amber-300 font-semibold text-xs uppercase tracking-wider">
-                <AlertTriangle className="h-4 w-4 text-amber-400" />
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <div className="rounded-md border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-4">
+              <div className="flex items-center gap-2 text-[var(--status-warning)] font-semibold text-xs uppercase tracking-wider">
+                <AlertTriangle className="h-4 w-4 text-[var(--status-warning)]" />
                 Critical Security Design: Why `cross_tenant_scope` is Denied for Tenants
               </div>
-              <p className="mt-2 text-xs text-slate-300 leading-relaxed">
+              <p className="mt-2 text-xs text-[var(--text-secondary)] leading-relaxed">
                 Under Bangladesh Central Bank guidelines and national sovereign compliance, a SOC lead
                 from Sonali Bank must never be allowed to access alerts, telemetry, or network mappings of
                 another institution (e.g. Janata Bank or the Ministry of Defense). This principle of{' '}
@@ -1362,55 +1362,55 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
               </p>
             </div>
 
-            <h4 className="text-sm font-semibold text-cyan-300 pt-2">
+            <h4 className="text-sm font-semibold text-[var(--accent-primary)] pt-2">
               GovShield 5 Role Capability &amp; Permission Matrix:
             </h4>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border border-slate-800 rounded">
-                <thead className="bg-[#111827] text-slate-300 font-mono">
+              <table className="w-full text-left text-xs border border-[var(--border-subtle)] rounded">
+                <thead className="bg-[var(--surface-secondary)] text-[var(--text-secondary)] font-mono">
                   <tr>
-                    <th scope="col" className="p-2 border-b border-slate-800">Role</th>
-                    <th scope="col" className="p-2 border-b border-slate-800">Alerts Read</th>
-                    <th scope="col" className="p-2 border-b border-slate-800">Triage &amp; AI</th>
-                    <th scope="col" className="p-2 border-b border-slate-800">Rule Mutation</th>
-                    <th scope="col" className="p-2 border-b border-slate-800">Cross Tenant Scope</th>
+                    <th scope="col" className="p-2 border-b border-[var(--border-subtle)]">Role</th>
+                    <th scope="col" className="p-2 border-b border-[var(--border-subtle)]">Alerts Read</th>
+                    <th scope="col" className="p-2 border-b border-[var(--border-subtle)]">Triage &amp; AI</th>
+                    <th scope="col" className="p-2 border-b border-[var(--border-subtle)]">Rule Mutation</th>
+                    <th scope="col" className="p-2 border-b border-[var(--border-subtle)]">Cross Tenant Scope</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800 text-slate-400">
-                  <tr className="bg-purple-950/20 font-medium text-purple-200">
-                    <td className="p-2 font-mono text-purple-300">platform_superadmin</td>
-                    <td className="p-2 text-emerald-400">Permitted</td>
-                    <td className="p-2 text-emerald-400">Permitted</td>
-                    <td className="p-2 text-emerald-400">Permitted</td>
-                    <td className="p-2 text-emerald-400 font-bold">Permitted (Cross-Tenant Active)</td>
+                <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-secondary)]">
+                  <tr className="bg-[var(--accent-subtle)] font-medium text-[var(--text-primary)]">
+                    <td className="p-2 font-mono text-[var(--accent-primary)]">platform_superadmin</td>
+                    <td className="p-2 text-[var(--status-success)]">Permitted</td>
+                    <td className="p-2 text-[var(--status-success)]">Permitted</td>
+                    <td className="p-2 text-[var(--status-success)]">Permitted</td>
+                    <td className="p-2 text-[var(--status-success)] font-bold">Permitted (Cross-Tenant Active)</td>
                   </tr>
                   <tr>
-                    <td className="p-2 font-mono text-cyan-300">soc_lead</td>
-                    <td className="p-2 text-emerald-400">Permitted</td>
-                    <td className="p-2 text-emerald-400">Permitted</td>
-                    <td className="p-2 text-amber-400">Dual-Control Only</td>
-                    <td className="p-2 text-rose-400 font-semibold">Denied (Tenant Isolated)</td>
+                    <td className="p-2 font-mono text-[var(--accent-primary)]">soc_lead</td>
+                    <td className="p-2 text-[var(--status-success)]">Permitted</td>
+                    <td className="p-2 text-[var(--status-success)]">Permitted</td>
+                    <td className="p-2 text-[var(--status-warning)]">Dual-Control Only</td>
+                    <td className="p-2 text-[var(--status-danger)] font-semibold">Denied (Tenant Isolated)</td>
                   </tr>
                   <tr>
-                    <td className="p-2 font-mono text-slate-300">soc_analyst</td>
-                    <td className="p-2 text-emerald-400">Permitted</td>
-                    <td className="p-2 text-emerald-400">Permitted</td>
-                    <td className="p-2 text-rose-400">Denied</td>
-                    <td className="p-2 text-rose-400">Denied</td>
+                    <td className="p-2 font-mono text-[var(--text-secondary)]">soc_analyst</td>
+                    <td className="p-2 text-[var(--status-success)]">Permitted</td>
+                    <td className="p-2 text-[var(--status-success)]">Permitted</td>
+                    <td className="p-2 text-[var(--status-danger)]">Denied</td>
+                    <td className="p-2 text-[var(--status-danger)]">Denied</td>
                   </tr>
                   <tr>
-                    <td className="p-2 font-mono text-slate-300">security_auditor</td>
-                    <td className="p-2 text-emerald-400">Read-Only</td>
-                    <td className="p-2 text-rose-400">Denied</td>
-                    <td className="p-2 text-rose-400">Denied</td>
-                    <td className="p-2 text-rose-400">Denied</td>
+                    <td className="p-2 font-mono text-[var(--text-secondary)]">security_auditor</td>
+                    <td className="p-2 text-[var(--status-success)]">Read-Only</td>
+                    <td className="p-2 text-[var(--status-danger)]">Denied</td>
+                    <td className="p-2 text-[var(--status-danger)]">Denied</td>
+                    <td className="p-2 text-[var(--status-danger)]">Denied</td>
                   </tr>
                   <tr>
-                    <td className="p-2 font-mono text-slate-300">threat_hunter</td>
-                    <td className="p-2 text-emerald-400">Permitted</td>
-                    <td className="p-2 text-emerald-400">Permitted</td>
-                    <td className="p-2 text-amber-400">Simulation Only</td>
-                    <td className="p-2 text-rose-400">Denied</td>
+                    <td className="p-2 font-mono text-[var(--text-secondary)]">threat_hunter</td>
+                    <td className="p-2 text-[var(--status-success)]">Permitted</td>
+                    <td className="p-2 text-[var(--status-success)]">Permitted</td>
+                    <td className="p-2 text-[var(--status-warning)]">Simulation Only</td>
+                    <td className="p-2 text-[var(--status-danger)]">Denied</td>
                   </tr>
                 </tbody>
               </table>
@@ -1456,42 +1456,42 @@ PYTHONPATH=services/api GOVSHIELD_TESTING=1 python3 -m unittest discover -s serv
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               অনুমোদিত পাইলট অংশীদার অনবোর্ড করার সময় <strong>Gate G6 ভেরিফিকেশন চেকলিস্ট</strong>{' '}
               ও <strong>ISO/IEC 27001 রেডিনেস প্যাক</strong> যাচাই করা হয় (নোট: স্বাধীন অ্যাক্রেডিটেড
               Stage 1/2 অডিট সম্পন্ন না হওয়া পর্যন্ত কোনো ISO সার্টিফিকেশন দাবি করা হয় না):
             </p>
             <div className="space-y-2 text-xs">
-              <div className="flex items-start gap-2 p-2.5 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 p-2.5 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold text-slate-200">
+                  <span className="font-semibold text-[var(--text-primary)]">
                     ISO/IEC 27001 Annex A.8 অ্যালাইন্ড কন্ট্রোল:
                   </span>{' '}
-                  <span className="text-slate-400">
+                  <span className="text-[var(--text-secondary)]">
                     WORM অডিট লগ ট্যাম্পার-এভিডেন্ট SHA-256 হ্যাশ-চেইন ও রেডিনেস এভিডেন্স এক্সপোর্ট।
                   </span>
                 </div>
               </div>
-              <div className="flex items-start gap-2 p-2.5 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 p-2.5 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold text-slate-200">
+                  <span className="font-semibold text-[var(--text-primary)]">
                     ডুয়াল-কন্ট্রোল (ফোর-আইজ প্রিন্সিপল):
                   </span>{' '}
-                  <span className="text-slate-400">
+                  <span className="text-[var(--text-secondary)]">
                     কোনো একক ব্যক্তি বা AI স্বাধীনভাবে প্রোডাকশন হোস্ট বিচ্ছিন্ন বা রুল পাবলিশ করতে পারে না।
                   </span>
                 </div>
               </div>
-              <div className="flex items-start gap-2 p-2.5 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 p-2.5 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold text-slate-200">
+                  <span className="font-semibold text-[var(--text-primary)]">
                     অন-প্রেমিস ডেটা রেসিডেন্সি আর্কিটেকচার:
                   </span>{' '}
-                  <span className="text-slate-400">
+                  <span className="text-[var(--text-secondary)]">
                     গ্রাহক-নিয়ন্ত্রিত অবকাঠামো ও এয়ার-গ্যাপ প্রোফাইলে শূন্য বাধ্যতামূলক ক্লাউড ইগ্রেস।
                   </span>
                 </div>
@@ -1500,7 +1500,7 @@ PYTHONPATH=services/api GOVSHIELD_TESTING=1 python3 -m unittest discover -s serv
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               During authorized pilot onboarding, operators execute the{' '}
               <strong>Gate G6 Pilot Readiness</strong> checklist and export the{' '}
@@ -1509,37 +1509,37 @@ PYTHONPATH=services/api GOVSHIELD_TESTING=1 python3 -m unittest discover -s serv
               external audits):
             </p>
             <div className="space-y-2 text-xs">
-              <div className="flex items-start gap-2 p-2.5 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 p-2.5 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold text-slate-200">
+                  <span className="font-semibold text-[var(--text-primary)]">
                     ISO/IEC 27001 Annex A.8 Aligned Controls:
                   </span>{' '}
-                  <span className="text-slate-400">
+                  <span className="text-[var(--text-secondary)]">
                     Tamper-evident WORM SHA-256 audit hash-chain verification and JSON evidence pack
                     export.
                   </span>
                 </div>
               </div>
-              <div className="flex items-start gap-2 p-2.5 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 p-2.5 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold text-slate-200">
+                  <span className="font-semibold text-[var(--text-primary)]">
                     Dual-Control (Four-Eyes Principle):
                   </span>{' '}
-                  <span className="text-slate-400">
+                  <span className="text-[var(--text-secondary)]">
                     No single operator or AI service can isolate hosts or publish production rules
                     unilaterally.
                   </span>
                 </div>
               </div>
-              <div className="flex items-start gap-2 p-2.5 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 p-2.5 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0 mt-0.5" />
                 <div>
-                  <span className="font-semibold text-slate-200">
+                  <span className="font-semibold text-[var(--text-primary)]">
                     On-Premises Data Residency Architecture:
                   </span>{' '}
-                  <span className="text-slate-400">
+                  <span className="text-[var(--text-secondary)]">
                     Engineered so all telemetry and local AI inference stay inside customer-controlled
                     infrastructure with zero mandatory cloud egress.
                   </span>
@@ -1601,7 +1601,7 @@ tags:
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               GovShield AI-এর <strong>AI Rule Builder Workbench</strong> ডিটেকশন ইঞ্জিনিয়ারদের
               দ্রুত স্ট্যান্ডার্ড <strong>Sigma YAML</strong> ড্রাফট প্রস্তুত করতে সহায়তা করে। কোনো
@@ -1609,16 +1609,16 @@ tags:
               পজিটিভ/নেগেটিভ ফিক্সচার টেস্ট এবং দ্বিতীয় ইঞ্জিনিয়ারের পিয়ার অনুমোদন অতিক্রম করতে হয়।
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <div className="font-semibold text-cyan-300 mb-1">MITRE ATT&amp;CK ও ফিক্সচার টেস্ট</div>
-                <p className="text-slate-400 text-[11px]">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <div className="font-semibold text-[var(--accent-primary)] mb-1">MITRE ATT&amp;CK ও ফিক্সচার টেস্ট</div>
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   প্রতিটি রুলে MITRE ATT&amp;CK টেকনিক ট্যাগ যুক্ত হয় এবং পাবলিশের আগে নমুনা পেলোডে
                   পজিটিভ ও নেগেটিভ টেস্ট চালানো হয়।
                 </p>
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <div className="font-semibold text-cyan-300 mb-1">সেপারেশন অব ডিউটিজ ও রোলব্যাক</div>
-                <p className="text-slate-400 text-[11px]">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <div className="font-semibold text-[var(--accent-primary)] mb-1">সেপারেশন অব ডিউটিজ ও রোলব্যাক</div>
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   রুলের লেখক নিজে তা অনুমোদন করতে পারেন না; ভার্সন হিস্ট্রি ও সাইনড রোলব্যাক সংরক্ষিত
                   থাকে।
                 </p>
@@ -1627,7 +1627,7 @@ tags:
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               The <strong>AI Rule Builder Workbench</strong> assists detection engineers in drafting
               standardized <strong>Sigma YAML</strong> rules with MITRE ATT&amp;CK metadata. AI-drafted
@@ -1635,16 +1635,16 @@ tags:
               negative test fixture verification, and independent peer human approval.
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <div className="font-semibold text-cyan-300 mb-1">Fixture Replay &amp; ATT&amp;CK Mapping</div>
-                <p className="text-slate-400 text-[11px]">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <div className="font-semibold text-[var(--accent-primary)] mb-1">Fixture Replay &amp; ATT&amp;CK Mapping</div>
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   Indexes MITRE tactics and validates rule matching against benign and malicious sample
                   payloads prior to review submission.
                 </p>
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <div className="font-semibold text-cyan-300 mb-1">Dual-Control Publishing &amp; Rollback</div>
-                <p className="text-slate-400 text-[11px]">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <div className="font-semibold text-[var(--accent-primary)] mb-1">Dual-Control Publishing &amp; Rollback</div>
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   Enforces separation of duties so rule authors cannot self-approve production rules,
                   preserving full versioned rollback history.
                 </p>
@@ -1691,7 +1691,7 @@ tags:
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               ক্রেডেনশিয়াল ফাঁস প্রতিরোধে GovShield AI <strong>HIBP K-Anonymity</strong> পদ্ধতি
               ব্যবহার করে (যেখানে পুরো পাসওয়ার্ড কখনোই পাঠানো হয় না—কেবল SHA-1 হ্যাশের প্রথম ৫টি
@@ -1700,19 +1700,19 @@ tags:
               নয়; অপ্ট-ইন ক্রেডেনশিয়াল ইন্টেলিজেন্স ফিড অনুমোদিত কানেক্টেড প্রোফাইলে ব্যবহারযোগ্য।)
             </p>
             <div className="space-y-2 pt-2">
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>K-Anonymity সুরক্ষা:</strong> কাঁচা পাসওয়ার্ড বা সংবেদনশীল গোপনীয় তথ্য কখনোই নেটওয়ার্কের বাইরে পাঠানো হয় না।</span>
               </div>
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>সার্ভার-সাইড সেশন রিভোকেশন:</strong> OIDC Back-Channel Logout 1.0 এবং মাল্টি-ইনস্ট্যান্স রিভোকেশন লেজারের মাধ্যমে টোকেন বাতিল।</span>
               </div>
             </div>
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               To counter compromised credential reuse, GovShield AI implements privacy-preserving{' '}
               <strong>HIBP K-Anonymity</strong> prefix verification (never transmitting plaintext
@@ -1721,12 +1721,12 @@ tags:
               external threat feeds are strictly opt-in under Connected On-Premises profiles.)
             </p>
             <div className="space-y-2 pt-2">
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>K-Anonymity Privacy:</strong> Only the first 5 characters of a SHA-1 digest are queried during opt-in exposure checks.</span>
               </div>
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>Immediate Token Revocation:</strong> Revokes active sessions across API instances via the local/distributed revocation ledger and OIDC Back-Channel Logout.</span>
               </div>
             </div>
@@ -1759,15 +1759,15 @@ tags:
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               GovShield AI-এর অভ্যন্তরীণ সার্ভিস ও এজেন্ট যোগাযোগ <strong>mTLS 1.3</strong> সার্টিফিকেট
               এবং <strong>Default-Deny Kubernetes NetworkPolicies</strong> দ্বারা সুরক্ষিত। প্রতিটি
               টেন্যান্টের অ্যাসেট ও নির্ভরতা কনসোলে দৃশ্যমান থাকে।
             </p>
-            <div className="p-3 bg-[#0D1426] border border-slate-800 rounded space-y-1">
-              <div className="font-semibold text-rose-400">৪-আইস অনুমোদিত সেগমেন্টেশন ওয়ার্কফ্লো:</div>
-              <p className="text-slate-400 text-[11px]">
+            <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded space-y-1">
+              <div className="font-semibold text-[var(--status-danger)]">৪-আইস অনুমোদিত সেগমেন্টেশন ওয়ার্কফ্লো:</div>
+              <p className="text-[var(--text-secondary)] text-[11px]">
                 কোনো হোস্ট বা সার্ভিস আইসোলেট করার আগে SOAR প্লেবুকে ব্লাস্ট-রেডিয়াস ড্রাই-রান এবং
                 পৃথক অনুমোদনকারীর (Four-Eyes) স্বাক্ষর বাধ্যতামূলক; প্রতিটি সিদ্ধান্ত WORM অডিট লেজারে
                 সংরক্ষিত হয়।
@@ -1776,15 +1776,15 @@ tags:
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               Agent-to-ingest and inter-service communications enforce <strong>mTLS 1.3</strong>{' '}
               certificate-to-tenant binding alongside <strong>default-deny Kubernetes NetworkPolicies</strong>{' '}
               with zero wildcard internet egress in air-gapped profiles.
             </p>
-            <div className="p-3 bg-[#0D1426] border border-slate-800 rounded space-y-1">
-              <div className="font-semibold text-rose-400">Four-Eyes Controlled Containment:</div>
-              <p className="text-slate-400 text-[11px]">
+            <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded space-y-1">
+              <div className="font-semibold text-[var(--status-danger)]">Four-Eyes Controlled Containment:</div>
+              <p className="text-[var(--text-secondary)] text-[11px]">
                 Host isolation and segmentation changes are queued through the SOAR four-eyes approval
                 gate with dry-run blast-radius review and immutable WORM audit logging rather than
                 unilateral 1-click disruption.
@@ -1820,7 +1820,7 @@ tags:
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               BGP প্রিফিক্স হাইজ্যাক ও DNS স্পুফিং শনাক্তে GovShield AI অনুমোদিত ডোমেইন ও ASN-এর
               প্যাসিভ অ্যাটাক সারফেস (ASM), DNS ও TLS পসচার পর্যবেক্ষণ করে। (নোট: অপারেটর রাউটারে
@@ -1828,16 +1828,16 @@ tags:
               ও নেটওয়ার্ক অপারেটরের অনুমোদনে পরিচালিত হয়।)
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <div className="font-semibold text-cyan-300 mb-1">প্যাসিভ RPKI ও ASN পর্যবেক্ষণ</div>
-                <p className="text-slate-400 text-[11px]">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <div className="font-semibold text-[var(--accent-primary)] mb-1">প্যাসিভ RPKI ও ASN পর্যবেক্ষণ</div>
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   অনুমোদিত ASN ও IP প্রিফিক্সের অসঙ্গতি শনাক্ত করে SOC অ্যালার্ট কিউতে সতর্কবার্তা
                   পাঠানো হয়।
                 </p>
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <div className="font-semibold text-cyan-300 mb-1">DNS ও TLS সারফেস ভ্যালিডেশন</div>
-                <p className="text-slate-400 text-[11px]">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <div className="font-semibold text-[var(--accent-primary)] mb-1">DNS ও TLS সারফেস ভ্যালিডেশন</div>
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   ASM স্ক্যানার অনুমোদিত ডোমেইনের DNS রেকর্ড, সার্টিফিকেট মেয়াদ ও TLS কনফিগারেশন
                   পর্যবেক্ষণ করে।
                 </p>
@@ -1846,7 +1846,7 @@ tags:
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               GovShield AI supports passive external attack surface (ASM), DNS, and TLS posture
               monitoring for authorized institutional domains and ASNs. (Note: GovShield AI does not
@@ -1854,16 +1854,16 @@ tags:
               authorized network operators.)
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <div className="font-semibold text-cyan-300 mb-1">Passive RPKI &amp; Prefix Observation</div>
-                <p className="text-slate-400 text-[11px]">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <div className="font-semibold text-[var(--accent-primary)] mb-1">Passive RPKI &amp; Prefix Observation</div>
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   Surfaces origin-validation anomalies and route-change alerts into the SOC triage
                   queue for operator verification.
                 </p>
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <div className="font-semibold text-cyan-300 mb-1">DNS &amp; TLS Posture Inspection</div>
-                <p className="text-slate-400 text-[11px]">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <div className="font-semibold text-[var(--accent-primary)] mb-1">DNS &amp; TLS Posture Inspection</div>
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   Monitors authorized domains for DNS configuration drift, certificate expiry, and
                   weak TLS cipher suites.
                 </p>
@@ -1899,7 +1899,7 @@ tags:
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               উচ্চ-চাপের সাইবার সিকিউরিটি অপারেশনের সময় মনিটরে ছোট টেক্সট নোটিফিকেশন নজর এড়িয়ে যেতে
               পারে। GovShield AI-এর <strong>ভয়েস ডিসপ্যাচার</strong> ব্রাউজারের{' '}
@@ -1908,19 +1908,19 @@ tags:
               বাংলা ও ইংরেজিতে পরিস্থিতির সংক্ষিপ্ত বার্তা শোনায়।
             </p>
             <div className="space-y-2 pt-2">
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>শূন্য বাহ্যিক অডিও লোড:</strong> কোনো বহিরাগত mp3 বা ক্লাউড API ছাড়াই সম্পূর্ণ অফলাইন সিন্থেসাইজড অডিও।</span>
               </div>
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>দ্বিভাষিক ঘোষণা:</strong> বাংলা (bn-BD) ও ইংরেজি (en-US) উভয় ভাষায় কনসোল অ্যালার্ট ঘোষণা ও ব্রডকাস্ট লগ।</span>
               </div>
             </div>
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               During high-tempo SOC operations, silent dashboard updates can be missed. The{' '}
               <strong>Voice Alert &amp; Audio Dispatcher</strong> generates browser-native acoustic
@@ -1928,12 +1928,12 @@ tags:
               <strong>SpeechSynthesis (TTS)</strong> announcements in Bengali and English.
             </p>
             <div className="space-y-2 pt-2">
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>Air-Gap Safe Synthesis:</strong> Requires zero external sound assets or cloud TTS fetches.</span>
               </div>
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>Bilingual Console Broadcast:</strong> Supports bn-BD and en-US operator alerts with local broadcast history.</span>
               </div>
             </div>
@@ -1968,7 +1968,7 @@ tags:
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               দীর্ঘমেয়াদি সংবেদনশীল এনক্রিপ্টেড ট্র্যাফিক ভবিষ্যতের কোয়ান্টাম কম্পিউটারের মাধ্যমে
               ডিক্রিপ্ট হওয়ার ঝুঁকি — <strong>Harvest Now, Decrypt Later (HNDL)</strong> — মূল্যায়নের
@@ -1980,16 +1980,16 @@ tags:
               অ্যাজিলিটি রোডম্যাপে রয়েছে।)
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <div className="font-semibold text-indigo-400 mb-1">বাস্তবায়িত: লাইভ TLS ও HNDL ইনভেন্টরি</div>
-                <p className="text-slate-400 text-[11px]">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <div className="font-semibold text-[var(--accent-primary)] mb-1">বাস্তবায়িত: লাইভ TLS ও HNDL ইনভেন্টরি</div>
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   প্রতিটি অনুমোদিত ডোমেইনের TLS প্রটোকল, সাইফার সুইট ও ডেটা সংরক্ষণের মেয়াদ অনুযায়ী
                   HNDL ঝুঁকি স্কোর (0–100) অডিট লগসহ সংরক্ষণ করে।
                 </p>
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <div className="font-semibold text-indigo-400 mb-1">রোডম্যাপ: হাইব্রিড ML-KEM/ML-DSA ট্রান্সপোর্ট</div>
-                <p className="text-slate-400 text-[11px]">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <div className="font-semibold text-[var(--accent-primary)] mb-1">রোডম্যাপ: হাইব্রিড ML-KEM/ML-DSA ট্রান্সপোর্ট</div>
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   X25519+ML-KEM-768 হাইব্রিড TLS 1.3 ও PKI সার্টিফিকেট মাইগ্রেশন পরিকল্পিত রোডম্যাপের
                   অংশ হিসেবে ধাপে ধাপে যুক্ত হবে।
                 </p>
@@ -1998,7 +1998,7 @@ tags:
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               To prepare institutions against <strong>Harvest Now, Decrypt Later (HNDL)</strong>{' '}
               risks, GovShield AI&apos;s <strong>PQC Readiness Inventory</strong> inspects live TLS
@@ -2009,16 +2009,16 @@ tags:
               hybrid PKI issuance are on the cryptographic agility roadmap.)
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <div className="font-semibold text-indigo-400 mb-1">Implemented: Live TLS &amp; HNDL Scoring</div>
-                <p className="text-slate-400 text-[11px]">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <div className="font-semibold text-[var(--accent-primary)] mb-1">Implemented: Live TLS &amp; HNDL Scoring</div>
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   Captures observed TLS ciphers and secrecy retention horizons to classify assets from
                   CRITICAL_LEGACY through PQC_READY.
                 </p>
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <div className="font-semibold text-indigo-400 mb-1">Roadmap: Hybrid ML-KEM/ML-DSA Rollout</div>
-                <p className="text-slate-400 text-[11px]">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <div className="font-semibold text-[var(--accent-primary)] mb-1">Roadmap: Hybrid ML-KEM/ML-DSA Rollout</div>
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   Hybrid X25519+ML-KEM-768 key exchange and HSM-backed PQC PKI migration are tracked
                   for future cryptographic agility phases.
                 </p>
@@ -2052,7 +2052,7 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               সাপ্লাই চেইন আক্রমণ (যেমন কম্প্রোমাইজড ওপেন-সোর্স প্যাকেজ) মোকাবিলায় GovShield AI-এর
               CI ও এয়ার-গ্যাপ প্যাকেজিং পাইপলাইনে <strong>Syft SBOM</strong> (CycloneDX/SPDX),{' '}
@@ -2060,19 +2060,19 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
               যাচাই অন্তর্ভুক্ত রয়েছে।
             </p>
             <div className="space-y-2 pt-2">
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>অফলাইন আর্টিফ্যাক্ট ভেরিফিকেশন:</strong> এয়ার-গ্যাপ ডিপ্লয়মেন্টের আগে SHA-256 ডাইজেস্ট ও Cosign সিগনেচার যাচাই বাধ্যতামূলক।</span>
               </div>
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>ইমিউটেবল ডাইজেস্ট পিনিং:</strong> প্রোডাকশন রিলিজে মিউটেবল ট্যাগের পরিবর্তে <code>@sha256:</code> ডাইজেস্ট পিনিং নীতি অনুসরণ করা হয়।</span>
               </div>
             </div>
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               To harden against upstream supply-chain tampering, GovShield AI integrates{' '}
               <strong>Syft SBOM</strong> generation (CycloneDX/SPDX), <strong>Trivy</strong>{' '}
@@ -2080,12 +2080,12 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
               air-gap bundle workflows.
             </p>
             <div className="space-y-2 pt-2">
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>Offline Bundle Verification:</strong> Verifies SHA-256 checksums and Cosign signatures prior to air-gapped installation.</span>
               </div>
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>Immutable Digest Policy:</strong> Production deployments require pinned <code>@sha256:</code> digests rather than mutable image tags.</span>
               </div>
             </div>
@@ -2119,16 +2119,16 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               ইন্ডাস্ট্রিয়াল কন্ট্রোল ও বিদ্যুৎ/জ্বালানি অবকাঠামোতে ফিজিক্যাল নিরাপত্তা সর্বোচ্চ
               অগ্রাধিকার। GovShield AI-এর <strong>OT/SCADA মনিটর</strong> কঠোরভাবে{' '}
               <strong>প্যাসিভ-অনলি (SPAN / অপটিক্যাল ডেটা ডায়োড)</strong> মোডে Modbus TCP, DNP3 ও
               IEC 60870-5-104 টেলিমেট্রি পর্যবেক্ষণ ও WORM অডিট লগ করে।
             </p>
-            <div className="p-3 bg-[#0D1426] border border-slate-800 rounded space-y-1">
-              <div className="font-semibold text-emerald-400">সার্ভার-এনফোর্সড অ্যাক্টিভ-রাইট ইন্টারলক (Fail-Closed HTTP 403):</div>
-              <p className="text-slate-400 text-[11px]">
+            <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded space-y-1">
+              <div className="font-semibold text-[var(--status-success)]">সার্ভার-এনফোর্সড অ্যাক্টিভ-রাইট ইন্টারলক (Fail-Closed HTTP 403):</div>
+              <p className="text-[var(--text-secondary)] text-[11px]">
                 সফটওয়্যার বা AI কখনোই কোনো PLC বা সাবস্টেশনে অ্যাক্টিভ কমান্ড বা স্বয়ংক্রিয় এয়ার-গ্যাপ
                 কিল-সুইচ চালায় না। যেকোনো অ্যাক্টিভ পোলিং বা রাইট রিকোয়েস্ট ব্যাকএন্ডে HTTP 403 দিয়ে
                 ব্লক হয়; যেকোনো ফিজিক্যাল বিচ্ছিন্নতা কেবল অনুমোদিত ইন্ডাস্ট্রিয়াল সেফটি প্রকৌশলীদের
@@ -2138,16 +2138,16 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               Physical operational safety is non-negotiable in industrial control networks. GovShield
               AI&apos;s <strong>OT/SCADA Monitor</strong> operates strictly in{' '}
               <strong>passive-only (SPAN / optical data diode)</strong> mode, recording Modbus TCP,
               DNP3, and IEC 60870-5-104 anomalies into immutable WORM audit logs.
             </p>
-            <div className="p-3 bg-[#0D1426] border border-slate-800 rounded space-y-1">
-              <div className="font-semibold text-emerald-400">Server-Enforced Active-Write Interlock (Fail-Closed HTTP 403):</div>
-              <p className="text-slate-400 text-[11px]">
+            <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded space-y-1">
+              <div className="font-semibold text-[var(--status-success)]">Server-Enforced Active-Write Interlock (Fail-Closed HTTP 403):</div>
+              <p className="text-[var(--text-secondary)] text-[11px]">
                 Neither GovShield AI nor its AI gateway executes active PLC commands or autonomous
                 substation kill-switches. Any active polling or write request is rejected server-side
                 with HTTP 403; physical isolation remains strictly under certified OT safety engineers.
@@ -2181,7 +2181,7 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               কনসোলের <strong>অরবিটাল ও মেরিটাইম টেলিমেট্রি</strong> মডিউলটি গোলকীয় ত্রিকোণমিতি
               ব্যবহার করে জিওস্টেশনারি স্যাটেলাইট গ্রাউন্ড স্টেশনের Azimuth, Elevation, Slant Range
@@ -2190,16 +2190,16 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
               ট্রান্সপন্ডার বা বন্দর ক্রেন PLC নিয়ন্ত্রণ করে না।)
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-teal-400 mb-1">অরবিটাল লুক-অ্যাঙ্গেল গণনা</div>
-                <p className="text-slate-400 text-[11px]">
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   গ্রাউন্ড স্টেশনের স্থানাঙ্ক ও অরবিটাল স্লটের ভিত্তিতে Azimuth, Elevation ও Slant
                   Range গণনা করে।
                 </p>
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-teal-400 mb-1">প্যাসিভ পোর্ট ও AIS অ্যানোমালি লগ</div>
-                <p className="text-slate-400 text-[11px]">
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   অনুমোদিত মেরিটাইম ও পোর্ট নেটওয়ার্কের প্যাসিভ টেলিমেট্রি অডিট লেজারে সংরক্ষণ করে।
                 </p>
               </div>
@@ -2207,7 +2207,7 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               The console&apos;s <strong>Orbital &amp; Maritime Telemetry</strong> module computes
               geostationary ground-station look angles (Azimuth, Elevation, Slant Range, and
@@ -2216,16 +2216,16 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
               not directly control satellite transponders or port crane PLCs.)
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-teal-400 mb-1">Look-Angle Physics Calculator</div>
-                <p className="text-slate-400 text-[11px]">
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   Calculates deterministic Azimuth, Elevation, and Slant Range from ground-station
                   coordinates and orbital longitude.
                 </p>
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-teal-400 mb-1">Passive Maritime Telemetry Log</div>
-                <p className="text-slate-400 text-[11px]">
+                <p className="text-[var(--text-secondary)] text-[11px]">
                   Persists passive port and vessel anomaly observations into tenant-isolated audit
                   records.
                 </p>
@@ -2258,7 +2258,7 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               সন্দেহজনক সিন্থেটিক অডিও বা ভিডিও গুজব যাচাইয়ে GovShield AI-এর{' '}
               <strong>মিডিয়া অথেনটিসিটি ও ডিসইনফরমেশন ট্রেয়াজ</strong> ওয়ার্কস্পেস ফাইলের SHA-256
@@ -2267,19 +2267,19 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
               সর্বদা মানব ফরেনসিক বিশেষজ্ঞদের মাধ্যমে সম্পন্ন হয়।)
             </p>
             <div className="space-y-2 pt-2">
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>SHA-256 প্রোভেন্যান্স ও মেটাডেটা:</strong> সন্দেহজনক মিডিয়া ফাইলের ক্রিপ্টোগ্রাফিক হ্যাশ ও কাস্টডি টাইমলাইন সংরক্ষণ।</span>
               </div>
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>অ্যানালিস্ট-স্বাক্ষরিত ডসিয়ার এক্সপোর্ট:</strong> প্রাতিষ্ঠানিক যাচাইয়ের জন্য স্ট্রাকচার্ড JSON ডসিয়ার এক্সপোর্ট।</span>
               </div>
             </div>
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               The <strong>Media Authenticity &amp; Disinformation Triage</strong> workspace computes
               SHA-256 media digests, inspects file metadata signals, and exports analyst-reviewed
@@ -2288,12 +2288,12 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
               review.)
             </p>
             <div className="space-y-2 pt-2">
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>SHA-256 Provenance &amp; Metadata:</strong> Captures cryptographic file hashes and custody timestamps for suspect media.</span>
               </div>
-              <div className="flex items-center gap-2 p-2 bg-[#0D1426] border border-slate-800 rounded">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <div className="flex items-center gap-2 p-2 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0" />
                 <span><strong>Analyst-Reviewed Dossier Export:</strong> Produces structured JSON triage artifacts for institutional communication teams.</span>
               </div>
             </div>
@@ -2338,50 +2338,50 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
           },
         ],
         contentBn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               GovShield AI একটি জাতীয় সার্বভৌম সাইবার প্রতিরক্ষা প্ল্যাটফর্ম। আন্তর্জাতিক নিরাপত্তা মানদণ্ড এবং মাস্টার ইঞ্জিনিয়ারিং নির্দেশিকা অনুযায়ী সম্পূর্ণ সিস্টেমটি মাস্টার ডকুমেন্ট ও এডিআর-এ সুসংগঠিত। নিচের যেকোনো ডকুমেন্টে ক্লিক করে সরাসরি লাইভ বিবরণী পড়তে পারবেন:
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300 block mb-1">১. প্ল্যাটফর্ম ওভারভিউ ও সিস্টেম আর্কিটেকচার</strong>
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)] block mb-1">১. প্ল্যাটফর্ম ওভারভিউ ও সিস্টেম আর্কিটেকচার</strong>
                 প্ল্যাটফর্ম সারসংক্ষেপ, অ্যাপ্লিকেশন ম্যাট্রিক্স, ট্রাস্ট জোনিং (Z1-Public, Z2-SOC, Z3-Ingest, Z4-Command) এবং কোর মডিউল সীমানা।
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300 block mb-1">২. ভেরিফিকেশন গেট লেজার ও অডিট সংশোধন</strong>
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)] block mb-1">২. ভেরিফিকেশন গেট লেজার ও অডিট সংশোধন</strong>
                 প্রমাণ-ভিত্তিক ভেরিফিকেশন লেজার এবং অডিট সংশোধন (F-01–F-10) পিওসি প্রমাণ।
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300 block mb-1">৩. আর্কিটেকচার ডিসিশন রেকর্ডস (ADR)</strong>
-                গভর্ন্যান্স, ডাটাবেস ডিজাইন ও কোর প্ল্যাটফর্ম সিদ্ধান্তসমূহ (ADR-001 থেকে ADR-006 ও ADR-013)।
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)] block mb-1">৩. আর্কিটেকচার ডিসিশন রেকর্ডস (ADR)</strong>
+                গভর্ন্যান্স, ডাটাবেস ডিজাইন ও কোর প্ল্যাটফর্ম সিদ্ধান্তসমূহ (ADR-001 থেকে ADR-022)।
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300 block mb-1">৪. জিরো-ট্রাস্ট আইএএম ও এপিআই কন্ট্র্যাক্ট</strong>
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)] block mb-1">৪. জিরো-ট্রাস্ট আইএএম ও এপিআই কন্ট্র্যাক্ট</strong>
                 জিরো-ট্রাস্ট আইএএম, MFA স্টেপ-আপ, Redis রেট লিমিট ও সার্ভার ব্যাকআপ ভল্ট কন্ট্র্যাক্ট।
               </div>
             </div>
           </div>
         ),
         contentEn: (
-          <div className="space-y-4 text-xs text-slate-300 leading-relaxed">
+          <div className="space-y-4 text-xs text-[var(--text-secondary)] leading-relaxed">
             <p>
               GovShield AI maintains master engineering specifications, runbooks, evidence ledgers, and Architecture Decision Records directly in version control. Click any document below to inspect its live verified content:
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300 block mb-1">1. Platform Overview &amp; System Architecture</strong>
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)] block mb-1">1. Platform Overview &amp; System Architecture</strong>
                 Platform overview, Top-Level Application Matrix, trust zoning (Z1-Public, Z2-SOC, Z3-Ingest, Z4-Command), and module boundaries.
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300 block mb-1">2. Verification Gate Ledger &amp; Audit Remediation</strong>
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)] block mb-1">2. Verification Gate Ledger &amp; Audit Remediation</strong>
                 Evidence-linked gate status ledger (IMPLEMENTED to ACCEPTED) and security remediation PoC records.
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300 block mb-1">3. Architecture Decision Records (ADRs)</strong>
-                Core governance, database topology, and platform design records (ADR-001 through ADR-006 and ADR-013).
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)] block mb-1">3. Architecture Decision Records (ADRs)</strong>
+                Core governance, database topology, and platform design records (ADR-001 through ADR-022).
               </div>
-              <div className="p-3 bg-[#0D1426] border border-slate-800 rounded">
-                <strong className="text-cyan-300 block mb-1">4. Zero-Trust IAM &amp; API Contracts</strong>
+              <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
+                <strong className="text-[var(--accent-primary)] block mb-1">4. Zero-Trust IAM &amp; API Contracts</strong>
                 Zero-Trust IAM governance, MFA step-up enforcement, Redis rate limiting, and backup vault API contracts.
               </div>
             </div>
@@ -2691,7 +2691,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
           {/* Search Bar */}
           <div className="relative max-w-xl mx-auto mt-2">
             <Search
-              className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none"
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--text-secondary)] pointer-events-none"
               aria-hidden="true"
             />
             <input

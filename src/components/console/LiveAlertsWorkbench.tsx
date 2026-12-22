@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { authFetch } from '../../lib/firebase';
 import {
+  AiClassificationTier,
   parseApiError,
   recordAiInvocation,
 } from '../../lib/foundationStore';
@@ -120,39 +121,75 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
       if (!res.ok) throw new Error(await parseApiError(res));
       const payload = (await res.json()) as {
         result: {
-          summary: string;
-          keyFindings: string[];
-          recommendedActions: string[];
-          modelId: string;
-          promptVersion: string;
-          outputSha256: string;
-          inputSha256: string;
-          redactedCount: number;
+          summaryEn?: string;
+          summaryBn?: string;
+          summary?: string;
+          verifiedFacts?: string[];
+          keyFindings?: string[];
+          containmentStepsEn?: string[];
+          containmentStepsBn?: string[];
+          recommendedActions?: string[];
+          modelId?: string;
+          promptVersion?: string;
+          outputSha256?: string;
+          inputSha256?: string;
+          redactedCount?: number;
+          provenance?: {
+            classificationTier?: AiClassificationTier;
+            inputSha256?: string;
+            outputSha256?: string;
+            modelIdentifier?: string;
+            promptVersion?: string;
+            redactedEntitiesCount?: number;
+          };
         };
       };
+
+      const rawResult = payload.result || {};
+      const prov = rawResult.provenance;
+      const redactedCount = Math.max(
+        0,
+        Math.min(500, Math.trunc(Number(prov?.redactedEntitiesCount ?? rawResult.redactedCount ?? 0) || 0)),
+      );
+      const inputSha256 = String(prov?.inputSha256 ?? rawResult.inputSha256 ?? '');
+      const outputSha256 = String(prov?.outputSha256 ?? rawResult.outputSha256 ?? '');
+      const modelId = String(prov?.modelIdentifier ?? rawResult.modelId ?? 'gemini-2.5-flash');
+      const promptVersion = String(prov?.promptVersion ?? rawResult.promptVersion ?? 'v1.1-sovereign-hardened');
+      const classificationTier: AiClassificationTier = prov?.classificationTier ?? 'OFFICIAL';
+      const summary = bn
+        ? rawResult.summaryBn || rawResult.summaryEn || rawResult.summary || ''
+        : rawResult.summaryEn || rawResult.summaryBn || rawResult.summary || '';
+      const keyFindings = Array.isArray(rawResult.verifiedFacts)
+        ? rawResult.verifiedFacts
+        : Array.isArray(rawResult.keyFindings)
+          ? rawResult.keyFindings
+          : [];
+      const recommendedActions = bn
+        ? rawResult.containmentStepsBn || rawResult.containmentStepsEn || rawResult.recommendedActions || []
+        : rawResult.containmentStepsEn || rawResult.containmentStepsBn || rawResult.recommendedActions || [];
 
       await recordAiInvocation({
         tenantId,
         mode: 'forensic_report',
         scenarioKey: alert.ruleId,
-        classificationTier: 'OFFICIAL',
-        redactedCount: payload.result.redactedCount,
-        inputSha256: payload.result.inputSha256,
-        outputSha256: payload.result.outputSha256,
-        modelId: payload.result.modelId,
-        promptVersion: payload.result.promptVersion,
+        classificationTier,
+        redactedCount,
+        inputSha256,
+        outputSha256,
+        modelId,
+        promptVersion,
         actorRole,
       });
 
       setAiBriefsByAlert((prev) => ({
         ...prev,
         [alert.id]: {
-          summary: payload.result.summary,
-          keyFindings: payload.result.keyFindings,
-          recommendedActions: payload.result.recommendedActions,
-          modelId: payload.result.modelId,
-          outputSha256: payload.result.outputSha256,
-          redactedCount: payload.result.redactedCount,
+          summary,
+          keyFindings,
+          recommendedActions,
+          modelId,
+          outputSha256,
+          redactedCount,
         },
       }));
       setActionMsg(

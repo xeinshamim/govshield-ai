@@ -1,6 +1,6 @@
 # GovShield AI — Environment Variable Reference
 
-This document catalogs the authoritative runtime environment variables across all GovShield AI services, aligned with `ADR-014` (Track A canonical on-premises production stack + Track B hybrid Express portal).
+This document catalogs the authoritative runtime environment variables across all GovShield AI services, aligned with `ADR-014`, `ADR-021`, and `ADR-022` (Track A canonical on-premises production stack + Track B hybrid Express portal).
 
 ---
 
@@ -57,6 +57,10 @@ This document catalogs the authoritative runtime environment variables across al
 | `GOVSHIELD_CORS_ORIGINS` | String | *(empty)* | Comma-separated allowed CORS origins for browser clients. |
 | `GOVSHIELD_MAX_BODY_BYTES` | Number | `262144` | Hard request body size limit (`413` above limit). |
 | `GOVSHIELD_LICENSE_VERIFICATION_KEY` | Secret | *(optional)* | Public/HMAC key for offline commercial license verification. |
+| `GOVSHIELD_ALLOW_LEGACY_GS1_LICENSE` | Boolean | `false` | Must remain `false` in production; only permits legacy `GS1.` HMAC tokens in isolated dev/migration contexts. |
+| `GOVSHIELD_REVOKED_LICENSE_IDS` / `KEY_IDS` | String | *(empty)* | Comma-separated revoked `license_id` or `kid` values enforced offline on license verification. |
+| `GOVSHIELD_CLOCK_STATE_PATH` | String | *(optional)* | Persistent monotonic high-water clock file path blocking clock-rollback license extension attacks. |
+| `GOVSHIELD_EXPORT_WATERMARK_KEY` / `KID` | Secret | *(required for signed export)* | Dedicated HMAC signing key and key ID (`wm-local-v1`) for forensic export watermarking. |
 
 ---
 

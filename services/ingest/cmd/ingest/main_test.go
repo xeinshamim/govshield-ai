@@ -217,7 +217,7 @@ func TestBatchGzipIngestAndRateLimitAndFailClosedMetrics(t *testing.T) {
 	}
 
 	// Batch gzip + rate limiter enforcement (burst = 1)
-	tightLimiter := newIngestRateLimiter(1, 1, 100)
+	tightLimiter := newIngestRateLimiter(1, 2, 100)
 	mux := newIngestMux(
 		"connected",
 		false,

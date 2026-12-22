@@ -337,10 +337,11 @@ export const SovereignBackupPanel: React.FC<SovereignBackupPanelProps> = ({ loca
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+            <label htmlFor="backup-scope-select" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
               {bn ? 'ব্যাকআপের ধরন (Backup Scope)' : 'Backup Scope'}
             </label>
             <select
+              id="backup-scope-select"
               value={selectedType}
               onChange={(e) => setSelectedType(e.target.value as SovereignBackupRecord['type'])}
               className="w-full min-h-[38px] px-3 py-2 text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] rounded text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)]"
@@ -354,10 +355,11 @@ export const SovereignBackupPanel: React.FC<SovereignBackupPanelProps> = ({ loca
           </div>
 
           <div>
-            <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+            <label htmlFor="backup-tier-select" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
               {bn ? 'স্টোরেজ টিয়ার (Storage Target)' : 'Storage Target Tier'}
             </label>
             <select
+              id="backup-tier-select"
               value={selectedTier}
               onChange={(e) => setSelectedTier(e.target.value as SovereignBackupRecord['storageTier'])}
               className="w-full min-h-[38px] px-3 py-2 text-xs bg-[var(--surface-secondary)] border border-[var(--border-strong)] rounded text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)]"

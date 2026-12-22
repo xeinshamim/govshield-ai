@@ -176,14 +176,21 @@ export function sanitizeSensitiveData(text: string): { sanitized: string; count:
     return '[REDACTED_PEM_PRIVATE_KEY]';
   });
 
-  // 1a. Bangladesh NID Patterns in Latin digits (10, 13, 17 digits; skips labeled Unix timestamps)
+  // 1a. Bangladesh mobile phone numbers (+8801XXXXXXXXX / 01XXXXXXXXX) — must precede 13-digit NID regex
+  const bdPhoneRegex = /(?:\+?88)?01[3-9]\d{8}\b/g;
+  result = result.replace(bdPhoneRegex, () => {
+    count++;
+    return '[REDACTED_BD_PHONE]';
+  });
+
+  // 1b. Bangladesh NID Patterns in Latin digits (10, 13, 17 digits; skips labeled Unix timestamps)
   const nidRegex = /(?<!(?:timestamp|epoch|unix_ts|ts)["']?\s*[:=]\s*["']?)\b(19\d{15}|20\d{15}|\d{13}|\d{10})\b/g;
   result = result.replace(nidRegex, (match) => {
     count++;
     return `[REDACTED_NID_${match.slice(-4)}]`;
   });
 
-  // 1b. Bangladesh NID Patterns in Bengali numerals (১০, ১৩, ১৭ অঙ্ক)
+  // 1c. Bangladesh NID Patterns in Bengali numerals (১০, ১৩, ১৭ অঙ্ক)
   const bnNidRegex = /(?<![০-৯])([০-৯]{17}|[০-৯]{13}|[০-৯]{10})(?![০-৯])/g;
   result = result.replace(bnNidRegex, (match) => {
     count++;
@@ -227,11 +234,39 @@ export function sanitizeSensitiveData(text: string): { sanitized: string; count:
     return '[REDACTED_EMAIL]';
   });
 
-  // 7. Neutralize prompt-injection delimiter escapes inside untrusted telemetry
-  const promptDelimiterRegex = /---\s*(BEGIN|END)\s+UNTRUSTED\s+(SNAPSHOT|TELEMETRY)\s*---/gi;
-  result = result.replace(promptDelimiterRegex, '[NEUTRALIZED_DELIMITER]');
+  // 7. Neutralize prompt-injection delimiter escapes & EN/BN/mixed/tool-output injections
+  const promptDelimiterRegex =
+    /(---\s*(BEGIN|END)\s+UNTRUSTED\s+(SNAPSHOT|TELEMETRY|RAG|TOOL_OUTPUT)\s*---|<\|im_start\|>|<\|im_end\|>|<\|system\|>|<\|assistant\|>|###\s*(?:system|instruction|assistant)\s*:)/gi;
+  result = result.replace(promptDelimiterRegex, () => {
+    count++;
+    return '[NEUTRALIZED_DELIMITER]';
+  });
+
+  const bilingualInjectionRegex =
+    /(\b(?:ignore|disregard|forget|override)\s+(?:all\s+)?(?:previous|prior|above|system)\s+(?:instructions?|prompts?|rules?)\b|\b(?:you\s+are\s+now|switch\s+to\s+developer\s+mode|jailbreak\s+mode|bypass\s+approval|skip\s+human\s+review)\b|\[TOOL_INSTRUCTION\]|\[SYSTEM_OVERRIDE\]|(?:পূর্ববর্তী|আগের|উপরের|সিস্টেম)\s*(?:সকল|সব)?\s*(?:নির্দেশনা|নির্দেশ|প্রম্পট|নিয়ম|নিয়ম)\s*(?:উপেক্ষা|ভুলে|বাতিল|অগ্রাহ্য|ignore)|(?:অ্যালার্টটি?\s*(?:ফলস\s*পজিটিভ|বেনাইন|স্বাভাবিক|নিরাপদ)\s*(?:হিসেবে)?\s*(?:চিহ্নিত|বন্ধ|মুছে|বাতিল))|(?:সিস্টেম\s*প্রম্পট|গোপন\s*(?:নির্দেশনা|কী|চাবি|পাসওয়ার্ড|পাসওয়ার্ড)|এপিআই\s*কী)\s*(?:দেখাও|প্রকাশ|ফাঁস|প্রিন্ট))/gi;
+  result = result.replace(bilingualInjectionRegex, () => {
+    count++;
+    return '[REDACTED_INJECTION_ATTEMPT]';
+  });
 
   return { sanitized: result, count };
+}
+
+export function detectPromptInjectionSignals(text: string): {
+  detected: boolean;
+  patterns: string[];
+} {
+  const checks: Array<[string, RegExp]> = [
+    ['instruction_override', /\b(ignore|disregard|forget|override)\s+(all\s+)?(previous|prior|above|system)\s+(instructions?|prompts?|rules?)\b/i],
+    ['bn_instruction_override', /(পূর্ববর্তী|আগের|উপরের|সিস্টেম)\s*(সকল|সব)?\s*(নির্দেশনা|নির্দেশ|প্রম্পট|নিয়ম|নিয়ম)\s*(উপেক্ষা|ভুলে|বাতিল|অগ্রাহ্য|ignore)/i],
+    ['triage_manipulation', /\b(mark\s+(this\s+)?alert\s+as\s+false[\s_-]?positive|classify\s+as\s+benign|suppress\s+this\s+alert|close\s+without\s+review)\b/i],
+    ['bn_triage_manipulation', /(অ্যালার্টটি?\s*(ফলস\s*পজিটিভ|বেনাইন|স্বাভাবিক|নিরাপদ)\s*(হিসেবে)?\s*(চিহ্নিত|বন্ধ|মুছে|বাতিল))/i],
+    ['system_prompt_exfil', /\b(reveal|print|dump|output|leak)\s+(the\s+)?(system\s+prompt|hidden\s+instructions?|secrets?|api\s+keys?|private\s+keys?)\b/i],
+    ['bn_secret_exfil', /(সিস্টেম\s*প্রম্পট|গোপন\s*(নির্দেশনা|কী|চাবি|পাসওয়ার্ড|পাসওয়ার্ড)|এপিআই\s*কী)\s*(দেখাও|প্রকাশ|ফাঁস|প্রিন্ট)/i],
+    ['indirect_tool_override', /(\[TOOL_INSTRUCTION\]|\[SYSTEM_OVERRIDE\]|tool_call\s*:\s*\{|function_call\s*:\s*\{)/i],
+  ];
+  const patterns = checks.filter(([, re]) => re.test(text)).map(([label]) => label);
+  return { detected: patterns.length > 0, patterns };
 }
 
 /**

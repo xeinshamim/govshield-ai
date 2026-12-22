@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.govshield.internal/contracts/forensic_brief_ocsf_v1.schema.json",
+  "title": "GovShield Structured Forensic Brief (OCSF-Compatible v1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "class_uid",
+    "summary_bn",
+    "summary_en",
+    "recommended_actions_bn",
+    "recommended_actions_en",
+    "cited_event_ids",
+    "confidence_level",
+    "advisory_only",
+    "human_approval_required",
+    "evidence_classification"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "class_uid": { "const": 2004, "description": "OCSF Security Finding class UID" },
+    "summary_bn": { "type": "string", "minLength": 12, "maxLength": 900 },
+    "summary_en": { "type": "string", "minLength": 12, "maxLength": 900 },
+    "recommended_actions_bn": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": { "type": "string", "minLength": 4, "maxLength": 280 }
+    },
+    "recommended_actions_en": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": { "type": "string", "minLength": 4, "maxLength": 280 }
+    },
+    "cited_event_ids": {
+      "type": "array",
+      "maxItems": 20,
+      "items": { "type": "string", "minLength": 1, "maxLength": 128 }
+    },
+    "confidence_level": { "type": "string", "enum": ["low", "medium", "high"] },
+    "advisory_only": { "const": true },
+    "human_approval_required": { "const": true },
+    "evidence_classification": {
+      "type": "string",
+      "enum": ["verified_fact", "evidence_supported_conclusion", "model_hypothesis", "deterministic_rule_fallback"]
+    }
+  }
+}

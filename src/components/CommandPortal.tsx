@@ -53,7 +53,7 @@ import {
 } from '../localization/commandPortalCatalog';
 import { ConfirmationDialog, ThemeModeSegmentedControl } from './ui/PlatformPrimitives';
 import { GovShieldMark } from './ui/GovShieldMark';
-import type { ThemePreference } from '../context/ThemeContext';
+import { useTheme, type ThemePreference } from '../context/ThemeContext';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { CommandExecutiveHeader } from './operations/CommandExecutiveHeader';
 import { OverviewView } from './OverviewView';
@@ -191,11 +191,30 @@ const CommandShell: React.FC<CommandPortalProps> = ({
     };
   }, [privacyMode]);
 
+  const { setPreference: syncGlobalThemePreference } = useTheme();
   // Command Portal preserves its own dedicated persisted theme preference (Light / Dark / System)
   const [commandThemePref, setCommandThemePref] = useState<ThemePreference>(readCommandTheme);
   const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>(readSystemCommandTheme);
   const commandTheme: 'dark' | 'light' =
     commandThemePref === 'system' ? systemTheme : commandThemePref;
+
+  const handleCommandThemeChange = useCallback(
+    (next: ThemePreference) => {
+      setCommandThemePref(next);
+      syncGlobalThemePreference(next);
+    },
+    [syncGlobalThemePreference],
+  );
+
+  const handlePortalLinkClick = useCallback(
+    (e: React.MouseEvent<HTMLAnchorElement>, path: string) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      setMobileMenuOpen(false);
+      onReturnToWebsite(path);
+    },
+    [onReturnToWebsite],
+  );
 
   // Server-verified Z4 session, accessible agencies, and real executive summary telemetry
   const [verifiedSession, setVerifiedSession] = useState<VerifiedSessionResponse | null>(null);
@@ -727,6 +746,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               </button>
               <a
                 href="/console"
+                onClick={(e) => handlePortalLinkClick(e, '/console')}
                 className="w-full min-h-[44px] flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] text-[var(--gs-text-primary)]"
               >
                 <Shield className="w-3.5 h-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
@@ -752,7 +772,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               </span>
               <ThemeModeSegmentedControl
                 value={commandThemePref}
-                onChange={setCommandThemePref}
+                onChange={handleCommandThemeChange}
                 bn={bn}
                 compact
               />
@@ -895,7 +915,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
             <div className="hidden sm:inline-flex shrink-0">
               <ThemeModeSegmentedControl
                 value={commandThemePref}
-                onChange={setCommandThemePref}
+                onChange={handleCommandThemeChange}
                 bn={bn}
                 compact
               />
@@ -944,7 +964,8 @@ const CommandShell: React.FC<CommandPortalProps> = ({
             </button>
 
             <a
-              href="/docs"
+              href={`/${language}/docs`}
+              onClick={(e) => handlePortalLinkClick(e, `/${language}/docs`)}
               className="hidden xl:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] transition-colors whitespace-nowrap shrink-0"
             >
               <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
@@ -954,6 +975,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
             {/* 5. Primary Sovereign Emerald CTA — Enterprise SOC Console */}
             <a
               href="/console"
+              onClick={(e) => handlePortalLinkClick(e, '/console')}
               className="hidden sm:inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
             >
               <Shield className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1006,19 +1028,35 @@ const CommandShell: React.FC<CommandPortalProps> = ({
 
           <div className="hidden xl:flex items-center gap-2 text-[11px] text-[var(--gs-text-muted)] shrink-0">
             <span>{bn ? 'অন্যান্য পোর্টাল:' : 'Separate Portals:'}</span>
-            <a href="/console/soc" className="hover:text-[var(--accent-primary)] whitespace-nowrap">
+            <a
+              href="/console/soc"
+              onClick={(e) => handlePortalLinkClick(e, '/console/soc')}
+              className="hover:text-[var(--accent-primary)] whitespace-nowrap"
+            >
               {bn ? 'SOC কনসোল' : 'SOC Console'}
             </a>
             <span aria-hidden="true">·</span>
-            <a href="/console/forensics" className="hover:text-[var(--accent-primary)] whitespace-nowrap">
+            <a
+              href="/console/forensics"
+              onClick={(e) => handlePortalLinkClick(e, '/console/forensics')}
+              className="hover:text-[var(--accent-primary)] whitespace-nowrap"
+            >
               {bn ? 'ফরেনসিক স্টুডিও' : 'Forensic Studio'}
             </a>
             <span aria-hidden="true">·</span>
-            <a href="/console/rules" className="hover:text-[var(--accent-primary)] whitespace-nowrap">
+            <a
+              href="/console/rules"
+              onClick={(e) => handlePortalLinkClick(e, '/console/rules')}
+              className="hover:text-[var(--accent-primary)] whitespace-nowrap"
+            >
               {bn ? 'রুল বিল্ডার' : 'Rule Builder'}
             </a>
             <span aria-hidden="true">·</span>
-            <a href="/console/executive" className="hover:text-[var(--accent-primary)] whitespace-nowrap">
+            <a
+              href="/console/executive"
+              onClick={(e) => handlePortalLinkClick(e, '/console/executive')}
+              className="hover:text-[var(--accent-primary)] whitespace-nowrap"
+            >
               {bn ? 'এক্সিকিউটিভ CISO' : 'Executive CISO'}
             </a>
           </div>

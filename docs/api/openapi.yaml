@@ -731,6 +731,98 @@ paths:
         "403":
           $ref: "#/components/responses/ForbiddenProblem"
 
+  /api/v1/ai/model-cards:
+    get:
+      tags: [AI Governance & FinOps]
+      summary: List governed AI model cards and deterministic fallback disclosures
+      responses:
+        "200":
+          description: Model card catalog returned
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/ai/rollouts:
+    get:
+      tags: [AI Governance & FinOps]
+      summary: List shadow-mode and canary model rollout states
+      responses:
+        "200":
+          description: Rollout states returned
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/ai/rollouts/promote:
+    post:
+      tags: [AI Governance & FinOps]
+      summary: Promote a model rollout stage (5% / 25% / 100%) with MFA superadmin approval and eval gate
+      responses:
+        "200":
+          description: Rollout promoted
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/ai/rollouts/rollback:
+    post:
+      tags: [AI Governance & FinOps]
+      summary: Roll back a model rollout to its baseline version
+      responses:
+        "200":
+          description: Rollout rolled back
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/ai/audit/chain:
+    get:
+      tags: [AI Governance & FinOps]
+      summary: Verify tenant-scoped hash-chained AI inference audit digests and RFC 6962 Merkle root
+      responses:
+        "200":
+          description: Tenant AI audit chain verification returned
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/ai/finops/summary:
+    get:
+      tags: [AI Governance & FinOps]
+      summary: Retrieve tenant-scoped AI FinOps metering summary separating measured and estimated cost
+      responses:
+        "200":
+          description: Tenant FinOps summary returned
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/ai/reliability/metrics:
+    get:
+      tags: [AI Governance & FinOps]
+      summary: Retrieve GPU backpressure, bounded queue, retry, and latency counters
+      responses:
+        "200":
+          description: Reliability metrics snapshot returned
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/ai/cache/invalidate:
+    post:
+      tags: [AI Governance & FinOps]
+      summary: Invalidate all tenant-isolated AI inference cache entries for the target tenant
+      responses:
+        "200":
+          description: Tenant AI cache invalidated
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/exports/watermark:
+    post:
+      tags: [Commercial Licensing & Evidence]
+      summary: Create a detached signed provenance watermark manifest without mutating raw evidence
+      responses:
+        "200":
+          description: Detached export watermark manifest created
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
 components:
   securitySchemes:
     BearerAuth:

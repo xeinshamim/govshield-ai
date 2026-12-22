@@ -1,0 +1,57 @@
+GOVSHIELD AI — PROPRIETARY COMMERCIAL & SOVEREIGN SOFTWARE LICENSE
+=================================================================
+
+Copyright (c) 2026 GovShield AI Technologies. All rights reserved.
+
+NOTICE: All source code, binaries, detection rules, neural network model
+configurations, evaluation datasets, cryptographic verification protocols,
+documentation, schemas, user interface designs, and ancillary artifacts
+contained in this repository (collectively, the "Software") are the
+exclusive confidential, proprietary intellectual property of GovShield AI
+Technologies.
+
+1. NO OPEN-SOURCE GRANT
+   This Software is NOT open-source software, NOT public domain, and is NOT
+   licensed under MIT, Apache-2.0, GPL, BSD, or any other permissive or
+   copyleft license. Possession of or access to this repository does NOT
+   grant any license or right to use, copy, modify, merge, publish,
+   distribute, sublicense, reverse engineer, decompile, disassemble, or
+   create derivative works of the Software.
+
+2. AUTHORIZED USE & ENTITLEMENT
+   Use of the Software is permitted solely under a valid, executed written
+   commercial, pilot, or sovereign government agreement with GovShield AI
+   Technologies, accompanied by a valid cryptographically signed license
+   entitlement token issued by GovShield AI Technologies for the authorized
+   tenant, deployment profile, module set, endpoint ceiling, and validity
+   window.
+
+3. RESTRICTIONS
+   Without prior written authorization from GovShield AI Technologies, you
+   may not:
+   (a) Share, redistribute, rent, lease, or host the Software for third
+       parties outside the authorized tenant boundary;
+   (b) Circumvent, disable, tamper with, or bypass license verification,
+       cryptographic signature checks, hardware binding, revocation checks,
+       or artifact integrity controls;
+   (c) Extract, redistribute, or train competing models using proprietary
+       prompts, golden evaluation datasets, detection logic, or model
+       artifacts provided with the Software;
+   (d) Remove or alter any copyright, trademark, attribution, or provenance
+       watermark notices.
+
+4. SECURITY & SOVEREIGNTY NOTICE
+   Cryptographic controls, obfuscation, and runtime checks deter
+   unauthorized copying and detect tampering; they operate in conjunction
+   with contractual, legal, and institutional access-control safeguards.
+   No software control is absolute against a privileged host administrator
+   with physical hardware control.
+
+5. WARRANTY & LIABILITY
+   Except as expressly stated in an executed written agreement signed by an
+   authorized representative of GovShield AI Technologies, the Software is
+   provided "AS IS" without warranty of any kind, express or implied.
+
+6. LICENSING & LEGAL INQUIRIES
+   To obtain a commercial, enterprise, or sovereign government license,
+   contact GovShield AI Technologies.

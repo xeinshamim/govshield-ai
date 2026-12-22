@@ -223,6 +223,8 @@ function resolveInitialSection(subpath?: string): ConsoleSection {
 interface EnterpriseConsolePortalProps {
   onReturnToWebsite: () => void;
   onOpenDocs?: () => void;
+  onOpenCommand?: () => void;
+  onLocaleChange?: (locale: 'bn' | 'en') => void;
   initialLocale?: 'bn' | 'en';
   initialSubpath?: string;
 }
@@ -230,12 +232,24 @@ interface EnterpriseConsolePortalProps {
 export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = ({
   onReturnToWebsite,
   onOpenDocs,
+  onOpenCommand,
+  onLocaleChange,
   initialLocale = 'bn',
   initialSubpath,
 }) => {
   const { theme, preference, setPreference, toggleTheme, applyPortalDefaultTheme } = useTheme();
   const pwaInstall = usePWAInstall();
   const [locale, setLocale] = useState<'bn' | 'en'>(initialLocale);
+  const updateLocale = useCallback(
+    (next: 'bn' | 'en' | ((prev: 'bn' | 'en') => 'bn' | 'en')) => {
+      setLocale((prev) => {
+        const resolved = typeof next === 'function' ? next(prev) : next;
+        onLocaleChange?.(resolved);
+        return resolved;
+      });
+    },
+    [onLocaleChange],
+  );
   const bn = locale === 'bn';
 
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
@@ -575,7 +589,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         portalNameEn="GovShield AI — National Cybersecurity Platform"
         trustZone="Z2-SOC-Operations"
         locale={locale}
-        onToggleLocale={() => setLocale((p) => (p === 'bn' ? 'en' : 'bn'))}
+        onToggleLocale={() => updateLocale((p) => (p === 'bn' ? 'en' : 'bn'))}
         onReturnToWebsite={onReturnToWebsite}
         onOpenDocs={onOpenDocs}
         authReady={authReady}
@@ -597,7 +611,11 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               value={moduleFilter}
               onChange={(e) => setModuleFilter(e.target.value)}
               aria-label={bn ? 'মডিউল খুঁজুন' : 'Filter platform modules'}
-              placeholder={bn ? '৩৪টি মডিউল খুঁজুন...' : 'Filter 34 modules...'}
+              placeholder={
+                bn
+                  ? `${MODULE_CATALOG.length}টি মডিউল খুঁজুন...`
+                  : `Filter ${MODULE_CATALOG.length} modules...`
+              }
               className="w-full min-h-[34px] rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] pl-8 pr-7 py-1 text-xs text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
             {moduleFilter && (
@@ -724,6 +742,12 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         {!isCollapsedRail && (
           <a
             href="/command"
+            onClick={(e) => {
+              if (!onOpenCommand || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              onSelect?.();
+              onOpenCommand();
+            }}
             className="flex-1 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-medium text-[var(--gs-text-secondary)] hover:bg-[var(--gs-bg-surface)] hover:text-[var(--gs-text-primary)] whitespace-nowrap truncate"
           >
             <Server className="h-3.5 w-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
@@ -975,7 +999,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
           >
             <button
               type="button"
-              onClick={() => setLocale('bn')}
+              onClick={() => updateLocale('bn')}
               aria-pressed={locale === 'bn'}
               className={`min-h-[36px] sm:min-h-0 px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
                 locale === 'bn'
@@ -987,7 +1011,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             </button>
             <button
               type="button"
-              onClick={() => setLocale('en')}
+              onClick={() => updateLocale('en')}
               aria-pressed={locale === 'en'}
               className={`min-h-[36px] sm:min-h-0 px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
                 locale === 'en'
@@ -1067,6 +1091,12 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
                   <a
                     href="/command"
                     role="menuitem"
+                    onClick={(e) => {
+                      if (!onOpenCommand || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                      e.preventDefault();
+                      setProfileMenuOpen(false);
+                      onOpenCommand();
+                    }}
                     className="w-full flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-secondary)]"
                   >
                     <Server className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
@@ -1415,9 +1445,10 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         onSelectSection={(sec) => setActiveSection(sec)}
         onSelectPortal={handleSelectPortal}
         onToggleTheme={toggleTheme}
-        onToggleLocale={() => setLocale((p) => (p === 'bn' ? 'en' : 'bn'))}
+        onToggleLocale={() => updateLocale((p) => (p === 'bn' ? 'en' : 'bn'))}
         onRefreshTenants={() => void loadTenants(isSuperAdmin)}
         onOpenDocs={onOpenDocs}
+        onOpenCommand={onOpenCommand}
       />
 
       {/* Destructive Sign-Out Confirmation Dialog */}

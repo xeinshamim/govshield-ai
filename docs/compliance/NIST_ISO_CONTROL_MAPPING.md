@@ -9,11 +9,11 @@
 | Annex A Control | Domain | Implemented Control & Codebase Evidence | Verification Method |
 | --- | --- | --- | --- |
 | **A.5.15 / A.5.18** Access Control & Rights | Organizational | Keycloak/OIDC JWT signature, issuer, audience verification + RBAC + ABAC tenant scoping (`services/api/app/core/oidc.py`, `src/server/authMiddleware.ts`) | Unit/integration tests (`test_oidc.py`, `securityRemediation.test.ts`) |
-| **A.5.24 – A.5.28** Incident Mgmt & Evidence | Organizational | Alert lifecycle state machine, bilingual SOC triage (`services/api/app/main.py`), RFC 6962 Merkle proof + SHA-256 WORM ledger (`services/api/app/audit/worm_ledger.py`) | API contract tests & WORM hash chain verifier |
+| **A.5.24 – A.5.28** Incident Mgmt & Evidence | Organizational | Alert lifecycle state machine, bilingual SOC triage (`services/api/app/main.py`), RFC 6962 Merkle proof + SHA-256 WORM ledger (`services/api/app/repositories/storage.py`, `services/api/app/core/merkle.py`) | API contract tests & WORM hash chain verifier |
 | **A.5.36** Compliance with Policies | Organizational | Live ISO readiness export (`GET /api/v1/compliance/iso27001`) + production pre-flight verifier (`infrastructure/scripts/verify-production-release.sh`) | CI release gate |
 | **A.8.5** Secure Authentication | Technological | MFA (`amr`/`acr`) enforcement on privileged audit/compliance/approval routes + HttpOnly AES-256-GCM BFF session sealing (`apps/console/src/lib/oidcSession.ts`) | Console BFF contract suite |
 | **A.8.9 / A.8.24** Config & Cryptography | Technological | Strict `.env` / environment separation (`config/environments/*.env.example`), TLS in transit, Ed25519/SHA-256 signing, HMAC offline licenses | Pre-flight script & Helm chart values validation |
-| **A.8.15 / A.8.16** Logging & Monitoring | Technological | Append-only PostgreSQL WORM trigger enforcement (`001_initial_schema.sql`), Prometheus/Alertmanager rules, SSE real-time alert stream | `test_worm_chain.py`, `:9091` scrape isolation |
+| **A.8.15 / A.8.16** Logging & Monitoring | Technological | Append-only PostgreSQL WORM trigger enforcement (`database/migrations/001_initial_sovereign_schema.sql`), Prometheus/Alertmanager rules, SSE real-time alert stream | `test_worm_chain.py`, `:9091` scrape isolation |
 
 ---
 
@@ -24,7 +24,7 @@
   - Controls addressed: Shared tenant isolation via PostgreSQL Row-Level Security (`tenant_id` session binding), Kubernetes `NetworkPolicy` zero-trust pod segmentation (`infrastructure/helm/govshield-platform/templates/networkpolicies.yaml`), immutable container digest pinning across all 6 Dockerfiles.
 - **ISO/IEC 27018 (PII Protection in Public Clouds):**
   - *Partially Applicable* when GovShield operates in hybrid-cloud mode rather than strictly air-gapped sovereign premises.
-  - Controls addressed: Telemetry redaction (`services/api/app/ai/prompt_guard.py`), zero external LLM PII egress when deployed in `airgapped` profile, customer-controlled log retention & deletion schedules.
+  - Controls addressed: Telemetry redaction (`services/api/app/ai/guardrails.py`), zero external LLM PII egress when deployed in `airgapped` profile, customer-controlled log retention & deletion schedules.
 
 ---
 
@@ -32,7 +32,7 @@
 
 | CSF Function | GovShield Capabilities & Modules |
 | --- | --- |
-| **GOVERN (GV)** | Multi-agency RBAC, 4-Eyes SOAR approval (`services/api/app/soar/`), ADR change governance (`docs/adr/`), Risk Register (`src/components/RisksView.tsx`) |
+| **GOVERN (GV)** | Multi-agency RBAC, 4-Eyes SOAR approval (`services/api/app/approvals/workflow.py`), ADR change governance (`docs/adr/`), Risk Register (`src/components/RisksView.tsx`) |
 | **IDENTIFY (ID)** | National Asset Registry (`src/components/registry/`), Threat Intel & CVE tracking (`src/components/intel/`), SBOM generation in CI |
 | **PROTECT (PR)** | Keycloak OIDC + MFA, PostgreSQL RLS, nonced CSP (`apps/console/src/middleware.ts`), signed Go endpoint binaries |
 | **DETECT (DE)** | Go telemetry ingestor (`services/ingest/`), Linux eBPF sensor (`agents/linux-endpoint/`), Sigma rule engine (`services/api/app/detection/`) |

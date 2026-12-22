@@ -24,8 +24,8 @@ Copy `.env.example` to `.env` and set production safeguards:
 - `GOVSHIELD_INITIAL_ADMIN_UIDS="<verified-operator-uid>"` (never email addresses)
 - `GOVSHIELD_DATA_DIR="/var/lib/govshield/data"` (mounted on persistent encrypted volume)
 
-### B. Standalone Corporate Website (`apps/corporate-web/.env`)
-Copy `apps/corporate-web/.env.example` to `apps/corporate-web/.env` and configure `NEXT_PUBLIC_SITE_URL` plus optional server-side `SMTP_*` relay credentials.
+### B. Standalone Corporate Website (`apps/corporate-web/`)
+Copy `apps/corporate-web/.env.example` to `.env` inside `apps/corporate-web/` and configure `NEXT_PUBLIC_SITE_URL` plus optional server-side `SMTP_*` relay credentials.
 
 ---
 
@@ -45,7 +45,7 @@ Or via hardened container (`docker-compose.yml`, non-root UID `1001`, `read_only
 docker compose up --build -d
 ```
 
-### B. Canonical Sovereign Production Stack (Helm + Migrations 001–013)
+### B. Canonical Sovereign Production Stack (Helm + Migrations 001–017)
 ```bash
 # 1. Run pre-flight repository & digest checks
 bash infrastructure/scripts/verify-production-release.sh --require-digests \
@@ -101,6 +101,6 @@ bash infrastructure/airgap/verify-airgap-bundle.sh /mnt/usb/govshield-airgap-bun
 ## 5. Post-Deployment Verification Checklist
 
 - Confirm `GET /api/health` returns HTTP `200` with `rateLimiter.readyForMultiReplica: true` (when `REDIS_URL` is configured).
-- Confirm `GET /` redirects to `/bn` and `/en/docs` / `/bn/docs` render cleanly with zero external CDN requests.
+- Confirm `GET /` redirects to `/bn` (standalone `apps/corporate-web`) or opens `/en` (Track B preview), and `/en/docs` / `/bn/docs` render cleanly with zero external CDN requests.
 - Confirm `POST /api/contact` enforces Zod validation, CSRF header (`X-GovShield-Request: 1`), and distributed rate limiting.
 - Verify `docs/runbooks/PRODUCTION_LAUNCH_GATES_AND_DR_DRILL.md` and `PROJECT_STATUS.md` Gate 3 host checks (9/9 CI jobs green, live K8s/Redis/DB/PgBouncer connectivity, timed DR backup/restore drill, 24h load soak, eBPF kernel attach on Linux 5.8+, external VAPT) before promoting to sovereign production.

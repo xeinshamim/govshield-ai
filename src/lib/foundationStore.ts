@@ -851,7 +851,7 @@ export async function recordAiInvocation(input: {
   mode: AiInvocationRecord['mode'];
   scenarioKey: string;
   classificationTier: AiClassificationTier;
-  redactedCount: number;
+  redactedCount?: number;
   inputSha256: string;
   outputSha256: string;
   modelId: string;
@@ -861,6 +861,24 @@ export async function recordAiInvocation(input: {
   const uid = await requireVerifiedAuthUid();
   if (!uid) throw new Error('Verified signed-in session required.');
 
+  const zeroHash = '0'.repeat(64);
+  const normalizeHash = (val: unknown): string => {
+    const clean = String(val ?? '').trim().toLowerCase();
+    return /^[0-9a-f]{64}$/.test(clean) ? clean : zeroHash;
+  };
+  const safeScenarioKey = String(input.scenarioKey || 'custom').trim().slice(0, 64) || 'custom';
+  const safeRedactedCount = Math.max(
+    0,
+    Math.min(500, Math.trunc(Number(input.redactedCount ?? 0) || 0)),
+  );
+  const safeInputSha256 = normalizeHash(input.inputSha256);
+  const safeOutputSha256 = normalizeHash(input.outputSha256);
+  const rawModelId = String(input.modelId || 'gemini-2.5-flash').trim().slice(0, 80);
+  const safeModelId = rawModelId.length >= 2 ? rawModelId : 'gemini-2.5-flash';
+  const rawPromptVersion = String(input.promptVersion || 'v1.1-sovereign-hardened').trim().slice(0, 32);
+  const safePromptVersion = rawPromptVersion.length >= 2 ? rawPromptVersion : 'v1.1-sovereign-hardened';
+  const safeActorRole = String(input.actorRole || 'SOC_ANALYST').trim().slice(0, 64) || 'SOC_ANALYST';
+
   const invocationId = `ai-${Date.now()}-${makeShortHex()}`;
   const path = `tenants/${input.tenantId}/aiInvocations/${invocationId}`;
 
@@ -869,13 +887,13 @@ export async function recordAiInvocation(input: {
       tenantId: input.tenantId,
       actorUid: uid,
       mode: input.mode,
-      scenarioKey: input.scenarioKey,
+      scenarioKey: safeScenarioKey,
       classificationTier: input.classificationTier,
-      redactedCount: input.redactedCount,
-      inputSha256: input.inputSha256,
-      outputSha256: input.outputSha256,
-      modelId: input.modelId,
-      promptVersion: input.promptVersion,
+      redactedCount: safeRedactedCount,
+      inputSha256: safeInputSha256,
+      outputSha256: safeOutputSha256,
+      modelId: safeModelId,
+      promptVersion: safePromptVersion,
       reviewStatus: 'PENDING_REVIEW',
       reviewedBy: '',
       reviewNotes: '',
@@ -888,12 +906,12 @@ export async function recordAiInvocation(input: {
 
   await appendAuditEvent({
     tenantId: input.tenantId,
-    actorRole: input.actorRole,
+    actorRole: safeActorRole,
     action: 'ai.invocation_recorded',
     targetType: 'ai_invocation',
     targetId: invocationId,
     decision: 'ALLOW',
-    summary: `Sovereign AI ${input.mode} (${input.classificationTier}, redacted=${input.redactedCount}) awaiting human review`.slice(0, 390),
+    summary: `Sovereign AI ${input.mode} (${input.classificationTier}, redacted=${safeRedactedCount}) awaiting human review`.slice(0, 390),
   });
 
   return invocationId;

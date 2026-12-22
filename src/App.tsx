@@ -278,6 +278,8 @@ export default function App() {
             initialSubpath={parsed.consoleSubpath}
             onReturnToWebsite={() => navigate(`/${preferredLocale}`)}
             onOpenDocs={() => navigate(`/${preferredLocale}/docs`)}
+            onOpenCommand={() => navigate('/command')}
+            onLocaleChange={(nextLocale) => setPreferredLocale(nextLocale)}
           />
         </Suspense>
       );

@@ -15,9 +15,10 @@ govshield-ai/
 │   ├── api/                  # Python 3.11 / FastAPI Sovereign Control Plane & Sigma correlator
 │   └── ingest/               # Go 1.23 High-throughput Ingestion Gateway (Event Schema v0, OCSF 1.1)
 ├── agents/
-│   └── linux-endpoint/       # Go 1.23 + C CO-RE eBPF Linux Endpoint Sentinel (source + Makefile only; binaries built in CI)
+│   ├── linux-endpoint/       # Go 1.23 + C CO-RE eBPF Linux Endpoint Sentinel (source + Makefile only; binaries built in CI)
+│   └── windows-endpoint/     # Go 1.23 Passive Windows Event/ETW Telemetry Collector + WiX/GPO deployment descriptors
 ├── packages/
-│   └── contracts/            # Shared TypeScript DTOs, Zod schemas, and OCSF event models
+│   └── contracts/            # Shared TypeScript DTOs, Zod schemas, and OCSF event models (packages/contracts/schemas/)
 ├── infrastructure/
 │   ├── docker/               # Production container compositions (platform, air-gap, monitoring)
 │   ├── dr/                   # Encrypted sovereign DR backup & restore scripts (age / Encrypt-then-MAC)
@@ -29,9 +30,9 @@ govshield-ai/
 │   └── pilots/               # Authorized pilot deployment configurations (Banking, GoB CIRT)
 ├── database/
 │   ├── migrate.sh            # Idempotent checksum-tracked migration runner & RLS verifier
-│   └── migrations/           # Reconciled PostgreSQL + TimescaleDB SQL migrations (001–012)
+│   └── migrations/           # Reconciled PostgreSQL + TimescaleDB SQL migrations (001–016 protected + 017 additive)
 ├── docs/
-│   ├── adr/                  # Architecture Decision Records (ADR-001 through ADR-014)
+│   ├── adr/                  # Architecture Decision Records (ADR-001 through ADR-022)
 │   ├── architecture/         # System SRS, sequence diagrams, and physical baseline
 │   ├── audit/                # Full Production Readiness Audit & Post-Remediation Verification Report
 │   ├── production/           # Pre-flight audit checklists and release governance

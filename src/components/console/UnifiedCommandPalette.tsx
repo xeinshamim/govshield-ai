@@ -36,6 +36,7 @@ interface UnifiedCommandPaletteProps {
   onToggleLocale: () => void;
   onRefreshTenants: () => void;
   onOpenDocs?: () => void;
+  onOpenCommand?: () => void;
 }
 
 export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
@@ -51,6 +52,7 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
   onToggleLocale,
   onRefreshTenants,
   onOpenDocs,
+  onOpenCommand,
 }) => {
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -188,7 +190,11 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
         subtitle: bn ? 'ব্যাকআপ, লগ, FinOps ও টিম কমিউনিকেশন প্যানেল' : 'Backup, DR drills, platform logs, FinOps & secure comms',
         code: 'SRE',
         action: () => {
-          window.location.assign('/command');
+          if (onOpenCommand) {
+            onOpenCommand();
+          } else {
+            window.location.assign('/command');
+          }
           onClose();
         },
       },
@@ -229,6 +235,7 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
     onToggleLocale,
     onRefreshTenants,
     onOpenDocs,
+    onOpenCommand,
     onClose,
   ]);
 
