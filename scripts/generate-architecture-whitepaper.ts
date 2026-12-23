@@ -768,7 +768,7 @@ function buildWhitepaperPages(): PageCanvas[] {
     let y = p.drawSectionKicker('Section 05  |  Measurable Acceptance Gates', 'Engineering Targets, Compliance & Engagement', 56);
 
     p.paragraph(
-      'GovShield AI distinguishes formal engineering acceptance targets from live production measurements. The design targets below govern Gate 3 staging endurance benchmarks on documented hardware and synthetic OCSF 1.1 datasets before commercial release.',
+      'GovShield AI distinguishes formal engineering acceptance targets from live production measurements. The design targets below govern Gate 3 staging endurance benchmarks on documented on-premises hardware during agency-hosted sandbox and pilot deployments using real endpoint telemetry.',
       MARGIN_L,
       y,
       CONTENT_W,

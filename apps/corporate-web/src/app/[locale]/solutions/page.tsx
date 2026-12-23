@@ -184,8 +184,8 @@ export default async function SolutionsPage({ params }: PageProps) {
               </h3>
               <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
                 {bn
-                  ? 'অনুমোদিত পরিধি ও সিকিউরিটি ক্লিয়ারেন্সের ভিত্তিতে অন-সাইট ইনস্টলেশন, সিন্থেটিক ডিফেনসিভ টেলিমেট্রি পরীক্ষা এবং যৌথ ইনসিডেন্ট-রেসপন্স ভ্যালিডেশন সম্পন্ন হয়।'
-                  : 'Conducted strictly under written authorization and approved deployment scope with on-site installation, synthetic defensive telemetry tests, and joint IR validation.'}
+                  ? 'অনুমোদিত পরিধি ও সিকিউরিটি ক্লিয়ারেন্সের ভিত্তিতে অন-সাইট ইনস্টলেশন, এজেন্সি-হোস্টেড স্যান্ডবক্সে বাস্তব এন্ডপয়েন্ট টেলিমেট্রি ভ্যালিডেশন এবং যৌথ ইনসিডেন্ট-রেসপন্স মূল্যায়ন সম্পন্ন হয়।'
+                  : 'Conducted strictly under written authorization and approved deployment scope with on-site installation, agency-hosted sandbox validation using real endpoint telemetry, and joint IR assessment.'}
               </p>
             </div>
           </div>

@@ -271,66 +271,87 @@ export function AuditChainVerifier({
         </div>
       )}
 
-      {verification && (
-        <section
-          aria-live="polite"
-          className={`rounded-lg border p-5 ${
-            verification.valid
-              ? "border-emerald-500/35 bg-emerald-950/20"
-              : "border-rose-500/45 bg-rose-950/25"
-          }`}
-        >
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-3">
-              {verification.valid ? (
-                <CheckCircle2
-                  className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400"
-                  aria-hidden="true"
-                />
-              ) : (
-                <ShieldAlert
-                  className="mt-0.5 h-5 w-5 shrink-0 text-rose-400"
-                  aria-hidden="true"
-                />
-              )}
-              <div>
-                <h2
-                  className={`text-sm font-semibold ${
-                    verification.valid ? "text-emerald-200" : "text-rose-200"
-                  }`}
-                >
-                  {verification.valid
-                    ? dict.audit.chainValidTitle
-                    : dict.audit.chainInvalidTitle}
-                </h2>
-                <p className="mt-1 text-xs leading-relaxed text-slate-300">
-                  {verification.valid ? dict.audit.chainValidBody : dict.audit.chainInvalidBody}
-                </p>
+      {verification && (() => {
+        const isEmptyLedger = verification.checked_entries === 0 && entries.length === 0;
+        const isVerifiedNonEmpty = verification.valid && !isEmptyLedger;
+        return (
+          <section
+            aria-live="polite"
+            className={`rounded-lg border p-5 ${
+              isEmptyLedger
+                ? "border-slate-700 bg-slate-900/70"
+                : isVerifiedNonEmpty
+                  ? "border-emerald-500/35 bg-emerald-950/20"
+                  : "border-rose-500/45 bg-rose-950/25"
+            }`}
+          >
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                {isEmptyLedger ? (
+                  <Link2
+                    className="mt-0.5 h-5 w-5 shrink-0 text-slate-400"
+                    aria-hidden="true"
+                  />
+                ) : isVerifiedNonEmpty ? (
+                  <CheckCircle2
+                    className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ShieldAlert
+                    className="mt-0.5 h-5 w-5 shrink-0 text-rose-400"
+                    aria-hidden="true"
+                  />
+                )}
+                <div>
+                  <h2
+                    className={`text-sm font-semibold ${
+                      isEmptyLedger
+                        ? "text-slate-200"
+                        : isVerifiedNonEmpty
+                          ? "text-emerald-200"
+                          : "text-rose-200"
+                    }`}
+                  >
+                    {isEmptyLedger
+                      ? dict.audit.chainEmptyTitle
+                      : isVerifiedNonEmpty
+                        ? dict.audit.chainValidTitle
+                        : dict.audit.chainInvalidTitle}
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                    {isEmptyLedger
+                      ? dict.audit.chainEmptyBody
+                      : isVerifiedNonEmpty
+                        ? dict.audit.chainValidBody
+                        : dict.audit.chainInvalidBody}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-300">
+                <span>
+                  {dict.audit.checkedEntriesLabel}:{" "}
+                  <strong className="font-mono-tabular text-slate-100">
+                    {verification.checked_entries}
+                  </strong>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {dict.audit.tenantScopeLabel}:{" "}
+                  <strong className="font-mono-tabular text-emerald-400">
+                    {verification.tenant_id.slice(0, 8)}…
+                  </strong>
+                </span>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-300">
-              <span>
-                {dict.audit.checkedEntriesLabel}:{" "}
-                <strong className="font-mono-tabular text-slate-100">
-                  {verification.checked_entries}
-                </strong>
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {dict.audit.tenantScopeLabel}:{" "}
-                <strong className="font-mono-tabular text-emerald-400">
-                  {verification.tenant_id.slice(0, 8)}…
-                </strong>
-              </span>
-            </div>
-          </div>
-
-          <p className="mt-3 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
-            {dict.audit.wormPolicyNotice}
-          </p>
-        </section>
-      )}
+            <p className="mt-3 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
+              {dict.audit.wormPolicyNotice}
+            </p>
+          </section>
+        );
+      })()}
 
       {!forbiddenMessage && merkleOpen && (
         <section className="rounded-lg border border-slate-800 bg-[#111827] p-5">

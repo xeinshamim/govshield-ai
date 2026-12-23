@@ -170,6 +170,26 @@ export class OperationsVaultService {
         'Production Security Failure: GOVSHIELD_BACKUP_ENCRYPTION_KEY is required for authenticated backup vault encryption.',
       );
     }
+    const devKeyPath = path.join(this.vaultDir, '.vault-dev.key');
+    if (fs.existsSync(devKeyPath)) {
+      try {
+        const stored = fs.readFileSync(devKeyPath, 'utf8').trim();
+        if (stored.length >= 32) {
+          return crypto.createHash('sha256').update(stored, 'utf8').digest();
+        }
+      } catch {
+        // Fallback to ephemeralDevEncKey
+      }
+    } else {
+      try {
+        fs.mkdirSync(this.vaultDir, { recursive: true });
+        const generated = crypto.randomBytes(32).toString('hex');
+        fs.writeFileSync(devKeyPath, generated, { encoding: 'utf8', mode: 0o600 });
+        return crypto.createHash('sha256').update(generated, 'utf8').digest();
+      } catch {
+        // Fallback to ephemeralDevEncKey
+      }
+    }
     return this.ephemeralDevEncKey;
   }
 

@@ -166,6 +166,10 @@ export function createRequireVerifiedAuth(deps?: {
     next: NextFunction,
   ): Promise<void> {
     const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+    if (req.authIdentity) {
+      return next();
+    }
+
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {

@@ -175,6 +175,13 @@ export interface ExecutiveSummarySnapshot {
     activeRoleBindings: number;
     activeBreakGlassGrants: number;
   };
+  healthPillars: {
+    id: 'SIEM_AUDIT' | 'DETECTION_ENGINEERING' | 'DR_RESILIENCE' | 'SECTOR_COMPLIANCE';
+    label: string;
+    score: number;
+    status: 'HEALTHY' | 'NOT_CONFIGURED' | 'DEGRADED' | 'FAILING';
+    failingSubChecks: string[];
+  }[];
   frameworkReadiness: {
     framework: ComplianceFramework;
     scorePct: number;
@@ -622,12 +629,16 @@ export class GovernanceStoreService {
     const openIncidents = incidents.filter((i) => i.status !== 'CLOSED').length;
     const deployedSignedRules = rules.filter((r) => r.status === 'DEPLOYED').length;
     const passingTestRuns = testRuns.filter((t) => t.passed).length;
-    const verifiedBackups = backups.filter((b) => b.status === 'CHECKSUM_VERIFIED').length;
+    const verifiedBackups = backups.filter(
+      (b) => b.status === 'CHECKSUM_VERIFIED' || b.status === 'RESTORE_TESTED',
+    ).length;
     const passedRestoreDrills = drills.filter((d) => d.passed).length;
 
     // Weighted operational cyber readiness index derived solely from live server records
-    const pillars: number[] = [];
-    // Pillar 1: SIEM / Telemetry & Audit Chain (20 pts max -> 0..100 normalized)
+    const toPillarStatus = (score: number): 'HEALTHY' | 'DEGRADED' | 'FAILING' =>
+      score >= 80 ? 'HEALTHY' : score >= 50 ? 'DEGRADED' : 'FAILING';
+
+    // Pillar 1: SIEM / Telemetry & Audit Chain (0..100)
     const auditScore = audit.chainVerification.status === 'VERIFIED' ? 50 : 0;
     const triageScore =
       alerts.length > 0
@@ -635,37 +646,118 @@ export class GovernanceStoreService {
         : activeConnectors > 0
           ? 50
           : 25;
-    pillars.push(Math.min(100, auditScore + triageScore));
+    const siemAuditScore = Math.min(100, auditScore + triageScore);
+    const siemFailing: string[] = [];
+    if (audit.chainVerification.status !== 'VERIFIED') {
+      siemFailing.push(`WORM audit chain status is ${audit.chainVerification.status}`);
+    }
+    if (alerts.length === 0 && activeConnectors === 0) {
+      siemFailing.push('0 active SIEM telemetry connectors configured');
+    } else if (criticalOpenAlerts > 0) {
+      siemFailing.push(`${criticalOpenAlerts} critical open alert(s) untriaged`);
+    }
 
-    // Pillar 2: Detection Engineering & Signed Rules
+    // Pillar 2: Detection Engineering & Signed Rules (0..100)
     const detectionScore =
       deployedSignedRules > 0
         ? 100
         : rules.length > 0
           ? 60
           : 30;
-    pillars.push(detectionScore);
+    const detectionFailing: string[] = [];
+    if (deployedSignedRules === 0) {
+      detectionFailing.push(
+        rules.length > 0
+          ? `${rules.length} draft rule(s) awaiting fixture tests and four-eyes deployment`
+          : '0 deployed signed detection rules',
+      );
+    }
 
-    // Pillar 3: Forensic Chain of Custody & DR Resilience
+    // Pillar 3: Forensic Chain of Custody & DR Resilience (0..100)
     const drScore =
       verifiedBackups > 0 && passedRestoreDrills > 0
         ? 100
         : verifiedBackups > 0
           ? 70
           : 30;
-    pillars.push(drScore);
+    const drFailing: string[] = [];
+    if (verifiedBackups === 0) {
+      drFailing.push('0 checksum-verified or restore-tested sovereign backups');
+    }
+    if (passedRestoreDrills === 0) {
+      drFailing.push('0 passing isolated DR restore drills');
+    }
 
-    // Pillar 4: Sector Compliance & PQC
+    // Pillar 4: Sector Compliance & PQC (0..100)
     const sectorScore =
       profiles.length > 0
         ? avgComplianceScore
         : pqcReadyOrHybridAssets > 0 || otList.length > 0
           ? 65
           : 35;
-    pillars.push(sectorScore);
+    const sectorFailing: string[] = [];
+    if (profiles.length === 0) {
+      sectorFailing.push('0 sector compliance profiles recorded');
+      if (pqcReadyOrHybridAssets === 0 && otList.length === 0) {
+        sectorFailing.push('0 PQC-ready assets and 0 OT passive observations');
+      }
+    } else if (avgComplianceScore < 80) {
+      sectorFailing.push(`Average sector compliance readiness is ${avgComplianceScore}% (< 80%)`);
+    }
+
+    const siemStatus: 'HEALTHY' | 'NOT_CONFIGURED' | 'DEGRADED' | 'FAILING' =
+      audit.chainVerification.status === 'TAMPER_DETECTED'
+        ? 'FAILING'
+        : criticalOpenAlerts > 0
+          ? 'DEGRADED'
+          : activeConnectors === 0 && alerts.length === 0 && audit.logs.length === 0
+            ? 'NOT_CONFIGURED'
+            : toPillarStatus(siemAuditScore);
+
+    const detectionStatus: 'HEALTHY' | 'NOT_CONFIGURED' | 'DEGRADED' | 'FAILING' =
+      rules.length === 0 ? 'NOT_CONFIGURED' : toPillarStatus(detectionScore);
+
+    const drStatus: 'HEALTHY' | 'NOT_CONFIGURED' | 'DEGRADED' | 'FAILING' =
+      backups.length === 0 && drills.length === 0 ? 'NOT_CONFIGURED' : toPillarStatus(drScore);
+
+    const sectorStatus: 'HEALTHY' | 'NOT_CONFIGURED' | 'DEGRADED' | 'FAILING' =
+      profiles.length === 0 && pqcList.length === 0 && otList.length === 0
+        ? 'NOT_CONFIGURED'
+        : toPillarStatus(sectorScore);
+
+    const healthPillars: ExecutiveSummarySnapshot['healthPillars'] = [
+      {
+        id: 'SIEM_AUDIT',
+        label: 'SIEM Telemetry & WORM Audit',
+        score: siemAuditScore,
+        status: siemStatus,
+        failingSubChecks: siemFailing,
+      },
+      {
+        id: 'DETECTION_ENGINEERING',
+        label: 'Signed Detection Rules',
+        score: detectionScore,
+        status: detectionStatus,
+        failingSubChecks: detectionFailing,
+      },
+      {
+        id: 'DR_RESILIENCE',
+        label: 'Sovereign Backups & DR',
+        score: drScore,
+        status: drStatus,
+        failingSubChecks: drFailing,
+      },
+      {
+        id: 'SECTOR_COMPLIANCE',
+        label: 'Sector Compliance & PQC',
+        score: sectorScore,
+        status: sectorStatus,
+        failingSubChecks: sectorFailing,
+      },
+    ];
 
     const overallHealthScore = Math.round(
-      pillars.reduce((sum, s) => sum + s, 0) / pillars.length,
+      healthPillars.reduce((sum, p) => sum + p.score, 0) / healthPillars.length,
     );
 
     const frameworkReadiness: ExecutiveSummarySnapshot['frameworkReadiness'] = (
@@ -741,6 +833,7 @@ export class GovernanceStoreService {
         activeRoleBindings,
         activeBreakGlassGrants,
       },
+      healthPillars,
       frameworkReadiness,
     };
   }

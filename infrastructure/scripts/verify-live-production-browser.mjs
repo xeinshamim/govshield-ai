@@ -206,6 +206,38 @@ async function verifyHttpSecurityGates(baseUrl) {
     }
   }
 
+  const protectedPostPaths = [
+    '/api/v1/soar/dry-run',
+    '/api/v1/soar/evaluate-execution',
+    '/api/v1/vulnerabilities/score-risk',
+    '/api/v1/ai/kill-switch/activate',
+  ];
+  for (const p of protectedPostPaths) {
+    const res = await fetch(`${baseUrl}${p}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    if (res.status !== 401 && res.status !== 503) {
+      throw new Error(`Protected POST endpoint ${p} returned ${res.status}, expected fail-closed 401 or 503`);
+    }
+  }
+
+  for (const htmlRoute of ['/en', '/bn', '/command', '/console']) {
+    const htmlRes = await fetch(`${baseUrl}${htmlRoute}`);
+    if (htmlRes.status !== 200) {
+      throw new Error(`HTML route ${htmlRoute} returned ${htmlRes.status}, expected 200`);
+    }
+    const htmlCsp = htmlRes.headers.get('content-security-policy');
+    const htmlXcto = htmlRes.headers.get('x-content-type-options');
+    const htmlPerm = htmlRes.headers.get('permissions-policy');
+    if (!htmlCsp || htmlXcto !== 'nosniff' || !htmlPerm) {
+      throw new Error(
+        `Missing security headers on ${htmlRoute}: csp=${Boolean(htmlCsp)}, xcto=${htmlXcto}, permissions=${Boolean(htmlPerm)}`,
+      );
+    }
+  }
+
   const secTxt = await fetch(`${baseUrl}/.well-known/security.txt`);
   if (secTxt.status !== 200) {
     throw new Error(`GET /.well-known/security.txt returned ${secTxt.status}, expected 200`);
@@ -216,7 +248,7 @@ async function verifyHttpSecurityGates(baseUrl) {
     throw new Error(`Unknown route returned ${notFound.status}, expected real HTTP 404`);
   }
 
-  console.log('[PASS] Live Production HTTP, Security Headers, Authenticated /metrics & Fail-Closed 401 Gates');
+  console.log('[PASS] Live Production HTTP, Portal Security Headers, Authenticated /metrics & Fail-Closed GET/POST 401 Gates');
 }
 
 async function launchChromium(binaryPath) {
@@ -445,8 +477,124 @@ async function runBrowserChecks(baseUrl, chromiumBin) {
       throw new Error('Mobile drawer #mobile-site-nav did not dismiss on Escape key');
     }
 
+    // Live WCAG 2.2 AA DOM accessibility, secret hygiene, Bengali optical typography & Console Auth Gate checks
+    const a11yRoutes = ['/en', '/bn', '/docs', '/command', '/console'];
+    let a11yAuditedRoutes = 0;
+    for (const route of a11yRoutes) {
+      await navigateAndCheck({ route, width: 1440, height: 900, theme: 'dark' });
+      const audit = await evalJs(`(() => {
+        const html = document.documentElement;
+        const lang = (html.getAttribute('lang') || '').trim();
+        const title = (document.title || '').trim();
+        const unlabeledControls = [];
+        for (const el of document.querySelectorAll('button, a[href]')) {
+          const rect = el.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+          const style = getComputedStyle(el);
+          if (style.visibility === 'hidden' || style.display === 'none') continue;
+          const accessibleName = (
+            el.getAttribute('aria-label') ||
+            el.getAttribute('title') ||
+            el.textContent ||
+            ''
+          ).trim();
+          const hasLabelledBy = Boolean(el.getAttribute('aria-labelledby'));
+          if (!accessibleName && !hasLabelledBy) {
+            unlabeledControls.push({ tag: el.tagName, className: String(el.className || '').slice(0, 60) });
+          }
+        }
+        const imagesWithoutAlt = [];
+        for (const img of document.querySelectorAll('img')) {
+          const rect = img.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) continue;
+          if (!img.hasAttribute('alt')) {
+            imagesWithoutAlt.push(img.getAttribute('src') || 'unknown-img');
+          }
+        }
+        const storageDump = [
+          ...Object.keys(localStorage).map((k) => k + '=' + localStorage.getItem(k)),
+          ...Object.keys(sessionStorage).map((k) => k + '=' + sessionStorage.getItem(k)),
+        ].join('\\n');
+        const secretLeak = /BEGIN (RSA |EC |)PRIVATE KEY|GOVSHIELD_ATTESTATION_KEY|verify-prod-attestation-key|verify-prod-metrics-token/i.test(
+          storageDump + '\\n' + (document.body.innerText || ''),
+        );
+        let bnSmallButtons = 0;
+        if (lang === 'bn') {
+          for (const btn of document.querySelectorAll('button')) {
+            const rect = btn.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) continue;
+            const cs = getComputedStyle(btn);
+            const fs = parseFloat(cs.fontSize);
+            if (fs < 11.9) bnSmallButtons++;
+          }
+        }
+        const bodyText = (document.body.innerText || '').toLowerCase();
+        const hasAuthPrompt = /sign in|authenticate|sovereign|login|access|identity|google|email/i.test(bodyText);
+        return {
+          lang,
+          title,
+          unlabeledControls,
+          imagesWithoutAlt,
+          secretLeak,
+          bnSmallButtons,
+          hasAuthPrompt,
+        };
+      })()`);
+
+      if (!audit.title) {
+        throw new Error(`Missing document <title> on ${route}`);
+      }
+      if (route === '/bn' && audit.lang !== 'bn') {
+        throw new Error(`Expected <html lang="bn"> on /bn, got "${audit.lang}"`);
+      }
+      if (route !== '/bn' && !audit.lang) {
+        throw new Error(`Missing <html lang> attribute on ${route}`);
+      }
+      if (audit.unlabeledControls.length > 0) {
+        throw new Error(
+          `WCAG 4.1.2 violation on ${route}: unlabeled visible controls: ${JSON.stringify(audit.unlabeledControls.slice(0, 5))}`,
+        );
+      }
+      if (audit.imagesWithoutAlt.length > 0) {
+        throw new Error(
+          `WCAG 1.1.1 violation on ${route}: visible <img> missing alt attribute: ${JSON.stringify(audit.imagesWithoutAlt.slice(0, 5))}`,
+        );
+      }
+      if (audit.secretLeak) {
+        throw new Error(`Secret/credential exposure detected in live browser DOM/storage on ${route}`);
+      }
+      if (route === '/bn' && audit.bnSmallButtons > 0) {
+        throw new Error(`UI-UX-01 Bengali legibility violation on /bn: ${audit.bnSmallButtons} buttons < 12px`);
+      }
+      if (route === '/console' && !audit.hasAuthPrompt) {
+        throw new Error('Unauthenticated /console did not render an authentication gate prompt');
+      }
+      a11yAuditedRoutes++;
+    }
+
+    // Keyboard Tab focus progression check on /en
+    await navigateAndCheck({ route: '/en', width: 1440, height: 900, theme: 'dark' });
+    await cdp.send(
+      'Input.dispatchKeyEvent',
+      { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 },
+      sessionId,
+    );
+    await cdp.send(
+      'Input.dispatchKeyEvent',
+      { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 },
+      sessionId,
+    );
+    await sleep(100);
+    const activeEl = await evalJs(`(() => {
+      const el = document.activeElement;
+      return { tag: el ? el.tagName : 'NONE', isBody: el === document.body };
+    })()`);
+    if (activeEl.isBody || activeEl.tag === 'NONE') {
+      throw new Error(`Keyboard Tab navigation on /en did not move focus to an interactive element (active=${activeEl.tag})`);
+    }
+
     console.log(
-      `[PASS] Real Headless Chromium Verification (${checkCount} viewport/route/theme renders + mobile dialog Escape test — 0 overflow, 0 JS exceptions, 0 <16px mobile inputs)`,
+      `[PASS] Real Headless Chromium Verification (${checkCount} viewport/route/theme renders + ${a11yAuditedRoutes} live WCAG 2.2 AA/Bengali/security DOM audits + keyboard Tab & mobile dialog Escape tests — 0 overflow, 0 JS exceptions, 0 a11y/secret violations)`,
     );
   } finally {
     cdp.close();

@@ -74,8 +74,9 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
       setRequests(reqs);
       setPlaybooks(pbs);
       setAssets(asts);
-      if (pbs.length > 0 && !pbs.some((p) => p.id === selectedPlaybookId)) {
-        setSelectedPlaybookId(pbs[0].id);
+      if (pbs.length > 0 && !pbs.some((p) => p.id === selectedPlaybookId && p.status === 'ACTIVE')) {
+        const activePb = pbs.find((p) => p.status === 'ACTIVE');
+        setSelectedPlaybookId(activePb ? activePb.id : pbs[0].id);
       }
       if (asts.length > 0 && !asts.some((a) => a.id === selectedAssetId)) {
         setSelectedAssetId(asts[0].id);
@@ -144,6 +145,14 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
         bn
           ? 'নতুন অনুমোদনের অনুরোধের জন্য একটি SOAR প্লেবুক এবং একটি যাচাইকৃত অ্যাসেট প্রয়োজন।'
           : 'Select both a SOAR playbook and a registered target asset before submitting.',
+      );
+      return;
+    }
+    if (pb.status !== 'ACTIVE') {
+      setErrorMsg(
+        bn
+          ? `কেবল ACTIVE SOAR প্লেবুকের জন্য অনুমোদন টিকিট তৈরি করা যায় (বর্তমান অবস্থা: ${pb.status})। আগে SOAR Playbooks থেকে এটি সক্রিয় করুন।`
+          : `Approval tickets and dry-runs require an ACTIVE SOAR playbook (current status: ${pb.status}). Activate the playbook in SOAR Playbooks first.`,
       );
       return;
     }

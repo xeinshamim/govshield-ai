@@ -199,6 +199,27 @@ export const PortalWorkspaceBanner: React.FC<PortalWorkspaceBannerProps> = ({
       ];
     }
 
+    const allPillars = summary?.healthPillars || [];
+    const degradedPillars = allPillars.filter(
+      (p) => p.status === 'DEGRADED' || p.status === 'FAILING',
+    );
+    const unconfiguredPillars = allPillars.filter((p) => p.status === 'NOT_CONFIGURED');
+    const healthHelper = summary
+      ? degradedPillars.length === 0 && unconfiguredPillars.length === 0
+        ? bn
+          ? '৪/৪ পিলার সুস্থ'
+          : '4/4 pillars healthy'
+        : degradedPillars.length > 0 && unconfiguredPillars.length > 0
+          ? `${degradedPillars.length} ${bn ? 'দুর্বল' : 'degraded'} · ${unconfiguredPillars.length} ${bn ? 'অকনফিগার্ড' : 'not configured'}`
+          : degradedPillars.length > 0
+            ? `${degradedPillars.length}/4 ${bn ? 'পিলার দুর্বল' : 'degraded'}: ${degradedPillars
+                .map((p) => p.label.split(' ')[0])
+                .join(', ')}`
+            : `${unconfiguredPillars.length}/4 ${bn ? 'অকনফিগার্ড' : 'not configured'}: ${unconfiguredPillars
+                .map((p) => p.label.split(' ')[0])
+                .join(', ')}`
+      : undefined;
+
     return [
       {
         label: bn ? 'প্ল্যাটফর্ম হেলথ স্কোর' : 'Platform Health Score',
@@ -206,16 +227,28 @@ export const PortalWorkspaceBanner: React.FC<PortalWorkspaceBannerProps> = ({
         tone:
           summary && summary.overallHealthScore >= 75
             ? ('nominal' as const)
-            : summary && summary.overallHealthScore >= 50
-              ? ('warning' as const)
-              : ('default' as const),
+            : summary && degradedPillars.length > 0
+              ? ('critical' as const)
+              : summary
+                ? ('warning' as const)
+                : ('default' as const),
+        helper: healthHelper,
       },
       {
         label: bn ? 'গড় কমপ্লায়েন্স স্কোর' : 'Avg Compliance Score',
-        value: summary ? `${summary.sector.avgComplianceScore}%` : null,
+        value:
+          summary && summary.sector.complianceProfiles > 0
+            ? `${summary.sector.avgComplianceScore}%`
+            : summary
+              ? 'NOT_CONFIGURED'
+              : null,
         tone: 'default' as const,
         helper: summary
-          ? `${summary.sector.verifiedComplianceProfiles}/${summary.sector.complianceProfiles} ${bn ? 'যাচাইকৃত' : 'verified'}`
+          ? summary.sector.complianceProfiles === 0
+            ? bn
+              ? '০/০ প্রোফাইল (অকনফিগার্ড)'
+              : '0/0 profiles (not configured)'
+            : `${summary.sector.verifiedComplianceProfiles}/${summary.sector.complianceProfiles} ${bn ? 'যাচাইকৃত' : 'verified'}`
           : undefined,
       },
       {
@@ -224,15 +257,29 @@ export const PortalWorkspaceBanner: React.FC<PortalWorkspaceBannerProps> = ({
           ? `${summary.sector.pqcReadyOrHybridAssets}/${summary.sector.pqcInventoriedAssets}`
           : null,
         tone: 'default' as const,
+        helper: summary
+          ? summary.sector.pqcInventoriedAssets === 0
+            ? bn
+              ? 'অকনফিগার্ড (০/০)'
+              : 'Not configured (0/0)'
+            : undefined
+          : undefined,
       },
       {
         label: bn ? 'যাচাইকৃত ব্যাকআপ ও DR' : 'Verified Backups & DR',
         value: summary
           ? `${summary.resilience.verifiedBackups}/${summary.resilience.totalBackups}`
           : null,
-        tone: 'nominal' as const,
+        tone:
+          summary && summary.resilience.verifiedBackups > 0
+            ? ('nominal' as const)
+            : ('default' as const),
         helper: summary
-          ? `${summary.resilience.passedRestoreDrills}/${summary.resilience.totalRestoreDrills} DR`
+          ? summary.resilience.totalBackups === 0 && summary.resilience.totalRestoreDrills === 0
+            ? bn
+              ? 'অকনফিগার্ড (০/০ DR)'
+              : 'Not configured (0/0 DR)'
+            : `${summary.resilience.passedRestoreDrills}/${summary.resilience.totalRestoreDrills} DR`
           : undefined,
       },
     ];

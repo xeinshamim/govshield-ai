@@ -1018,6 +1018,8 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                 <input
                   type="text"
                   required
+                  minLength={2}
+                  maxLength={160}
                   value={otFacility}
                   onChange={(e) => setOtFacility(e.target.value)}
                   className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
@@ -1078,6 +1080,8 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                 <input
                   type="text"
                   required
+                  minLength={3}
+                  maxLength={64}
                   value={otSourceIp}
                   onChange={(e) => setOtSourceIp(e.target.value)}
                   className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
@@ -1088,6 +1092,8 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                 <input
                   type="text"
                   required
+                  minLength={2}
+                  maxLength={120}
                   value={otDestPlc}
                   onChange={(e) => setOtDestPlc(e.target.value)}
                   className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
@@ -1101,6 +1107,8 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                 <input
                   type="text"
                   required
+                  minLength={2}
+                  maxLength={80}
                   value={otMetricLabel}
                   onChange={(e) => setOtMetricLabel(e.target.value)}
                   className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
@@ -1111,6 +1119,8 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                 <input
                   type="text"
                   required
+                  minLength={1}
+                  maxLength={80}
                   value={otMetricValue}
                   onChange={(e) => setOtMetricValue(e.target.value)}
                   className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"

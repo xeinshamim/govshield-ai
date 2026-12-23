@@ -32,6 +32,16 @@ import {
   VulnStatus,
 } from '../shared/threatVulnSchema';
 import { SiemProvenance, SiemSeverity } from '../shared/siemSchema';
+import {
+  hasAuthoritativePatchEvidence,
+  PatchVerificationEvidence,
+  PatchVerificationMethod,
+  sha256HexBrowser,
+  validatePatchVerificationEvidence,
+} from '../shared/patchVerificationPolicy';
+
+export { hasAuthoritativePatchEvidence, sha256HexBrowser, validatePatchVerificationEvidence };
+export type { PatchVerificationEvidence, PatchVerificationMethod };
 
 export interface ThreatFeedRecord {
   id: string;
@@ -179,8 +189,16 @@ async function parseApiError(res: Response): Promise<string> {
       title?: string;
       fieldErrors?: Record<string, string>;
     };
-    const fieldMsg = body.fieldErrors ? Object.values(body.fieldErrors).join('; ') : '';
-    return body.detail || body.error || fieldMsg || body.title || `HTTP ${res.status}`;
+    const fieldMsg = body.fieldErrors
+      ? Object.entries(body.fieldErrors)
+          .map(([k, v]) => `${k}: ${v}`)
+          .join('; ')
+      : '';
+    const base = body.detail || body.error || body.title || '';
+    if (base && fieldMsg && !base.includes(fieldMsg)) {
+      return `${base} (${fieldMsg})`;
+    }
+    return base || fieldMsg || `HTTP ${res.status}`;
   } catch {
     return `HTTP ${res.status}`;
   }
@@ -693,8 +711,8 @@ export async function createScoredVulnerability(input: {
   remediationNotes: string;
   actorRole: string;
 }): Promise<{ vulnId: string; riskScore: number; priorityTier: VulnPriorityTier }> {
-  const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error('Signed-in session required.');
+  const uid = await requireVerifiedAuthUid();
+  if (!uid) throw new Error('Verified signed-in session required.');
 
   const cleanCve = input.cveId.trim().toUpperCase();
   const scoreRes = await authFetch('/api/v1/vulnerabilities/score-risk', {
@@ -778,10 +796,11 @@ export async function updateVulnerabilityWorkflow(input: {
   nextStatus: VulnStatus;
   remediationNotes: string;
   riskAcceptanceReason?: string;
+  patchVerificationEvidence?: PatchVerificationEvidence;
   actorRole: string;
 }): Promise<void> {
-  const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error('Signed-in session required.');
+  const uid = await requireVerifiedAuthUid();
+  if (!uid) throw new Error('Verified signed-in session required.');
 
   const path = `tenants/${input.tenantId}/vulnerabilities/${input.vuln.id}`;
   if (input.nextStatus === 'RISK_ACCEPTED') {
@@ -812,10 +831,27 @@ export async function updateVulnerabilityWorkflow(input: {
     return;
   }
 
+  let persistedNotes = input.remediationNotes.trim().slice(0, 500);
+  let auditAction = 'vuln.status_updated';
+  let auditSummary = `Updated ${input.vuln.cveId} status ${input.vuln.status} -> ${input.nextStatus}`;
+
+  if (input.nextStatus === 'PATCH_VERIFIED') {
+    const check = validatePatchVerificationEvidence(input.patchVerificationEvidence);
+    if (!check.valid || !check.formattedProof) {
+      throw new Error(
+        check.reason ||
+          'PATCH_VERIFIED requires authoritative verification evidence (method, reference, and 64-hex SHA-256 digest).',
+      );
+    }
+    persistedNotes = check.formattedProof;
+    auditAction = 'vuln.patch_verified';
+    auditSummary = `Verified patch for ${input.vuln.cveId} (${input.vuln.assetIdentifier}) via ${input.patchVerificationEvidence!.verificationMethod} ref=${input.patchVerificationEvidence!.evidenceRef} sha256=${input.patchVerificationEvidence!.evidenceDigestSha256.slice(0, 16)}`;
+  }
+
   try {
     await updateDoc(doc(db, 'tenants', input.tenantId, 'vulnerabilities', input.vuln.id), {
       status: input.nextStatus,
-      remediationNotes: input.remediationNotes.trim().slice(0, 500),
+      remediationNotes: persistedNotes,
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
@@ -825,11 +861,11 @@ export async function updateVulnerabilityWorkflow(input: {
   await appendAuditEvent({
     tenantId: input.tenantId,
     actorRole: input.actorRole,
-    action: 'vuln.status_updated',
+    action: auditAction,
     targetType: 'vulnerability',
     targetId: input.vuln.id,
     decision: 'ALLOW',
-    summary: `Updated ${input.vuln.cveId} status ${input.vuln.status} -> ${input.nextStatus}`.slice(0, 390),
+    summary: auditSummary.slice(0, 390),
   });
 }
 

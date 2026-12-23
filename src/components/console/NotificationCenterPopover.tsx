@@ -46,14 +46,14 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
 
   useEffect(() => {
     if (!open) return;
-    const onClickOutside = (e: MouseEvent) => {
+    const onPointerOutside = (e: PointerEvent) => {
       if (panelRef.current && !panelRef.current.contains(e.target as Node)) {
         onClose();
       }
     };
-    document.addEventListener('mousedown', onClickOutside);
+    document.addEventListener('pointerdown', onPointerOutside);
     return () => {
-      document.removeEventListener('mousedown', onClickOutside);
+      document.removeEventListener('pointerdown', onPointerOutside);
     };
   }, [open, onClose, panelRef]);
 
@@ -181,6 +181,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
             </button>
             <button
               type="button"
+              data-autofocus="true"
               onClick={onClose}
               aria-label={bn ? 'বন্ধ করুন' : 'Close notifications'}
               className="min-h-[40px] min-w-[40px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"

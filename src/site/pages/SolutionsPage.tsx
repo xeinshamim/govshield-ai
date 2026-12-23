@@ -190,8 +190,8 @@ export const SolutionsPage: React.FC<SolutionsPageProps> = ({ locale, onNavigate
               </h3>
               <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
                 {bn
-                  ? 'লিখিত অনুমোদন ও নির্ধারিত স্কোপের ভিত্তিতে অন-সাইট ইনস্টলেশন, সিন্থেটিক ডিফেনসিভ টেলিমেট্রি পরীক্ষা এবং যৌথ ইনসিডেন্ট-রেসপন্স ড্রিল সম্পন্ন হয়।'
-                  : 'Conducted strictly under written authorization and approved deployment scope with controlled on-site setup, synthetic defensive telemetry testing, and joint IR validation.'}
+                  ? 'লিখিত অনুমোদন ও নির্ধারিত স্কোপের ভিত্তিতে অন-সাইট ইনস্টলেশন, এজেন্সি-হোস্টেড স্যান্ডবক্সে বাস্তব এন্ডপয়েন্ট টেলিমেট্রি ভ্যালিডেশন এবং যৌথ ইনসিডেন্ট-রেসপন্স ড্রিল সম্পন্ন হয়।'
+                  : 'Conducted strictly under written authorization and approved deployment scope with controlled on-site setup, agency-hosted sandbox validation using real endpoint telemetry, and joint IR validation.'}
               </p>
             </div>
           </div>

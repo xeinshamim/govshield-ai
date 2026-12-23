@@ -210,30 +210,52 @@ export const CommandExecutiveHeader: React.FC<CommandExecutiveHeaderProps> = ({
           value={summary ? `${summary.overallHealthScore}%` : null}
           sourceLabel={sourceTag}
           unavailableLabel={unavailableLabel}
-          tone={
-            summary && summary.overallHealthScore >= 75
-              ? 'nominal'
-              : summary && summary.overallHealthScore >= 50
-                ? 'warning'
-                : 'default'
-          }
-          helper={
-            summary
-              ? `${summary.soc.openIncidents} ${bn ? 'ইনসিডেন্ট' : 'incidents'}`
-              : undefined
-          }
+          tone={(() => {
+            if (!summary) return 'default';
+            if (summary.overallHealthScore >= 75) return 'nominal';
+            const hasDegraded = (summary.healthPillars ?? []).some(
+              (p) => p.status === 'DEGRADED' || p.status === 'FAILING',
+            );
+            return hasDegraded ? 'critical' : 'warning';
+          })()}
+          helper={(() => {
+            if (!summary) return undefined;
+            const pillars = summary.healthPillars ?? [];
+            const degradedCount = pillars.filter(
+              (p) => p.status === 'DEGRADED' || p.status === 'FAILING',
+            ).length;
+            const unconfiguredCount = pillars.filter((p) => p.status === 'NOT_CONFIGURED').length;
+            if (degradedCount > 0 && unconfiguredCount > 0) {
+              return `${degradedCount} ${bn ? 'দুর্বল' : 'degraded'} · ${unconfiguredCount} ${bn ? 'অকনফিগার্ড' : 'not configured'}`;
+            }
+            if (degradedCount > 0) {
+              return `${degradedCount}/4 ${bn ? 'পিলার দুর্বল' : 'pillars degraded'}`;
+            }
+            if (unconfiguredCount > 0) {
+              return `${unconfiguredCount}/4 ${bn ? 'অকনফিগার্ড' : 'pillars not configured'}`;
+            }
+            return `${summary.soc.openIncidents} ${bn ? 'ইনসিডেন্ট' : 'incidents'}`;
+          })()}
         />
         <MetricTile
           label={bn ? 'WORM অডিট লেজার' : 'WORM Audit Ledger'}
-          value={summary ? summary.soc.auditChainStatus : null}
+          value={
+            summary
+              ? summary.soc.auditEventsCount === 0
+                ? 'UNVERIFIED'
+                : summary.soc.auditChainStatus
+              : null
+          }
           sourceLabel={sourceTag}
           unavailableLabel={unavailableLabel}
           tone={
-            summary?.soc.auditChainStatus === 'VERIFIED'
-              ? 'nominal'
-              : summary?.soc.auditChainStatus === 'TAMPER_DETECTED'
-                ? 'critical'
-                : 'default'
+            summary?.soc.auditEventsCount === 0
+              ? 'warning'
+              : summary?.soc.auditChainStatus === 'VERIFIED'
+                ? 'nominal'
+                : summary?.soc.auditChainStatus === 'TAMPER_DETECTED'
+                  ? 'critical'
+                  : 'default'
           }
           helper={
             summary
@@ -250,10 +272,16 @@ export const CommandExecutiveHeader: React.FC<CommandExecutiveHeaderProps> = ({
           }
           sourceLabel={sourceTag}
           unavailableLabel={unavailableLabel}
-          tone="nominal"
+          tone={
+            summary && summary.resilience.verifiedBackups > 0 ? 'nominal' : 'default'
+          }
           helper={
             summary
-              ? `${summary.resilience.passedRestoreDrills}/${summary.resilience.totalRestoreDrills} DR`
+              ? summary.resilience.totalBackups === 0 && summary.resilience.totalRestoreDrills === 0
+                ? bn
+                  ? 'অকনফিগার্ড (০/০ DR)'
+                  : 'Not configured (0/0 DR)'
+                : `${summary.resilience.passedRestoreDrills}/${summary.resilience.totalRestoreDrills} DR`
               : undefined
           }
         />

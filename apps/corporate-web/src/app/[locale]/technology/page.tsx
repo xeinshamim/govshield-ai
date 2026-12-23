@@ -149,8 +149,8 @@ export default async function TechnologyPage({ params }: PageProps) {
             </h2>
             <p className="text-sm text-[var(--text-secondary)] max-w-[65ch] text-pretty">
               {bn
-                ? 'নিচের মানগুলো আমাদের আনুষ্ঠানিক ইঞ্জিনিয়ারিং গ্রহণযোগ্যতা লক্ষ্যমাত্রা—যেগুলো ডকুমেন্টেড হার্ডওয়্যার ও সিন্থেটিক ডেটাসেটে বেঞ্চমার্ক করে প্রমাণিত হলেই কেবল অর্জিত হিসেবে প্রকাশিত হবে।'
-                : 'The figures below represent formal engineering acceptance targets to be measured on documented hardware with synthetic datasets before release—never reported as achieved prior to verification.'}
+                ? 'নিচের মানগুলো আমাদের আনুষ্ঠানিক ইঞ্জিনিয়ারিং গ্রহণযোগ্যতা লক্ষ্যমাত্রা—যেগুলো ডকুমেন্টেড অন-প্রেমিস হার্ডওয়্যারে এজেন্সি-হোস্টেড স্যান্ডবক্স বা অনুমোদিত পাইলটের বাস্তব এন্ডপয়েন্ট টেলিমেট্রিতে পরিমাপ করে প্রমাণিত হলেই কেবল অর্জিত হিসেবে প্রকাশিত হবে।'
+                : 'The figures below represent formal engineering acceptance targets to be measured on documented on-premises hardware during agency-hosted sandbox or pilot deployments using real endpoint telemetry—never reported as achieved prior to verification.'}
             </p>
           </div>
 

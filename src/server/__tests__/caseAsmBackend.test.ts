@@ -3,6 +3,7 @@ import http from 'node:http';
 import test from 'node:test';
 import express from 'express';
 import { caseAsmService } from '../caseAsmService.ts';
+import { resolveOsvFixedVersionForComponent } from '../liveOpsService.ts';
 import { v1Router } from '../v1Router.ts';
 
 test('Security Case Management: lifecycle state machine, linked alerts, timeline tracking & WORM dossier sealing', async () => {
@@ -260,3 +261,34 @@ test('Case, ASM & AI Governance API Security Gates: fail closed with 401 RFC9457
     );
   }
 });
+
+test('SBOM OSV Fixed-Version Matcher: matches target package and semver branch instead of trailing unrelated package', () => {
+  const affected = [
+    {
+      package: { name: 'launch-editor', ecosystem: 'npm' },
+      ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '2.14.2' }] }],
+    },
+    {
+      package: { name: 'vite', ecosystem: 'npm' },
+      ranges: [{ type: 'SEMVER', events: [{ introduced: '8.3.0' }, { fixed: '8.3.3' }] }],
+    },
+    {
+      package: { name: 'vite', ecosystem: 'npm' },
+      ranges: [{ type: 'SEMVER', events: [{ introduced: '8.0.0' }, { fixed: '8.1.6' }] }],
+    },
+    {
+      package: { name: 'vite-plus', ecosystem: 'npm' },
+      ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '1.1.0' }] }],
+    },
+  ];
+
+  assert.equal(
+    resolveOsvFixedVersionForComponent(affected, { name: 'vite', ecosystem: 'npm', version: '8.3.0' }),
+    '8.3.3',
+  );
+  assert.equal(
+    resolveOsvFixedVersionForComponent(affected, { name: 'vite', ecosystem: 'npm', version: '8.0.2' }),
+    '8.1.6',
+  );
+});
+

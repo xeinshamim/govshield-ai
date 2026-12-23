@@ -114,7 +114,7 @@ export const CORPORATE_PRODUCTS: ProductSpec[] = [
     verifiedCapabilities: [
       { bn: 'Sigma YAML রুল এডিটর ও MITRE ATT&CK ট্যাকটিক/টেকনিক ট্যাগিং', en: 'Sigma YAML rule editor with MITRE ATT&CK tactic and technique mapping' },
       { bn: 'রুলের ভার্সন হিস্ট্রি, ড্রাফট → রিভিউ → অনুমোদিত → পাবলিশড স্টেট মেশিন', en: 'Versioned rule lifecycle enforcing Draft → Review → Approved → Published states' },
-      { bn: 'সিন্থেটিক লগ ডেটাসেটে প্রি-পাবলিশ টেস্ট ভ্যালিডেশন', en: 'Pre-deployment rule validation against sample and synthetic event payloads' },
+      { bn: 'অনুমোদিত টেলিমেট্রি রিপ্লে ইভেন্টে প্রি-পাবলিশ টেস্ট ভ্যালিডেশন', en: 'Pre-deployment rule validation against captured agency telemetry replay payloads' },
       { bn: 'সেপারেশন অব ডিউটিজ — লেখক নিজের রুল এককভাবে পাবলিশ করতে পারেন না', en: 'Separation of duties preventing authors from self-approving production rules' },
     ],
     plannedCapabilities: [

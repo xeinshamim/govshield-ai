@@ -46,6 +46,7 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
   const loadOt = async (tid: string) => {
     if (!tid) return;
     setLoading(true);
+    setErrorMsg(null);
     try {
       const [assetList, obsList] = await Promise.all([
         listDigitalAssets(tid),
@@ -53,9 +54,9 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
       ]);
       setAssets(assetList);
       setObservations(obsList);
-      if (assetList.length > 0 && !selectedAssetId) {
-        setSelectedAssetId(assetList[0].id);
-      }
+      setSelectedAssetId((prev) =>
+        assetList.length > 0 && assetList.some((a) => a.id === prev) ? prev : (assetList[0]?.id ?? ''),
+      );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to load passive OT observations.');
     } finally {
@@ -64,12 +65,33 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
   };
 
   useEffect(() => {
+    setSelectedAssetId('');
+    setInterlockProof(null);
+    setActionMsg(null);
     void loadOt(tenantId);
   }, [tenantId]);
 
   const handleRecordPassive = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!tenantId) return;
+    const trimmedFacility = facilityName.trim();
+    const trimmedMetric = metricValue.trim();
+    if (trimmedFacility.length < 2) {
+      setErrorMsg(
+        bn
+          ? 'ফ্যাসিলিটির নাম কমপক্ষে ২ অক্ষরের হতে হবে।'
+          : 'Facility name must be at least 2 characters.',
+      );
+      return;
+    }
+    if (trimmedMetric.length < 1) {
+      setErrorMsg(
+        bn
+          ? 'সেন্সর মেট্রিক মান প্রদান করা আবশ্যক।'
+          : 'Observed sensor metric value is required.',
+      );
+      return;
+    }
     setRecording(true);
     setErrorMsg(null);
     setActionMsg(null);
@@ -79,7 +101,7 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
         ? { id: selectedAsset.id, canonicalIdentifier: selectedAsset.canonicalIdentifier }
         : await ensureCandidateAsset({
             tenantId,
-            organizationName: facilityName.trim().length >= 2 ? facilityName.trim() : 'PGCB 230kV National Grid Substation',
+            organizationName: trimmedFacility.slice(0, 160),
             categoryCode: 'power_energy',
             assetType: 'org_infrastructure',
             identifier: 'scada-pgcb-01.energy.bd',
@@ -97,14 +119,14 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
         tenantId,
         targetAssetId: resolvedAsset.id,
         targetAssetIdentifier: resolvedAsset.canonicalIdentifier,
-        facilityName,
+        facilityName: trimmedFacility.slice(0, 160),
         protocol,
         tapMode,
         observedFrameAction: frameAction,
         sourceIp: '10.44.12.8',
         destinationPlc: 'PLC-230KV-BAY-02',
         metricLabel: 'Grid Frequency / Bus Voltage',
-        metricValue,
+        metricValue: trimmedMetric.slice(0, 80),
         activePollingRequested: false,
         allowActiveWriteCommand: false,
         passiveOnlyEnforced: true,
@@ -123,13 +145,18 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
   const handleTestActiveWriteInterlock = async () => {
     if (!tenantId) return;
     setInterlockProof(null);
+    setErrorMsg(null);
     const activeAsset = assets.find((a) => a.id === selectedAssetId) || assets[0];
+    const safeFacility =
+      facilityName.trim().length >= 2
+        ? facilityName.trim().slice(0, 160)
+        : 'PGCB 230kV National Grid Substation';
     try {
       await recordOtPassiveObservation({
         tenantId,
         targetAssetId: activeAsset?.id || 'ot-substation-01',
         targetAssetIdentifier: activeAsset?.canonicalIdentifier || 'plc-breaker-coil-01',
-        facilityName,
+        facilityName: safeFacility,
         protocol: 'MODBUS_TCP',
         tapMode,
         observedFrameAction: 'UNAUTHORIZED_WRITE_OBSERVED',
@@ -142,9 +169,12 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
         passiveOnlyEnforced: true,
       });
     } catch (err) {
-      setInterlockProof(
-        `FAIL-CLOSED INTERLOCK VERIFIED (HTTP 403): ${err instanceof Error ? err.message : 'Blocked active ICS write'}`,
-      );
+      const msg = err instanceof Error ? err.message : 'Blocked active ICS write';
+      if (msg.includes('Safety Policy Denied') || msg.includes('Interlock')) {
+        setInterlockProof(`FAIL-CLOSED INTERLOCK VERIFIED (HTTP 403): ${msg}`);
+      } else {
+        setErrorMsg(msg);
+      }
     }
   };
 
@@ -249,6 +279,9 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
           <input
             aria-label={bn ? 'ফ্যাসিলিটি নাম' : 'Facility Name'}
             type="text"
+            required
+            minLength={2}
+            maxLength={160}
             value={facilityName}
             onChange={(e) => setFacilityName(e.target.value)}
             placeholder="Facility Name"
@@ -291,6 +324,9 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
           <input
             aria-label={bn ? 'সেন্সর মেট্রিক মান' : 'Observed Sensor Metric'}
             type="text"
+            required
+            minLength={1}
+            maxLength={80}
             value={metricValue}
             onChange={(e) => setMetricValue(e.target.value)}
             placeholder="Observed Sensor Metric"

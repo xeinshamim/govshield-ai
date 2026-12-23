@@ -30,12 +30,14 @@ import {
   listAiInvocations,
   listAccessibleTenants,
   listAuditEvents,
+  listRawAuditEvents,
   listTenantMemberships,
   listTenantOrganizations,
   OrganizationRecord,
   OrgType,
   OrgVerificationStatus,
   PlatformReadinessResponse,
+  recordWormTamperIncident,
   reviewAiInvocation,
   TenantMembershipRecord,
   TenantRecord,
@@ -44,6 +46,7 @@ import {
   upsertTenantMembership,
   VerifiedSessionResponse,
   verifyTenantAuditChain,
+  reconcileTenantAuditChain,
 } from '../../lib/foundationStore';
 import { fetchLiveRuntimeStack, LiveRuntimeStackResult } from '../../lib/liveOpsClient';
 import { auth, requireVerifiedAuthUid } from '../../lib/firebase';
@@ -96,6 +99,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [copiedSessionUid, setCopiedSessionUid] = useState(false);
+  const [copiedForensicDiffSeq, setCopiedForensicDiffSeq] = useState<number | null>(null);
 
   const [sessionInfo, setSessionInfo] = useState<VerifiedSessionResponse | null>(null);
   const [readiness, setReadiness] = useState<PlatformReadinessResponse | null>(null);
@@ -501,11 +505,69 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
     if (!activeTenantId) return;
     setBusyAction('verify_audit');
     setErrorBanner(null);
+    setSuccessBanner(null);
     try {
-      const result = await verifyTenantAuditChain(activeTenantId, auditEvents);
+      // Send complete raw Firestore events so the server verifier inspects all forks & digests
+      const rawEvents = await listRawAuditEvents(activeTenantId);
+      const result = await verifyTenantAuditChain(activeTenantId, rawEvents);
       setAuditVerify(result);
     } catch (err: unknown) {
       setErrorBanner(err instanceof Error ? err.message : 'Audit chain verification failed.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleReconcileAuditChain = async () => {
+    if (!activeTenantId) return;
+    setBusyAction('reconcile_audit');
+    setErrorBanner(null);
+    setSuccessBanner(null);
+    try {
+      const result = await reconcileTenantAuditChain(activeTenantId);
+      setAuditVerify(result);
+      const freshEvents = await listAuditEvents(activeTenantId);
+      setAuditEvents(freshEvents);
+      if (result.status === 'VERIFIED') {
+        setSuccessBanner(
+          bn
+            ? 'অরফান ডুপ্লিকেট ফর্ক বাদ দিয়ে অডিট চেইন সার্ভার-কর্তৃক যাচাইকৃত হয়েছে।'
+            : 'Duplicate concurrent fork branches resolved and chain strictly verified by server.',
+        );
+      } else {
+        setErrorBanner(
+          bn
+            ? `সতর্কতা: ${result.brokenSequences.length}টি অখণ্ডতা লঙ্ঘন এখনো বিদ্যমান। WORM নীতি অনুযায়ী কোনো ঐতিহাসিক এন্ট্রি পরিবর্তন বা গোপন করা হয়নি।`
+            : `Strict verification failed closed: ${result.brokenSequences.length} integrity violation(s) remain. Historical WORM rows are preserved untouched.`,
+        );
+      }
+    } catch (err: unknown) {
+      setErrorBanner(err instanceof Error ? err.message : 'Audit chain reconciliation failed.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleRecordTamperIncident = async () => {
+    if (!activeTenantId || !sessionInfo || !auditVerify || auditVerify.status !== 'TAMPER_DETECTED') return;
+    setBusyAction('record_tamper_incident');
+    setErrorBanner(null);
+    setSuccessBanner(null);
+    try {
+      const recorded = await recordWormTamperIncident({
+        tenantId: activeTenantId,
+        actorRole: sessionInfo.identity.roles[0] || 'AUDITOR',
+        verifyResult: auditVerify,
+      });
+      const freshEvents = await listAuditEvents(activeTenantId);
+      setAuditEvents(freshEvents);
+      setSuccessBanner(
+        bn
+          ? `WORM নীতি অনুযায়ী অপরিবর্তনীয় ফরেনসিক ইনসিডেন্ট এন্ট্রি #${recorded.sequence} যুক্ত হয়েছে (ঐতিহাসিক এন্ট্রি অপরিবর্তিত)।`
+          : `Appended immutable WORM tamper incident entry #${recorded.sequence} with forensic snapshot digest (historical rows preserved untouched).`,
+      );
+    } catch (err: unknown) {
+      setErrorBanner(err instanceof Error ? err.message : 'Failed to append WORM tamper incident.');
     } finally {
       setBusyAction(null);
     }
@@ -1237,28 +1299,72 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={busyAction === 'verify_audit' || auditEvents.length === 0}
-                  onClick={() => void handleRunAuditVerification()}
-                  className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer shrink-0"
-                >
-                  <ShieldCheck className="h-4 w-4" />
-                  <span>
-                    {busyAction === 'verify_audit'
-                      ? bn
-                        ? 'সার্ভারে যাচাই হচ্ছে...'
-                        : 'Verifying on Server...'
-                      : bn
-                        ? 'SHA-256 চেইন যাচাই করুন'
-                        : 'Verify SHA-256 Chain'}
-                  </span>
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busyAction === 'verify_audit' || auditEvents.length === 0}
+                    onClick={() => void handleRunAuditVerification()}
+                    className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer shrink-0"
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    <span>
+                      {busyAction === 'verify_audit'
+                        ? bn
+                          ? 'সার্ভারে যাচাই হচ্ছে...'
+                          : 'Verifying on Server...'
+                        : bn
+                          ? 'SHA-256 চেইন যাচাই করুন'
+                          : 'Verify SHA-256 Chain'}
+                    </span>
+                  </button>
+
+                  {auditVerify?.status === 'TAMPER_DETECTED' && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busyAction === 'record_tamper_incident'}
+                        onClick={() => void handleRecordTamperIncident()}
+                        className="inline-flex items-center gap-2 rounded-md bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] px-3.5 py-2 text-xs font-semibold text-[var(--status-danger)] hover:opacity-90 disabled:opacity-50 cursor-pointer shrink-0"
+                      >
+                        <AlertTriangle className="h-4 w-4" />
+                        <span>
+                          {busyAction === 'record_tamper_incident'
+                            ? bn
+                              ? 'ইনসিডেন্ট লগ হচ্ছে...'
+                              : 'Logging Incident...'
+                            : bn
+                              ? 'WORM ট্যাম্পার ইনসিডেন্ট লগ করুন'
+                              : 'Log WORM Tamper Incident'}
+                        </span>
+                      </button>
+
+                      {(auditVerify.orphanedDuplicatesCount ?? 0) > 0 && (
+                        <button
+                          type="button"
+                          disabled={busyAction === 'reconcile_audit'}
+                          onClick={() => void handleReconcileAuditChain()}
+                          className="inline-flex items-center gap-2 rounded-md bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] px-3.5 py-2 text-xs font-semibold text-[var(--status-warning)] hover:bg-[var(--surface-hover)] disabled:opacity-50 cursor-pointer shrink-0"
+                        >
+                          <RefreshCw className={`h-4 w-4 ${busyAction === 'reconcile_audit' ? 'animate-spin' : ''}`} />
+                          <span>
+                            {busyAction === 'reconcile_audit'
+                              ? bn
+                                ? 'যাচাই হচ্ছে...'
+                                : 'Checking Forks...'
+                              : bn
+                                ? 'ডুপ্লিকেট ফর্ক পুনর্মিলন'
+                                : 'Strict Fork Reconcile'}
+                          </span>
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
 
               {auditVerify && (
                 <div
-                  className={`rounded-md border p-4 text-xs space-y-1.5 ${
+                  className={`rounded-md border p-4 text-xs space-y-2.5 ${
                     auditVerify.status === 'VERIFIED'
                       ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
                       : 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]'
@@ -1283,6 +1389,72 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                         </li>
                       ))}
                     </ul>
+                  )}
+
+                  {auditVerify.forensicDiffs && auditVerify.forensicDiffs.length > 0 && (
+                    <div className="pt-2 border-t border-[var(--status-danger-border)]/50 space-y-3">
+                      <div className="font-mono text-[11px] font-semibold uppercase tracking-wide">
+                        Forensic Diff Snapshot (Read-Only · Historical WORM Rows Preserved)
+                      </div>
+                      {auditVerify.forensicDiffs.map((diff, idx) => (
+                        <div
+                          key={`${diff.sequence}-${idx}`}
+                          className="rounded border border-[var(--status-danger-border)]/60 bg-[var(--surface)] p-3 text-[11px] font-mono text-[var(--text-primary)] space-y-1.5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-[var(--status-danger)]">
+                              Seq #{diff.sequence} · {diff.diagnosticVerdict}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void navigator.clipboard
+                                  .writeText(JSON.stringify(diff, null, 2))
+                                  .then(() => {
+                                    setCopiedForensicDiffSeq(diff.sequence);
+                                    setTimeout(() => setCopiedForensicDiffSeq(null), 2000);
+                                  })
+                                  .catch(() => undefined);
+                              }}
+                              className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 text-[10px] text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
+                            >
+                              <Copy className="h-3 w-3" />
+                              <span>
+                                {copiedForensicDiffSeq === diff.sequence ? 'Copied Diff JSON' : 'Copy Diff JSON'}
+                              </span>
+                            </button>
+                          </div>
+                          <div className="font-sans text-[11px] text-[var(--text-secondary)]">
+                            {diff.driftHint}
+                          </div>
+                          <div className="break-all">
+                            <span className="text-[var(--text-muted)]">Stored entryHash:     </span>
+                            <span className="text-[var(--status-danger)]">{diff.storedEntryHash}</span>
+                          </div>
+                          <div className="break-all">
+                            <span className="text-[var(--text-muted)]">Recomputed entryHash: </span>
+                            <span className="text-[var(--status-success)]">{diff.recomputedEntryHash}</span>
+                          </div>
+                          <div className="break-all">
+                            <span className="text-[var(--text-muted)]">
+                              Linkage (Seq #{diff.prevSequence ?? 'GENESIS'} → #{diff.sequence} → #{diff.nextSequence ?? 'HEAD'}):{' '}
+                            </span>
+                            <span>
+                              prevMatch={String(diff.storedPrevHash === diff.expectedPrevHash)} · nextLinksToStoredHash=
+                              {String(diff.nextLinksToStoredHash)}
+                            </span>
+                          </div>
+                          <details className="pt-1">
+                            <summary className="cursor-pointer text-[var(--accent-primary)]">
+                              Inspect Canonical Hashed Payload (Snapshot SHA-256: {diff.forensicSnapshotSha256.slice(0, 16)}…)
+                            </summary>
+                            <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all rounded bg-[var(--surface-secondary)] p-2 text-[10px] text-[var(--text-secondary)]">
+                              {diff.canonicalPayload}
+                            </pre>
+                          </details>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}

@@ -47,8 +47,11 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
   tenantId,
   actorRole,
   bn,
+  verifiedSession,
   onNavigateTab,
 }) => {
+  const currentUid = verifiedSession?.identity.uid || '';
+  const isPlatformAdmin = Boolean(verifiedSession?.identity.isPlatformAdmin);
   const [threatDescription, setThreatDescription] = useState(
     'Detect interactive /dev/tcp reverse shell or encoded PowerShell/bash sockets spawned inside web service containers targeting external ports 4444 or 9001',
   );
@@ -195,6 +198,14 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
         await submitRuleForApproval({ tenantId, rule, actorRole });
         setActionMsg(`Submitted ${rule.ruleCode} for dual-control approval.`);
       } else if (rule.status === 'PENDING_APPROVAL') {
+        if (rule.createdBy === currentUid && !isPlatformAdmin) {
+          setErrorMsg(
+            bn
+              ? '৪-চোখের বিধি: রুলের লেখক নিজেই অনুমোদন দিতে পারবেন না। অনুগ্রহ করে দ্বিতীয় একজন অনুমোদিত কর্মকর্তা বা প্ল্যাটফর্ম অ্যাডমিনকে অনুরোধ করুন।'
+              : 'Four-Eyes Policy: Rule author cannot self-approve. Request review from an independent approver or Platform Admin.',
+          );
+          return;
+        }
         await approveDetectionRule({ tenantId, rule, actorRole });
         setActionMsg(`Approved ${rule.ruleCode} -> READY FOR SIGNED RELEASE.`);
       } else if (rule.status === 'APPROVED') {
@@ -345,8 +356,9 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-bold text-[var(--accent-primary)]">{aiDraft.ruleCode}</span>
+                    <StatusBadge label="AI GENERATED — EXPERIMENTAL DRAFT" tone="warning" />
                     <SeverityBadge level={aiDraft.severity} bn={bn} />
                   </div>
                   <div className="text-sm font-semibold text-[var(--text-primary)] mt-0.5">
@@ -417,50 +429,70 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
           />
         ) : (
           <div className="space-y-2.5">
-            {rules.map((r) => (
-              <div
-                key={r.id}
-                className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs"
-              >
-                <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono font-bold text-[var(--accent-primary)]">
-                      {r.ruleCode} v{r.version}
-                    </span>
-                    <StatusBadge label={r.status} tone={RULE_STATUS_TONE[r.status] || 'neutral'} />
-                    <SeverityBadge level={r.severity} bn={bn} />
+            {rules.map((r) => {
+              const isSelfApprovalBlocked =
+                r.status === 'PENDING_APPROVAL' && r.createdBy === currentUid && !isPlatformAdmin;
+              return (
+                <div
+                  key={r.id}
+                  className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-3 text-xs"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-bold text-[var(--accent-primary)]">
+                        {r.ruleCode} v{r.version}
+                      </span>
+                      <StatusBadge label={r.status} tone={RULE_STATUS_TONE[r.status] || 'neutral'} />
+                      {r.aiAssisted && <StatusBadge label="AI ASSISTED" tone="info" />}
+                      {isSelfApprovalBlocked && (
+                        <StatusBadge label="4-EYES REVIEW REQUIRED" tone="warning" />
+                      )}
+                      <SeverityBadge level={r.severity} bn={bn} />
+                    </div>
+                    <div className="text-[var(--text-primary)] font-medium">{bn && r.titleBn ? r.titleBn : r.titleEn}</div>
+                    {isSelfApprovalBlocked && (
+                      <div className="text-[11px] text-[var(--status-warning)]">
+                        {bn
+                          ? 'পৃথকীকরণ নীতি (৪-আইজ): লেখক হিসেবে আপনি নিজে এই রুল অনুমোদন করতে পারবেন না।'
+                          : 'Four-Eyes Separation of Duties: As rule author, you cannot self-approve. An independent reviewer must approve.'}
+                      </div>
+                    )}
                   </div>
-                  <div className="text-[var(--text-primary)] font-medium">{bn && r.titleBn ? r.titleBn : r.titleEn}</div>
-                </div>
-                {['DRAFT', 'VALIDATED', 'TESTED', 'PENDING_APPROVAL', 'APPROVED'].includes(r.status) ? (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void handleAdvanceRuleStage(r)}
-                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
-                  >
-                    <Play className="w-3 h-3" aria-hidden="true" />
-                    <span>
-                      {r.status === 'DRAFT'
-                        ? bn ? 'যাচাই করুন' : 'Validate'
-                        : r.status === 'VALIDATED'
-                          ? bn ? 'টেস্ট চালান' : 'Run Tests'
-                          : r.status === 'TESTED'
-                            ? bn ? 'অনুমোদনে পাঠান' : 'Submit Approval'
-                            : r.status === 'PENDING_APPROVAL'
-                              ? bn ? 'অনুমোদন' : 'Approve'
-                              : bn ? 'সাইন ও ডিপ্লয়' : 'Sign & Deploy'}
+                  {['DRAFT', 'VALIDATED', 'TESTED', 'PENDING_APPROVAL', 'APPROVED'].includes(r.status) ? (
+                    <button
+                      type="button"
+                      disabled={busy || isSelfApprovalBlocked}
+                      title={
+                        isSelfApprovalBlocked
+                          ? 'Four-Eyes Policy: Rule author cannot self-approve; requires independent approver'
+                          : undefined
+                      }
+                      onClick={() => void handleAdvanceRuleStage(r)}
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <Play className="w-3 h-3" aria-hidden="true" />
+                      <span>
+                        {r.status === 'DRAFT'
+                          ? bn ? 'যাচাই করুন' : 'Validate'
+                          : r.status === 'VALIDATED'
+                            ? bn ? 'টেস্ট চালান' : 'Run Tests'
+                            : r.status === 'TESTED'
+                              ? bn ? 'অনুমোদনে পাঠান' : 'Submit Approval'
+                              : r.status === 'PENDING_APPROVAL'
+                                ? bn ? 'অনুমোদন' : 'Approve'
+                                : bn ? 'সাইন ও ডিপ্লয়' : 'Sign & Deploy'}
+                      </span>
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-mono text-[11px] font-semibold">
+                      <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{r.status}</span>
                     </span>
-                  </button>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-mono text-[11px] font-semibold">
-                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{r.status}</span>
-                  </span>
-                )}
-              </div>
-            ))}
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </div>

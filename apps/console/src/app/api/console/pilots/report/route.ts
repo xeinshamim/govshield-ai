@@ -1,5 +1,10 @@
 import crypto from "node:crypto";
-import { PilotTrackSchema, UuidSchema } from "@/lib/contracts";
+import {
+  PilotExecutiveReport,
+  PilotTrackSchema,
+  UuidSchema,
+  normalizeUnifiedPilotReport,
+} from "@/lib/contracts";
 import { extractBearerHeader, fetchControlPlane, jsonNoStore } from "@/lib/upstream";
 
 export async function GET(request: Request) {
@@ -36,6 +41,22 @@ export async function GET(request: Request) {
       )}&track=${encodeURIComponent(trackParsed.data)}`,
       { authorization, requestId }
     );
+    if (
+      result.status === 200 &&
+      result.data &&
+      typeof result.data === "object" &&
+      "report" in result.data &&
+      (result.data as { report?: PilotExecutiveReport }).report
+    ) {
+      const payload = result.data as { report: PilotExecutiveReport; [key: string]: unknown };
+      return jsonNoStore(
+        {
+          ...payload,
+          report: normalizeUnifiedPilotReport(payload.report),
+        },
+        200
+      );
+    }
     return jsonNoStore(result.data, result.status);
   } catch {
     return jsonNoStore(

@@ -105,9 +105,10 @@ export const SupplyChainSbomView: React.FC<LiveConsoleModuleProps> = ({
     setSavingId(finding.osvId);
     setErrorMsg(null);
     try {
+      const normalizedCve = finding.cveId.trim().toUpperCase();
       await createScoredVulnerability({
         tenantId,
-        cveId: finding.cveId.startsWith('CVE-') ? finding.cveId : 'CVE-2026-0000',
+        cveId: /^CVE-\d{4}-\d{4,7}$/.test(normalizedCve) ? normalizedCve : 'CVE-2026-0000',
         titleEn: `[${finding.packageName}@${finding.installedVersion}] ${finding.summary}`,
         affectedProduct: `${finding.packageName} ${finding.installedVersion} (${finding.ecosystem})`,
         assetId: sanitizeFirestoreId(result?.projectName || 'runtime', 'sbom'),

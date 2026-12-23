@@ -11,7 +11,12 @@ import {
   XCircle,
 } from "lucide-react";
 import { useConsoleSession } from "@/context/ConsoleSessionContext";
-import type { AuditLogEntry, PilotExecutiveReport, PilotTrack } from "@/lib/contracts";
+import {
+  normalizeUnifiedPilotReport,
+  type AuditLogEntry,
+  type PilotExecutiveReport,
+  type PilotTrack,
+} from "@/lib/contracts";
 
 interface PilotReportViewProps {
   refreshSignal: number;
@@ -80,7 +85,7 @@ export function PilotReportView({
         return;
       }
 
-      setReport(payload.report);
+      setReport(normalizeUnifiedPilotReport(payload.report));
       setAuditHash(payload.audit_entry?.entry_hash ?? null);
     } catch {
       setError("Network failure while fetching executive pilot readiness report.");
@@ -111,6 +116,35 @@ export function PilotReportView({
     link.remove();
     URL.revokeObjectURL(url);
   }
+
+  const aiTotal = report?.kpis.ai_analyses_recorded ?? 0;
+  const aiReviewed = report?.kpis.ai_analyses_reviewed ?? 0;
+  const wormEntries = report?.kpis.worm_audit_entries ?? 0;
+  const wormValid = Boolean(report?.kpis.worm_chain_valid) && wormEntries > 0;
+  const wormLabel =
+    report?.kpis.worm_status_label ??
+    (wormValid
+      ? `VALID (${wormEntries} entries)`
+      : wormEntries === 0
+        ? "NO ENTRIES (0 entries)"
+        : `BROKEN (${wormEntries} entries)`);
+  const verifiedAssets = report?.kpis.verified_assets ?? 0;
+  const totalAssets = report?.kpis.total_assets ?? 0;
+  const isEmptyTelemetry =
+    report !== null &&
+    report.kpis.total_alerts === 0 &&
+    wormEntries === 0 &&
+    totalAssets === 0 &&
+    aiTotal === 0;
+  const passedGates =
+    report?.gate_g6_readiness.passed_gates ??
+    report?.gate_g6_readiness.checks.filter((c) => c.passed).length ??
+    0;
+  const totalGates =
+    report?.gate_g6_readiness.total_gates ?? report?.gate_g6_readiness.checks.length ?? 0;
+  const readinessPct =
+    report?.gate_g6_readiness.overall_readiness_pct ??
+    (totalGates > 0 ? Math.round((passedGates / totalGates) * 100) : 0);
 
   return (
     <div className="space-y-6">
@@ -216,37 +250,73 @@ export function PilotReportView({
             </div>
           </div>
 
+          {isEmptyTelemetry && (
+            <div className="flex items-start gap-2.5 rounded-lg border border-slate-700 bg-slate-900/70 px-4 py-3 text-xs text-slate-300">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+              <span>{dict.pilots.emptyTelemetryNotice}</span>
+            </div>
+          )}
+
           <section className="grid grid-cols-2 gap-4 lg:grid-cols-3">
             {[
               {
-                label: dict.pilots.kpiLabels.triageRate,
-                value: `${report.kpis.triage_completion_rate_pct}%`,
-                accent: "text-emerald-400",
+                label: dict.pilots.kpiLabels.verifiedAssets,
+                value: `${verifiedAssets}/${totalAssets}`,
+                sublabel:
+                  totalAssets === 0
+                    ? locale === "bn"
+                      ? "০টি নিবন্ধিত এন্ডপয়েন্ট"
+                      : "0 enrolled endpoints"
+                    : undefined,
+                accent: verifiedAssets >= 1 ? "text-emerald-400" : "text-slate-300",
               },
               {
                 label: dict.pilots.kpiLabels.totalAlerts,
                 value: String(report.kpis.total_alerts),
+                sublabel:
+                  report.kpis.total_alerts === 0 ? dict.pilots.noAlertsIngestedBadge : undefined,
                 accent: "text-slate-100",
               },
               {
-                label: dict.pilots.kpiLabels.openCritical,
-                value: String(report.kpis.open_critical_alerts),
-                accent: report.kpis.open_critical_alerts > 0 ? "text-rose-400" : "text-emerald-400",
+                label: dict.pilots.kpiLabels.triageRate,
+                value:
+                  report.kpis.total_alerts === 0
+                    ? "—"
+                    : `${report.kpis.triage_completion_rate_pct}%`,
+                sublabel:
+                  report.kpis.total_alerts === 0
+                    ? dict.pilots.noAlertsIngestedBadge
+                    : `${report.kpis.open_critical_alerts} ${dict.pilots.kpiLabels.openCritical}`,
+                accent:
+                  report.kpis.total_alerts === 0
+                    ? "text-slate-400"
+                    : report.kpis.triage_completion_rate_pct >= 90
+                      ? "text-emerald-400"
+                      : "text-rose-400",
               },
               {
                 label: dict.pilots.kpiLabels.aiAnalyses,
-                value: String(report.kpis.ai_analyses_recorded),
+                value: String(aiTotal),
                 accent: "text-slate-100",
               },
               {
-                label: dict.pilots.kpiLabels.injectionsBlocked,
-                value: String(report.kpis.prompt_injections_neutralized),
-                accent: "text-amber-300",
+                label: dict.pilots.kpiLabels.aiReviewed,
+                value: `${aiReviewed}/${aiTotal}`,
+                accent:
+                  aiTotal > 0 && aiReviewed > 0
+                    ? "text-emerald-400"
+                    : aiTotal === 0
+                      ? "text-slate-400"
+                      : "text-amber-400",
               },
               {
-                label: dict.pilots.kpiLabels.wormEntries,
-                value: String(report.kpis.worm_audit_entries),
-                accent: report.kpis.worm_chain_valid ? "text-emerald-400" : "text-rose-400",
+                label: dict.pilots.kpiLabels.wormStatus,
+                value: wormLabel,
+                accent: wormValid
+                  ? "text-emerald-400"
+                  : wormEntries === 0
+                    ? "text-slate-300"
+                    : "text-rose-400",
               },
             ].map((kpi) => (
               <div
@@ -257,22 +327,26 @@ export function PilotReportView({
                 <div className={`font-mono-tabular mt-2 text-2xl font-semibold ${kpi.accent}`}>
                   {kpi.value}
                 </div>
+                {kpi.sublabel && (
+                  <div className="mt-1 text-[11px] text-slate-400">{kpi.sublabel}</div>
+                )}
               </div>
             ))}
           </section>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <section className="lg:col-span-7 rounded-lg border border-slate-800 bg-[#111827] p-5">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
                 <h2 className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
                   <ClipboardCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                   <span>{dict.pilots.gateHeading}</span>
                 </h2>
                 <span
-                  className={`text-xs font-semibold ${
+                  className={`font-mono-tabular text-xs font-semibold ${
                     report.gate_g6_readiness.all_passed ? "text-emerald-400" : "text-amber-400"
                   }`}
                 >
+                  {passedGates}/{totalGates} PASSED ({readinessPct}%) ·{" "}
                   {report.gate_g6_readiness.all_passed
                     ? dict.pilots.gateReadyLabel
                     : dict.pilots.gateAttentionLabel}
@@ -280,25 +354,55 @@ export function PilotReportView({
               </div>
 
               <ul className="mt-3 divide-y divide-slate-800/70 text-xs">
-                {report.gate_g6_readiness.checks.map((check) => (
-                  <li key={check.check_id} className="flex items-center justify-between gap-3 py-3">
-                    <span className="text-slate-200">
-                      {locale === "bn" ? check.label_bn : check.label_en}
-                    </span>
-                    {check.passed ? (
-                      <span className="inline-flex items-center gap-1.5 font-medium text-emerald-400">
-                        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        PASS
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 font-medium text-amber-400">
-                        <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
-                        PENDING
-                      </span>
-                    )}
-                  </li>
-                ))}
+                {report.gate_g6_readiness.checks.map((check) => {
+                  const status =
+                    check.status ?? (check.passed ? "PASSED" : "UNVERIFIED");
+                  return (
+                    <li key={check.check_id} className="flex items-start justify-between gap-3 py-3">
+                      <div>
+                        <div className="text-slate-200 font-medium">
+                          {locale === "bn" ? check.label_bn : check.label_en}
+                        </div>
+                        {check.actual && (
+                          <div className="font-mono-tabular mt-0.5 text-[11px] text-slate-400">
+                            {check.actual}
+                          </div>
+                        )}
+                      </div>
+                      {status === "PASSED" ? (
+                        <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-emerald-400">
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          PASS
+                        </span>
+                      ) : status === "NOT_CONFIGURED" ? (
+                        <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-slate-400">
+                          <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                          NOT CONFIGURED
+                        </span>
+                      ) : status === "UNVERIFIED" ? (
+                        <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-amber-400">
+                          <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                          UNVERIFIED
+                        </span>
+                      ) : (
+                        <span className="inline-flex shrink-0 items-center gap-1.5 font-medium text-rose-400">
+                          <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                          FAILED
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
+
+              {report.gate_g6_readiness.hmac_sha256_signature && (
+                <div className="mt-4 border-t border-slate-800 pt-3 text-[11px] text-slate-400">
+                  <div>HMAC-SHA256 Attestation Signature</div>
+                  <div className="font-mono-tabular mt-1 break-all text-slate-300">
+                    {report.gate_g6_readiness.hmac_sha256_signature}
+                  </div>
+                </div>
+              )}
             </section>
 
             <aside className="lg:col-span-5 rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-4">

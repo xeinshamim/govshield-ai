@@ -202,7 +202,10 @@
 
   html[lang="bn"] p,
   html[lang="bn"] li,
-  html[lang="bn"] td {
+  html[lang="bn"] td,
+  html[lang="bn"] th,
+  html[lang="bn"] button,
+  html[lang="bn"] .bn-dense-label {
     line-height: 1.65;
   }
 
@@ -244,6 +247,15 @@
     background-color: var(--surface-elevated);
     color: var(--text-primary);
   }
+}
+
+/* Bengali Optical Typography Floor (unlayered to beat Tailwind v4 @layer utilities and prevent matra/diacritic clipping) */
+html[lang="bn"] .text-\[9px\],
+html[lang="bn"] .text-\[10px\],
+html[lang="bn"] .text-\[11px\],
+html[lang="bn"] .bn-dense-label {
+  font-size: 0.75rem;
+  line-height: 1.55;
 }
 
 /* Prevent iOS Safari forced viewport auto-zoom on mobile controls < 16px (unlayered to beat @layer utilities) */

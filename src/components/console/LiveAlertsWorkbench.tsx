@@ -11,6 +11,7 @@ import {
   AiClassificationTier,
   parseApiError,
   recordAiInvocation,
+  reviewAiInvocation,
 } from '../../lib/foundationStore';
 import {
   listSecurityAlerts,
@@ -21,22 +22,31 @@ import {
 import { AlertStatus, ALLOWED_ALERT_TRANSITIONS } from '../../shared/siemSchema';
 import { LiveConsoleModuleProps } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import { StatusBadge } from '../ui/PlatformPrimitives';
 
 interface LiveAiBrief {
+  invocationId: string;
+  actorUid: string;
   summary: string;
   keyFindings: string[];
   recommendedActions: string[];
   modelId: string;
   outputSha256: string;
   redactedCount: number;
+  reviewStatus: 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED';
+  reviewedBy?: string;
+  reviewNotes?: string;
 }
 
 export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
   tenantId,
   actorRole,
   bn,
+  verifiedSession,
   onNavigateTab,
 }) => {
+  const currentUid = verifiedSession?.identity.uid || '';
+  const isPlatformAdmin = Boolean(verifiedSession?.identity.isPlatformAdmin);
   const [alerts, setAlerts] = useState<SecurityAlertRecord[]>([]);
   const [selectedAlertId, setSelectedAlertId] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -49,6 +59,8 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
 
   const [isAnalyzingAi, setIsAnalyzingAi] = useState<boolean>(false);
+  const [isReviewingAi, setIsReviewingAi] = useState<boolean>(false);
+  const [aiReviewNotesByAlert, setAiReviewNotesByAlert] = useState<Record<string, string>>({});
   const [aiBriefsByAlert, setAiBriefsByAlert] = useState<Record<string, LiveAiBrief>>({});
 
   const refreshAlerts = async (tid: string) => {
@@ -168,7 +180,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
         ? rawResult.containmentStepsBn || rawResult.containmentStepsEn || rawResult.recommendedActions || []
         : rawResult.containmentStepsEn || rawResult.containmentStepsBn || rawResult.recommendedActions || [];
 
-      await recordAiInvocation({
+      const invocationId = await recordAiInvocation({
         tenantId,
         mode: 'forensic_report',
         scenarioKey: alert.ruleId,
@@ -184,23 +196,77 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
       setAiBriefsByAlert((prev) => ({
         ...prev,
         [alert.id]: {
+          invocationId,
+          actorUid: currentUid,
           summary,
           keyFindings,
           recommendedActions,
           modelId,
           outputSha256,
           redactedCount,
+          reviewStatus: 'PENDING_REVIEW',
         },
       }));
       setActionMsg(
         bn
-          ? 'লাইভ Sovereign AI ব্রিফ তৈরি এবং অডিট লেজারে সংরক্ষিত হয়েছে।'
-          : 'Live Sovereign AI forensic brief generated and recorded in audit ledger.',
+          ? 'AI-জেনারেটেড (অযাচাইকৃত) ফরেনসিক ব্রিফ তৈরি ও অডিট লেজারে সংরক্ষিত হয়েছে — মানব বিশ্লেষক রিভিউ আবশ্যক।'
+          : 'AI-generated (unverified) forensic brief recorded in audit ledger — awaiting human analyst review.',
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Sovereign AI request failed.');
     } finally {
       setIsAnalyzingAi(false);
+    }
+  };
+
+  const handleReviewAiBrief = async (alertId: string, decision: 'APPROVED' | 'REJECTED') => {
+    const brief = aiBriefsByAlert[alertId];
+    if (!tenantId || !brief) return;
+
+    if (brief.actorUid === currentUid && !isPlatformAdmin) {
+      setErrorMsg(
+        bn
+          ? '৪-চোখের বিধি: AI ব্রিফ জেনারেটকারী বিশ্লেষক নিজেই অনুমোদন দিতে পারবেন না (প্ল্যাটফর্ম অ্যাডমিন বা দ্বিতীয় বিশ্লেষক আবশ্যক)।'
+          : 'Four-Eyes Policy: The operator who generated this AI brief cannot self-review it (requires an independent analyst or Platform Admin).',
+      );
+      return;
+    }
+
+    const notes =
+      (aiReviewNotesByAlert[alertId] || '').trim() ||
+      (decision === 'APPROVED'
+        ? 'Analyst verified AI findings against raw SIEM alert telemetry.'
+        : 'Analyst rejected AI recommendations after manual verification.');
+
+    setIsReviewingAi(true);
+    setErrorMsg(null);
+    setActionMsg(null);
+    try {
+      await reviewAiInvocation({
+        tenantId,
+        invocationId: brief.invocationId,
+        decision,
+        reviewNotes: notes,
+        actorRole,
+      });
+      setAiBriefsByAlert((prev) => ({
+        ...prev,
+        [alertId]: {
+          ...brief,
+          reviewStatus: decision,
+          reviewedBy: currentUid,
+          reviewNotes: notes,
+        },
+      }));
+      setActionMsg(
+        bn
+          ? `AI ফরেনসিক ব্রিফ ${decision} হিসেবে মানব-পর্যালোচনা লগে সংরক্ষিত হয়েছে।`
+          : `Logged human analyst review (${decision}) for AI brief ${brief.invocationId} in WORM audit ledger.`,
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to log AI human review.');
+    } finally {
+      setIsReviewingAi(false);
     }
   };
 
@@ -434,17 +500,123 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                   </div>
 
                   {aiBriefsByAlert[selectedAlert.id] ? (
-                    <div className="space-y-2 text-xs">
-                      <p className="text-[var(--text-primary)] leading-relaxed">{aiBriefsByAlert[selectedAlert.id].summary}</p>
-                      <div className="text-[10px] font-mono text-[var(--status-success)]">
-                        Model: {aiBriefsByAlert[selectedAlert.id].modelId} · Redacted PII: {aiBriefsByAlert[selectedAlert.id].redactedCount} · SHA256: {aiBriefsByAlert[selectedAlert.id].outputSha256.slice(0, 14)}
-                      </div>
-                      <ul className="list-disc list-inside space-y-1 text-[var(--text-secondary)] text-[11px] pt-1 border-t border-[var(--border-subtle)]">
-                        {aiBriefsByAlert[selectedAlert.id].recommendedActions.map((rec, i) => (
-                          <li key={i}>{rec}</li>
-                        ))}
-                      </ul>
-                    </div>
+                    (() => {
+                      const brief = aiBriefsByAlert[selectedAlert.id];
+                      const selfReviewBlocked = brief.actorUid === currentUid && !isPlatformAdmin;
+                      return (
+                        <div className="space-y-3 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              {brief.reviewStatus === 'PENDING_REVIEW' && (
+                                <StatusBadge label="AI GENERATED — UNVERIFIED" tone="warning" />
+                              )}
+                              {brief.reviewStatus === 'APPROVED' && (
+                                <StatusBadge label="ANALYST REVIEWED — APPROVED" tone="nominal" />
+                              )}
+                              {brief.reviewStatus === 'REJECTED' && (
+                                <StatusBadge label="ANALYST REVIEWED — REJECTED" tone="critical" />
+                              )}
+                              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                                ID: {brief.invocationId}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1.5 text-[11px] text-[var(--status-warning)]">
+                            {bn
+                              ? 'প্রভেন্যান্স সতর্কতা: এটি মডেল-জেনারেটেড বিশ্লেষণ। এটি সরাসরি কোনো কন্টেইনমেন্ট বা সিস্টেম পরিবর্তনের অনুমোদন দেয় না।'
+                              : 'Provenance Notice: Model-generated hypothesis. AI output is non-authoritative and cannot execute or authorize privileged security actions.'}
+                          </div>
+
+                          <p className="text-[var(--text-primary)] leading-relaxed">{brief.summary}</p>
+                          <div className="text-[10px] font-mono text-[var(--status-success)]">
+                            Model: {brief.modelId} · Redacted PII: {brief.redactedCount} · SHA256: {brief.outputSha256.slice(0, 14)}
+                          </div>
+
+                          {brief.keyFindings.length > 0 && (
+                            <div className="space-y-1 pt-1 border-t border-[var(--border-subtle)]">
+                              <div className="text-[11px] font-semibold text-[var(--text-primary)]">
+                                {bn ? 'উল্লিখিত তথ্যসূত্র:' : 'Referenced Telemetry Facts:'}
+                              </div>
+                              <ul className="list-disc list-inside space-y-0.5 text-[var(--text-secondary)] text-[11px]">
+                                {brief.keyFindings.map((fact, i) => (
+                                  <li key={i}>{fact}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          <div className="space-y-1 pt-1 border-t border-[var(--border-subtle)]">
+                            <div className="text-[11px] font-semibold text-[var(--text-primary)]">
+                              {bn ? 'AI পরামর্শকৃত পদক্ষেপ (অননুমোদিত):' : 'AI Recommended Actions (Advisory Only):'}
+                            </div>
+                            <ul className="list-disc list-inside space-y-1 text-[var(--text-secondary)] text-[11px]">
+                              {brief.recommendedActions.map((rec, i) => (
+                                <li key={i}>{rec}</li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          {/* Human Analyst Review & Sign-Off Controls (UI-SEC-03) */}
+                          <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
+                            <div className="text-[11px] font-semibold text-[var(--text-primary)]">
+                              {bn ? 'মানব বিশ্লেষক পর্যালোচনা ও সাইন-অফ (Gate G6)' : 'Human Analyst Review & Sign-Off (Gate G6)'}
+                            </div>
+                            {brief.reviewStatus === 'PENDING_REVIEW' ? (
+                              selfReviewBlocked ? (
+                                <div className="text-[11px] text-[var(--status-warning)]">
+                                  {bn
+                                    ? '৪-চোখের বিধি: আপনি এই ব্রিফ তৈরি করেছেন। দ্বিতীয় একজন বিশ্লেষক বা প্ল্যাটফর্ম অ্যাডমিনকে এটি পর্যালোচনা করতে হবে।'
+                                    : 'Four-Eyes Policy: You generated this AI brief. An independent SOC analyst or Platform Admin must log the review sign-off.'}
+                                </div>
+                              ) : (
+                                <div className="space-y-2">
+                                  <input
+                                    type="text"
+                                    aria-label={bn ? 'বিশ্লেষকের পর্যালোচনা নোট' : 'Analyst review notes'}
+                                    value={aiReviewNotesByAlert[selectedAlert.id] || ''}
+                                    onChange={(e) =>
+                                      setAiReviewNotesByAlert((prev) => ({
+                                        ...prev,
+                                        [selectedAlert.id]: e.target.value,
+                                      }))
+                                    }
+                                    placeholder={
+                                      bn
+                                        ? 'যাচাইকরণ নোট লিখুন (যেমন: মূল লগের সাথে মিলিয়ে যাচাই করা হয়েছে)...'
+                                        : 'Enter analyst verification notes (e.g., cross-checked against raw OCSF logs)...'
+                                    }
+                                    className="w-full min-h-[34px] rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+                                  />
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                      type="button"
+                                      disabled={isReviewingAi}
+                                      onClick={() => void handleReviewAiBrief(selectedAlert.id, 'APPROVED')}
+                                      className="min-h-[32px] rounded bg-emerald-600 hover:bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                                    >
+                                      {bn ? 'বিশ্লেষক অনুমোদন (APPROVE)' : 'Log Analyst Approval'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isReviewingAi}
+                                      onClick={() => void handleReviewAiBrief(selectedAlert.id, 'REJECTED')}
+                                      className="min-h-[32px] rounded bg-red-600 hover:bg-red-500 px-3 py-1 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                                    >
+                                      {bn ? 'প্রত্যাখ্যান (REJECT)' : 'Reject AI Brief'}
+                                    </button>
+                                  </div>
+                                </div>
+                              )
+                            ) : (
+                              <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                                Review logged: {brief.reviewStatus} · Notes: {brief.reviewNotes}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()
                   ) : (
                     <p className="text-[11px] text-[var(--text-secondary)]">
                       {bn

@@ -22,31 +22,79 @@ export function AgencyWorkspaceView({
   refreshSignal,
   onRefreshingChange,
 }: AgencyWorkspaceViewProps) {
-  const { locale, principal, activeTenantId, authHeaders } = useConsoleSession();
+  const { locale, principal, capabilities, activeTenantId, authHeaders } = useConsoleSession();
   const bn = locale === "bn";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [alerts, setAlerts] = useState<AlertSummaryItem[]>([]);
+  const [enrolledEndpoints, setEnrolledEndpoints] = useState<number>(0);
   const [controlPlaneHealthy, setControlPlaneHealthy] = useState<boolean | null>(null);
 
   useEffect(() => {
     let active = true;
     async function loadAgencyPosture() {
+      const tenantScope = activeTenantId ?? principal?.tenantId ?? null;
+      if (!tenantScope) {
+        setLoading(false);
+        onRefreshingChange(false);
+        setAlerts([]);
+        setEnrolledEndpoints(0);
+        setError(
+          bn
+            ? "এই সেশনে কোনো সক্রিয় টেন্যান্ট UUID পাওয়া যায়নি।"
+            : "No active tenant UUID is bound to this operator session."
+        );
+        return;
+      }
+
       setLoading(true);
       onRefreshingChange(true);
       setError(null);
       try {
         const headers = authHeaders();
-        const [alertsRes, statusRes] = await Promise.all([
-          fetch("/api/console/alerts", { headers, cache: "no-store" }),
+        const encodedTenant = encodeURIComponent(tenantScope);
+        const requests: Array<Promise<Response>> = [
+          fetch(`/api/console/alerts?tenant_id=${encodedTenant}`, {
+            headers,
+            cache: "no-store",
+          }),
           fetch("/api/console/status", { cache: "no-store" }),
-        ]);
+        ];
+        if (capabilities?.canReadAudit) {
+          requests.push(
+            fetch(
+              `/api/console/pilots/report?tenant_id=${encodedTenant}&track=government_reference_track`,
+              { headers, cache: "no-store" }
+            )
+          );
+        }
+
+        const [alertsRes, statusRes, reportRes] = await Promise.all(requests);
         if (!active) return;
+
         if (statusRes.ok) {
           const statusData = (await statusRes.json()) as { reachable?: boolean };
           setControlPlaneHealthy(Boolean(statusData.reachable));
         } else {
           setControlPlaneHealthy(false);
+        }
+
+        if (reportRes && reportRes.ok) {
+          const reportPayload = (await reportRes.json().catch(() => null)) as {
+            report?: { kpis?: { total_assets?: number; verified_assets?: number } };
+          } | null;
+          setEnrolledEndpoints(
+            Math.max(
+              0,
+              Number(
+                reportPayload?.report?.kpis?.total_assets ??
+                  reportPayload?.report?.kpis?.verified_assets ??
+                  0
+              )
+            )
+          );
+        } else {
+          setEnrolledEndpoints(0);
         }
 
         if (alertsRes.ok) {
@@ -63,6 +111,7 @@ export function AgencyWorkspaceView({
         } else {
           const errPayload = (await alertsRes.json().catch(() => null)) as { detail?: string } | null;
           setError(errPayload?.detail ?? `Agency alert telemetry returned HTTP ${alertsRes.status}.`);
+          setAlerts([]);
         }
       } catch {
         if (active) {
@@ -83,7 +132,15 @@ export function AgencyWorkspaceView({
     return () => {
       active = false;
     };
-  }, [refreshSignal, authHeaders, onRefreshingChange, bn]);
+  }, [
+    refreshSignal,
+    activeTenantId,
+    principal?.tenantId,
+    capabilities?.canReadAudit,
+    authHeaders,
+    onRefreshingChange,
+    bn,
+  ]);
 
   const openCount = alerts.filter((a) => (a.status ?? "open") === "open").length;
   const criticalCount = alerts.filter((a) => (a.severity ?? "").toLowerCase() === "critical").length;
@@ -119,14 +176,40 @@ export function AgencyWorkspaceView({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-lg border border-slate-800 bg-[#111B2E] p-4">
+          <div className="text-xs text-slate-400">
+            {bn ? "নিবন্ধিত এন্ডপয়েন্ট" : "Enrolled Endpoints"}
+          </div>
+          <div className="mt-2 font-mono-tabular text-2xl font-semibold text-slate-100">
+            {loading ? "—" : enrolledEndpoints}
+          </div>
+          <div className="mt-1 text-xs text-slate-400">
+            {loading
+              ? "—"
+              : enrolledEndpoints === 0
+                ? bn
+                  ? "০টি নিবন্ধিত এন্ডপয়েন্ট"
+                  : "0 enrolled endpoints"
+                : bn
+                  ? "যাচাইকৃত টেন্যান্ট অ্যাসেট"
+                  : "Verified tenant assets"}
+          </div>
+        </div>
+
         <div className="rounded-lg border border-slate-800 bg-[#111B2E] p-4">
           <div className="text-xs text-slate-400">{bn ? "মোট এজেন্সি অ্যালার্ট" : "Scoped Agency Alerts"}</div>
           <div className="mt-2 font-mono-tabular text-2xl font-semibold text-slate-100">
             {loading ? "—" : alerts.length}
           </div>
           <div className="mt-1 text-xs text-slate-400">
-            {bn ? `খোলা অ্যালার্ট: ${openCount}` : `Open alerts: ${openCount}`}
+            {alerts.length === 0
+              ? bn
+                ? "কোনো অ্যালার্ট ইনজেস্ট হয়নি"
+                : "No alerts ingested"
+              : bn
+                ? `খোলা অ্যালার্ট: ${openCount}`
+                : `Open alerts: ${openCount}`}
           </div>
         </div>
 
@@ -136,7 +219,13 @@ export function AgencyWorkspaceView({
             {loading ? "—" : criticalCount}
           </div>
           <div className="mt-1 text-xs text-slate-400">
-            {bn ? "তাৎক্ষণিক SOC ট্রায়াজ প্রয়োজন" : "Requires immediate SOC triage"}
+            {criticalCount === 0
+              ? bn
+                ? "কোনো ক্রিটিক্যাল অ্যালার্ট নেই"
+                : "Zero critical alerts"
+              : bn
+                ? "তাৎক্ষণিক SOC ট্রায়াজ প্রয়োজন"
+                : "Requires immediate SOC triage"}
           </div>
         </div>
 
@@ -189,9 +278,14 @@ export function AgencyWorkspaceView({
           </div>
         ) : alerts.length === 0 ? (
           <div className="p-6 text-sm text-slate-400">
-            {bn
-              ? "এই টেন্যান্টে বর্তমানে কোনো সক্রিয় অ্যালার্ট নেই।"
-              : "No active security alerts recorded for this agency tenant."}
+            <div className="font-medium text-slate-200">
+              {bn ? "কোনো অ্যালার্ট ইনজেস্ট হয়নি" : "No alerts ingested"}
+            </div>
+            <p className="mt-1 text-xs text-slate-400">
+              {bn
+                ? "এই এজেন্সি টেন্যান্টে এখনো কোনো লাইভ এন্ডপয়েন্ট অ্যালার্ট রেকর্ড হয়নি।"
+                : "No live security alerts have been ingested for this agency tenant yet. Enroll endpoints to stream real telemetry."}
+            </p>
           </div>
         ) : (
           <div className="overflow-x-auto">

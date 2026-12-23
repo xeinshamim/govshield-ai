@@ -165,14 +165,52 @@ export interface AuditEventRecord {
   createdAtMs: number;
 }
 
+export interface AuditForensicDiff {
+  sequence: number;
+  reason: string;
+  storedEntryHash: string;
+  recomputedEntryHash: string;
+  storedPrevHash: string;
+  expectedPrevHash: string;
+  prevSequence: number | null;
+  prevEntryHash: string | null;
+  nextSequence: number | null;
+  nextPrevHash: string | null;
+  nextLinksToStoredHash: boolean | null;
+  canonicalPayload: string;
+  storedPayload: {
+    tenantId: string;
+    sequence: number;
+    correlationId: string;
+    actorUid: string;
+    actorRole: string;
+    action: string;
+    targetType: string;
+    targetId: string;
+    decision: 'ALLOW' | 'DENY';
+    summary: string;
+    prevHash: string;
+  };
+  diagnosticVerdict:
+    | 'CANONICALIZATION_DRIFT_SUSPECTED'
+    | 'TAMPER_OR_DRIFT_UNEXPLAINED'
+    | 'LINKAGE_OR_SEQUENCE_VIOLATION';
+  driftHint: string;
+  forensicSnapshotSha256: string;
+}
+
 export interface AuditVerifyResult {
   provenance: 'REAL';
   tenantId: string;
   status: 'VERIFIED' | 'TAMPER_DETECTED';
   checkedCount: number;
+  orphanedDuplicatesCount?: number;
+  orphanedDuplicatesPruned?: number;
   brokenSequences: { sequence: number; reason: string }[];
+  forensicDiffs?: AuditForensicDiff[];
   headHash: string;
   checkpointRootSha256: string;
+  hmacSignature?: string | null;
   verifiedAt: string;
   correlationId: string;
 }
@@ -209,13 +247,35 @@ function makeShortHex(): string {
 
 export async function parseApiError(res: Response): Promise<string> {
   try {
-    const body = await res.json();
-    if (body && typeof body.detail === 'string') {
-      const corr = typeof body.correlation_id === 'string' ? ` [${body.correlation_id}]` : '';
-      return `${body.detail}${corr}`;
+    const body = (await res.json()) as {
+      detail?: unknown;
+      error?: unknown;
+      title?: unknown;
+      correlation_id?: unknown;
+      fieldErrors?: unknown;
+    };
+    const fieldMsg =
+      body && body.fieldErrors && typeof body.fieldErrors === 'object'
+        ? Object.entries(body.fieldErrors as Record<string, unknown>)
+            .filter(([, v]) => typeof v === 'string' && v.trim().length > 0)
+            .map(([k, v]) => `${k}: ${String(v).trim()}`)
+            .join('; ')
+        : '';
+    const detail = typeof body?.detail === 'string' ? body.detail.trim() : '';
+    const errText = typeof body?.error === 'string' ? body.error.trim() : '';
+    const title = typeof body?.title === 'string' ? body.title.trim() : '';
+    const corr = typeof body?.correlation_id === 'string' && body.correlation_id.trim()
+      ? ` [${body.correlation_id.trim()}]`
+      : '';
+    const base = detail || errText || title;
+    if (base && fieldMsg && !base.includes(fieldMsg)) {
+      return `${base} (${fieldMsg})${corr}`;
     }
-    if (body && typeof body.error === 'string') {
-      return body.error;
+    if (base) {
+      return `${base}${corr}`;
+    }
+    if (fieldMsg) {
+      return `${fieldMsg}${corr}`;
     }
   } catch {
     // Non-JSON error body
@@ -653,7 +713,59 @@ export async function deleteTenantOrganization(input: {
   });
 }
 
-export async function listAuditEvents(tenantId: string): Promise<AuditEventRecord[]> {
+function canonicalizeAuditChain(rawEvents: AuditEventRecord[]): AuditEventRecord[] {
+  if (rawEvents.length <= 1) return rawEvents;
+
+  // Group by sequence number
+  const bySeq = new Map<number, AuditEventRecord[]>();
+  for (const ev of rawEvents) {
+    const list = bySeq.get(ev.sequence) || [];
+    list.push(ev);
+    bySeq.set(ev.sequence, list);
+  }
+
+  const distinctSeqs = Array.from(bySeq.keys()).sort((a, b) => a - b);
+  const canonical: AuditEventRecord[] = [];
+  let currentPrevHash = AUDIT_GENESIS_PREV_HASH;
+
+  for (let i = 0; i < distinctSeqs.length; i++) {
+    const seq = distinctSeqs[i];
+    const candidates = bySeq.get(seq)!;
+
+    // Look for candidates matching current chain pointer
+    const matchingPrev = candidates.filter((c) => c.prevHash === currentPrevHash);
+    let chosen: AuditEventRecord | undefined;
+
+    if (matchingPrev.length === 1) {
+      chosen = matchingPrev[0];
+    } else if (matchingPrev.length > 1) {
+      // If multiple candidates share currentPrevHash (concurrent branch):
+      // Look forward to see which candidate connects to seq + 1
+      const nextSeqCandidates = bySeq.get(seq + 1);
+      if (nextSeqCandidates && nextSeqCandidates.length > 0) {
+        chosen = matchingPrev.find((c) =>
+          nextSeqCandidates.some((next) => next.prevHash === c.entryHash),
+        );
+      }
+      if (!chosen) {
+        // Fallback to latest creation
+        chosen = [...matchingPrev].sort((a, b) => b.createdAtMs - a.createdAtMs)[0];
+      }
+    } else {
+      // Fallback if sequence gap or genesis
+      chosen = candidates[0];
+    }
+
+    if (chosen) {
+      canonical.push(chosen);
+      currentPrevHash = chosen.entryHash;
+    }
+  }
+
+  return canonical;
+}
+
+export async function listRawAuditEvents(tenantId: string): Promise<AuditEventRecord[]> {
   const uid = await requireVerifiedAuthUid();
   if (!uid || !tenantId) return [];
   const path = `tenants/${tenantId}/auditEvents`;
@@ -684,13 +796,21 @@ export async function listAuditEvents(tenantId: string): Promise<AuditEventRecor
           createdAtMs: toMs(data.createdAt),
         };
       })
-      .sort((a, b) => a.sequence - b.sequence);
+      .sort((a, b) => a.sequence - b.sequence || a.createdAtMs - b.createdAtMs);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, path);
   }
 }
 
-export async function appendAuditEvent(input: {
+export async function listAuditEvents(tenantId: string): Promise<AuditEventRecord[]> {
+  const mapped = await listRawAuditEvents(tenantId);
+  return canonicalizeAuditChain(mapped);
+}
+
+// In-flight per-tenant queue ensuring serial execution of appendAuditEvent calls within the client session
+const auditAppendQueues = new Map<string, Promise<unknown>>();
+
+async function doAppendAuditEvent(input: {
   tenantId: string;
   actorRole: string;
   action: string;
@@ -775,6 +895,34 @@ export async function appendAuditEvent(input: {
   };
 }
 
+export async function appendAuditEvent(input: {
+  tenantId: string;
+  actorRole: string;
+  action: string;
+  targetType: string;
+  targetId: string;
+  decision: 'ALLOW' | 'DENY';
+  summary: string;
+  correlationId?: string;
+}): Promise<AuditEventRecord> {
+  const previous = auditAppendQueues.get(input.tenantId) || Promise.resolve();
+  let release: () => void;
+  const current = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  auditAppendQueues.set(input.tenantId, current);
+
+  try {
+    await previous.catch(() => {});
+    return await doAppendAuditEvent(input);
+  } finally {
+    release!();
+    if (auditAppendQueues.get(input.tenantId) === current) {
+      auditAppendQueues.delete(input.tenantId);
+    }
+  }
+}
+
 export async function verifyTenantAuditChain(
   tenantId: string,
   events: AuditEventRecord[],
@@ -805,6 +953,67 @@ export async function verifyTenantAuditChain(
   }
 
   return (await res.json()) as AuditVerifyResult;
+}
+
+export async function reconcileTenantAuditChain(tenantId: string): Promise<AuditVerifyResult> {
+  const rawEvents = await listRawAuditEvents(tenantId);
+  const res = await authFetch('/api/v1/audit/reconcile-chain', {
+    method: 'POST',
+    body: JSON.stringify({
+      tenantId,
+      events: rawEvents.map((e) => ({
+        tenantId: e.tenantId,
+        sequence: e.sequence,
+        correlationId: e.correlationId,
+        actorUid: e.actorUid,
+        actorRole: e.actorRole,
+        action: e.action,
+        targetType: e.targetType,
+        targetId: e.targetId,
+        decision: e.decision,
+        summary: e.summary,
+        prevHash: e.prevHash,
+        entryHash: e.entryHash,
+      })),
+    }),
+  });
+
+  if (!res.ok) {
+    throw new Error(await parseApiError(res));
+  }
+
+  return (await res.json()) as AuditVerifyResult;
+}
+
+/**
+ * Append-only WORM policy response for a verified integrity violation.
+ * Preserves all historical rows untouched and records a forensic incident entry.
+ */
+export async function recordWormTamperIncident(input: {
+  tenantId: string;
+  actorRole: string;
+  verifyResult: AuditVerifyResult;
+}): Promise<AuditEventRecord> {
+  const seqList = input.verifyResult.brokenSequences
+    .map((b) => `seq-${b.sequence}`)
+    .slice(0, 6)
+    .join(',');
+  const primaryDiff = input.verifyResult.forensicDiffs?.[0];
+  const snapshotTag = primaryDiff
+    ? ` snapshot=${primaryDiff.forensicSnapshotSha256.slice(0, 16)} verdict=${primaryDiff.diagnosticVerdict}`
+    : '';
+  return appendAuditEvent({
+    tenantId: input.tenantId,
+    actorRole: input.actorRole,
+    action: 'audit.tamper_incident_recorded',
+    targetType: 'audit_chain',
+    targetId: (seqList || 'chain-integrity').slice(0, 120),
+    decision: 'DENY',
+    summary: `WORM integrity alert logged (${input.verifyResult.brokenSequences.length} violation(s) at ${seqList || 'unknown'}; root=${input.verifyResult.checkpointRootSha256.slice(0, 16)}; corr=${input.verifyResult.correlationId}${snapshotTag}). Historical rows preserved untouched.`.slice(
+      0,
+      390,
+    ),
+  });
 }
 
 export async function listAiInvocations(tenantId: string): Promise<AiInvocationRecord[]> {

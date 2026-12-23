@@ -189,10 +189,13 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
       }
       if (!activeConnector) throw new Error('Unable to acquire active telemetry connector.');
 
-      let targetPlaybook = playbooks[0];
+      let targetPlaybook =
+        playbooks.find((p) => p.status === 'ACTIVE' && p.riskTier === 'LOW_PASSIVE' && p.otSafeOnly) ||
+        playbooks.find((p) => p.status === 'ACTIVE' && p.otSafeOnly) ||
+        playbooks.find((p) => p.status === 'ACTIVE');
       if (!targetPlaybook) {
-        pushLog('[Stage 0] Creating safe LOW_PASSIVE notification playbook for drill verification...');
-        await createSoarPlaybook({
+        pushLog('[Stage 0] Creating safe ACTIVE LOW_PASSIVE notification playbook for drill verification...');
+        const createdPb = await createSoarPlaybook({
           tenantId,
           titleEn: 'Cyber Range Safe Notification Verification',
           titleBn: 'সাইবার রেঞ্জ নিরাপদ নোটিফিকেশন যাচাইকরণ',
@@ -214,7 +217,14 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
         });
         const refreshedPbs = await listSoarPlaybooks(tenantId);
         setPlaybooks(refreshedPbs);
-        targetPlaybook = refreshedPbs[0];
+        targetPlaybook =
+          refreshedPbs.find((p) => p.id === createdPb.playbookId && p.status === 'ACTIVE') ||
+          refreshedPbs.find((p) => p.status === 'ACTIVE');
+      }
+      if (!targetPlaybook) {
+        throw new Error(
+          'No ACTIVE SOAR playbook is available for this tenant. Activate a playbook in SOAR Playbooks or sign in as a Tenant/Platform Admin.',
+        );
       }
 
       const targetAsset = assets[0];

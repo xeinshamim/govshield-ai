@@ -50,6 +50,9 @@ import {
   updateRemediationCampaignProgress,
   updateThreatFeedStatus,
   updateVulnerabilityWorkflow,
+  hasAuthoritativePatchEvidence,
+  PatchVerificationMethod,
+  validatePatchVerificationEvidence,
   VulnerabilityFindingRecord,
 } from '../../lib/threatVulnStore';
 import {
@@ -209,6 +212,13 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
   const [campNotes, setCampNotes] = useState<string>(
     '48-hour emergency maintenance coordination with zero-downtime blue/green failover.',
   );
+
+  // Authoritative Patch Verification Modal state (UI-SEC-01)
+  const [patchVerifyTarget, setPatchVerifyTarget] = useState<VulnerabilityFindingRecord | null>(null);
+  const [patchVerifyMethod, setPatchVerifyMethod] = useState<PatchVerificationMethod>('LIVE_RESCAN');
+  const [patchVerifyRef, setPatchVerifyRef] = useState<string>('');
+  const [patchVerifyDigest, setPatchVerifyDigest] = useState<string>('');
+  const [patchVerifyNotes, setPatchVerifyNotes] = useState<string>('');
 
   const actorRole = session?.identity.roles?.[0] || 'CTI_ANALYST';
   const isPlatformAdmin = Boolean(session?.identity.isPlatformAdmin);
@@ -532,6 +542,15 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
     setErrorMsg(null);
     setNotice(null);
 
+    if (nextStatus === 'PATCH_VERIFIED') {
+      setPatchVerifyTarget(v);
+      setPatchVerifyMethod('LIVE_RESCAN');
+      setPatchVerifyRef('');
+      setPatchVerifyDigest('');
+      setPatchVerifyNotes('');
+      return;
+    }
+
     if (nextStatus === 'RISK_ACCEPTED') {
       if (!fsAuthority.isFirestoreTenantAdmin) {
         setErrorMsg(
@@ -584,6 +603,48 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
             : `Authorization policy denied updating ${v.cveId}. Ensure active tenant membership, or for RISK_ACCEPTED ensure active ORG_ADMIN or Platform Super Admin authority and an independent reviewer.`
           : raw,
       );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleConfirmPatchVerification = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeTenantId || !patchVerifyTarget) return;
+    const evidence = {
+      verificationMethod: patchVerifyMethod,
+      evidenceRef: patchVerifyRef.trim(),
+      evidenceDigestSha256: patchVerifyDigest.trim().toLowerCase(),
+      verifiedAtIso: new Date().toISOString(),
+      summaryNotes: patchVerifyNotes.trim(),
+    };
+    const check = validatePatchVerificationEvidence(evidence);
+    if (!check.valid) {
+      setErrorMsg(check.reason || 'Authoritative patch verification evidence is required.');
+      return;
+    }
+    setBusy(true);
+    setErrorMsg(null);
+    setNotice(null);
+    try {
+      await updateVulnerabilityWorkflow({
+        tenantId: activeTenantId,
+        vuln: patchVerifyTarget,
+        nextStatus: 'PATCH_VERIFIED',
+        remediationNotes: patchVerifyNotes.trim(),
+        patchVerificationEvidence: evidence,
+        actorRole,
+      });
+      const verifiedCve = patchVerifyTarget.cveId;
+      setPatchVerifyTarget(null);
+      await loadTenantIntelData(activeTenantId);
+      setNotice(
+        bn
+          ? `${verifiedCve} প্রামাণিক SHA-256 প্রমাণসহ PATCH_VERIFIED হিসেবে হালনাগাদ করা হয়েছে।`
+          : `Verified ${verifiedCve} as PATCH_VERIFIED with authoritative proof (${evidence.verificationMethod} · ${evidence.evidenceDigestSha256.slice(0, 14)}…).`,
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to verify patch.');
     } finally {
       setBusy(false);
     }
@@ -1532,7 +1593,11 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                             {v.priorityTier} · Risk {v.riskScore}/100
                           </span>
                           <span className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
-                            {v.status}
+                            {v.status === 'PATCH_VERIFIED'
+                              ? hasAuthoritativePatchEvidence(v.remediationNotes)
+                                ? 'PATCH_VERIFIED (EVIDENCE)'
+                                : 'VERIFICATION PENDING (UNATTESTED)'
+                              : v.status}
                           </span>
                           {v.kevListed && (
                             <span className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--status-danger)]">
@@ -1861,6 +1926,105 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
           )}
         </>
       )}
+
+      <ModalDialog
+        open={Boolean(patchVerifyTarget)}
+        onClose={() => setPatchVerifyTarget(null)}
+        title={
+          bn
+            ? 'প্রামাণিক প্যাচ যাচাইকরণ (PATCH_VERIFIED)'
+            : 'Authoritative Patch Verification Evidence (PATCH_VERIFIED)'
+        }
+        subtitle={
+          patchVerifyTarget
+            ? `${patchVerifyTarget.cveId} · ${patchVerifyTarget.assetIdentifier}`
+            : undefined
+        }
+      >
+        <form onSubmit={(e) => void handleConfirmPatchVerification(e)} className="space-y-3 text-xs">
+          <p className="rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] p-2.5 text-[var(--status-info)]">
+            {bn
+              ? 'PATCH_VERIFIED চিহ্নিত করতে প্রামাণিক রি-স্ক্যান বা স্বাধীন যাচাইকরণের রেফারেন্স ও ৬৪-অক্ষরের SHA-256 হ্যাশ আবশ্যক।'
+              : 'PATCH_VERIFIED requires an authoritative re-scan/retest reference and 64-hex SHA-256 artifact digest. Unverified closure is prohibited.'}
+          </p>
+          <div className="space-y-1">
+            <label htmlFor="ti-verify-method" className="block font-semibold text-[var(--text-primary)]">
+              Verification Method
+            </label>
+            <select
+              id="ti-verify-method"
+              value={patchVerifyMethod}
+              onChange={(e) => setPatchVerifyMethod(e.target.value as PatchVerificationMethod)}
+              className="w-full min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
+            >
+              <option value="LIVE_RESCAN">LIVE_RESCAN — Authoritative Vulnerability Re-Scan</option>
+              <option value="PACKAGE_ADVISORY_RETEST">PACKAGE_ADVISORY_RETEST — CycloneDX SBOM / OSV Re-Test</option>
+              <option value="INDEPENDENT_QA_ATTESTATION">INDEPENDENT_QA_ATTESTATION — Independent QA / VAPT Retest</option>
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="ti-verify-ref" className="block font-semibold text-[var(--text-primary)]">
+              Evidence Reference ID (min 6 chars)
+            </label>
+            <input
+              id="ti-verify-ref"
+              type="text"
+              required
+              minLength={6}
+              maxLength={80}
+              value={patchVerifyRef}
+              onChange={(e) => setPatchVerifyRef(e.target.value)}
+              placeholder="e.g. OSV-RETEST-20261222 or VAPT-TICKET-884"
+              className="w-full min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="ti-verify-sha" className="block font-semibold text-[var(--text-primary)]">
+              Evidence Artifact SHA-256 Digest (64 hex chars)
+            </label>
+            <input
+              id="ti-verify-sha"
+              type="text"
+              required
+              pattern="[0-9a-fA-F]{64}"
+              maxLength={64}
+              value={patchVerifyDigest}
+              onChange={(e) => setPatchVerifyDigest(e.target.value)}
+              placeholder="64-character hexadecimal SHA-256 digest"
+              className="w-full min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="ti-verify-notes" className="block font-semibold text-[var(--text-primary)]">
+              Verification Notes (optional)
+            </label>
+            <textarea
+              id="ti-verify-notes"
+              rows={2}
+              maxLength={220}
+              value={patchVerifyNotes}
+              onChange={(e) => setPatchVerifyNotes(e.target.value)}
+              className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setPatchVerifyTarget(null)}
+              className="min-h-[36px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3.5 py-1.5 text-[var(--text-primary)] cursor-pointer"
+            >
+              {bn ? 'বাতিল' : 'Cancel'}
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="min-h-[36px] rounded bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 font-semibold text-white cursor-pointer disabled:opacity-50"
+            >
+              {bn ? 'PATCH_VERIFIED নিশ্চিত করুন' : 'Confirm PATCH_VERIFIED'}
+            </button>
+          </div>
+        </form>
+      </ModalDialog>
     </div>
   );
 };

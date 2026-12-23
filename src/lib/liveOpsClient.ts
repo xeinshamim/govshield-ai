@@ -147,8 +147,31 @@ export interface MediaForensicResult {
   };
 }
 
+export interface LiveAttestationMetrics {
+  verifiedAssets: number;
+  totalAssets: number;
+  triagedAlerts: number;
+  totalAlerts: number;
+  untriagedCriticalAlerts: number;
+  deployedRules: number;
+  totalRules: number;
+  reviewedAiCount: number;
+  totalAiCount: number;
+  wormChainValid: boolean;
+  wormEventCount: number;
+  verifiedComplianceProfiles: number;
+  totalComplianceProfiles?: number;
+  pqcReadyAssets: number;
+  otPassiveObservations: number;
+  executedPlaybooks: number;
+}
+
+export type GateReadinessStatus = 'PASSED' | 'NOT_CONFIGURED' | 'UNVERIFIED' | 'FAILED';
+
 export interface LiveAttestationResult {
   provenance: 'REAL';
+  metricsSource?: string;
+  clientMetricsIgnored?: boolean;
   correlationId: string;
   tenantId: string;
   issuedAt: string;
@@ -157,10 +180,15 @@ export interface LiveAttestationResult {
   g6Ready: boolean;
   passedGates: number;
   totalGates: number;
+  notConfiguredGates?: number;
+  unverifiedGates?: number;
+  failedGates?: number;
+  metrics?: LiveAttestationMetrics;
   gates: {
     id: string;
     title: string;
     passed: boolean;
+    status?: GateReadinessStatus;
     actual: string;
   }[];
   isoDomains: {

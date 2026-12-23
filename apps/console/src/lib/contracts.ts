@@ -256,11 +256,15 @@ export interface AiForensicBrief {
   human_approval_required: true;
 }
 
+export type PilotGateStatus = "PASSED" | "NOT_CONFIGURED" | "UNVERIFIED" | "FAILED";
+
 export interface PilotGateCheck {
   check_id: string;
   label_bn: string;
   label_en: string;
   passed: boolean;
+  status?: PilotGateStatus;
+  actual?: string;
 }
 
 export interface PilotExecutiveReport {
@@ -279,7 +283,11 @@ export interface PilotExecutiveReport {
   certification_disclaimer_bn: string;
   certification_disclaimer_en: string;
   kpis: {
+    verified_assets?: number;
+    total_assets?: number;
     rules_loaded: number;
+    deployed_rules?: number;
+    total_rules?: number;
     total_alerts: number;
     open_alerts: number;
     open_critical_alerts: number;
@@ -287,15 +295,170 @@ export interface PilotExecutiveReport {
     triage_completion_rate_pct: number;
     triage_actions_audited: number;
     ai_analyses_recorded: number;
+    ai_analyses_reviewed?: number;
     prompt_injections_neutralized: number;
     worm_audit_entries: number;
     worm_chain_valid: boolean;
+    worm_status_label?: string;
+    verified_sector_profiles?: number;
+    ai_provider?: string;
     severity_breakdown: Record<AlertSeverity, number>;
     status_breakdown: Record<AlertStatus, number>;
   };
   gate_g6_readiness: {
     all_passed: boolean;
+    passed_gates?: number;
+    not_configured_gates?: number;
+    unverified_gates?: number;
+    failed_gates?: number;
+    total_gates?: number;
+    overall_readiness_pct?: number;
+    hmac_sha256_signature?: string;
     checks: PilotGateCheck[];
+  };
+}
+
+/**
+ * Guarantees top KPI cards and Gate G6 checklist items always derive from the exact same
+ * server-verified WORM and AI audit counts with zero contradictions.
+ */
+export function normalizeUnifiedPilotReport(report: PilotExecutiveReport): PilotExecutiveReport {
+  const kpis = report.kpis;
+  const wormEntries = Number.isFinite(kpis.worm_audit_entries) ? Math.max(0, kpis.worm_audit_entries) : 0;
+  const existingMap = new Map(
+    (report.gate_g6_readiness?.checks ?? []).map((c) => [c.check_id, c])
+  );
+  const upstreamWormCheck = existingMap.get("worm_integrity");
+  // Fail-closed: if either KPI or upstream WORM check reports broken, or entries === 0, gate cannot pass
+  const wormValid =
+    Boolean(kpis.worm_chain_valid) &&
+    (upstreamWormCheck ? Boolean(upstreamWormCheck.passed) : true) &&
+    wormEntries >= 1;
+  const wormStatusLabel = wormValid
+    ? `VALID (${wormEntries} entries)`
+    : wormEntries === 0
+      ? "NO ENTRIES (0 entries)"
+      : `BROKEN (${wormEntries} entries)`;
+
+  const verifiedAssets = Math.max(0, Number(kpis.verified_assets ?? 0));
+  const totalAssets = Math.max(verifiedAssets, Number(kpis.total_assets ?? verifiedAssets));
+  const openCriticalAlerts = Math.max(0, Number(kpis.open_critical_alerts ?? 0));
+  const deployedRules = Math.max(0, Number(kpis.deployed_rules ?? kpis.rules_loaded ?? 0));
+  const totalRules = Math.max(deployedRules, Number(kpis.total_rules ?? deployedRules));
+  const aiTotal = Math.max(0, Number(kpis.ai_analyses_recorded ?? 0));
+  const aiReviewed = Math.min(aiTotal, Math.max(0, Number(kpis.ai_analyses_reviewed ?? 0)));
+  const aiReviewPassed = aiTotal > 0 && aiReviewed > 0;
+  const verifiedProfiles = Math.max(0, Number(kpis.verified_sector_profiles ?? 0));
+
+  const canonicalChecks: PilotGateCheck[] = [
+    {
+      check_id: "verified_asset_registry",
+      label_bn:
+        existingMap.get("verified_asset_registry")?.label_bn ??
+        "যাচাইকৃত জাতীয় ডিজিটাল অ্যাসেট রেজিস্ট্রি (>= ১টি যাচাইকৃত অ্যাসেট)",
+      label_en:
+        existingMap.get("verified_asset_registry")?.label_en ??
+        "Verified National Digital Asset Registry (>=1 verified asset)",
+      passed: verifiedAssets >= 1,
+      status: verifiedAssets >= 1 ? "PASSED" : totalAssets === 0 ? "NOT_CONFIGURED" : "UNVERIFIED",
+      actual: `${verifiedAssets} verified / ${totalAssets} total`,
+    },
+    {
+      check_id: "zero_unaddressed_critical",
+      label_bn:
+        existingMap.get("zero_unaddressed_critical")?.label_bn ??
+        "কোনো অ-ট্রায়াজকৃত সংকটজনক অ্যালার্ট নেই",
+      label_en:
+        existingMap.get("zero_unaddressed_critical")?.label_en ??
+        "Zero Untriaged CRITICAL Security Alerts",
+      passed: openCriticalAlerts === 0,
+      status: openCriticalAlerts === 0 ? "PASSED" : "FAILED",
+      actual: `${openCriticalAlerts} untriaged CRITICAL`,
+    },
+    {
+      check_id: "signed_detection_rules_active",
+      label_bn:
+        existingMap.get("signed_detection_rules_active")?.label_bn ??
+        "স্বাক্ষরিত ও পরীক্ষিত ডিটেকশন রুলস সক্রিয় (>= ১টি রুল)",
+      label_en:
+        existingMap.get("signed_detection_rules_active")?.label_en ??
+        "Signed & Tested Detection Rules Active",
+      passed: deployedRules >= 1,
+      status: deployedRules >= 1 ? "PASSED" : totalRules === 0 ? "NOT_CONFIGURED" : "UNVERIFIED",
+      actual: `${deployedRules} deployed / ${totalRules} total`,
+    },
+    {
+      check_id: "worm_integrity",
+      label_bn:
+        existingMap.get("worm_integrity")?.label_bn ??
+        "ক্রিপ্টোগ্রাফিক WORM SHA-256 অডিট চেইন যাচাইকৃত",
+      label_en:
+        existingMap.get("worm_integrity")?.label_en ??
+        "Cryptographic WORM Audit Chain Verified",
+      passed: wormValid,
+      status: wormValid ? "PASSED" : wormEntries === 0 ? "UNVERIFIED" : "FAILED",
+      actual: wormStatusLabel,
+    },
+    {
+      check_id: "human_ai_review_logged",
+      label_bn:
+        existingMap.get("human_ai_review_logged")?.label_bn ??
+        "AI আউটপুটে মানব পর্যালোচনা লগকৃত",
+      label_en:
+        existingMap.get("human_ai_review_logged")?.label_en ??
+        "Human Review Logged on AI Outputs",
+      passed: aiReviewPassed,
+      status: aiReviewPassed ? "PASSED" : aiTotal === 0 ? "NOT_CONFIGURED" : "UNVERIFIED",
+      actual: `${aiReviewed}/${aiTotal} reviewed`,
+    },
+    {
+      check_id: "verified_sector_compliance",
+      label_bn:
+        existingMap.get("verified_sector_compliance")?.label_bn ??
+        "যাচাইকৃত সেক্টর কমপ্লায়েন্স প্রোফাইল সংরক্ষিত",
+      label_en:
+        existingMap.get("verified_sector_compliance")?.label_en ??
+        "Verified Sector Compliance Profile Recorded",
+      passed: verifiedProfiles >= 1,
+      status: verifiedProfiles >= 1 ? "PASSED" : "NOT_CONFIGURED",
+      actual: `${verifiedProfiles} verified profile(s)`,
+    },
+  ];
+
+  const passedGates = canonicalChecks.filter((c) => c.passed).length;
+  const notConfiguredGates = canonicalChecks.filter((c) => c.status === "NOT_CONFIGURED").length;
+  const unverifiedGates = canonicalChecks.filter((c) => c.status === "UNVERIFIED").length;
+  const failedGates = canonicalChecks.filter((c) => c.status === "FAILED").length;
+  const totalGates = canonicalChecks.length;
+  const overallReadinessPct = totalGates > 0 ? Math.round((passedGates / totalGates) * 100) : 0;
+
+  return {
+    ...report,
+    kpis: {
+      ...kpis,
+      verified_assets: verifiedAssets,
+      total_assets: totalAssets,
+      deployed_rules: deployedRules,
+      total_rules: totalRules,
+      open_critical_alerts: openCriticalAlerts,
+      ai_analyses_recorded: aiTotal,
+      ai_analyses_reviewed: aiReviewed,
+      worm_audit_entries: wormEntries,
+      worm_chain_valid: wormValid,
+      worm_status_label: wormStatusLabel,
+      verified_sector_profiles: verifiedProfiles,
+    },
+    gate_g6_readiness: {
+      ...report.gate_g6_readiness,
+      all_passed: totalGates > 0 && passedGates === totalGates,
+      passed_gates: passedGates,
+      not_configured_gates: notConfiguredGates,
+      unverified_gates: unverifiedGates,
+      failed_gates: failedGates,
+      total_gates: totalGates,
+      overall_readiness_pct: overallReadinessPct,
+      checks: canonicalChecks,
+    },
   };
 }
 

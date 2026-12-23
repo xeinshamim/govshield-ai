@@ -3637,7 +3637,7 @@ service cloud.firestore {
           isValidSoarPlaybook(incoming(), tenantId) &&
           incoming().createdBy == request.auth.uid &&
           incoming().status in ['DRAFT', 'ACTIVE'] &&
-          (incoming().status == 'DRAFT' || isTenantAdmin(tenantId)) &&
+          (incoming().status == 'DRAFT' || incoming().riskTier == 'LOW_PASSIVE' || isTenantAdmin(tenantId)) &&
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
           (isPlatformAdmin() || isTenantMember(tenantId)) &&
@@ -3673,7 +3673,7 @@ service cloud.firestore {
               (isPlatformAdmin() || isTenantMember(tenantId))
             ) ||
             (
-              isTenantAdmin(tenantId) &&
+              ((existing().riskTier == 'LOW_PASSIVE' && isTenantMember(tenantId)) || isTenantAdmin(tenantId)) &&
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'status',
                 'updatedAt'
@@ -3786,7 +3786,13 @@ service cloud.firestore {
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
           exists(/databases/$(database)/documents/tenants/$(tenantId)/soarPlaybooks/$(incoming().playbookId)) &&
-          get(/databases/$(database)/documents/tenants/$(tenantId)/soarPlaybooks/$(incoming().playbookId)).data.status == 'ACTIVE' &&
+          (
+            get(/databases/$(database)/documents/tenants/$(tenantId)/soarPlaybooks/$(incoming().playbookId)).data.status == 'ACTIVE' ||
+            (
+              incoming().executionMode == 'DRY_RUN' &&
+              get(/databases/$(database)/documents/tenants/$(tenantId)/soarPlaybooks/$(incoming().playbookId)).data.status in ['DRAFT', 'ACTIVE']
+            )
+          ) &&
           (
             incoming().executionMode == 'DRY_RUN' ||
             incoming().riskTier == 'LOW_PASSIVE' ||

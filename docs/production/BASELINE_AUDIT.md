@@ -24,7 +24,7 @@
 ### Verified Locally (Compile / Unit / Static / In-Process)
 - **Corporate Website (`apps/corporate-web`)**: `tsc --noEmit`, `6/6` tests, and `next build` (26 routes) verified.
 - **Enterprise Security Console (`apps/console`)**: `tsc --noEmit`, `6/6` contract/SSRF/CSRF/JWT tests, and `next build` verified.
-- **Control Plane Core Domain (`services/api`)**: Python `py_compile` across 15 modules, `33/33` unittest suites (Schema, RBAC/ABAC, Sigma Detection, WORM Chain, OIDC HS256/claims, Local AI Guardrails/No-Redirect, Pilots KPI, HMAC-SHA256 Licensing, ISO Evidence, Dual-Control Approvals), and in-process synthetic benchmark verified.
+- **Control Plane Core Domain (`services/api`)**: Python `py_compile` across 15 modules, `33/33` unittest suites (Schema, RBAC/ABAC, Sigma Detection, WORM Chain, OIDC HS256/claims, Local AI Guardrails/No-Redirect, Pilots KPI, HMAC-SHA256 Licensing, ISO Evidence, Dual-Control Approvals), and in-process unit test benchmark verified.
 - **Shell Scripts (`infrastructure/airgap/`, `infrastructure/pilots/`)**: Validated via `bash -n` and `DRY_RUN=1` flags.
 
 ### Unverified at Runtime (Require External Toolchain / Live Dependencies)

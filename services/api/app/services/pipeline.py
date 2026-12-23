@@ -468,7 +468,12 @@ class SovereignDefensePipeline:
         authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
         alerts = self._repo.list_alerts(tenant_id)
         entries = self._repo.list_audit_logs(tenant_id)
-        chain_valid = verify_audit_chain(entries)
+        chain_valid = len(entries) > 0 and verify_audit_chain(entries)
+        g6_evidence = (
+            self._repo.get_pilot_g6_evidence(tenant_id)
+            if hasattr(self._repo, "get_pilot_g6_evidence")
+            else {}
+        )
 
         report = generate_pilot_executive_report(
             tenant_id=tenant_id,
@@ -479,6 +484,7 @@ class SovereignDefensePipeline:
             alerts=alerts,
             audit_entries=entries,
             worm_chain_valid=chain_valid,
+            g6_evidence=g6_evidence,
         )
 
         req_id = request_id or str(uuid.uuid4())
@@ -493,8 +499,10 @@ class SovereignDefensePipeline:
             metadata={
                 "track": report["track"]["track_id"],
                 "all_gates_passed": report["gate_g6_readiness"]["all_passed"],
+                "passed_gates": report["gate_g6_readiness"]["passed_gates"],
+                "total_gates": report["gate_g6_readiness"]["total_gates"],
                 "total_alerts": report["kpis"]["total_alerts"],
-                "worm_chain_valid": chain_valid,
+                "worm_chain_valid": report["kpis"]["worm_chain_valid"],
             },
         )
         return {"report": report, "audit_entry": audit_entry}

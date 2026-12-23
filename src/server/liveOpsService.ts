@@ -731,6 +731,132 @@ function cleanVersionSpec(raw: string): string {
   return raw.trim().replace(/^[\^~>=<v\s]+/, '').split(/\s+/)[0] || '0.0.0';
 }
 
+function parseSemverTuple(raw: string): [number, number, number] | null {
+  const m = raw.trim().replace(/^v/i, '').match(/^(\d+)\.(\d+)\.(\d+)/);
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+function compareSemver(a: string, b: string): number | null {
+  const pa = parseSemverTuple(a);
+  const pb = parseSemverTuple(b);
+  if (!pa || !pb) return null;
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  }
+  return 0;
+}
+
+interface OsvAffectedEntry {
+  package?: { name?: string; ecosystem?: string };
+  ranges?: Array<{
+    type?: string;
+    events?: Array<{ introduced?: string; fixed?: string; last_affected?: string }>;
+  }>;
+}
+
+export function resolveOsvFixedVersionForComponent(
+  affected: OsvAffectedEntry[] | undefined,
+  component: { name: string; ecosystem: string; version: string },
+): string {
+  if (!Array.isArray(affected) || affected.length === 0) return 'See advisory';
+  const targetName = component.name.trim().toLowerCase();
+  const targetEco = component.ecosystem.trim().toLowerCase();
+
+  const matchingEntries = affected.filter((aff) => {
+    const pkgName = String(aff.package?.name || '').trim().toLowerCase();
+    if (!pkgName || pkgName !== targetName) return false;
+    const pkgEco = String(aff.package?.ecosystem || '').trim().toLowerCase();
+    return !pkgEco || pkgEco === targetEco;
+  });
+
+  if (matchingEntries.length === 0) return 'See advisory';
+
+  let fallbackFixed: string | null = null;
+
+  for (const aff of matchingEntries) {
+    for (const rng of aff.ranges || []) {
+      let currentIntroduced: string | null = null;
+      for (const ev of rng.events || []) {
+        if (ev.introduced !== undefined) {
+          currentIntroduced = ev.introduced;
+        }
+        if (ev.fixed) {
+          if (!fallbackFixed) fallbackFixed = ev.fixed;
+          const cmpIntro =
+            currentIntroduced === null || currentIntroduced === '0'
+              ? 1
+              : compareSemver(component.version, currentIntroduced);
+          const cmpFixed = compareSemver(component.version, ev.fixed);
+          if (cmpIntro !== null && cmpIntro >= 0 && cmpFixed !== null && cmpFixed < 0) {
+            return ev.fixed;
+          }
+        }
+      }
+    }
+  }
+
+  return fallbackFixed || 'See advisory';
+}
+
+async function resolveInstalledRuntimeDependencies(pkgJson: Record<string, unknown>): Promise<Record<string, string>> {
+  const declared: Record<string, unknown> = {
+    ...(typeof pkgJson.dependencies === 'object' && pkgJson.dependencies
+      ? (pkgJson.dependencies as Record<string, unknown>)
+      : {}),
+    ...(typeof pkgJson.devDependencies === 'object' && pkgJson.devDependencies
+      ? (pkgJson.devDependencies as Record<string, unknown>)
+      : {}),
+  };
+
+  let lockPackages: Record<string, { version?: string }> = {};
+  try {
+    const lockRaw = await fs.readFile(path.resolve(process.cwd(), 'package-lock.json'), 'utf8');
+    const lockParsed = JSON.parse(lockRaw) as { packages?: Record<string, { version?: string }> };
+    if (lockParsed.packages && typeof lockParsed.packages === 'object') {
+      lockPackages = lockParsed.packages;
+    }
+  } catch {
+    // package-lock.json optional
+  }
+
+  const resolved: Record<string, string> = {};
+  const nodeModulesRoot = path.resolve(process.cwd(), 'node_modules');
+
+  for (const [name, rawVer] of Object.entries(declared).slice(0, 60)) {
+    if (typeof rawVer !== 'string') continue;
+    let exactVersion: string | null = null;
+
+    // 1. Prefer exact installed version from node_modules/<pkg>/package.json
+    if (!name.includes('..') && !path.isAbsolute(name)) {
+      const candidatePkgJson = path.resolve(nodeModulesRoot, name, 'package.json');
+      if (candidatePkgJson.startsWith(nodeModulesRoot + path.sep)) {
+        try {
+          const installedMeta = JSON.parse(await fs.readFile(candidatePkgJson, 'utf8')) as { version?: unknown };
+          if (typeof installedMeta.version === 'string' && /^\d+\.\d+\.\d+/.test(installedMeta.version.trim())) {
+            exactVersion = installedMeta.version.trim();
+          }
+        } catch {
+          // package not materialized in node_modules
+        }
+      }
+    }
+
+    // 2. Fallback to lockfile entry
+    if (!exactVersion) {
+      const lockEntry = lockPackages[`node_modules/${name}`];
+      if (typeof lockEntry?.version === 'string' && /^\d+\.\d+\.\d+/.test(lockEntry.version.trim())) {
+        exactVersion = lockEntry.version.trim();
+      }
+    }
+
+    // 3. Fallback to cleaned package.json spec
+    resolved[name] = exactVersion || cleanVersionSpec(rawVer);
+  }
+
+  return resolved;
+}
+
 function extractComponentsFromManifest(rawJson: string): {
   ok: true;
   formatDetected: 'package.json' | 'CycloneDX' | 'SPDX';
@@ -812,7 +938,14 @@ export async function scanSbomWithOsv(input: z.infer<typeof scanSbomRequestSchem
   if (input.mode === 'SELF_PLATFORM') {
     const pkgPath = path.resolve(process.cwd(), 'package.json');
     try {
-      manifestText = await fs.readFile(pkgPath, 'utf8');
+      const rawPkg = await fs.readFile(pkgPath, 'utf8');
+      const parsedPkg = JSON.parse(rawPkg) as Record<string, unknown>;
+      const resolvedDeps = await resolveInstalledRuntimeDependencies(parsedPkg);
+      manifestText = JSON.stringify({
+        name: parsedPkg.name || 'govshield-ai-runtime',
+        version: parsedPkg.version || '2.0.0',
+        dependencies: resolvedDeps,
+      });
       manifestLabel = 'govshield-ai-runtime';
     } catch {
       return { ok: false, statusCode: 500, error: 'Unable to read runtime package.json.' };
@@ -896,7 +1029,13 @@ export async function scanSbomWithOsv(input: z.infer<typeof scanSbomRequestSchem
   const uniqueIds = [...new Set(rawMatches.map((m) => m.vulnId))].slice(0, 15);
   const detailMap = new Map<
     string,
-    { summary: string; cveId: string; severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW'; cvssTenths: number; fixedVersion: string }
+    {
+      summary: string;
+      cveId: string;
+      severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
+      cvssTenths: number;
+      affected: OsvAffectedEntry[];
+    }
   >();
 
   await Promise.allSettled(
@@ -913,7 +1052,7 @@ export async function scanSbomWithOsv(input: z.infer<typeof scanSbomRequestSchem
           details?: string;
           aliases?: string[];
           database_specific?: { severity?: string };
-          affected?: Array<{ ranges?: Array<{ events?: Array<{ fixed?: string }> }> }>;
+          affected?: OsvAffectedEntry[];
         };
         const cve = (vJson.aliases || []).find((a) => a.startsWith('CVE-')) || id;
         const dbSev = String(vJson.database_specific?.severity || '').toUpperCase();
@@ -927,23 +1066,12 @@ export async function scanSbomWithOsv(input: z.infer<typeof scanSbomRequestSchem
                 : 'MEDIUM';
         const cvssTenths =
           severity === 'CRITICAL' ? 94 : severity === 'HIGH' ? 78 : severity === 'MEDIUM' ? 56 : 31;
-        let fixedVersion = 'See advisory';
-        for (const aff of vJson.affected || []) {
-          for (const rng of aff.ranges || []) {
-            for (const ev of rng.events || []) {
-              if (ev.fixed) {
-                fixedVersion = ev.fixed;
-                break;
-              }
-            }
-          }
-        }
         detailMap.set(id, {
           summary: String(vJson.summary || vJson.details || id).slice(0, 220),
           cveId: cve,
           severity,
           cvssTenths,
-          fixedVersion,
+          affected: Array.isArray(vJson.affected) ? vJson.affected : [],
         });
       } catch {
         // leave default fallback if detail fetch fails
@@ -955,6 +1083,9 @@ export async function scanSbomWithOsv(input: z.infer<typeof scanSbomRequestSchem
 
   const findings = rawMatches.slice(0, 30).map((m) => {
     const info = detailMap.get(m.vulnId);
+    const fixedVersion = info
+      ? resolveOsvFixedVersionForComponent(info.affected, m.component)
+      : 'See OSV advisory';
     return {
       osvId: m.vulnId,
       cveId: info?.cveId || m.vulnId,
@@ -964,7 +1095,7 @@ export async function scanSbomWithOsv(input: z.infer<typeof scanSbomRequestSchem
       severity: info?.severity || 'MEDIUM',
       cvssTenths: info?.cvssTenths ?? 55,
       summary: info?.summary || `Advisory ${m.vulnId} matched ${m.component.name}@${m.component.version}`,
-      fixedVersion: info?.fixedVersion || 'See OSV advisory',
+      fixedVersion,
     };
   });
 
@@ -1353,6 +1484,7 @@ export const liveAttestationMetricsSchema = z.object({
   wormChainValid: z.boolean(),
   wormEventCount: z.number().int().min(0),
   verifiedComplianceProfiles: z.number().int().min(0),
+  totalComplianceProfiles: z.number().int().min(0).optional(),
   pqcReadyAssets: z.number().int().min(0),
   otPassiveObservations: z.number().int().min(0),
   executedPlaybooks: z.number().int().min(0),
@@ -1373,77 +1505,123 @@ export function evaluateLiveAttestation(
     clientMetricsIgnored?: boolean;
   },
   actorUid: string,
-): Record<string, unknown> {
+) {
   const m = input.metrics;
 
-  const gates = [
+  const effectiveWormValid = Boolean(m.wormChainValid) && m.wormEventCount >= 1;
+  const normalizedMetrics = {
+    ...m,
+    wormChainValid: effectiveWormValid,
+  };
+
+  type GateStatus = 'PASSED' | 'NOT_CONFIGURED' | 'UNVERIFIED' | 'FAILED';
+  const totalProfiles = normalizedMetrics.totalComplianceProfiles ?? normalizedMetrics.verifiedComplianceProfiles;
+
+  const gates: { id: string; title: string; passed: boolean; status: GateStatus; actual: string }[] = [
     {
       id: 'G6_ASSET_BASELINE',
       title: 'Verified National Digital Asset Registry (>=1 verified asset)',
-      passed: m.verifiedAssets >= 1,
-      actual: `${m.verifiedAssets} verified / ${m.totalAssets} total`,
+      passed: normalizedMetrics.verifiedAssets >= 1,
+      status:
+        normalizedMetrics.verifiedAssets >= 1
+          ? 'PASSED'
+          : normalizedMetrics.totalAssets === 0
+            ? 'NOT_CONFIGURED'
+            : 'UNVERIFIED',
+      actual: `${normalizedMetrics.verifiedAssets} verified / ${normalizedMetrics.totalAssets} total`,
     },
     {
       id: 'G6_CRITICAL_TRIAGE',
       title: 'Zero Untriaged CRITICAL Security Alerts',
-      passed: m.untriagedCriticalAlerts === 0,
-      actual: `${m.untriagedCriticalAlerts} untriaged CRITICAL`,
+      passed: normalizedMetrics.untriagedCriticalAlerts === 0,
+      status: normalizedMetrics.untriagedCriticalAlerts === 0 ? 'PASSED' : 'FAILED',
+      actual: `${normalizedMetrics.untriagedCriticalAlerts} untriaged CRITICAL`,
     },
     {
       id: 'G6_SIGNED_DETECTION',
       title: 'Signed & Tested Detection Rules Active',
-      passed: m.deployedRules >= 1,
-      actual: `${m.deployedRules} deployed / ${m.totalRules} total`,
+      passed: normalizedMetrics.deployedRules >= 1,
+      status:
+        normalizedMetrics.deployedRules >= 1
+          ? 'PASSED'
+          : normalizedMetrics.totalRules === 0
+            ? 'NOT_CONFIGURED'
+            : 'UNVERIFIED',
+      actual: `${normalizedMetrics.deployedRules} deployed / ${normalizedMetrics.totalRules} total`,
     },
     {
       id: 'G6_WORM_INTEGRITY',
       title: 'Cryptographic WORM Audit Chain Verified',
-      passed: m.wormChainValid && m.wormEventCount >= 1,
-      actual: `${m.wormChainValid ? 'VALID' : 'BROKEN'} (${m.wormEventCount} entries)`,
+      passed: effectiveWormValid,
+      status: effectiveWormValid
+        ? 'PASSED'
+        : normalizedMetrics.wormEventCount === 0
+          ? 'UNVERIFIED'
+          : 'FAILED',
+      actual: effectiveWormValid
+        ? `VALID (${normalizedMetrics.wormEventCount} entries)`
+        : normalizedMetrics.wormEventCount === 0
+          ? 'NO ENTRIES (0 entries)'
+          : `BROKEN (${normalizedMetrics.wormEventCount} entries)`,
     },
     {
       id: 'G6_HUMAN_AI_OVERSIGHT',
       title: 'Human Review Logged on AI Outputs',
-      passed: m.totalAiCount === 0 || m.reviewedAiCount > 0,
-      actual: `${m.reviewedAiCount}/${m.totalAiCount} reviewed`,
+      passed: normalizedMetrics.totalAiCount > 0 && normalizedMetrics.reviewedAiCount > 0,
+      status:
+        normalizedMetrics.totalAiCount > 0 && normalizedMetrics.reviewedAiCount > 0
+          ? 'PASSED'
+          : normalizedMetrics.totalAiCount === 0
+            ? 'NOT_CONFIGURED'
+            : 'UNVERIFIED',
+      actual: `${normalizedMetrics.reviewedAiCount}/${normalizedMetrics.totalAiCount} reviewed`,
     },
     {
       id: 'G6_SECTOR_GOVERNANCE',
       title: 'Verified Sector Compliance Profile Recorded',
-      passed: m.verifiedComplianceProfiles >= 1,
-      actual: `${m.verifiedComplianceProfiles} verified profile(s)`,
+      passed: normalizedMetrics.verifiedComplianceProfiles >= 1,
+      status:
+        normalizedMetrics.verifiedComplianceProfiles >= 1
+          ? 'PASSED'
+          : totalProfiles === 0
+            ? 'NOT_CONFIGURED'
+            : 'UNVERIFIED',
+      actual: `${normalizedMetrics.verifiedComplianceProfiles} verified profile(s)`,
     },
   ];
 
   const passedCount = gates.filter((g) => g.passed).length;
+  const notConfiguredGates = gates.filter((g) => g.status === 'NOT_CONFIGURED').length;
+  const unverifiedGates = gates.filter((g) => g.status === 'UNVERIFIED').length;
+  const failedGates = gates.filter((g) => g.status === 'FAILED').length;
   const overallReadinessPct = Math.round((passedCount / gates.length) * 100);
   const g6Ready = passedCount === gates.length;
 
   const isoDomains = [
     {
       clause: 'A.5 Organizational & Governance',
-      score: m.verifiedComplianceProfiles >= 1 ? 94 : m.totalAssets >= 1 ? 65 : 25,
-      evidenceCount: m.verifiedComplianceProfiles + m.totalAssets,
+      score: normalizedMetrics.verifiedComplianceProfiles >= 1 ? 94 : normalizedMetrics.totalAssets >= 1 ? 65 : 25,
+      evidenceCount: normalizedMetrics.verifiedComplianceProfiles + normalizedMetrics.totalAssets,
     },
     {
       clause: 'A.8 Asset & Cryptographic Control',
-      score: Math.min(100, (m.verifiedAssets > 0 ? 50 : 10) + (m.pqcReadyAssets > 0 ? 45 : 20)),
-      evidenceCount: m.verifiedAssets + m.pqcReadyAssets,
+      score: Math.min(100, (normalizedMetrics.verifiedAssets > 0 ? 50 : 10) + (normalizedMetrics.pqcReadyAssets > 0 ? 45 : 20)),
+      evidenceCount: normalizedMetrics.verifiedAssets + normalizedMetrics.pqcReadyAssets,
     },
     {
       clause: 'A.12 Operations, SIEM & Audit Integrity',
-      score: (m.wormChainValid ? 55 : 0) + (m.deployedRules > 0 ? 30 : 10) + (m.untriagedCriticalAlerts === 0 ? 15 : 0),
-      evidenceCount: m.wormEventCount + m.deployedRules,
+      score: (effectiveWormValid ? 55 : 0) + (normalizedMetrics.deployedRules > 0 ? 30 : 10) + (normalizedMetrics.untriagedCriticalAlerts === 0 ? 15 : 0),
+      evidenceCount: normalizedMetrics.wormEventCount + normalizedMetrics.deployedRules,
     },
     {
       clause: 'A.16 Incident & SOAR Dual-Control',
-      score: Math.min(100, (m.executedPlaybooks > 0 ? 60 : 35) + (m.untriagedCriticalAlerts === 0 ? 40 : 10)),
-      evidenceCount: m.executedPlaybooks + m.triagedAlerts,
+      score: Math.min(100, (normalizedMetrics.executedPlaybooks > 0 ? 60 : 35) + (normalizedMetrics.untriagedCriticalAlerts === 0 ? 40 : 10)),
+      evidenceCount: normalizedMetrics.executedPlaybooks + normalizedMetrics.triagedAlerts,
     },
     {
       clause: 'CII Passive OT & Data Sovereignty',
-      score: m.otPassiveObservations > 0 ? 96 : 60,
-      evidenceCount: m.otPassiveObservations,
+      score: normalizedMetrics.otPassiveObservations > 0 ? 96 : 60,
+      evidenceCount: normalizedMetrics.otPassiveObservations,
     },
   ];
 
@@ -1456,7 +1634,7 @@ export function evaluateLiveAttestation(
     metricsSource,
     overallReadinessPct,
     g6Ready,
-    metrics: m,
+    metrics: normalizedMetrics,
   });
 
   const hmacSignature = crypto
@@ -1475,6 +1653,10 @@ export function evaluateLiveAttestation(
     g6Ready,
     passedGates: passedCount,
     totalGates: gates.length,
+    notConfiguredGates,
+    unverifiedGates,
+    failedGates,
+    metrics: normalizedMetrics,
     gates,
     isoDomains,
     attestationPayloadSha256: sha256Hex(payload),

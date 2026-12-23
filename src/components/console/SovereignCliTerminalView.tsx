@@ -48,7 +48,7 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
       command: 'help',
       output: [
         `GovShield Sovereign Operator CLI — Tenant: ${tenantName || tenantId || 'unselected'}`,
-        'All commands invoke real backend APIs and tenant-scoped Firestore records:',
+        'All commands invoke real backend APIs and tenant-scoped sovereign Control Plane stores:',
         '  status                Fetch live platform readiness & tenant counts',
         '  assets                List registered tenant digital assets',
         '  alerts                List live tenant security alerts',
@@ -285,12 +285,12 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
             <h2 className="text-base font-bold text-[var(--text-primary)]">
               {bn ? 'সভরেইন লাইভ অপারেটর সিএলআই টার্মিনাল' : 'Sovereign Live Operator CLI'}
             </h2>
-            <StatusBadge label="REAL API SHELL" tone="nominal" />
+            <StatusBadge label="GOVERNED API DISPATCHER (RESTRICTED)" tone="info" />
           </div>
           <p className="text-xs text-[var(--text-secondary)]">
             {bn
-              ? 'সকল কমান্ড সরাসরি ব্যাকএন্ড API এবং টেন্যান্ট ফায়ারস্টোর ডাটার উপর বাস্তব কাজ সম্পাদন করে।'
-              : 'Every command executes real backend API calls and live tenant-scoped Firestore queries.'}
+              ? 'সকল কমান্ড শুধুমাত্র যাচাইকৃত ব্যাকএন্ড API এবং টেন্যান্ট ফায়ারস্টোর কোয়েরিতে সীমাবদ্ধ। সরাসরি OS শেল (bash/sh/exec) ডিফল্ট-ডিনাই নীতিতে নিষিদ্ধ।'
+              : 'OS-level shell execution (bash/sh/exec) is strictly disabled by default-deny policy. All commands run in a restricted allowlisted dispatcher invoking verified platform APIs only.'}
           </p>
         </div>
 

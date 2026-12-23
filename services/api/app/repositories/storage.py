@@ -59,6 +59,10 @@ class SovereignRepository(Protocol):
         after_id: int = 0,
     ) -> list[dict[str, Any]]: ...
 
+    def get_pilot_g6_evidence(self, tenant_id: str) -> dict[str, int]:
+        """Return tenant-scoped Gate G6 baseline evidence counts from authoritative stores."""
+
+
 
 class InMemorySovereignRepository:
     """
@@ -70,6 +74,10 @@ class InMemorySovereignRepository:
         self._events: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
         self._alerts: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
         self._audit_logs: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        self._assets: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        self._signed_rules: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        self._ai_audit_logs: dict[str, list[dict[str, Any]]] = defaultdict(list)
+        self._sector_profiles: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
     def insert_event(self, tenant_id: str, event: dict[str, Any]) -> bool:
         event_id = str(event["event_id"])
@@ -182,6 +190,50 @@ class InMemorySovereignRepository:
             safe_limit = max(1, min(int(limit), 500))
             return entries[:safe_limit]
         return entries
+
+    def record_pilot_asset(self, tenant_id: str, asset: dict[str, Any]) -> None:
+        self._assets[tenant_id].append(dict(asset))
+
+    def record_signed_rule(self, tenant_id: str, rule: dict[str, Any]) -> None:
+        self._signed_rules[tenant_id].append(dict(rule))
+
+    def record_ai_audit_log(self, tenant_id: str, record: dict[str, Any]) -> None:
+        self._ai_audit_logs[tenant_id].append(dict(record))
+
+    def approve_ai_audit_log(self, tenant_id: str, audit_id: str, approver_sub: str) -> bool:
+        for item in self._ai_audit_logs[tenant_id]:
+            if item.get("audit_id") == audit_id:
+                item["human_approved"] = True
+                item["human_approver_uid"] = approver_sub
+                return True
+        return False
+
+    def record_sector_profile(self, tenant_id: str, profile: dict[str, Any]) -> None:
+        self._sector_profiles[tenant_id].append(dict(profile))
+
+    def get_pilot_g6_evidence(self, tenant_id: str) -> dict[str, int]:
+        assets = self._assets[tenant_id]
+        rules = self._signed_rules[tenant_id]
+        ai_logs = self._ai_audit_logs[tenant_id]
+        profiles = self._sector_profiles[tenant_id]
+        return {
+            "verified_assets": sum(
+                1 for a in assets if str(a.get("verification_status", "")).upper() == "VERIFIED"
+            ),
+            "total_assets": len(assets),
+            "deployed_rules": sum(
+                1 for r in rules if r.get("enabled", True) and str(r.get("safety_stage", "SIGNED_TEMPLATE")).upper() in ("SIGNED_TEMPLATE", "DEPLOYED")
+            ),
+            "total_rules": len(rules),
+            "ai_analyses_recorded": len(ai_logs),
+            "ai_analyses_reviewed": sum(1 for l in ai_logs if bool(l.get("human_approved"))),
+            "prompt_injections_neutralized": sum(
+                1 for l in ai_logs if bool(l.get("prompt_injection_detected"))
+            ),
+            "verified_sector_profiles": sum(
+                1 for p in profiles if str(p.get("status", "")).upper() == "VERIFIED"
+            ),
+        }
 
     def ping(self) -> bool:
         return True
@@ -630,3 +682,104 @@ class PostgresSovereignRepository:
                     }
                     for r in cur.fetchall()
                 ]
+
+    def get_pilot_g6_evidence(self, tenant_id: str) -> dict[str, int]:
+        """Query tenant-scoped Gate G6 baseline tables under PostgreSQL FORCE RLS."""
+        counts = {
+            "verified_assets": 0,
+            "total_assets": 0,
+            "deployed_rules": 0,
+            "total_rules": 0,
+            "ai_analyses_recorded": 0,
+            "ai_analyses_reviewed": 0,
+            "prompt_injections_neutralized": 0,
+            "verified_sector_profiles": 0,
+        }
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute("SELECT set_config('app.current_tenant_id', %s, true)", (tenant_id,))
+                cur.execute("SELECT set_config('app.current_tenant_key', %s, true)", (tenant_id,))
+
+                # 1. National Digital Asset Registry (Migration 006)
+                try:
+                    cur.execute(
+                        """
+                        SELECT
+                            COUNT(*) FILTER (WHERE d.verification_status = 'VERIFIED') AS verified_assets,
+                            COUNT(*) AS total_assets
+                        FROM asset_registry_domains d
+                        JOIN asset_registry_organizations o ON o.id = d.organization_id
+                        WHERE o.tenant_id = %s::uuid OR o.id = %s::uuid
+                        """,
+                        (tenant_id, tenant_id),
+                    )
+                    row = cur.fetchone()
+                    if row:
+                        counts["verified_assets"] = int(row[0] or 0)
+                        counts["total_assets"] = int(row[1] or 0)
+                except Exception:
+                    conn.rollback()
+                    cur.execute("SELECT set_config('app.current_tenant_id', %s, true)", (tenant_id,))
+                    cur.execute("SELECT set_config('app.current_tenant_key', %s, true)", (tenant_id,))
+
+                # 2. Signed & Tested Detection Rules (Migration 008 / 001)
+                try:
+                    cur.execute(
+                        """
+                        SELECT
+                            COUNT(*) FILTER (WHERE safety_stage = 'SIGNED_TEMPLATE' AND syntax_status = 'VALID' AND replay_status = 'PASSED') AS deployed_rules,
+                            COUNT(*) AS total_rules
+                        FROM detection_rules_registry
+                        WHERE tenant_id = %s::uuid
+                        """,
+                        (tenant_id,),
+                    )
+                    row = cur.fetchone()
+                    if row:
+                        counts["deployed_rules"] = int(row[0] or 0)
+                        counts["total_rules"] = int(row[1] or 0)
+                except Exception:
+                    conn.rollback()
+                    cur.execute("SELECT set_config('app.current_tenant_id', %s, true)", (tenant_id,))
+                    cur.execute("SELECT set_config('app.current_tenant_key', %s, true)", (tenant_id,))
+
+                # 3. Tenant-scoped AI Governance Audit Ledger (Migration 011)
+                try:
+                    cur.execute(
+                        """
+                        SELECT
+                            COUNT(*) AS total_ai,
+                            COUNT(*) FILTER (WHERE human_approved = TRUE) AS reviewed_ai,
+                            COUNT(*) FILTER (WHERE prompt_injection_detected = TRUE) AS injections_blocked
+                        FROM ai_governance_audit_ledger
+                        WHERE tenant_id = %s::uuid OR tenant_key = %s
+                        """,
+                        (tenant_id, tenant_id),
+                    )
+                    row = cur.fetchone()
+                    if row:
+                        counts["ai_analyses_recorded"] = int(row[0] or 0)
+                        counts["ai_analyses_reviewed"] = int(row[1] or 0)
+                        counts["prompt_injections_neutralized"] = int(row[2] or 0)
+                except Exception:
+                    conn.rollback()
+                    cur.execute("SELECT set_config('app.current_tenant_id', %s, true)", (tenant_id,))
+                    cur.execute("SELECT set_config('app.current_tenant_key', %s, true)", (tenant_id,))
+
+                # 4. Verified Sector Compliance Profiles (Migration 010)
+                try:
+                    cur.execute(
+                        """
+                        SELECT COUNT(*)
+                        FROM governance_compliance_attestations
+                        WHERE (tenant_key = %s OR controls_summary->>'tenant_id' = %s)
+                          AND readiness_score >= 80
+                        """,
+                        (tenant_id, tenant_id),
+                    )
+                    row = cur.fetchone()
+                    if row:
+                        counts["verified_sector_profiles"] = int(row[0] or 0)
+                except Exception:
+                    conn.rollback()
+        return counts

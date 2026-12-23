@@ -62,6 +62,9 @@ export interface ConsoleDictionary {
     };
     emptyTitle: string;
     emptyBody: string;
+    noAlertsIngestedTitle: string;
+    noAlertsIngestedBody: string;
+    resetFiltersButton: string;
     errorTitle: string;
     selectPrompt: string;
     detailHeading: string;
@@ -121,6 +124,8 @@ export interface ConsoleDictionary {
     verifyingButton: string;
     chainValidTitle: string;
     chainValidBody: string;
+    chainEmptyTitle: string;
+    chainEmptyBody: string;
     chainInvalidTitle: string;
     chainInvalidBody: string;
     checkedEntriesLabel: string;
@@ -186,13 +191,18 @@ export interface ConsoleDictionary {
     gateAttentionLabel: string;
     alignmentHeading: string;
     kpiLabels: {
+      verifiedAssets: string;
       triageRate: string;
       totalAlerts: string;
       openCritical: string;
       aiAnalyses: string;
+      aiReviewed: string;
       injectionsBlocked: string;
       wormEntries: string;
+      wormStatus: string;
     };
+    emptyTelemetryNotice: string;
+    noAlertsIngestedBadge: string;
     forbiddenTitle: string;
     forbiddenBody: string;
     auditExportReceipt: string;
@@ -289,9 +299,13 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
         status: "অবস্থা",
         detectedAt: "শনাক্তকরণের সময় (UTC)",
       },
-      emptyTitle: "কোনো সক্রিয় অ্যালার্ট পাওয়া যায়নি",
+      emptyTitle: "ফিল্টার অনুযায়ী কোনো অ্যালার্ট মেলেনি",
       emptyBody:
-        "বর্তমান টেন্যান্ট এবং ফিল্টারের অধীনে কোনো নিরাপত্তা অ্যালার্ট নেই। এজেন্ট টেলিমেট্রি এলে এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।",
+        "বর্তমান সার্চ বা ফিল্টারের সাথে কোনো অ্যালার্ট মেলেনি। সকল অ্যালার্ট দেখতে ফিল্টার রিসেট করুন।",
+      noAlertsIngestedTitle: "কোনো অ্যালার্ট ইনজেস্ট হয়নি",
+      noAlertsIngestedBody:
+        "এই টেন্যান্টে এখনো কোনো লাইভ সিকিউরিটি অ্যালার্ট ইনজেস্ট হয়নি। এন্ডপয়েন্ট এজেন্ট যুক্ত করে রিয়েল টেলিমেট্রি চালু করলে অ্যালার্ট এখানে প্রদর্শিত হবে।",
+      resetFiltersButton: "ফিল্টার রিসেট করুন",
       errorTitle: "অ্যালার্ট লোড করতে ব্যর্থ",
       selectPrompt: "বিস্তারিত তথ্য ও ট্রায়াজ অ্যাকশনের জন্য তালিকা থেকে একটি অ্যালার্ট নির্বাচন করুন।",
       detailHeading: "অ্যালার্ট বিস্তারিত ও ট্রায়াজ",
@@ -355,6 +369,9 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
       chainValidTitle: "ক্রিপ্টোগ্রাফিক হ্যাশ-চেইন অক্ষুণ্ণ রয়েছে",
       chainValidBody:
         "জেনেসিস থেকে সর্বশেষ এন্ট্রি পর্যন্ত সকল SHA-256 লিংক মিলেছে; কোনো অননুমোদিত পরিবর্তন শনাক্ত হয়নি।",
+      chainEmptyTitle: "এখনো কোনো WORM অডিট এন্ট্রি লিপিবদ্ধ হয়নি",
+      chainEmptyBody:
+        "এই টেন্যান্ট লেজারে বর্তমানে ০টি অডিট রেকর্ড রয়েছে। লাইভ সিকিউরিটি ইভেন্ট বা অপারেটর অ্যাকশন রেকর্ড হলে SHA-256 চেইন যাচাই স্বয়ংক্রিয়ভাবে শুরু হবে।",
       chainInvalidTitle: "অডিট চেইন অখণ্ডতা ত্রুটি শনাক্ত হয়েছে",
       chainInvalidBody:
         "এক বা একাধিক অডিট রেকর্ডের হ্যাশ লিংক মেলেনি। অবিলম্বে ফরেনসিক তদন্ত শুরু করুন।",
@@ -425,13 +442,19 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
       gateAttentionLabel: "সতর্কতা প্রয়োজন",
       alignmentHeading: "প্রাসঙ্গিক কমপ্লায়েন্স প্রস্তুতি ম্যাপিং",
       kpiLabels: {
+        verifiedAssets: "যাচাইকৃত এন্ডপয়েন্ট / অ্যাসেট",
         triageRate: "ট্রায়াজ সম্পন্ন হার",
         totalAlerts: "মোট শনাক্ত অ্যালার্ট",
         openCritical: "খোলা সংকটজনক অ্যালার্ট",
-        aiAnalyses: "লোকাল এআই বিশ্লেষণ",
+        aiAnalyses: "এআই বিশ্লেষণ",
+        aiReviewed: "মানব পর্যালোচিত এআই",
         injectionsBlocked: "নিষ্ক্রিয় প্রম্পট ইনজেকশন",
         wormEntries: "WORM অডিট রেকর্ড",
+        wormStatus: "WORM অডিট চেইন",
       },
+      emptyTelemetryNotice:
+        "০টি নিবন্ধিত এন্ডপয়েন্ট · কোনো অ্যালার্ট ইনজেস্ট হয়নি · ০টি WORM অডিট এন্ট্রি — গেট G6 মূল্যায়ন শুরু করতে লাইভ অন-প্রেমিস এন্ডপয়েন্ট টেলিমেট্রি সংযুক্ত করুন।",
+      noAlertsIngestedBadge: "কোনো অ্যালার্ট ইনজেস্ট হয়নি",
       forbiddenTitle: "পাইলট রিপোর্ট প্রবেশাধিকার সীমাবদ্ধ",
       forbiddenBody:
         "নির্বাহী পাইলট রিপোর্ট দেখতে soc_lead, auditor_readonly, tenant_admin বা platform_superadmin ভূমিকা এবং যাচাইকৃত MFA বাধ্যতামূলক।",
@@ -547,9 +570,13 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
         status: "Status",
         detectedAt: "Detected (UTC)",
       },
-      emptyTitle: "No security alerts in scope",
+      emptyTitle: "No alerts match active filters",
       emptyBody:
-        "No alerts match the current tenant and filter criteria. Alerts generated from endpoint telemetry will appear here automatically.",
+        "Adjust or reset your status, severity, or search filters to view alerts in this tenant scope.",
+      noAlertsIngestedTitle: "No alerts ingested",
+      noAlertsIngestedBody:
+        "No live security alerts have been ingested for this tenant yet. Enroll endpoints and stream real on-premises telemetry to populate this queue.",
+      resetFiltersButton: "Reset Filters",
       errorTitle: "Failed to load alerts",
       selectPrompt: "Select an alert from the queue to inspect bilingual context and submit triage updates.",
       detailHeading: "Alert Inspection & Triage",
@@ -613,6 +640,9 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
       chainValidTitle: "Cryptographic Hash Chain Verified",
       chainValidBody:
         "Every SHA-256 link from GENESIS to the latest audit entry matched with zero detected mutations.",
+      chainEmptyTitle: "No WORM Audit Entries Recorded Yet",
+      chainEmptyBody:
+        "This tenant ledger currently contains 0 audit entries. Cryptographic SHA-256 chain verification activates once live tenant events or operator actions are recorded.",
       chainInvalidTitle: "Audit Chain Integrity Failure Detected",
       chainInvalidBody:
         "One or more audit log entries failed SHA-256 linkage verification. Escalate for immediate forensic review.",
@@ -683,13 +713,19 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
       gateAttentionLabel: "Attention Required",
       alignmentHeading: "Regulatory Readiness Mapping",
       kpiLabels: {
+        verifiedAssets: "Verified Endpoints / Assets",
         triageRate: "Triage Completion Rate",
         totalAlerts: "Total Detected Alerts",
         openCritical: "Open Critical Alerts",
-        aiAnalyses: "Local AI Briefs",
+        aiAnalyses: "AI Analyses",
+        aiReviewed: "AI Reviewed",
         injectionsBlocked: "Prompt Injections Neutralized",
         wormEntries: "WORM Audit Entries",
+        wormStatus: "WORM Audit Chain",
       },
+      emptyTelemetryNotice:
+        "0 enrolled endpoints · No alerts ingested · 0 WORM audit entries — connect live on-premises endpoint telemetry and register verified assets to begin Gate G6 evaluation.",
+      noAlertsIngestedBadge: "No alerts ingested",
       forbiddenTitle: "Executive Pilot Report Access Restricted",
       forbiddenBody:
         "Exporting executive pilot reports requires soc_lead, auditor_readonly, tenant_admin, or platform_superadmin with verified MFA.",

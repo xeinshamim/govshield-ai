@@ -232,8 +232,8 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
           </div>
           <p className="text-xs text-[var(--text-secondary)]">
             {bn
-              ? 'সকল মডিউলের রিয়েল ফায়ারস্টোর মেট্রিক্স ও HMAC-SHA256 স্বাক্ষরিত বোর্ড ব্রিফিং।'
-              : 'Live cross-platform readiness index computed from Firestore records with signed HMAC-SHA256 attestation.'}
+              ? 'সকল মডিউলের সার্বভৌম ব্যাকএন্ড কন্ট্রোল-প্লেন স্টোর থেকে গণনাকৃত লাইভ মেট্রিক্স ও HMAC-SHA256 স্বাক্ষরিত বোর্ড ব্রিফিং।'
+              : 'Live cross-platform readiness index computed from sovereign backend Control Plane stores with signed HMAC-SHA256 attestation.'}
           </p>
         </div>
 
@@ -263,8 +263,8 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
         title={bn ? 'বোর্ড-স্তরের সার্বভৌম সাইবার গভর্ন্যান্স' : 'Executive Sovereign Assurance & WORM Attestation'}
         description={
           bn
-            ? 'সকল জোন (Z1–Z4) থেকে সরাসরি ফায়ারস্টোর মেট্রিক্স একত্রিত করে HMAC-SHA256 স্বাক্ষরিত বোর্ড এটেস্টেশন তৈরি এবং WORM ভল্টে যাচাই করুন।'
-            : 'Consolidates verified metrics across zones Z1–Z4 and enables cryptographic HMAC-SHA256 board attestations backed by WORM integrity checks.'
+            ? 'সকল জোন (Z1–Z4) থেকে সরাসরি সার্বভৌম ব্যাকএন্ড মেট্রিক্স একত্রিত করে HMAC-SHA256 স্বাক্ষরিত বোর্ড এটেস্টেশন তৈরি এবং WORM ভল্টে যাচাই করুন।'
+            : 'Consolidates verified metrics across zones Z1–Z4 from sovereign backend stores and enables cryptographic HMAC-SHA256 board attestations backed by WORM integrity checks.'
         }
         steps={
           bn
@@ -286,35 +286,180 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
       {loading && !attestation ? (
         <LoadingSkeleton rows={2} />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <MetricTile
-            label={bn ? 'সার্বভৌম স্বাস্থ্য সূচক' : 'Sovereign Health Index'}
-            value={attestation ? `${attestation.overallReadinessPct}%` : null}
-            sourceLabel={
-              attestation
-                ? `${attestation.passedGates}/${attestation.totalGates} Gate G6 Passed`
-                : 'Live Evaluation'
-            }
-            tone="nominal"
-          />
-          <MetricTile
-            label={bn ? 'যাচাইকৃত জাতীয় অ্যাসেট' : 'Verified National Assets'}
-            value={`${counts.verifiedAssets}/${counts.totalAssets}`}
-            sourceLabel="Phase 2 Registry Inventory"
-            tone="info"
-          />
-          <MetricTile
-            label={bn ? 'খোলা CVE ও ক্রিটিক্যাল অ্যালার্ট' : 'Open CVEs & Untriaged Crit'}
-            value={`${counts.openVulns} CVEs · ${counts.criticalAlerts} Crit`}
-            sourceLabel="Live SIEM & Vulnerability SLA"
-            tone={counts.criticalAlerts > 0 ? 'critical' : counts.openVulns > 0 ? 'warning' : 'nominal'}
-          />
-          <MetricTile
-            label={bn ? 'PQC ও প্যাসিভ OT কভারেজ' : 'PQC & Passive OT Coverage'}
-            value={`${counts.pqcReady}/${counts.pqcTotal} PQC · ${counts.otCount} OT`}
-            sourceLabel="FIPS 203/204/205 & Passive SPAN"
-            tone="neutral"
-          />
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <MetricTile
+              label={bn ? 'সার্বভৌম স্বাস্থ্য সূচক' : 'Sovereign Health Index'}
+              value={attestation ? `${attestation.overallReadinessPct}%` : null}
+              sourceLabel={
+                attestation
+                  ? `${attestation.passedGates}/${attestation.totalGates} Gate G6 Passed`
+                  : 'Control Plane Attestation'
+              }
+              helper={
+                attestation && !attestation.g6Ready
+                  ? [
+                      (attestation.notConfiguredGates ?? 0) > 0
+                        ? `${attestation.notConfiguredGates} not configured`
+                        : null,
+                      (attestation.unverifiedGates ?? 0) > 0
+                        ? `${attestation.unverifiedGates} unverified`
+                        : null,
+                      (attestation.failedGates ?? 0) > 0
+                        ? `${attestation.failedGates} failed`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                  : undefined
+              }
+              tone={
+                attestation?.g6Ready
+                  ? 'nominal'
+                  : (attestation?.failedGates ?? 0) > 0
+                    ? 'critical'
+                    : attestation
+                      ? 'warning'
+                      : 'neutral'
+              }
+            />
+            <MetricTile
+              label={bn ? 'যাচাইকৃত জাতীয় অ্যাসেট' : 'Verified National Assets'}
+              value={`${counts.verifiedAssets}/${counts.totalAssets}`}
+              sourceLabel="Phase 2 Registry Inventory"
+              helper={counts.totalAssets === 0 ? 'Not configured (0/0)' : undefined}
+              tone={counts.verifiedAssets >= 1 ? 'info' : 'neutral'}
+            />
+            <MetricTile
+              label={bn ? 'খোলা CVE ও ক্রিটিক্যাল অ্যালার্ট' : 'Open CVEs & Untriaged Crit'}
+              value={`${counts.openVulns} CVEs · ${counts.criticalAlerts} Crit`}
+              sourceLabel="Control Plane SIEM & Vuln SLA"
+              tone={counts.criticalAlerts > 0 ? 'critical' : counts.openVulns > 0 ? 'warning' : 'nominal'}
+            />
+            <MetricTile
+              label={bn ? 'PQC ও প্যাসিভ OT কভারেজ' : 'PQC & Passive OT Coverage'}
+              value={`${counts.pqcReady}/${counts.pqcTotal} PQC · ${counts.otCount} OT`}
+              sourceLabel="FIPS 203/204/205 & Passive SPAN"
+              helper={
+                counts.pqcTotal === 0 && counts.otCount === 0
+                  ? 'Not configured (0/0)'
+                  : undefined
+              }
+              tone="neutral"
+            />
+          </div>
+
+          {/* Explicit Sub-Check Diagnostics for Sovereign Health Index (Gate G6) & Platform Health Score */}
+          {(attestation || serverSummary?.healthPillars?.length) && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {attestation && (
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                        {bn
+                          ? `Gate G6 সাব-চেক (${attestation.overallReadinessPct}%)`
+                          : `Sovereign Health Index Sub-Checks (${attestation.overallReadinessPct}%)`}
+                      </h3>
+                    </div>
+                    <StatusBadge
+                      label={`${attestation.passedGates}/${attestation.totalGates} PASSED`}
+                      tone={
+                        attestation.g6Ready
+                          ? 'nominal'
+                          : (attestation.failedGates ?? 0) > 0
+                            ? 'critical'
+                            : 'warning'
+                      }
+                    />
+                  </div>
+                  <div className="space-y-2 text-xs">
+                    {attestation.gates.map((gate) => {
+                      const status = gate.status ?? (gate.passed ? 'PASSED' : 'UNVERIFIED');
+                      return (
+                        <div
+                          key={gate.id}
+                          className="flex items-start justify-between gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-medium text-[var(--text-primary)]">{gate.title}</div>
+                            <div className="font-mono text-[11px] text-[var(--text-muted)] mt-0.5">
+                              {gate.actual}
+                            </div>
+                          </div>
+                          <StatusBadge
+                            label={status.replace('_', ' ')}
+                            tone={
+                              status === 'PASSED'
+                                ? 'nominal'
+                                : status === 'FAILED'
+                                  ? 'critical'
+                                  : status === 'UNVERIFIED'
+                                    ? 'warning'
+                                    : 'neutral'
+                            }
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {serverSummary?.healthPillars && serverSummary.healthPillars.length > 0 && (
+                <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <ShieldAlert className="h-4 w-4 text-[var(--status-warning)]" aria-hidden="true" />
+                      <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                        {bn
+                          ? `প্ল্যাটফর্ম হেলথ সাব-চেক (${serverSummary.overallHealthScore}%)`
+                          : `Platform Health Score Sub-Checks (${serverSummary.overallHealthScore}%)`}
+                      </h3>
+                    </div>
+                    <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                      /api/v1/governance/executive-summary
+                    </span>
+                  </div>
+                  <div className="space-y-2 text-xs">
+                    {serverSummary.healthPillars.map((pillar) => (
+                      <div
+                        key={pillar.id}
+                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2 space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-[var(--text-primary)]">
+                            {pillar.label}{' '}
+                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                              ({pillar.score}%)
+                            </span>
+                          </span>
+                          <StatusBadge
+                            label={pillar.status.replace('_', ' ')}
+                            tone={
+                              pillar.status === 'HEALTHY'
+                                ? 'nominal'
+                                : pillar.status === 'NOT_CONFIGURED'
+                                  ? 'neutral'
+                                  : pillar.status === 'DEGRADED'
+                                    ? 'warning'
+                                    : 'critical'
+                            }
+                          />
+                        </div>
+                        {pillar.failingSubChecks.length > 0 && (
+                          <div className="text-[11px] text-[var(--text-secondary)]">
+                            {pillar.failingSubChecks.join(' · ')}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -426,11 +571,31 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
 
             <div className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)]">
               <div className="text-[11px] text-[var(--text-secondary)]">Sovereign Resilience</div>
-              <div className="text-sm font-bold text-[var(--status-success)] mt-1 font-mono">
-                {serverSummary.resilience?.verifiedBackups ?? 0} Backups Verified
+              <div
+                className={`text-sm font-bold mt-1 font-mono ${
+                  (serverSummary.resilience?.verifiedBackups ?? 0) > 0
+                    ? 'text-[var(--status-success)]'
+                    : 'text-[var(--text-primary)]'
+                }`}
+              >
+                {(serverSummary.resilience?.totalBackups ?? 0) === 0
+                  ? 'Not Configured (0/0 Backups)'
+                  : `${serverSummary.resilience?.verifiedBackups ?? 0}/${serverSummary.resilience?.totalBackups ?? 0} Backups Verified`}
               </div>
-              <div className="text-[10px] text-[var(--status-success)] mt-0.5">
-                {serverSummary.soc?.auditChainStatus === 'VERIFIED' ? 'WORM Audit Intact' : 'Audit Check Pending'}
+              <div
+                className={`text-[10px] mt-0.5 ${
+                  serverSummary.soc?.auditChainStatus === 'TAMPER_DETECTED'
+                    ? 'text-[var(--status-danger)]'
+                    : (serverSummary.soc?.auditEventsCount ?? 0) === 0
+                      ? 'text-[var(--text-muted)]'
+                      : 'text-[var(--status-success)]'
+                }`}
+              >
+                {serverSummary.soc?.auditChainStatus === 'TAMPER_DETECTED'
+                  ? 'WORM Audit Tamper Detected'
+                  : (serverSummary.soc?.auditEventsCount ?? 0) === 0
+                    ? 'WORM Audit Unverified (0 entries)'
+                    : 'WORM Audit Intact'}
               </div>
             </div>
           </div>

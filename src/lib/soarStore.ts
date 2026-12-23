@@ -12,7 +12,6 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import {
-  auth,
   authFetch,
   db,
   handleFirestoreError,
@@ -480,8 +479,30 @@ export async function runSoarDryRunSimulation(input: {
   simulation: DryRunSimulationApiResponse;
   executionId: string;
 }> {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Verified authentication session required.');
+  const uid = await requireVerifiedAuthUid();
+  if (!uid) throw new Error('Verified authentication session required.');
+  if (input.playbook.status !== 'ACTIVE') {
+    throw new Error(
+      `Security policy only permits playbook dry-runs and executions for ACTIVE playbooks (playbook "${input.playbook.titleEn}" is currently ${input.playbook.status}). Activate the playbook first.`,
+    );
+  }
+  const safeIdRegex = /^[a-zA-Z0-9_\-]+$/;
+  const cleanTargetAssetId = safeIdRegex.test(input.targetAssetId.trim())
+    ? input.targetAssetId.trim().slice(0, 128)
+    : input.targetAssetId
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 128) || 'soar-target-01';
+  const cleanTargetAssetIdentifier =
+    input.targetAssetIdentifier.trim().length >= 2
+      ? input.targetAssetIdentifier.trim().slice(0, 255)
+      : 'soar-target.local';
+  const cleanPlaybookTitle =
+    input.playbook.titleEn.trim().length >= 3
+      ? input.playbook.titleEn.trim().slice(0, 180)
+      : 'SOAR Playbook';
 
   const dryRunRes = await authFetch('/api/v1/soar/dry-run', {
     method: 'POST',
@@ -515,12 +536,12 @@ export async function runSoarDryRunSimulation(input: {
       body: JSON.stringify({
         tenantId: input.tenantId,
         playbookId: input.playbook.id,
-        playbookTitle: input.playbook.titleEn,
+        playbookTitle: cleanPlaybookTitle,
         riskTier: input.playbook.riskTier,
         executionMode: 'DRY_RUN',
         triggerSource: input.triggerSource,
-        targetAssetId: input.targetAssetId,
-        targetAssetIdentifier: input.targetAssetIdentifier,
+        targetAssetId: cleanTargetAssetId,
+        targetAssetIdentifier: cleanTargetAssetIdentifier,
         targetAssetCriticality: input.targetAssetCriticality,
         targetAssetOtPassive: input.targetAssetOtPassive,
         incidentId: input.incidentId || '',
@@ -540,13 +561,17 @@ export async function runSoarDryRunSimulation(input: {
       stepOutcomes: StepExecutionOutcomeRecord[];
     };
 
-    const sanitizedOutcomes = evaluated.stepOutcomes.slice(0, 8).map((s) => ({
-      stepOrder: Math.trunc(s.stepOrder),
-      actionType: String(s.actionType).trim().slice(0, 32),
-      title: String(s.title).trim().slice(0, 140),
-      outcome: s.outcome === 'EXECUTED_CONTROLLED' ? 'EXECUTED_CONTROLLED' : 'DRY_RUN_SIMULATED',
-      rollbackAction: String(s.rollbackAction).trim().slice(0, 160),
-    }));
+    const sanitizedOutcomes = evaluated.stepOutcomes.slice(0, 8).map((s) => {
+      const cleanTitle = String(s.title || '').trim().slice(0, 140);
+      const cleanRollback = String(s.rollbackAction || '').trim().slice(0, 160);
+      return {
+        stepOrder: Math.trunc(s.stepOrder),
+        actionType: String(s.actionType || 'PASSIVE_NOTIFY_CERT').trim().slice(0, 32),
+        title: cleanTitle.length >= 3 ? cleanTitle : 'Playbook Step',
+        outcome: s.outcome === 'EXECUTED_CONTROLLED' ? 'EXECUTED_CONTROLLED' : 'DRY_RUN_SIMULATED',
+        rollbackAction: cleanRollback.length >= 3 ? cleanRollback : 'Revert step',
+      };
+    });
 
     executionId = `exec_${Date.now()}_${makeShortHex()}`;
     const path = `tenants/${input.tenantId}/playbookExecutions/${executionId}`;
@@ -554,12 +579,12 @@ export async function runSoarDryRunSimulation(input: {
       await setDoc(doc(db, 'tenants', input.tenantId, 'playbookExecutions', executionId), {
         tenantId: input.tenantId,
         playbookId: input.playbook.id,
-        playbookTitle: input.playbook.titleEn.trim().slice(0, 180),
+        playbookTitle: cleanPlaybookTitle,
         riskTier: input.playbook.riskTier,
         executionMode: 'DRY_RUN',
         triggerSource: input.triggerSource,
-        targetAssetId: input.targetAssetId,
-        targetAssetIdentifier: input.targetAssetIdentifier.trim().slice(0, 255),
+        targetAssetId: cleanTargetAssetId,
+        targetAssetIdentifier: cleanTargetAssetIdentifier,
         incidentId: (input.incidentId || '').trim().slice(0, 128),
         authorizationGrantId: '',
         approvalRequestId: '',
@@ -569,7 +594,7 @@ export async function runSoarDryRunSimulation(input: {
         status: 'DRY_RUN_PASSED',
         stepOutcomes: sanitizedOutcomes,
         rollbackRecordId: '',
-        executedByUid: user.uid,
+        executedByUid: uid,
         provenance: 'REAL',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
@@ -614,8 +639,13 @@ export async function createApprovalRequest(input: {
   justification: string;
   ttlHours: number;
 }): Promise<{ approvalId: string }> {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Verified authentication session required.');
+  const uid = await requireVerifiedAuthUid();
+  if (!uid) throw new Error('Verified authentication session required.');
+  if (input.playbook.status !== 'ACTIVE') {
+    throw new Error(
+      `Approval tickets require an ACTIVE SOAR playbook (playbook "${input.playbook.titleEn}" is currently ${input.playbook.status}). Activate the playbook first.`,
+    );
+  }
 
   const approvalId = `apr_${Date.now()}_${makeShortHex()}`;
   const path = `tenants/${input.tenantId}/approvalRequests/${approvalId}`;
@@ -625,16 +655,16 @@ export async function createApprovalRequest(input: {
     await setDoc(doc(db, 'tenants', input.tenantId, 'approvalRequests', approvalId), {
       tenantId: input.tenantId,
       playbookId: input.playbook.id,
-      playbookTitle: input.playbook.titleEn,
+      playbookTitle: input.playbook.titleEn.trim().slice(0, 180),
       riskTier: input.playbook.riskTier,
-      targetAssetId: input.targetAssetId,
-      targetAssetIdentifier: input.targetAssetIdentifier,
+      targetAssetId: input.targetAssetId.trim().slice(0, 128),
+      targetAssetIdentifier: input.targetAssetIdentifier.trim().slice(0, 255),
       incidentId: (input.incidentId || '').trim().slice(0, 128),
       authorizationGrantId: (input.authorizationGrantId || '').trim().slice(0, 128),
       dryRunDigestSha256: input.dryRunDigestSha256,
       blastRadiusSummary: input.blastRadiusSummary.trim().slice(0, 500),
       justification: input.justification.trim().slice(0, 500),
-      requestedByUid: user.uid,
+      requestedByUid: uid,
       approverUid: '',
       decisionNotes: '',
       status: 'PENDING',
@@ -666,14 +696,14 @@ export async function decideApprovalRequest(input: {
   decision: 'APPROVED' | 'REJECTED';
   decisionNotes: string;
 }): Promise<void> {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Verified authentication session required.');
+  const uid = await requireVerifiedAuthUid();
+  if (!uid) throw new Error('Verified authentication session required.');
 
   const path = `tenants/${input.tenantId}/approvalRequests/${input.approvalId}`;
   try {
     await updateDoc(doc(db, 'tenants', input.tenantId, 'approvalRequests', input.approvalId), {
       status: input.decision,
-      approverUid: user.uid,
+      approverUid: uid,
       decisionNotes: input.decisionNotes.trim().slice(0, 500),
       updatedAt: serverTimestamp(),
     });
@@ -706,8 +736,13 @@ export async function executeSoarPlaybookLive(input: {
   approvalRequest: ApprovalRequestRecord | null;
   existingExecutions: PlaybookExecutionRecord[];
 }): Promise<{ executionId: string; idempotencyKeySha256: string }> {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Verified authentication session required.');
+  const uid = await requireVerifiedAuthUid();
+  if (!uid) throw new Error('Verified authentication session required.');
+  if (input.playbook.status !== 'ACTIVE') {
+    throw new Error(
+      `Live SOAR execution requires an ACTIVE playbook (playbook "${input.playbook.titleEn}" is currently ${input.playbook.status}). Activate the playbook first.`,
+    );
+  }
 
   const res = await authFetch('/api/v1/soar/evaluate-execution', {
     method: 'POST',
@@ -794,7 +829,7 @@ export async function executeSoarPlaybookLive(input: {
       status: 'EXECUTED',
       stepOutcomes: sanitizedOutcomes,
       rollbackRecordId: '',
-      executedByUid: user.uid,
+      executedByUid: uid,
       provenance: 'REAL',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -822,8 +857,8 @@ export async function executeSoarRollback(input: {
   playbook: SoarPlaybookRecord;
   rollbackReason: string;
 }): Promise<{ rollbackId: string; rollbackDigestSha256: string }> {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Verified authentication session required.');
+  const uid = await requireVerifiedAuthUid();
+  if (!uid) throw new Error('Verified authentication session required.');
 
   const res = await authFetch('/api/v1/soar/rollback-plan', {
     method: 'POST',
@@ -862,7 +897,7 @@ export async function executeSoarRollback(input: {
       rollbackReason: input.rollbackReason.trim().slice(0, 400),
       reversedSteps: plan.reversedSteps,
       rollbackDigestSha256: plan.rollbackDigestSha256,
-      rolledBackByUid: user.uid,
+      rolledBackByUid: uid,
       provenance: 'REAL',
       createdAt: serverTimestamp(),
     });

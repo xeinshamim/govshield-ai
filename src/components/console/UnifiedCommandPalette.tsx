@@ -288,6 +288,12 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
             ref={inputRef}
             data-autofocus="true"
             type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="gs-command-palette-listbox"
+            aria-activedescendant={
+              filteredItems[selectedIndex] ? `gs-cmd-opt-${selectedIndex}` : undefined
+            }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
@@ -310,7 +316,12 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
           </button>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto divide-y divide-[var(--gs-border)]">
+        <div
+          id="gs-command-palette-listbox"
+          role="listbox"
+          aria-label={bn ? 'কমান্ড ফলাফল' : 'Command results'}
+          className="max-h-[60vh] overflow-y-auto divide-y divide-[var(--gs-border)]"
+        >
           {filteredItems.length === 0 ? (
             <div className="p-8 text-center text-xs text-[var(--gs-text-muted)]">
               {bn
@@ -322,6 +333,9 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
               const active = idx === selectedIndex;
               return (
                 <button
+                  id={`gs-cmd-opt-${idx}`}
+                  role="option"
+                  aria-selected={active}
                   key={item.key}
                   type="button"
                   onMouseEnter={() => setSelectedIndex(idx)}

@@ -489,8 +489,66 @@ export async function recordOtPassiveObservation(input: {
   anomalyDetected: boolean;
   observationDigestSha256: string;
 }> {
-  const uid = auth.currentUser?.uid;
-  if (!uid) throw new Error('Signed-in session required.');
+  const uid = await requireVerifiedAuthUid();
+  if (!uid) throw new Error('Verified signed-in session required.');
+
+  const safeIdRegex = /^[a-zA-Z0-9_\-]+$/;
+  const cleanTenantId = input.tenantId.trim();
+  if (!safeIdRegex.test(cleanTenantId) || cleanTenantId.length > 128) {
+    throw new Error('Invalid tenant identifier for OT/SCADA telemetry.');
+  }
+
+  const rawTargetAssetId = input.targetAssetId.trim();
+  const cleanTargetAssetId = safeIdRegex.test(rawTargetAssetId)
+    ? rawTargetAssetId.slice(0, 128)
+    : rawTargetAssetId
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .slice(0, 128) || 'ot-asset-01';
+
+  const cleanTargetAssetIdentifier = input.targetAssetIdentifier.trim().slice(0, 255);
+  const cleanFacilityName = input.facilityName.trim().slice(0, 160);
+  const cleanSourceIp = input.sourceIp.trim().slice(0, 64);
+  const cleanDestinationPlc = input.destinationPlc.trim().slice(0, 120);
+  const cleanMetricLabel = input.metricLabel.trim().slice(0, 80);
+  const cleanMetricValue = input.metricValue.trim().slice(0, 80);
+
+  if (cleanTargetAssetIdentifier.length < 2) {
+    throw new Error('Target asset identifier must be at least 2 characters.');
+  }
+  if (cleanFacilityName.length < 2) {
+    throw new Error('Facility name must be at least 2 characters.');
+  }
+  if (cleanSourceIp.length < 3) {
+    throw new Error('Source host/IP must be at least 3 characters.');
+  }
+  if (cleanDestinationPlc.length < 2) {
+    throw new Error('Destination PLC/RTU must be at least 2 characters.');
+  }
+  if (cleanMetricLabel.length < 2) {
+    throw new Error('Metric label must be at least 2 characters.');
+  }
+  if (cleanMetricValue.length < 1) {
+    throw new Error('Observed sensor metric value is required.');
+  }
+
+  const normalizedPayload = {
+    tenantId: cleanTenantId,
+    targetAssetId: cleanTargetAssetId,
+    targetAssetIdentifier: cleanTargetAssetIdentifier,
+    facilityName: cleanFacilityName,
+    protocol: input.protocol,
+    tapMode: input.tapMode,
+    observedFrameAction: input.observedFrameAction,
+    sourceIp: cleanSourceIp,
+    destinationPlc: cleanDestinationPlc,
+    metricLabel: cleanMetricLabel,
+    metricValue: cleanMetricValue,
+    activePollingRequested: Boolean(input.activePollingRequested),
+    allowActiveWriteCommand: Boolean(input.allowActiveWriteCommand),
+    passiveOnlyEnforced: input.passiveOnlyEnforced !== false,
+  };
 
   let observationId = `ot-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
   let nistStage: OtNistStage = 'OBSERVE';
@@ -503,22 +561,7 @@ export async function recordOtPassiveObservation(input: {
     const res = await authFetch('/api/v1/sector/ot-observations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        tenantId: input.tenantId,
-        targetAssetId: input.targetAssetId,
-        targetAssetIdentifier: input.targetAssetIdentifier,
-        facilityName: input.facilityName,
-        protocol: input.protocol,
-        tapMode: input.tapMode,
-        observedFrameAction: input.observedFrameAction,
-        sourceIp: input.sourceIp,
-        destinationPlc: input.destinationPlc,
-        metricLabel: input.metricLabel,
-        metricValue: input.metricValue,
-        activePollingRequested: Boolean(input.activePollingRequested),
-        allowActiveWriteCommand: Boolean(input.allowActiveWriteCommand),
-        passiveOnlyEnforced: input.passiveOnlyEnforced !== false,
-      }),
+      body: JSON.stringify(normalizedPayload),
     });
     if (!res.ok) {
       throw new Error(await parseApiError(res));
@@ -539,7 +582,7 @@ export async function recordOtPassiveObservation(input: {
     const res = await authFetch('/api/v1/sector/ot-passive-evaluate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(input),
+      body: JSON.stringify(normalizedPayload),
     });
     if (!res.ok) throw new Error(await parseApiError(res));
     const evalRes = (await res.json()) as {
@@ -556,26 +599,26 @@ export async function recordOtPassiveObservation(input: {
     observationDigestSha256 = evalRes.observationDigestSha256;
   }
 
-  const path = `tenants/${input.tenantId}/otPassiveObservations/${observationId}`;
+  const path = `tenants/${cleanTenantId}/otPassiveObservations/${observationId}`;
   try {
-    await setDoc(doc(db, 'tenants', input.tenantId, 'otPassiveObservations', observationId), {
-      tenantId: input.tenantId,
-      targetAssetId: input.targetAssetId,
-      targetAssetIdentifier: input.targetAssetIdentifier.trim().slice(0, 255),
-      facilityName: input.facilityName.trim().slice(0, 160),
-      protocol: input.protocol,
-      tapMode: input.tapMode,
-      observedFrameAction: input.observedFrameAction,
-      sourceIp: input.sourceIp.trim().slice(0, 64),
-      destinationPlc: input.destinationPlc.trim().slice(0, 120),
-      metricLabel: input.metricLabel.trim().slice(0, 80),
-      metricValue: input.metricValue.trim().slice(0, 80),
+    await setDoc(doc(db, 'tenants', cleanTenantId, 'otPassiveObservations', observationId), {
+      tenantId: cleanTenantId,
+      targetAssetId: cleanTargetAssetId,
+      targetAssetIdentifier: cleanTargetAssetIdentifier,
+      facilityName: cleanFacilityName,
+      protocol: normalizedPayload.protocol,
+      tapMode: normalizedPayload.tapMode,
+      observedFrameAction: normalizedPayload.observedFrameAction,
+      sourceIp: cleanSourceIp,
+      destinationPlc: cleanDestinationPlc,
+      metricLabel: cleanMetricLabel,
+      metricValue: cleanMetricValue,
       passiveOnlyEnforced: true,
       activeCommandAttempted: false,
       nistStage,
       anomalyDetected,
       severity,
-      recommendedHumanAction: recommendedHumanAction.slice(0, 400),
+      recommendedHumanAction: (recommendedHumanAction || 'No anomaly detected.').slice(0, 400),
       observationDigestSha256,
       recordedByUid: uid,
       provenance: 'REAL',
@@ -586,13 +629,13 @@ export async function recordOtPassiveObservation(input: {
   }
 
   await appendAuditEvent({
-    tenantId: input.tenantId,
+    tenantId: cleanTenantId,
     actorRole: 'OT_PASSIVE_OBSERVER',
     action: anomalyDetected ? 'ot.passive.anomaly_observed' : 'ot.passive.heartbeat_recorded',
     targetType: 'otPassiveObservation',
     targetId: observationId,
     decision: 'ALLOW',
-    summary: `OT passive ${input.tapMode} captured ${input.protocol} (${input.observedFrameAction}) on ${input.facilityName} [stage=${nistStage}].`,
+    summary: `OT passive ${normalizedPayload.tapMode} captured ${normalizedPayload.protocol} (${normalizedPayload.observedFrameAction}) on ${cleanFacilityName} [stage=${nistStage}].`.slice(0, 390),
   });
 
   return {
@@ -828,6 +871,13 @@ export interface ExecutivePlatformSummary {
     activeRoleBindings: number;
     activeBreakGlassGrants: number;
   };
+  healthPillars?: {
+    id: 'SIEM_AUDIT' | 'DETECTION_ENGINEERING' | 'DR_RESILIENCE' | 'SECTOR_COMPLIANCE';
+    label: string;
+    score: number;
+    status: 'HEALTHY' | 'NOT_CONFIGURED' | 'DEGRADED' | 'FAILING';
+    failingSubChecks: string[];
+  }[];
   frameworkReadiness?: {
     framework: ComplianceFramework;
     scorePct: number;

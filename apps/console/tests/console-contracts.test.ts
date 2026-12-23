@@ -9,7 +9,9 @@ import {
   UuidSchema,
   VerifyLicenseRequestSchema,
   VerifyMerkleProofRequestSchema,
+  normalizeUnifiedPilotReport,
   parseJwtDisplayClaims,
+  type PilotExecutiveReport,
 } from "../src/lib/contracts.ts";
 import { CONSOLE_DICTIONARY } from "../src/lib/i18n.ts";
 import {
@@ -398,6 +400,130 @@ test("Phase 2: Console supports bilingual Light/Dark theme switching and 4-porta
   assert.ok(shellSrc.includes("govshield_console_theme"));
   assert.ok(shellSrc.includes('aria-label="Connected Console Portals"'));
   assert.ok(shellSrc.includes('aria-live="polite"'));
+});
+
+test("Gate G6 Unified Report: normalizeUnifiedPilotReport eliminates WORM and AI review contradictions", () => {
+  const contradictoryRaw: PilotExecutiveReport = {
+    schema_version: "0.2.0",
+    generated_at: "2026-12-22T10:00:00Z",
+    tenant_id: "11111111-1111-4111-8111-111111111111",
+    track: {
+      track_id: "bank_revenue_track",
+      title_bn: "ব্যাংক ট্র্যাক",
+      title_en: "Bank Track",
+      recommended_profile: "connected",
+      alignment_frameworks: ["Bangladesh Bank ICT v4.0"],
+    },
+    deployment_profile: "connected",
+    readiness_tracking_only: true,
+    certification_disclaimer_bn: "প্রস্তুতি ট্র্যাকিং",
+    certification_disclaimer_en: "Readiness tracking only",
+    kpis: {
+      verified_assets: 2,
+      total_assets: 2,
+      rules_loaded: 2,
+      deployed_rules: 2,
+      total_rules: 2,
+      total_alerts: 2,
+      open_alerts: 0,
+      open_critical_alerts: 0,
+      handled_alerts: 2,
+      triage_completion_rate_pct: 100,
+      triage_actions_audited: 2,
+      ai_analyses_recorded: 8,
+      ai_analyses_reviewed: 0,
+      prompt_injections_neutralized: 1,
+      worm_audit_entries: 39,
+      worm_chain_valid: false,
+      verified_sector_profiles: 1,
+      ai_provider: "deterministic",
+      severity_breakdown: { critical: 1, high: 1, medium: 0, low: 0, info: 0 },
+      status_breakdown: { open: 0, triaged: 0, in_progress: 0, resolved: 2, false_positive: 0 },
+    },
+    gate_g6_readiness: {
+      all_passed: true,
+      checks: [
+        { check_id: "worm_integrity", label_bn: "WORM", label_en: "WORM", passed: true, actual: "VALID (39 entries)" },
+        { check_id: "human_ai_review_logged", label_bn: "AI", label_en: "AI", passed: true, actual: "0/0 reviewed" },
+      ],
+    },
+  };
+
+  const normalized = normalizeUnifiedPilotReport(contradictoryRaw);
+  const wormCheck = normalized.gate_g6_readiness.checks.find((c) => c.check_id === "worm_integrity");
+  const aiCheck = normalized.gate_g6_readiness.checks.find((c) => c.check_id === "human_ai_review_logged");
+
+  assert.equal(normalized.kpis.worm_chain_valid, false);
+  assert.equal(wormCheck?.passed, false);
+  assert.equal(wormCheck?.status, "FAILED");
+  assert.equal(normalized.kpis.worm_status_label, "BROKEN (39 entries)");
+  assert.equal(wormCheck?.actual, "BROKEN (39 entries)");
+
+  assert.equal(aiCheck?.passed, false);
+  assert.equal(aiCheck?.status, "UNVERIFIED");
+  assert.equal(aiCheck?.actual, "0/8 reviewed");
+  assert.equal(normalized.gate_g6_readiness.all_passed, false);
+  assert.equal(normalized.gate_g6_readiness.passed_gates, 4);
+  assert.equal(normalized.gate_g6_readiness.unverified_gates, 1);
+  assert.equal(normalized.gate_g6_readiness.failed_gates, 1);
+  assert.equal(normalized.gate_g6_readiness.total_gates, 6);
+
+  // Empty 0/0 tenant must report NOT_CONFIGURED / UNVERIFIED instead of FAILED
+  const emptyNormalized = normalizeUnifiedPilotReport({
+    ...contradictoryRaw,
+    kpis: {
+      ...contradictoryRaw.kpis,
+      verified_assets: 0,
+      total_assets: 0,
+      rules_loaded: 0,
+      deployed_rules: 0,
+      total_rules: 0,
+      total_alerts: 0,
+      open_alerts: 0,
+      open_critical_alerts: 0,
+      handled_alerts: 0,
+      ai_analyses_recorded: 0,
+      ai_analyses_reviewed: 0,
+      worm_audit_entries: 0,
+      worm_chain_valid: false,
+      verified_sector_profiles: 0,
+    },
+    gate_g6_readiness: {
+      all_passed: false,
+      checks: [],
+    },
+  });
+  assert.equal(emptyNormalized.gate_g6_readiness.passed_gates, 1);
+  assert.equal(emptyNormalized.gate_g6_readiness.not_configured_gates, 4);
+  assert.equal(emptyNormalized.gate_g6_readiness.unverified_gates, 1);
+  assert.equal(emptyNormalized.gate_g6_readiness.failed_gates, 0);
+  assert.equal(emptyNormalized.gate_g6_readiness.overall_readiness_pct, 17);
+
+  const cleanNormalized = normalizeUnifiedPilotReport({
+    ...contradictoryRaw,
+    kpis: {
+      ...contradictoryRaw.kpis,
+      ai_analyses_recorded: 4,
+      ai_analyses_reviewed: 4,
+      worm_chain_valid: true,
+      worm_audit_entries: 9,
+    },
+    gate_g6_readiness: {
+      all_passed: true,
+      checks: [
+        { check_id: "worm_integrity", label_bn: "WORM", label_en: "WORM", passed: true },
+      ],
+    },
+  });
+  assert.equal(cleanNormalized.gate_g6_readiness.all_passed, true);
+  assert.equal(cleanNormalized.gate_g6_readiness.passed_gates, 6);
+  assert.equal(cleanNormalized.gate_g6_readiness.total_gates, 6);
+  assert.equal(cleanNormalized.gate_g6_readiness.overall_readiness_pct, 100);
+  assert.equal(cleanNormalized.kpis.worm_status_label, "VALID (9 entries)");
+  assert.equal(
+    cleanNormalized.gate_g6_readiness.checks.find((c) => c.check_id === "human_ai_review_logged")?.actual,
+    "4/4 reviewed"
+  );
 });
 
 

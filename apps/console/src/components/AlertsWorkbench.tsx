@@ -431,13 +431,30 @@ export function AlertsWorkbench({
             </div>
           ) : filteredAlerts.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-              <ShieldCheck className="h-8 w-8 text-emerald-500/80" aria-hidden="true" />
+              <ShieldCheck className="h-8 w-8 text-slate-500" aria-hidden="true" />
               <h2 className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
-                {dict.alerts.emptyTitle}
+                {alerts.length === 0 && statusFilter === "all" && severityFilter === "all" && !searchQuery.trim()
+                  ? dict.alerts.noAlertsIngestedTitle
+                  : dict.alerts.emptyTitle}
               </h2>
               <p className="mt-1 max-w-md text-xs leading-relaxed text-[var(--text-secondary)]">
-                {dict.alerts.emptyBody}
+                {alerts.length === 0 && statusFilter === "all" && severityFilter === "all" && !searchQuery.trim()
+                  ? dict.alerts.noAlertsIngestedBody
+                  : dict.alerts.emptyBody}
               </p>
+              {(statusFilter !== "all" || severityFilter !== "all" || searchQuery.trim().length > 0) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter("all");
+                    setSeverityFilter("all");
+                    setSearchQuery("");
+                  }}
+                  className="mt-4 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
+                >
+                  {dict.alerts.resetFiltersButton}
+                </button>
+              )}
             </div>
           ) : (
             <>

@@ -20,13 +20,22 @@ import {
   SurfaceInspectionResult,
 } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
-import { EmptyState, ErrorState } from '../ui/PlatformPrimitives';
+import { EmptyState, ErrorState, StatusBadge } from '../ui/PlatformPrimitives';
 
 interface PinnedBaseline {
   hostname: string;
   sha256: string;
   pinnedAt: string;
   statusCode: number | null;
+}
+
+function extractHostname(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .split('/')[0]
+    .split(':')[0]
+    .toLowerCase();
 }
 
 export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
@@ -36,7 +45,8 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
   onNavigateTab,
 }) => {
   const [assets, setAssets] = useState<DigitalAssetRecord[]>([]);
-  const [targetUrl, setTargetUrl] = useState('https://www.google.com');
+  const [targetUrl, setTargetUrl] = useState('');
+  const [externalTargetAuthorized, setExternalTargetAuthorized] = useState(false);
   const [baselines, setBaselines] = useState<Record<string, PinnedBaseline>>({});
   const [latestCheck, setLatestCheck] = useState<SurfaceInspectionResult | null>(null);
   const [checking, setChecking] = useState(false);
@@ -48,22 +58,49 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
     void listDigitalAssets(tenantId)
       .then((list) => {
         setAssets(list);
-        const web = list.find((a) => a.canonicalIdentifier.includes('.'));
-        if (web) setTargetUrl(`https://${web.canonicalIdentifier.replace(/^https?:\/\//, '')}`);
+        const preferred =
+          list.find((a) => a.verificationStatus === 'VERIFIED' && a.canonicalIdentifier.includes('.')) ||
+          list.find((a) => a.canonicalIdentifier.includes('.'));
+        if (preferred) {
+          setTargetUrl(`https://${preferred.canonicalIdentifier.replace(/^https?:\/\//, '')}`);
+        } else {
+          setTargetUrl('');
+        }
       })
       .catch(() => {});
   }, [tenantId]);
 
+  const cleanHost = extractHostname(targetUrl);
+  const matchedAsset = assets.find((a) => extractHostname(a.canonicalIdentifier) === cleanHost);
+  const isVerifiedTenantAsset = matchedAsset?.verificationStatus === 'VERIFIED';
+  const isUnregisteredTarget = Boolean(cleanHost) && !matchedAsset;
+
   const handleRunIntegrityProbe = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!cleanHost) {
+      setErrorMsg(
+        bn
+          ? 'যাচাই করার জন্য একটি নিবন্ধিত টেন্যান্ট পোর্টাল নির্বাচন করুন।'
+          : 'Select a registered tenant portal from the Asset Registry before running an integrity check.',
+      );
+      return;
+    }
+    if (isUnregisteredTarget && !externalTargetAuthorized) {
+      setErrorMsg(
+        bn
+          ? 'অনিবন্ধিত বাহ্যিক ডোমেইন যাচাই ব্লক করা হয়েছে। নিবন্ধিত টেন্যান্ট অ্যাসেট নির্বাচন করুন অথবা লিখিত অনুমোদন নিশ্চিত করুন।'
+          : 'Unregistered third-party host blocked: select a registered tenant asset or confirm written passive authorization.',
+      );
+      return;
+    }
+
     setChecking(true);
     setErrorMsg(null);
     setActionMsg(null);
     try {
-      const cleanHost = targetUrl.replace(/^https?:\/\//i, '').split('/')[0].toLowerCase();
       const existingBaseline = baselines[cleanHost];
       const result = await inspectTargetSurfaceLive({
-        target: targetUrl,
+        target: targetUrl.trim(),
         checkType: 'WEB_INTEGRITY',
         expectedSha256: existingBaseline?.sha256,
       });
@@ -78,11 +115,12 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
           targetType: 'web_portal',
           targetId: result.hostname,
           decision: drifted ? 'DENY' : 'ALLOW',
-          summary: `HTTP SHA-256 integrity probe on ${result.hostname}: status=${result.http.statusCode}, digest=${result.http.bodySha256.slice(0, 16)}, drift=${Boolean(drifted)}`,
+          summary: `HTTP SHA-256 integrity probe on ${result.hostname} (registered=${Boolean(matchedAsset)}): status=${result.http.statusCode}, digest=${result.http.bodySha256.slice(0, 16)}, drift=${Boolean(drifted)}`,
           correlationId: result.correlationId,
         });
 
-        if (drifted) {
+        // UI-SEC-04: Never auto-trigger SIEM alerts or auto-register connectors for unregistered third-party domains.
+        if (drifted && matchedAsset) {
           const conns = await listTelemetryConnectors(tenantId);
           let activeConn = conns.find((c) => c.status === 'ACTIVE');
           if (!activeConn) {
@@ -116,13 +154,17 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
                   outcome: 'FAILURE',
                   category: 'FILE_INTEGRITY',
                   severity: 'CRITICAL',
-                  summary: `Web integrity SHA-256 drift detected on ${result.hostname} (expected ${existingBaseline.sha256.slice(0, 12)}, got ${result.http.bodySha256.slice(0, 12)})`,
+                  summary: `Web integrity SHA-256 drift detected on authorized tenant asset ${result.hostname} (expected ${existingBaseline.sha256.slice(0, 12)}, got ${result.http.bodySha256.slice(0, 12)})`,
                   mitreTechniques: ['T1491.002'],
                   occurredAtMs: Date.now(),
                 },
               ],
             });
           }
+        } else if (drifted && !matchedAsset) {
+          setActionMsg(
+            'Hash drift observed during passive check. Automated SIEM alert escalation was suppressed because this domain is not a registered tenant asset.',
+          );
         }
       }
     } catch (err) {
@@ -134,6 +176,14 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
 
   const handlePinBaseline = () => {
     if (!latestCheck?.http?.bodySha256) return;
+    if (!matchedAsset) {
+      setErrorMsg(
+        bn
+          ? 'শুধুমাত্র নিবন্ধিত টেন্যান্ট অ্যাসেটের জন্য SHA-256 বেজলাইন পিন করা যাবে।'
+          : 'Baselines can only be pinned for assets registered in the tenant National Asset Registry.',
+      );
+      return;
+    }
     setBaselines((prev) => ({
       ...prev,
       [latestCheck.hostname]: {
@@ -144,7 +194,7 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
       },
     }));
     setActionMsg(
-      `Pinned SHA-256 baseline (${latestCheck.http.bodySha256.slice(0, 16)}...) for ${latestCheck.hostname}. Future probes will verify exact hash match.`,
+      `Pinned SHA-256 baseline (${latestCheck.http.bodySha256.slice(0, 16)}...) for authorized asset ${latestCheck.hostname}. Future probes will verify exact hash match.`,
     );
   };
 
@@ -153,8 +203,8 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
       <LiveTenantEmptyState
         bn={bn}
         onOpenFoundation={() => onNavigateTab('foundation')}
-        titleEn="Select a Tenant for Live Web Integrity & Defacement Monitor"
-        titleBn="লাইভ ওয়েব ইন্টিগ্রিটি মনিটরের জন্য টেন্যান্ট নির্বাচন করুন"
+        titleEn="Select a Tenant for Web Integrity & Defacement Sentinel (FIM)"
+        titleBn="ওয়েব ইন্টিগ্রিটি ও ডিফেসমেন্ট সেন্টিনেলের জন্য টেন্যান্ট নির্বাচন করুন"
       />
     );
   }
@@ -163,16 +213,17 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Eye className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
             <h2 className="text-base font-bold text-[var(--text-primary)]">
-              {bn ? 'লাইভ ওয়েব পোর্টাল ইন্টিগ্রিটি ও SHA-256 ডিফেসমেন্ট মনিটর' : 'Live Web Integrity & SHA-256 Defacement Monitor'}
+              {bn ? 'ওয়েব ইন্টিগ্রিটি ও ডিফেসমেন্ট সেন্টিনেল (FIM · SHA-256)' : 'Web Integrity & Defacement Sentinel (FIM · SHA-256)'}
             </h2>
+            <StatusBadge label="ASSET-BOUND PASSIVE FIM" tone="info" />
           </div>
           <p className="text-xs text-[var(--text-secondary)]">
             {bn
-              ? 'সরকারি ও প্রাতিষ্ঠানিক ওয়েব পোর্টালের লাইভ HTTPS বডি SHA-256 হ্যাশ যাচাই, বেজলাইন পিন এবং WORM + OCSF-1.1 এলার্ট লগিং।'
-              : 'Real SSRF-guarded HTTPS body SHA-256 hashing, cryptographic baseline pinning, and automatic OCSF-1.1 alert emission on hash drift.'}
+              ? 'নিবন্ধিত সরকারি ও প্রাতিষ্ঠানিক ওয়েব পোর্টালের SSRF-সুরক্ষিত HTTPS বডি SHA-256 হ্যাশ যাচাই, বেজলাইন পিন এবং WORM অডিট লগিং।'
+              : 'SSRF-guarded passive HTTPS SHA-256 integrity monitoring scoped to registered tenant assets, with baseline pinning and automated SIEM alerts restricted exclusively to authorized tenant portals.'}
           </p>
         </div>
       </div>
@@ -201,34 +252,80 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
             aria-label={bn ? 'টার্গেট HTTPS URL' : 'Target HTTPS URL'}
             type="text"
             value={targetUrl}
-            onChange={(e) => setTargetUrl(e.target.value)}
-            placeholder="https://portal.gov.bd"
+            onChange={(e) => {
+              setTargetUrl(e.target.value);
+              setExternalTargetAuthorized(false);
+            }}
+            placeholder={bn ? 'নিবন্ধিত পোর্টাল নির্বাচন করুন (https://portal.gov.bd)' : 'Select a registered portal (e.g. https://portal.gov.bd)'}
             className="flex-1 min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
           />
           {assets.length > 0 && (
             <select
               aria-label={bn ? 'নিবন্ধিত পোর্টাল নির্বাচন' : 'Select registered portal'}
-              onChange={(e) => e.target.value && setTargetUrl(`https://${e.target.value.replace(/^https?:\/\//, '')}`)}
-              defaultValue=""
+              onChange={(e) => {
+                if (e.target.value) {
+                  setTargetUrl(`https://${e.target.value.replace(/^https?:\/\//, '')}`);
+                  setExternalTargetAuthorized(false);
+                }
+              }}
+              value={matchedAsset ? matchedAsset.canonicalIdentifier : ''}
               className="min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             >
               <option value="">{bn ? 'নিবন্ধিত পোর্টাল নির্বাচন...' : 'Select Registered Portal...'}</option>
               {assets.map((a) => (
                 <option key={a.id} value={a.canonicalIdentifier}>
-                  {a.canonicalIdentifier}
+                  {a.canonicalIdentifier} ({a.verificationStatus})
                 </option>
               ))}
             </select>
           )}
           <button
             type="submit"
-            disabled={checking}
+            disabled={checking || !cleanHost || (isUnregisteredTarget && !externalTargetAuthorized)}
             className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${checking ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>{checking ? 'Checking HTTPS SHA-256...' : bn ? 'লাইভ ইন্টিগ্রিটি যাচাই' : 'Verify Live Integrity'}</span>
+            <span>{checking ? 'Checking HTTPS SHA-256...' : bn ? 'প্যাসিভ ইন্টিগ্রিটি যাচাই' : 'Verify Passive Integrity'}</span>
           </button>
         </div>
+
+        {matchedAsset && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
+            <StatusBadge
+              label={isVerifiedTenantAsset ? 'VERIFIED TENANT ASSET' : `REGISTERED (${matchedAsset.verificationStatus})`}
+              tone={isVerifiedTenantAsset ? 'nominal' : 'info'}
+            />
+            <span>
+              {matchedAsset.organizationName} · Criticality: <strong className="font-mono">{matchedAsset.criticality}</strong>
+            </span>
+          </div>
+        )}
+
+        {isUnregisteredTarget && (
+          <div className="rounded-md border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-3 text-xs space-y-2">
+            <div className="flex items-start gap-2 text-[var(--status-warning)] font-semibold">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                {bn
+                  ? `"${cleanHost}" নিবন্ধিত টেন্যান্ট অ্যাসেট নয়। অনিবন্ধিত ডোমেইনের জন্য স্বয়ংক্রিয় SIEM অ্যালার্ট ও বেজলাইন পিনিং বন্ধ থাকবে।`
+                  : `"${cleanHost}" is not registered in this tenant's Asset Registry. Baseline pinning and automated SIEM alerting are disabled for unregistered third-party domains.`}
+              </span>
+            </div>
+            <label className="flex items-start gap-2 text-[var(--text-primary)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={externalTargetAuthorized}
+                onChange={(e) => setExternalTargetAuthorized(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[var(--accent-primary)]"
+              />
+              <span>
+                {bn
+                  ? 'আমি নিশ্চিত করছি যে এই বাহ্যিক পোর্টালে শুধুমাত্র প্যাসিভ SHA-256 পরিদর্শনের লিখিত অনুমোদন আছে।'
+                  : 'I confirm explicit written authorization to execute a single passive, read-only HTTPS hash check on this unlisted domain.'}
+              </span>
+            </label>
+          </div>
+        )}
 
         {latestCheck && latestCheck.http && (
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4 space-y-3 text-xs">
@@ -243,10 +340,10 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
               )}
               {latestCheck.http.baselineMatched === false && (
                 <span className="inline-flex items-center gap-1 text-[var(--status-danger)] font-semibold">
-                  <AlertTriangle className="w-4 h-4" aria-hidden="true" /> HASH DRIFT DETECTED (TAMPER ALERT LOGGED)
+                  <AlertTriangle className="w-4 h-4" aria-hidden="true" /> HASH DRIFT DETECTED
                 </span>
               )}
-              {latestCheck.http.baselineMatched === null && latestCheck.http.bodySha256 && (
+              {latestCheck.http.baselineMatched === null && latestCheck.http.bodySha256 && matchedAsset && (
                 <button
                   type="button"
                   onClick={handlePinBaseline}
@@ -288,8 +385,8 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
             title={bn ? 'কোনো বেজলাইন পিন করা হয়নি' : 'No Pinned Baselines Yet'}
             description={
               bn
-                ? 'উপরে লাইভ ইন্টিগ্রিটি যাচাই করুন এবং "Pin Current SHA-256 Baseline" বোতামে ক্লিক করুন।'
-                : 'Run a live integrity verification above and click "Pin Current SHA-256 Baseline".'
+                ? 'একটি নিবন্ধিত পোর্টাল যাচাই করুন এবং "Pin Current SHA-256 Baseline" বোতামে ক্লিক করুন।'
+                : 'Verify a registered tenant portal above and click "Pin Current SHA-256 Baseline".'
             }
           />
         ) : (

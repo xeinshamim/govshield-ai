@@ -209,16 +209,19 @@ export const WorkflowGuidanceBanner: React.FC<{
         )}
       </div>
       {(!collapsible || expanded) && steps && steps.length > 0 && (
-        <ol className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-6 text-[11px] font-medium text-[var(--text-secondary)]">
+        <div
+          role="list"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-6 text-[11px] font-medium text-[var(--text-secondary)]"
+        >
           {steps.map((step, index) => (
-            <li key={`${step}-${index}`} className="inline-flex items-center gap-1.5">
+            <div key={`${step}-${index}`} role="listitem" className="inline-flex items-center gap-1.5">
               <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[10px] font-mono font-semibold text-[var(--text-primary)] tabular-nums">
                 {index + 1}
               </span>
               <span>{step}</span>
-            </li>
+            </div>
           ))}
-        </ol>
+        </div>
       )}
     </section>
   );

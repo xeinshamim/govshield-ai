@@ -1,20 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, RefreshCw, XCircle, ShieldCheck } from 'lucide-react';
 import {
-  listAiInvocations,
-  listAuditEvents,
-  verifyTenantAuditChain,
-} from '../../lib/foundationStore';
-import { listDigitalAssets } from '../../lib/registryStore';
-import { listSecurityAlerts } from '../../lib/siemStore';
-import { listDetectionRules } from '../../lib/detectionStore';
-import {
-  listOtPassiveObservations,
-  listPqcCryptoAssets,
-  listSectorComplianceProfiles,
-} from '../../lib/sectorStore';
-import { listPlaybookExecutions } from '../../lib/soarStore';
-import {
   evaluateLiveComplianceAttestation,
   LiveAttestationResult,
   LiveConsoleModuleProps,
@@ -36,74 +22,32 @@ export const LivePilotReadinessView: React.FC<LiveConsoleModuleProps> = ({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [attestation, setAttestation] = useState<LiveAttestationResult | null>(null);
-  const [rawStats, setRawStats] = useState<{
-    totalAlerts: number;
-    triageRatePct: number;
-    untriagedCritical: number;
-    aiCount: number;
-    reviewedAi: number;
-    wormValid: boolean;
-    wormCount: number;
-  } | null>(null);
 
   const evaluateLive = async (tid: string) => {
     if (!tid) return;
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [assets, alerts, rules, aiList, auditList, profiles, pqcList, otList, execs] =
-        await Promise.all([
-          listDigitalAssets(tid),
-          listSecurityAlerts(tid),
-          listDetectionRules(tid),
-          listAiInvocations(tid),
-          listAuditEvents(tid),
-          listSectorComplianceProfiles(tid),
-          listPqcCryptoAssets(tid),
-          listOtPassiveObservations(tid),
-          listPlaybookExecutions(tid),
-        ]);
-
-      const auditVerify = await verifyTenantAuditChain(tid, auditList);
-      const triagedAlerts = alerts.filter((a) => a.status !== 'OPEN').length;
-      const untriagedCritical = alerts.filter(
-        (a) => a.severity === 'CRITICAL' && a.status === 'OPEN',
-      ).length;
-      const verifiedAssets = assets.filter((a) => a.verificationStatus === 'VERIFIED').length;
-      const deployedRules = rules.filter((r) => r.status === 'DEPLOYED').length;
-      const reviewedAi = aiList.filter((i) => i.reviewStatus !== 'PENDING_REVIEW').length;
-      const verifiedProfiles = profiles.filter((p) => p.status === 'VERIFIED').length;
-      const pqcReady = pqcList.filter((p) => p.quantumVulnerability === 'PQC_READY').length;
-      const executedPlaybooks = execs.filter((e) => e.status === 'EXECUTED').length;
-
-      setRawStats({
-        totalAlerts: alerts.length,
-        triageRatePct: alerts.length > 0 ? Math.round((triagedAlerts / alerts.length) * 100) : 100,
-        untriagedCritical,
-        aiCount: aiList.length,
-        reviewedAi,
-        wormValid: auditVerify.status === 'VERIFIED',
-        wormCount: auditList.length,
-      });
-
+      // Request authoritative server-verified Gate G6 evaluation so top KPI cards
+      // and the Gate G6 criteria checklist read from the exact same server truth.
       const res = await evaluateLiveComplianceAttestation({
         tenantId: tid,
         metrics: {
-          verifiedAssets,
-          totalAssets: assets.length,
-          triagedAlerts,
-          totalAlerts: alerts.length,
-          untriagedCriticalAlerts: untriagedCritical,
-          deployedRules,
-          totalRules: rules.length,
-          reviewedAiCount: reviewedAi,
-          totalAiCount: aiList.length,
-          wormChainValid: auditVerify.status === 'VERIFIED',
-          wormEventCount: auditList.length,
-          verifiedComplianceProfiles: verifiedProfiles,
-          pqcReadyAssets: pqcReady,
-          otPassiveObservations: otList.length,
-          executedPlaybooks,
+          verifiedAssets: 0,
+          totalAssets: 0,
+          triagedAlerts: 0,
+          totalAlerts: 0,
+          untriagedCriticalAlerts: 0,
+          deployedRules: 0,
+          totalRules: 0,
+          reviewedAiCount: 0,
+          totalAiCount: 0,
+          wormChainValid: false,
+          wormEventCount: 0,
+          verifiedComplianceProfiles: 0,
+          pqcReadyAssets: 0,
+          otPassiveObservations: 0,
+          executedPlaybooks: 0,
         },
       });
       setAttestation(res);
@@ -129,6 +73,16 @@ export const LivePilotReadinessView: React.FC<LiveConsoleModuleProps> = ({
     );
   }
 
+  const m = attestation?.metrics;
+  const totalAlerts = m?.totalAlerts ?? 0;
+  const triagedAlerts = m?.triagedAlerts ?? 0;
+  const triageRatePct = totalAlerts > 0 ? Math.round((triagedAlerts / totalAlerts) * 100) : null;
+  const untriagedCritical = m?.untriagedCriticalAlerts ?? 0;
+  const aiCount = m?.totalAiCount ?? 0;
+  const reviewedAi = m?.reviewedAiCount ?? 0;
+  const wormCount = m?.wormEventCount ?? 0;
+  const wormValid = Boolean(m?.wormChainValid) && wormCount >= 1;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
@@ -141,8 +95,8 @@ export const LivePilotReadinessView: React.FC<LiveConsoleModuleProps> = ({
           </div>
           <p className="text-xs text-[var(--text-secondary)]">
             {bn
-              ? 'সমস্ত ফায়ারস্টোর সংগ্রহ ও WORM অডিট চেইন থেকে রিয়েল-টাইম Gate G6 হিসাব ও HMAC-SHA256 স্বাক্ষর।'
-              : 'Measured directly from live Firestore collections, server WORM SHA-256 verification, and HMAC-signed gate evaluation.'}
+              ? 'সার্ভার-যাচাইকৃত টেন্যান্ট-স্কোপড স্টোর, WORM SHA-256 অডিট চেইন এবং HMAC-স্বাক্ষরিত Gate G6 মূল্যায়ন থেকে একক উৎস ফলাফল।'
+              : 'Single-source server-verified telemetry across tenant-scoped stores, cryptographic WORM SHA-256 chain verification, and HMAC-signed Gate G6 criteria.'}
           </p>
         </div>
         <button
@@ -174,47 +128,53 @@ export const LivePilotReadinessView: React.FC<LiveConsoleModuleProps> = ({
         />
       )}
 
-      {loading && !rawStats ? (
+      {loading && !attestation ? (
         <LoadingSkeleton rows={3} />
       ) : (
         <>
-          {rawStats && (
+          {m && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
               <MetricTile
                 label="Total Alerts"
-                value={rawStats.totalAlerts}
-                sourceLabel="Live SIEM"
+                value={totalAlerts}
+                sourceLabel="Server SIEM"
                 tone="neutral"
               />
               <MetricTile
                 label="Triage Rate"
-                value={`${rawStats.triageRatePct}%`}
-                sourceLabel="Target ≥ 90%"
-                tone={rawStats.triageRatePct >= 90 ? 'nominal' : 'critical'}
+                value={triageRatePct === null ? '—' : `${triageRatePct}%`}
+                sourceLabel={triageRatePct === null ? 'No alerts ingested' : 'Target ≥ 90%'}
+                tone={triageRatePct === null ? 'neutral' : triageRatePct >= 90 ? 'nominal' : 'critical'}
               />
               <MetricTile
                 label="Untriaged Critical"
-                value={rawStats.untriagedCritical}
+                value={untriagedCritical}
                 sourceLabel="Target = 0"
-                tone={rawStats.untriagedCritical === 0 ? 'nominal' : 'critical'}
+                tone={untriagedCritical === 0 ? 'nominal' : 'critical'}
               />
               <MetricTile
                 label="AI Analyses"
-                value={rawStats.aiCount}
+                value={aiCount}
                 sourceLabel="AI Audit Log"
                 tone="neutral"
               />
               <MetricTile
                 label="AI Reviewed"
-                value={`${rawStats.reviewedAi}/${rawStats.aiCount}`}
-                sourceLabel="Human-in-Loop"
-                tone={rawStats.aiCount === 0 || rawStats.reviewedAi > 0 ? 'nominal' : 'warning'}
+                value={`${reviewedAi}/${aiCount}`}
+                sourceLabel={aiCount === 0 ? 'Not configured (0/0)' : 'Human-in-Loop'}
+                tone={aiCount > 0 && reviewedAi > 0 ? 'nominal' : aiCount === 0 ? 'neutral' : 'warning'}
               />
               <MetricTile
                 label="WORM Audit Chain"
-                value={rawStats.wormValid ? `VALID (${rawStats.wormCount})` : 'BROKEN'}
+                value={
+                  wormValid
+                    ? `VALID (${wormCount})`
+                    : wormCount === 0
+                      ? 'UNVERIFIED (0)'
+                      : `BROKEN (${wormCount})`
+                }
                 sourceLabel="SHA-256 Ledger"
-                tone={rawStats.wormValid && rawStats.wormCount > 0 ? 'nominal' : 'critical'}
+                tone={wormValid ? 'nominal' : wormCount === 0 ? 'warning' : 'critical'}
               />
             </div>
           )}
@@ -230,29 +190,46 @@ export const LivePilotReadinessView: React.FC<LiveConsoleModuleProps> = ({
                 </div>
                 <StatusBadge
                   label={`${attestation.passedGates}/${attestation.totalGates} PASSED (${attestation.overallReadinessPct}%)`}
-                  tone={attestation.g6Ready ? 'nominal' : 'warning'}
+                  tone={attestation.g6Ready ? 'nominal' : (attestation.failedGates ?? 0) > 0 ? 'critical' : 'warning'}
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                {attestation.gates.map((gate) => (
-                  <div
-                    key={gate.id}
-                    className="flex items-start justify-between gap-2 p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)]"
-                  >
-                    <div className="flex items-start gap-2.5">
-                      {gate.passed ? (
-                        <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0 mt-0.5" aria-hidden="true" />
-                      ) : (
-                        <XCircle className="h-4 w-4 text-[var(--status-danger)] shrink-0 mt-0.5" aria-hidden="true" />
-                      )}
-                      <div>
-                        <div className="text-[var(--text-primary)] font-semibold">{gate.title}</div>
-                        <div className="text-[11px] font-mono text-[var(--text-secondary)] mt-0.5">{gate.actual}</div>
+                {attestation.gates.map((gate) => {
+                  const status = gate.status ?? (gate.passed ? 'PASSED' : 'UNVERIFIED');
+                  return (
+                    <div
+                      key={gate.id}
+                      className="flex items-start justify-between gap-2 p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)]"
+                    >
+                      <div className="flex items-start gap-2.5 min-w-0">
+                        {status === 'PASSED' ? (
+                          <CheckCircle2 className="h-4 w-4 text-[var(--status-success)] shrink-0 mt-0.5" aria-hidden="true" />
+                        ) : status === 'FAILED' ? (
+                          <XCircle className="h-4 w-4 text-[var(--status-danger)] shrink-0 mt-0.5" aria-hidden="true" />
+                        ) : (
+                          <ShieldCheck className="h-4 w-4 text-[var(--status-warning)] shrink-0 mt-0.5" aria-hidden="true" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-[var(--text-primary)] font-semibold">{gate.title}</div>
+                          <div className="text-[11px] font-mono text-[var(--text-secondary)] mt-0.5">{gate.actual}</div>
+                        </div>
                       </div>
+                      <StatusBadge
+                        label={status.replace('_', ' ')}
+                        tone={
+                          status === 'PASSED'
+                            ? 'nominal'
+                            : status === 'FAILED'
+                              ? 'critical'
+                              : status === 'UNVERIFIED'
+                                ? 'warning'
+                                : 'neutral'
+                        }
+                      />
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="text-[11px] font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)] break-all">

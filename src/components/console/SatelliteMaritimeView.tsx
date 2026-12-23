@@ -91,6 +91,7 @@ export const SatelliteMaritimeView: React.FC<LiveConsoleModuleProps> = ({
   const loadData = async (tid: string) => {
     if (!tid) return;
     setLoading(true);
+    setErrorMsg(null);
     try {
       const [assetList, obsList] = await Promise.all([
         listDigitalAssets(tid),
