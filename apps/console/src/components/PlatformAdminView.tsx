@@ -1,8 +1,32 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { OctagonAlert, Power, ShieldCheck, Lock } from "lucide-react";
-import { useConsoleSession } from "@/context/ConsoleSessionContext";
+import { OctagonAlert, Power, ShieldCheck, Lock, LayoutGrid, UserPlus, Ban, RotateCcw } from "lucide-react";
+import { AUTHORIZATION_REVOKED_EVENT, useConsoleSession } from "@/context/ConsoleSessionContext";
+
+interface PortalAssignmentItem {
+  id: string;
+  sub: string;
+  tenant_id: string;
+  portal_id: string;
+  authorized_modules: string[];
+  scope_type: string;
+  status: string;
+  reason: string;
+  expires_at_iso?: string | null;
+}
+
+interface PortalAuditItem {
+  event_type: string;
+  actor_sub: string;
+  target_sub: string;
+  tenant_id: string;
+  portal_id?: string;
+  detail?: string;
+  timestamp_iso: string;
+}
+
+const PORTAL_IDS = ["soc", "forensics", "rules", "executive", "command"] as const;
 
 interface PlatformAdminViewProps {
   refreshSignal: number;
@@ -33,6 +57,27 @@ export function PlatformAdminView({
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const [portalCatalog, setPortalCatalog] = useState<Record<string, string[]>>({
+    soc: ["alerts", "foundation", "siem", "intel_vuln", "soar_approvals"],
+    forensics: ["audit", "forensic_custody"],
+    rules: ["rules", "detections"],
+    executive: ["compliance", "pilots", "agency_workspace", "session", "platform_admin"],
+    command: ["national_cyber_command", "privileged_approvals"],
+  });
+  const [portalAssignments, setPortalAssignments] = useState<PortalAssignmentItem[]>([]);
+  const [portalAuditEvents, setPortalAuditEvents] = useState<PortalAuditItem[]>([]);
+  const [paTargetSub, setPaTargetSub] = useState("");
+  const [paTenantId, setPaTenantId] = useState(principal?.tenantId ?? "");
+  const [paPortalId, setPaPortalId] = useState<string>("soc");
+  const [paModules, setPaModules] = useState<string[]>(["alerts", "siem"]);
+  const [paScopeType, setPaScopeType] = useState<"STANDARD" | "TEMPORARY" | "EMERGENCY">("STANDARD");
+  const [paTtlMinutes, setPaTtlMinutes] = useState<number>(240);
+  const [paRenewTtlMinutes, setPaRenewTtlMinutes] = useState<number>(240);
+  const [paTicketRef, setPaTicketRef] = useState("");
+  const [paReason, setPaReason] = useState("");
+  const [paRevokeReason, setPaRevokeReason] = useState("");
+
+  const isSuperAdmin = principal?.role === "platform_superadmin";
   const isPrivilegedAdmin =
     principal?.role === "platform_superadmin" || principal?.role === "tenant_admin";
 
@@ -41,10 +86,18 @@ export function PlatformAdminView({
     onRefreshingChange(true);
     setError(null);
     try {
-      const res = await fetch("/api/console/ai-kill-switch", {
-        headers: authHeaders(),
-        cache: "no-store",
-      });
+      const [res, paRes] = await Promise.all([
+        fetch("/api/console/ai-kill-switch", {
+          headers: authHeaders(),
+          cache: "no-store",
+        }),
+        isSuperAdmin
+          ? fetch("/api/console/portal-assignments", {
+              headers: authHeaders(),
+              cache: "no-store",
+            })
+          : Promise.resolve(null),
+      ]);
       if (res.ok) {
         const data = (await res.json()) as KillSwitchStatePayload;
         setKillSwitchState(data);
@@ -54,6 +107,22 @@ export function PlatformAdminView({
           errPayload?.detail ??
             `Control Plane AI Kill Switch status unavailable (HTTP ${res.status}).`
         );
+      }
+      if (paRes && paRes.ok) {
+        const paData = (await paRes.json()) as {
+          portal_catalog?: Record<string, string[]>;
+          assignments?: PortalAssignmentItem[];
+          audit_events?: PortalAuditItem[];
+        };
+        if (paData.portal_catalog) {
+          setPortalCatalog(paData.portal_catalog);
+        }
+        setPortalAssignments(paData.assignments ?? []);
+        setPortalAuditEvents(paData.audit_events ?? []);
+      } else if (paRes && paRes.status === 403) {
+        const errPayload = (await paRes.json().catch(() => null)) as { detail?: string } | null;
+        setError(errPayload?.detail ?? "Portal assignment administration forbidden (HTTP 403).");
+        window.dispatchEvent(new Event(AUTHORIZATION_REVOKED_EVENT));
       }
     } catch {
       setError(
@@ -65,11 +134,165 @@ export function PlatformAdminView({
       setLoading(false);
       onRefreshingChange(false);
     }
-  }, [authHeaders, onRefreshingChange, bn]);
+  }, [authHeaders, onRefreshingChange, bn, isSuperAdmin]);
 
   useEffect(() => {
     void loadKillSwitch();
   }, [loadKillSwitch, refreshSignal]);
+
+  function handlePortalChange(nextPortal: string) {
+    setPaPortalId(nextPortal);
+    setPaModules(portalCatalog[nextPortal] ?? []);
+  }
+
+  function toggleModule(mod: string) {
+    setPaModules((prev) =>
+      prev.includes(mod) ? prev.filter((item) => item !== mod) : [...prev, mod]
+    );
+  }
+
+  async function handleAssignPortal() {
+    if (paTargetSub.trim().length < 2 || paReason.trim().length < 6 || paModules.length === 0) {
+      setError(
+        bn
+          ? "টার্গেট ব্যবহারকারী, কমপক্ষে একটি মডিউল এবং ৬+ অক্ষরের কারণ লিখুন।"
+          : "Enter target subject (2+ chars), select at least one module, and provide a 6+ char audit reason."
+      );
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/console/portal-assignments", {
+        method: "POST",
+        headers: {
+          ...authHeaders(),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          target_sub: paTargetSub.trim(),
+          tenant_id: paTenantId.trim() || "*",
+          portal_id: paPortalId,
+          authorized_modules: paModules,
+          scope_type: paScopeType,
+          reason: paReason.trim(),
+          ttl_minutes: paScopeType === "STANDARD" ? undefined : paTtlMinutes,
+          incident_ticket_ref: paScopeType === "EMERGENCY" ? paTicketRef.trim() : undefined,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        assignment?: PortalAssignmentItem;
+        detail?: string;
+      } | null;
+      if (!res.ok) {
+        setError(data?.detail ?? `Portal assignment rejected (HTTP ${res.status}).`);
+        if (res.status === 403) {
+          window.dispatchEvent(new Event(AUTHORIZATION_REVOKED_EVENT));
+        }
+      } else {
+        setStatusMessage(
+          `Assigned portal '${data?.assignment?.portal_id ?? paPortalId}' to ${paTargetSub.trim()} (${data?.assignment?.id ?? "active"}).`
+        );
+        setPaReason("");
+        setPaTicketRef("");
+        if (principal?.sub && paTargetSub.trim() === principal.sub) {
+          window.dispatchEvent(new Event(AUTHORIZATION_REVOKED_EVENT));
+        }
+        await loadKillSwitch();
+      }
+    } catch {
+      setError("Failed to assign portal permissions.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleRevokePortal(item: PortalAssignmentItem) {
+    const cleanReason =
+      paRevokeReason.trim().length >= 6
+        ? paRevokeReason.trim()
+        : `Revoked ${item.portal_id} portal access for ${item.sub}`;
+    setSubmitting(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/console/portal-assignments/revoke", {
+        method: "POST",
+        headers: {
+          ...authHeaders(),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          assignment_id: item.id,
+          reason: cleanReason,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as { detail?: string } | null;
+      if (!res.ok) {
+        setError(data?.detail ?? `Portal revocation failed (HTTP ${res.status}).`);
+        if (res.status === 403) {
+          window.dispatchEvent(new Event(AUTHORIZATION_REVOKED_EVENT));
+        }
+      } else {
+        setStatusMessage(`Revoked portal assignment ${item.id} (${item.portal_id}).`);
+        setPaRevokeReason("");
+        if (principal?.sub && item.sub === principal.sub) {
+          window.dispatchEvent(new Event(AUTHORIZATION_REVOKED_EVENT));
+        }
+        await loadKillSwitch();
+      }
+    } catch {
+      setError("Failed to revoke portal assignment.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleRenewPortal(item: PortalAssignmentItem) {
+    const safeTtl = Math.min(43200, Math.max(15, Math.round(paRenewTtlMinutes) || 240));
+    const cleanReason =
+      paRevokeReason.trim().length >= 6
+        ? paRevokeReason.trim()
+        : `Renewed ${item.portal_id} ${item.scope_type.toLowerCase()} access for ${item.sub}`;
+    setSubmitting(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      const res = await fetch("/api/console/portal-assignments/renew", {
+        method: "POST",
+        headers: {
+          ...authHeaders(),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          assignment_id: item.id,
+          ttl_minutes: safeTtl,
+          reason: cleanReason,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as { detail?: string } | null;
+      if (!res.ok) {
+        setError(data?.detail ?? `Portal renewal failed (HTTP ${res.status}).`);
+        if (res.status === 403) {
+          window.dispatchEvent(new Event(AUTHORIZATION_REVOKED_EVENT));
+        }
+      } else {
+        setStatusMessage(
+          `Renewed portal assignment ${item.id} (${item.portal_id}) for ${safeTtl} minutes.`
+        );
+        setPaRevokeReason("");
+        if (principal?.sub && item.sub === principal.sub) {
+          window.dispatchEvent(new Event(AUTHORIZATION_REVOKED_EVENT));
+        }
+        await loadKillSwitch();
+      }
+    } catch {
+      setError("Failed to renew portal assignment.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   async function handleKillSwitchAction(action: "activate" | "deactivate", scope: string) {
     if (reason.trim().length < 8) {
@@ -210,7 +433,7 @@ export function PlatformAdminView({
                 ? "যেমন: সন্দেহজনক প্রম্পট ইনজেকশন বা বহির্গমন সুরক্ষার জন্য জরুরি বন্ধ..."
                 : "e.g., Emergency AI containment triggered during incident response..."
             }
-            className="w-full rounded-md border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-50"
+            className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none disabled:opacity-50"
           />
         </div>
 
@@ -241,14 +464,14 @@ export function PlatformAdminView({
             {bn ? "কিল সুইচ অবস্থা যাচাই হচ্ছে..." : "Loading kill switch state..."}
           </p>
         ) : (
-          <div className="overflow-x-auto border-t border-slate-800 pt-3">
+          <div className="overflow-x-auto border-t border-[var(--border-subtle)] pt-3">
             <table className="w-full text-left text-xs">
-              <thead className="text-slate-400">
+              <thead className="text-[var(--text-muted)]">
                 <tr>
-                  <th className="py-2 pr-4 font-medium">{bn ? "স্কোপ" : "Scope"}</th>
-                  <th className="py-2 pr-4 font-medium">{bn ? "টার্গেট" : "Target"}</th>
-                  <th className="py-2 pr-4 font-medium">{bn ? "অবস্থা" : "State"}</th>
-                  <th className="py-2 font-medium">{bn ? "কারণ" : "Reason"}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{bn ? "স্কোপ" : "Scope"}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{bn ? "টার্গেট" : "Target"}</th>
+                  <th scope="col" className="py-2 pr-4 font-medium">{bn ? "অবস্থা" : "State"}</th>
+                  <th scope="col" className="py-2 font-medium">{bn ? "কারণ" : "Reason"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
@@ -276,6 +499,324 @@ export function PlatformAdminView({
             </table>
           </div>
         )}
+      </div>
+
+      {/* Assigned-Portal & Module Access Governance */}
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+              <LayoutGrid className="h-4 w-4 text-sky-400" aria-hidden="true" />
+              <span>
+                {bn
+                  ? "নির্ধারিত-পোর্টাল ও মডিউল অ্যাক্সেস গভর্নেন্স"
+                  : "Assigned-Portal & Module Access Governance"}
+              </span>
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              {bn
+                ? "শুধুমাত্র অনুমোদিত পোর্টাল ও মডিউল নির্ধারণ, অস্থায়ী মেয়াদ ও তাৎক্ষণিক অ্যাক্সেস বাতিলকরণ পরিচালনা করুন।"
+                : "Enforce least-privilege portal and module assignments, temporary TTL windows, emergency tickets, and immediate revocation."}
+            </p>
+          </div>
+          <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
+            {isSuperAdmin ? "PLATFORM_SUPERADMIN AUTHORIZED" : "SUPERADMIN REQUIRED"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 text-xs">
+          <div className="lg:col-span-5 space-y-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4">
+            <div className="flex items-center gap-1.5 font-semibold text-[var(--text-primary)]">
+              <UserPlus className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+              <span>{bn ? "পোর্টাল অ্যাক্সেস নির্ধারণ" : "Assign Portal Access"}</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label htmlFor="oidc-pa-sub" className="block text-[var(--text-secondary)] mb-1">
+                  {bn ? "ব্যবহারকারী সাবজেক্ট (sub)" : "Target Subject (sub)"}
+                </label>
+                <input
+                  id="oidc-pa-sub"
+                  type="text"
+                  value={paTargetSub}
+                  onChange={(e) => setPaTargetSub(e.target.value)}
+                  disabled={!isSuperAdmin || submitting}
+                  placeholder="analyst-sub-01"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
+                />
+              </div>
+              <div>
+                <label htmlFor="oidc-pa-tenant" className="block text-[var(--text-secondary)] mb-1">
+                  {bn ? "টেন্যান্ট আইডি (বা *)" : "Tenant ID (or *)"}
+                </label>
+                <input
+                  id="oidc-pa-tenant"
+                  type="text"
+                  value={paTenantId}
+                  onChange={(e) => setPaTenantId(e.target.value)}
+                  disabled={!isSuperAdmin || submitting}
+                  placeholder="tenant-uuid or *"
+                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label htmlFor="oidc-pa-portal" className="block text-slate-300 mb-1">
+                  {bn ? "পোর্টাল" : "Portal"}
+                </label>
+                <select
+                  id="oidc-pa-portal"
+                  value={paPortalId}
+                  onChange={(e) => handlePortalChange(e.target.value)}
+                  disabled={!isSuperAdmin || submitting}
+                  className="w-full rounded border border-slate-700 bg-[#111B2E] px-2.5 py-1.5 text-slate-100"
+                >
+                  {PORTAL_IDS.map((pid) => (
+                    <option key={pid} value={pid}>
+                      {pid}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="oidc-pa-scope" className="block text-slate-300 mb-1">
+                  {bn ? "স্কোপ ধরন" : "Scope Type"}
+                </label>
+                <select
+                  id="oidc-pa-scope"
+                  value={paScopeType}
+                  onChange={(e) =>
+                    setPaScopeType(e.target.value as "STANDARD" | "TEMPORARY" | "EMERGENCY")
+                  }
+                  disabled={!isSuperAdmin || submitting}
+                  className="w-full rounded border border-slate-700 bg-[#111B2E] px-2.5 py-1.5 text-slate-100"
+                >
+                  <option value="STANDARD">STANDARD</option>
+                  <option value="TEMPORARY">TEMPORARY</option>
+                  <option value="EMERGENCY">EMERGENCY</option>
+                </select>
+              </div>
+            </div>
+
+            {paScopeType !== "STANDARD" && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label htmlFor="oidc-pa-ttl" className="block text-slate-300 mb-1">
+                    {bn ? "মেয়াদ (মিনিট)" : "TTL (minutes)"}
+                  </label>
+                  <input
+                    id="oidc-pa-ttl"
+                    type="number"
+                    min={15}
+                    max={43200}
+                    value={paTtlMinutes}
+                    onChange={(e) => setPaTtlMinutes(Number(e.target.value) || 60)}
+                    disabled={!isSuperAdmin || submitting}
+                    className="w-full rounded border border-slate-700 bg-[#111B2E] px-2.5 py-1.5 font-mono text-slate-100"
+                  />
+                </div>
+                {paScopeType === "EMERGENCY" && (
+                  <div>
+                    <label htmlFor="oidc-pa-ticket" className="block text-slate-300 mb-1">
+                      {bn ? "টিকিট রেফারেন্স" : "Incident Ticket Ref"}
+                    </label>
+                    <input
+                      id="oidc-pa-ticket"
+                      type="text"
+                      value={paTicketRef}
+                      onChange={(e) => setPaTicketRef(e.target.value)}
+                      disabled={!isSuperAdmin || submitting}
+                      placeholder="INC-2026-0911"
+                      className="w-full rounded border border-slate-700 bg-[#111B2E] px-2.5 py-1.5 font-mono text-slate-100"
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="oidc-pa-reason" className="block text-slate-300 mb-1">
+                {bn ? "অডিট কারণ" : "Audit Justification"}
+              </label>
+              <input
+                id="oidc-pa-reason"
+                type="text"
+                value={paReason}
+                onChange={(e) => setPaReason(e.target.value)}
+                disabled={!isSuperAdmin || submitting}
+                placeholder="Authorized SOC & Forensics scoped rotation"
+                className="w-full rounded border border-slate-700 bg-[#111B2E] px-2.5 py-1.5 text-slate-100"
+              />
+            </div>
+
+            <button
+              type="button"
+              disabled={!isSuperAdmin || submitting}
+              onClick={() => void handleAssignPortal()}
+              className="w-full rounded border border-sky-500/40 bg-sky-500/15 px-3 py-2 font-semibold text-sky-200 hover:bg-sky-500/25 disabled:opacity-40"
+            >
+              {bn ? "পোর্টাল অ্যাসাইনমেন্ট সংরক্ষণ করুন" : "Save Portal Assignment"}
+            </button>
+          </div>
+
+          <div className="lg:col-span-7 space-y-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold text-[var(--text-primary)]">
+                {bn
+                  ? `${paPortalId} পোর্টালের অনুমোদিত মডিউল`
+                  : `Authorized Modules for '${paPortalId}'`}
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaModules(portalCatalog[paPortalId] ?? [])}
+                  className="rounded border border-[var(--border-strong)] px-2 py-1 text-[11px] text-[var(--text-secondary)]"
+                >
+                  All
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaModules([])}
+                  className="rounded border border-[var(--border-strong)] px-2 py-1 text-[11px] text-[var(--text-secondary)]"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {(portalCatalog[paPortalId] ?? []).map((mod) => (
+                <label
+                  key={mod}
+                  className="flex items-center gap-2 rounded border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 py-2 text-[var(--text-primary)] cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={paModules.includes(mod)}
+                    onChange={() => toggleModule(mod)}
+                    disabled={!isSuperAdmin || submitting}
+                    className="h-3.5 w-3.5"
+                  />
+                  <span className="font-mono text-[11px]">{mod}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-[var(--text-primary)]">
+              {bn ? "সক্রিয় ও পূর্ববর্তী পোর্টাল অ্যাসাইনমেন্ট" : "Active & Historical Portal Assignments"}
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor="oidc-pa-renew-ttl" className="sr-only">
+                {bn ? "নবায়ন মেয়াদ (মিনিট)" : "Renewal TTL (minutes)"}
+              </label>
+              <input
+                id="oidc-pa-renew-ttl"
+                type="number"
+                min={15}
+                max={43200}
+                value={paRenewTtlMinutes}
+                onChange={(e) => setPaRenewTtlMinutes(Number(e.target.value) || 240)}
+                title={bn ? "নবায়ন মেয়াদ (মিনিট)" : "Renewal TTL (minutes)"}
+                className="w-24 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 font-mono text-[var(--text-primary)]"
+              />
+              <input
+                type="text"
+                aria-label={bn ? "বাতিল বা নবায়নের কারণ" : "Revoke or renew justification"}
+                value={paRevokeReason}
+                onChange={(e) => setPaRevokeReason(e.target.value)}
+                placeholder={bn ? "বাতিল বা নবায়নের কারণ লিখুন..." : "Revoke/renew reason (6+ chars)..."}
+                className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-[var(--text-primary)]"
+              />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-[var(--text-muted)]">
+                <tr>
+                  <th scope="col" className="py-2 pr-3 font-medium">Subject</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Portal</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Scope</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Modules</th>
+                  <th scope="col" className="py-2 pr-3 font-medium">Status</th>
+                  <th scope="col" className="py-2 text-right font-medium">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/70">
+                {portalAssignments.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-3 text-slate-400">
+                      {bn
+                        ? "কোনো পোর্টাল অ্যাসাইনমেন্ট রেকর্ড পাওয়া যায়নি।"
+                        : "No explicit portal assignment overrides recorded yet."}
+                    </td>
+                  </tr>
+                ) : (
+                  portalAssignments.map((item) => (
+                    <tr key={item.id}>
+                      <td className="py-2 pr-3 font-mono-tabular text-slate-200">{item.sub}</td>
+                      <td className="py-2 pr-3 font-mono-tabular text-sky-300">{item.portal_id}</td>
+                      <td className="py-2 pr-3 font-mono-tabular text-slate-300">{item.scope_type}</td>
+                      <td className="py-2 pr-3 text-slate-300">{item.authorized_modules.join(", ")}</td>
+                      <td className="py-2 pr-3 font-mono-tabular text-slate-200">{item.status}</td>
+                      <td className="py-2 text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {(item.status === "ACTIVE" || item.status === "EXPIRED") &&
+                            (item.scope_type === "TEMPORARY" || item.scope_type === "EMERGENCY") && (
+                              <button
+                                type="button"
+                                disabled={!isSuperAdmin || submitting}
+                                onClick={() => void handleRenewPortal(item)}
+                                className="inline-flex items-center gap-1 rounded bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-40 cursor-pointer"
+                              >
+                                <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                                <span>{bn ? "নবায়ন" : "Renew"}</span>
+                              </button>
+                            )}
+                          {item.status === "ACTIVE" ? (
+                            <button
+                              type="button"
+                              disabled={!isSuperAdmin || submitting}
+                              onClick={() => void handleRevokePortal(item)}
+                              className="inline-flex items-center gap-1 rounded bg-rose-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-rose-800 disabled:opacity-40 cursor-pointer"
+                            >
+                              <Ban className="h-3 w-3" aria-hidden="true" />
+                              <span>{bn ? "বাতিল" : "Revoke"}</span>
+                            </button>
+                          ) : item.status !== "EXPIRED" ? (
+                            <span className="text-slate-500">—</span>
+                          ) : null}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {portalAuditEvents.length > 0 && (
+            <div className="border-t border-slate-800 pt-3 space-y-1">
+              <div className="font-semibold text-slate-300">
+                {bn ? "পোর্টাল অনুমোদন ও অস্বীকার অডিট" : "Portal Authorization & Denial Audit"}
+              </div>
+              <div className="max-h-36 overflow-y-auto space-y-1 text-[11px] text-slate-400">
+                {portalAuditEvents.slice(0, 10).map((ev, idx) => (
+                  <div key={`${ev.timestamp_iso}-${idx}`} className="font-mono-tabular">
+                    [{ev.event_type}] {ev.actor_sub} → {ev.target_sub} ({ev.portal_id ?? "*"}) {ev.detail ?? ""}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </section>
   );

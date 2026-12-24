@@ -266,7 +266,7 @@ export const NetworkTopologyView: React.FC<LiveConsoleModuleProps> = ({
               type="button"
               disabled={isolating}
               onClick={() => void handleRequestGovernedIsolation(selectedAsset)}
-              className="inline-flex items-center gap-1.5 rounded bg-[var(--status-danger)] hover:opacity-90 px-4 py-2 font-bold text-white cursor-pointer disabled:opacity-50"
+              className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded bg-[var(--status-danger)] hover:opacity-90 px-4 py-2 font-bold text-[var(--status-danger-fg)] cursor-pointer disabled:opacity-50"
             >
               {isolating ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <ShieldAlert className="w-3.5 h-3.5" />}
               <span>{bn ? 'ডুয়াল-কন্ট্রোল আইসোলেশন টিকিট সাবমিট' : 'Run Dry-Run & Submit Isolation Approval'}</span>

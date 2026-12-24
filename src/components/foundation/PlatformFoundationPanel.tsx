@@ -735,7 +735,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                   type="button"
                   disabled={busyAction === 'bootstrap_pilot'}
                   onClick={() => void handleBootstrapPilotTenant()}
-                  className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
+                  className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>
@@ -956,7 +956,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                     <button
                       type="submit"
                       disabled={busyAction === 'create_tenant'}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
+                      className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>{bn ? 'টেন্যান্ট তৈরি' : 'Create Tenant'}</span>
@@ -1046,7 +1046,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                     <button
                       type="submit"
                       disabled={busyAction === 'create_org'}
-                      className="inline-flex items-center justify-center gap-1.5 rounded bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
+                      className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>{bn ? 'নিবন্ধন' : 'Register'}</span>
@@ -1217,7 +1217,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                     <button
                       type="submit"
                       disabled={busyAction === 'assign_role'}
-                      className="inline-flex items-center justify-center gap-1.5 rounded bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
+                      className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>{bn ? 'রোল নির্ধারণ' : 'Assign Role'}</span>
@@ -1304,7 +1304,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                     type="button"
                     disabled={busyAction === 'verify_audit' || auditEvents.length === 0}
                     onClick={() => void handleRunAuditVerification()}
-                    className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer shrink-0"
+                    className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-2 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer shrink-0"
                   >
                     <ShieldCheck className="h-4 w-4" />
                     <span>
@@ -1594,7 +1594,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                               type="button"
                               disabled={busyAction === `ai_${inv.id}`}
                               onClick={() => void handleReviewAi(inv, 'APPROVED')}
-                              className="inline-flex items-center justify-center gap-1 rounded bg-[var(--accent-secondary)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                              className="inline-flex items-center justify-center gap-1 rounded bg-[var(--status-success)] px-3 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               <span>{bn ? 'অনুমোদন' : 'Approve'}</span>

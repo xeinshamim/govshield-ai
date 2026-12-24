@@ -20,6 +20,7 @@ import {
   OperationType,
   requireVerifiedAuthUid,
 } from './firebase';
+import type { CommandDomainSpec, PortalId as CanonicalPortalId } from '../shared/portalAccess';
 
 export const AUDIT_GENESIS_PREV_HASH = '0'.repeat(64);
 export const DEFAULT_PILOT_TENANT_ID = 'tenant-bd-sovereign-pilot';
@@ -70,11 +71,42 @@ export interface ProvenanceMetadata {
   freshnessState: 'LIVE' | 'DEMO_BASELINE' | 'STALE' | 'UNAVAILABLE';
 }
 
+export interface AuthorizedNavigationSummary {
+  assignedPortals: CanonicalPortalId[];
+  defaultPortal: CanonicalPortalId | null;
+  authorizedModules: Partial<Record<CanonicalPortalId, string[]>>;
+  assignmentSource: 'EXPLICIT' | 'ROLE_BOOTSTRAP' | 'NONE';
+  isPlatformAdmin?: boolean;
+  moduleGrants?: Array<{
+    assignmentId: string;
+    portalId: CanonicalPortalId;
+    moduleId: string;
+    tenantId: string;
+    scopeType: 'STANDARD' | 'TEMPORARY' | 'EMERGENCY';
+    expiresAtIso?: string;
+  }>;
+  portalLabels?: Array<{
+    id: CanonicalPortalId;
+    titleEn: string;
+    titleBn: string;
+    route: string;
+  }>;
+  assignments?: Array<{
+    id: string;
+    portalId: CanonicalPortalId;
+    tenantId: string;
+    scopeType: 'STANDARD' | 'TEMPORARY' | 'EMERGENCY';
+    authorizedModules: string[];
+    expiresAtIso?: string;
+  }>;
+}
+
 export interface VerifiedSessionResponse {
   provenance: 'REAL';
   phase: string;
   trustZone: string;
   correlationId: string;
+  navigation?: AuthorizedNavigationSummary;
   identity: {
     uid: string;
     email: string;
@@ -89,6 +121,10 @@ export interface VerifiedSessionResponse {
     mfaMethod?: string;
     issuedAtIso: string;
     expiresAtIso: string;
+    assignedPortals?: CanonicalPortalId[];
+    defaultPortal?: CanonicalPortalId | null;
+    authorizedModules?: Partial<Record<CanonicalPortalId, string[]>>;
+    assignmentSource?: 'EXPLICIT' | 'ROLE_BOOTSTRAP' | 'NONE';
   };
 }
 
@@ -1385,3 +1421,186 @@ export async function reviewServerBreakGlass(input: {
   return json.grant;
 }
 
+// ============================================================
+// ASSIGNED-PORTAL-ONLY ACCESS CONTROL & COMMAND OVERVIEW API
+// ============================================================
+
+export interface PortalAssignmentRecordClient {
+  id: string;
+  uid: string;
+  tenantId: string;
+  portalId: CanonicalPortalId;
+  authorizedModules: string[];
+  scopeType: 'STANDARD' | 'TEMPORARY' | 'EMERGENCY';
+  status: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+  grantedByUid: string;
+  approvedByUid?: string;
+  grantedAtIso: string;
+  reason: string;
+  expiresAtIso?: string;
+  incidentTicketRef?: string;
+  revokedByUid?: string;
+  revokedAtIso?: string;
+  revokeReason?: string;
+}
+
+export interface PortalAssignmentsSnapshot {
+  provenance: 'REAL';
+  correlationId: string;
+  assignments: PortalAssignmentRecordClient[];
+  portalCatalog: Partial<Record<CanonicalPortalId, string[]>>;
+  commandDomains?: CommandDomainSpec[];
+  summary?: {
+    total: number;
+    active: number;
+    expiringSoon24h: number;
+    expired: number;
+    revoked: number;
+    emergency: number;
+    denialEvents: number;
+  };
+  portalAuditEvents: ServerIdentityAuditRecord[];
+}
+
+export interface CommandOverviewResponse {
+  provenance: 'REAL';
+  trustZone: string;
+  correlationId: string;
+  tenantId: string;
+  domains: CommandDomainSpec[];
+  metrics: {
+    openAlerts: number;
+    activeIncidents: number;
+    openForensicCases: number;
+    deployedDetections: number;
+    pendingApprovals: number;
+    activePolicies: number;
+    openHighRisks: number;
+    verifiedComplianceProfiles: number;
+    pqcAssetsTracked: number;
+    backupsVerified: number;
+    totalBackups: number;
+    bulletinsCount: number;
+    recentPortalDenials: number;
+  };
+  killSwitchSummary: {
+    globalDisabled: boolean;
+    externalEgressDisabled: boolean;
+    configVersion: number;
+  };
+  rateLimiterReady: boolean;
+  telemetryStatus: 'ACTIVE' | 'CONNECTED_EMPTY_TENANT';
+  fetchedAtIso: string;
+}
+
+export async function fetchAuthorizedNavigation(tenantId?: string): Promise<AuthorizedNavigationSummary> {
+  const qs = tenantId ? `?tenantId=${encodeURIComponent(tenantId)}` : '';
+  const res = await authFetch(`/api/v1/navigation${qs}`);
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return (await res.json()) as AuthorizedNavigationSummary;
+}
+
+export async function fetchCommandOverview(tenantId?: string): Promise<CommandOverviewResponse> {
+  const qs = tenantId ? `?tenantId=${encodeURIComponent(tenantId)}` : '';
+  const res = await authFetch(`/api/v1/command/overview${qs}`);
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return (await res.json()) as CommandOverviewResponse;
+}
+
+export async function listPortalAssignmentsApi(filters?: {
+  uid?: string;
+  tenantId?: string;
+  portalId?: CanonicalPortalId;
+  status?: 'ACTIVE' | 'EXPIRED' | 'REVOKED';
+  scopeType?: 'STANDARD' | 'TEMPORARY' | 'EMERGENCY';
+}): Promise<PortalAssignmentsSnapshot> {
+  const params = new URLSearchParams();
+  if (filters?.uid) params.set('uid', filters.uid);
+  if (filters?.tenantId) params.set('tenantId', filters.tenantId);
+  if (filters?.portalId) params.set('portalId', filters.portalId);
+  if (filters?.status) params.set('status', filters.status);
+  if (filters?.scopeType) params.set('scopeType', filters.scopeType);
+  const qs = params.toString() ? `?${params.toString()}` : '';
+  const res = await authFetch(`/api/v1/admin/portal-assignments${qs}`);
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return (await res.json()) as PortalAssignmentsSnapshot;
+}
+
+export async function assignPortalAccessApi(input: {
+  targetUid: string;
+  tenantId: string;
+  portalId: CanonicalPortalId;
+  authorizedModules: string[];
+  scopeType: 'STANDARD' | 'TEMPORARY' | 'EMERGENCY';
+  reason: string;
+  ttlMinutes?: number;
+  incidentTicketRef?: string;
+  mfaAssertion?: string;
+}): Promise<PortalAssignmentRecordClient> {
+  const ticketRef = input.incidentTicketRef?.trim();
+  const payload: Record<string, unknown> = {
+    targetUid: input.targetUid.trim(),
+    tenantId: input.tenantId.trim() || '*',
+    portalId: input.portalId,
+    authorizedModules: input.authorizedModules,
+    scopeType: input.scopeType,
+    reason: input.reason.trim(),
+  };
+  if (typeof input.ttlMinutes === 'number' && Number.isFinite(input.ttlMinutes)) {
+    payload.ttlMinutes = Math.round(input.ttlMinutes);
+  }
+  if (ticketRef) {
+    payload.incidentTicketRef = ticketRef;
+  }
+
+  const res = await authFetch('/api/v1/admin/portal-assignments', {
+    method: 'POST',
+    headers: buildGovernanceHeaders(input.mfaAssertion),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw new Error(await parseApiError(res));
+  const json = (await res.json()) as { assignment: PortalAssignmentRecordClient };
+  return json.assignment;
+}
+
+export async function revokePortalAccessApi(input: {
+  assignmentId: string;
+  reason: string;
+  revokeActiveSessions?: boolean;
+  mfaAssertion?: string;
+}): Promise<{ assignment: PortalAssignmentRecordClient; sessionRevocation?: unknown }> {
+  const res = await authFetch(
+    `/api/v1/admin/portal-assignments/${encodeURIComponent(input.assignmentId)}/revoke`,
+    {
+      method: 'POST',
+      headers: buildGovernanceHeaders(input.mfaAssertion),
+      body: JSON.stringify({
+        reason: input.reason.trim(),
+        revokeActiveSessions: Boolean(input.revokeActiveSessions),
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return (await res.json()) as { assignment: PortalAssignmentRecordClient; sessionRevocation?: unknown };
+}
+
+export async function renewPortalAccessApi(input: {
+  assignmentId: string;
+  ttlMinutes: number;
+  reason: string;
+  mfaAssertion?: string;
+}): Promise<{ assignment: PortalAssignmentRecordClient }> {
+  const res = await authFetch(
+    `/api/v1/admin/portal-assignments/${encodeURIComponent(input.assignmentId)}/renew`,
+    {
+      method: 'POST',
+      headers: buildGovernanceHeaders(input.mfaAssertion),
+      body: JSON.stringify({
+        ttlMinutes: Math.round(input.ttlMinutes),
+        reason: input.reason.trim(),
+      }),
+    },
+  );
+  if (!res.ok) throw new Error(await parseApiError(res));
+  return (await res.json()) as { assignment: PortalAssignmentRecordClient };
+}

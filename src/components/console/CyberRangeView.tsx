@@ -440,7 +440,7 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             disabled={isDrilling}
             onClick={() => void handleLaunchLiveDrill()}
-            className="w-full min-h-[42px] mt-3 inline-flex items-center justify-center gap-2 rounded-md bg-rose-600 hover:bg-rose-500 py-2.5 text-xs font-semibold text-white disabled:opacity-50 transition-colors cursor-pointer"
+            className="w-full min-h-[44px] mt-3 inline-flex items-center justify-center gap-2 rounded-md bg-[var(--status-danger)] hover:opacity-90 py-2.5 text-xs font-semibold text-[var(--status-danger-fg)] disabled:opacity-50 transition-colors cursor-pointer"
           >
             <Play className="h-4 w-4" aria-hidden="true" />
             <span>

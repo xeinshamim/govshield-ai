@@ -1,17 +1,18 @@
 import {
-  extractBearerHeader,
   fetchControlPlane,
   jsonNoStore,
+  requireConsoleBearer,
   verifyConsoleMutationOrigin,
 } from "@/lib/upstream";
 
 const ALLOWED_SCOPES = new Set(["GLOBAL", "EXTERNAL_EGRESS", "MODEL", "FEATURE", "AGENCY"]);
 
 export async function GET(request: Request) {
-  const authorization = extractBearerHeader(request);
-  if (!authorization) {
-    return jsonNoStore({ detail: "Missing or invalid Bearer authentication token." }, 401);
+  const auth = await requireConsoleBearer(request);
+  if ("errorResponse" in auth) {
+    return auth.errorResponse;
   }
+  const { authorization } = auth;
 
   try {
     const result = await fetchControlPlane("/api/v1/ai/kill-switch/status", { authorization });
@@ -30,10 +31,11 @@ export async function POST(request: Request) {
     return jsonNoStore({ detail: csrfError }, 403);
   }
 
-  const authorization = extractBearerHeader(request);
-  if (!authorization) {
-    return jsonNoStore({ detail: "Missing or invalid Bearer authentication token." }, 401);
+  const auth = await requireConsoleBearer(request);
+  if ("errorResponse" in auth) {
+    return auth.errorResponse;
   }
+  const { authorization } = auth;
 
   let body: Record<string, unknown>;
   try {

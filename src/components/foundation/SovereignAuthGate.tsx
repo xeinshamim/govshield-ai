@@ -43,8 +43,33 @@ export const SovereignAuthGate: React.FC<SovereignAuthGateProps> = ({
     try {
       await signInWithGoogle();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Authentication failed.';
-      setErrorMsg(msg);
+      const code =
+        err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code ?? '') : '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        setErrorMsg(
+          bn
+            ? 'সাইন-ইন পপআপ বাতিল করা হয়েছে। অনুমোদিত প্রাতিষ্ঠানিক অ্যাকাউন্ট দিয়ে আবার চেষ্টা করুন।'
+            : 'Sign-in popup was dismissed before verification completed. Retry with your authorized institutional account.',
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setErrorMsg(
+          bn
+            ? 'ব্রাউজার সাইন-ইন পপআপ ব্লক করেছে। পপআপ অনুমতি দিয়ে আবার চেষ্টা করুন।'
+            : 'Sign-in popup was blocked by browser policy. Allow popups for this workspace and retry.',
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setErrorMsg(
+          bn
+            ? 'আইডেন্টিটি প্রোভাইডারের সাথে সংযোগ স্থাপন করা যায়নি। নেটওয়ার্ক সংযোগ পরীক্ষা করুন।'
+            : 'Unable to reach the identity provider. Verify network connectivity and retry.',
+        );
+      } else {
+        setErrorMsg(
+          bn
+            ? 'প্রাতিষ্ঠানিক প্রমাণীকরণ সম্পন্ন হয়নি। অনুমোদিত পরিচয় দিয়ে আবার চেষ্টা করুন।'
+            : 'Institutional identity verification could not be completed. Retry or contact your platform administrator.',
+        );
+      }
     } finally {
       setSigningIn(false);
     }

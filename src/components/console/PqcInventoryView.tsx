@@ -228,7 +228,7 @@ export const PqcInventoryView: React.FC<LiveConsoleModuleProps> = ({
         <button
           type="submit"
           disabled={assessing}
-          className="inline-flex min-h-[38px] items-center gap-2 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+          className="inline-flex min-h-[44px] sm:min-h-[38px] items-center gap-2 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
         >
           <Lock className="w-3.5 h-3.5" aria-hidden="true" />
           <span>

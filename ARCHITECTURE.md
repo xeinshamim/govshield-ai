@@ -17,12 +17,12 @@ GovShield AI isolates public-facing web surfaces from Security Operations, Telem
 
 ---
 
-## 2. Core Module & Package Boundaries
+## 2. Core Module & Package Boundaries (Assigned-Portal-Only Architecture · ADR-023)
 
 1. **Corporate Web (`apps/corporate-web/` & `src/site/`):** Next.js 15 App Router (standalone) and Vite SPA preview. Imports only shared design tokens and bilingual dictionaries; never imports Firebase Auth or SOC stores.
-2. **Enterprise SOC Console (`apps/console/` & `src/components/console/`):** Next.js 15 App Router on Port `3001` with BFF `/api/console/*` proxy, bilingual alert triage, Sigma rule inspector, WORM audit verifier, Pilot/ISO compliance views.
-3. **Express Sovereign Control Server (`server.ts`, `src/server/`):** Serves `/api/health`, `/api/contact`, `/api/ai/analyze`, and `/api/v1/*` including `identityGovernanceService.ts`, `rateLimiter.ts` (`ioredis` + Lua), `operationsService.ts`, and `docs` catalog endpoints.
-4. **FastAPI Control Plane & Go/eBPF Telemetry (`services/api/`, `services/ingest/`, `agents/linux-endpoint/`, `agents/windows-endpoint/`):** Sovereign Sigma rule correlator, 4-Eyes Human Approval Registry, passive-only OT/SCADA telemetry handling (HTTP 403 active-write interlock), CO-RE eBPF FIM Linux sensor, and passive Windows event collector.
+2. **Enterprise Operations Consoles (`apps/console/` & `src/components/console/`):** Next.js 15 App Router (Port `3001` with `/api/console/navigation`) and Track B React console (`EnterpriseConsolePortal.tsx`), governed by server-resolved assigned portals across four operational domains (**SOC Analyst Console**, **AI Forensic Studio**, **AI Rule Builder**, and **Executive CISO & Governance**). Unassigned portals and unauthorized modules are excluded from navigation payloads and blocked on direct URL access (`403` default-deny).
+3. **National Command Portal (`src/components/CommandPortal.tsx`, `src/components/operations/CommandDomainWorkspace.tsx`):** Isolated Z4 strategic oversight and governance workspace organized around **10 dedicated Command Domains** (`national_cyber_command`, `agency_coordination`, `national_incident_command`, `cii_oversight`, `national_threat_intel`, `national_ops_coordination`, `strategic_governance`, `platform_ops_sre`, `privileged_approvals`, `national_reporting`) with zero duplicate SOC/Forensic/Detection operational panels. Explicitly assignable via `user_portal_assignments`.
+4. **Express & FastAPI Sovereign Control Planes (`server.ts`, `src/server/`, `services/api/`):** Authoritative RBAC/ABAC & portal authorization (`portalAuthorizationService.ts`, `identityGovernanceService.ts`, `services/api/app/core/security.py`), enforcing `requirePortalAccess` / `requireAnyPortalAccess` / `authorize_portal_access`, MFA step-up, distributed Redis revocation/rate limiting, and WORM SHA-256 audit chains.
 5. **Documentation & Help Center Portal (`src/components/docs/HelpCenterPortal.tsx`):** Public setup/architecture documentation freely accessible (`windows`, `docker`, `websites_50k`, `system_docs`), plus live read-only Master Docs inspection via allowlisted `/api/v1/docs/*` and authenticated restricted runbook metadata via `/api/v1/docs/restricted`.
 
 ---

@@ -936,7 +936,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
             <button
               type="button"
               onClick={() => setShowRegisterForm((p) => !p)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{bn ? 'নতুন ক্যান্ডিডেট অ্যাসেট নিবন্ধন' : 'Register Candidate Asset'}</span>
@@ -1126,7 +1126,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>{bn ? 'ক্যান্ডিডেট সংরক্ষণ করুন' : 'Save Non-Verified Candidate'}</span>
@@ -1286,7 +1286,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                           ? 'Requires active ORG_ADMIN or PLATFORM_SUPER_ADMIN role'
                           : 'Commit verification state transition'
                     }
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-secondary)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <FileCheck2 className="w-3.5 h-3.5" />
                     <span>{bn ? 'অবস্থা আপডেট ও অডিট করুন' : 'Commit Transition & Audit'}</span>
@@ -1570,7 +1570,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               <button
                 type="submit"
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>{bn ? 'ধাপ ১: সার্ভার ড্রাই-রান ও SHA-256 ম্যানিফেস্ট যাচাই' : 'Step 1: Validate & Hash Staging Batch'}</span>
@@ -1597,7 +1597,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                     type="button"
                     disabled={busy}
                     onClick={() => void handleCommitStagedBatch()}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-secondary)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[var(--status-success)] px-4 py-2 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>{bn ? 'ধাপ ২: ফায়ারস্টোরে স্টেজিং কমিট করুন' : 'Step 2: Commit Staged Batch to Registry'}</span>
@@ -1862,7 +1862,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               <button
                 type="submit"
                 disabled={busy || assets.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 <span>{bn ? 'PENDING গ্র্যান্ট অনুরোধ জমা দিন' : 'Submit PENDING Grant Request'}</span>
@@ -1949,7 +1949,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                               disabled={approveDisabled}
                               title={approveTitle}
                               onClick={() => void handleGrantDecision(grant, 'APPROVED')}
-                              className="rounded bg-[var(--accent-secondary)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                              className="rounded bg-[var(--status-success)] px-3 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                             >
                               {bn ? 'অনুমোদন (APPROVE)' : 'Approve'}
                             </button>
@@ -2101,7 +2101,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
             <button
               type="submit"
               disabled={busy || assets.length === 0}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>{bn ? 'অথরাইজেশন গেট মূল্যায়ন চালান' : 'Evaluate Authorization Gate'}</span>

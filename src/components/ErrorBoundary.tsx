@@ -17,9 +17,23 @@ export class ErrorBoundary extends Component<Props, State> {
   };
 
   public static getDerivedStateFromError(error: Error): State {
+    const msg = error?.message || '';
+    let sanitizedCode = 'ERR_RENDER_BOUNDARY';
+    try {
+      const parsed = JSON.parse(msg) as { correlationId?: string; operationType?: string };
+      if (parsed?.correlationId) {
+        sanitizedCode = `${parsed.operationType?.toUpperCase() || 'SYNC'} · ${parsed.correlationId}`;
+      }
+    } catch {
+      if (/permission|denied|unauthorized/i.test(msg)) {
+        sanitizedCode = 'ERR_AUTHORIZATION_DENIED';
+      } else if (/network|fetch|offline/i.test(msg)) {
+        sanitizedCode = 'ERR_NETWORK_UNAVAILABLE';
+      }
+    }
     return {
       hasError: true,
-      errorMessage: error.message || 'An unexpected application error occurred.',
+      errorMessage: sanitizedCode,
     };
   }
 
@@ -35,8 +49,8 @@ export class ErrorBoundary extends Component<Props, State> {
     );
   }
 
-  public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('GovShield ErrorBoundary caught:', error, errorInfo);
+  public componentDidCatch(error: Error, _errorInfo: ErrorInfo) {
+    console.error('GovShield ErrorBoundary triggered:', error?.name || 'ApplicationError');
     if (typeof window !== 'undefined' && ErrorBoundary.isStaleModuleMismatch(error)) {
       try {
         const last = Number(window.sessionStorage.getItem(ErrorBoundary.STALE_RELOAD_KEY) || '0');
@@ -58,16 +72,6 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
-      let parsedReason = this.state.errorMessage;
-      try {
-        const parsed = JSON.parse(this.state.errorMessage);
-        if (parsed?.error) {
-          parsedReason = `${parsed.operationType?.toUpperCase() || 'SYNC'} (${parsed.path || 'workspace'}): ${parsed.error}`;
-        }
-      } catch {
-        // plain string message
-      }
-
       return (
         <div className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex items-center justify-center p-6">
           <div className="max-w-lg w-full bg-[var(--surface)] border border-[var(--border-subtle)] rounded-lg p-6 space-y-4 shadow-sm">
@@ -81,12 +85,12 @@ export class ErrorBoundary extends Component<Props, State> {
               ডেটা সিঙ্ক বা রেন্ডারিংয়ে অপ্রত্যাশিত সমস্যা হয়েছে। অনুগ্রহ করে পুনরায় লোড করুন অথবা আবার সাইন ইন করুন।
             </p>
             <div className="bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded p-3 font-mono text-xs text-[var(--text-secondary)] break-words">
-              {parsedReason}
+              Reference: {this.state.errorMessage || 'ERR_RENDER_BOUNDARY'}
             </div>
             <button
               type="button"
               onClick={this.handleReload}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer whitespace-nowrap"
             >
               <RotateCcw className="w-4 h-4" />
               পুনরায় লোড করুন / Reload

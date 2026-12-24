@@ -763,7 +763,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
             <button
               type="submit"
               disabled={busyKey === 'submit_request'}
-              className="inline-flex items-center justify-center gap-1.5 rounded bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer shrink-0"
+              className="inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer shrink-0"
             >
               <UserPlus className="h-3.5 w-3.5" />
               <span>{bn ? 'রোল অনুরোধ জমা দিন' : 'Submit Role Request'}</span>
@@ -863,7 +863,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                           type="button"
                           disabled={busyKey === `decide_${req.id}`}
                           onClick={() => void handleDecideRequest(req, 'APPROVE')}
-                          className="inline-flex items-center justify-center gap-1 rounded bg-[var(--accent-secondary)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center justify-center gap-1 rounded bg-[var(--status-success)] px-3 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>{bn ? 'অনুমোদন ও সক্রিয় করুন' : 'Approve & Activate'}</span>
@@ -1090,7 +1090,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                       checked={checked}
                       disabled={disabled}
                       onChange={() => toggleRoleInList(role, grantRoles, setGrantRoles, 6)}
-                      className="accent-[var(--accent-secondary)]"
+                      className="accent-[var(--accent-primary)]"
                     />
                     <span className="truncate">{role}</span>
                   </label>
@@ -1109,7 +1109,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
               <button
                 type="submit"
                 disabled={busyKey === 'direct_grant'}
-                className="rounded bg-[var(--accent-secondary)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer shrink-0"
+                className="rounded bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer shrink-0"
               >
                 {bn ? 'সার্ভার রোল প্রদান করুন' : 'Grant Server Role'}
               </button>
@@ -1171,7 +1171,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                                 type="button"
                                 disabled={busyKey === `revoke_binding_${b.id}`}
                                 onClick={() => void handleConfirmRevokeBinding(b)}
-                                className="rounded bg-[var(--status-danger)] px-2 py-1 text-[11px] font-semibold text-white hover:opacity-90 cursor-pointer"
+                                className="rounded bg-[var(--status-danger)] px-2 py-1 text-[11px] font-semibold text-[var(--status-danger-fg)] hover:opacity-90 cursor-pointer"
                               >
                                 Confirm
                               </button>
@@ -1333,7 +1333,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
               <button
                 type="submit"
                 disabled={busyKey === 'issue_bg'}
-                className="rounded bg-[var(--status-danger)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer shrink-0"
+                className="min-h-[44px] sm:min-h-[36px] rounded bg-[var(--status-danger)] px-4 py-1.5 text-xs font-semibold text-[var(--status-danger-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer shrink-0"
               >
                 {bn ? 'ব্রেক-গ্লাস ইস্যু করুন' : 'Issue Break-Glass Grant'}
               </button>
@@ -1397,7 +1397,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                               type="button"
                               disabled={busyKey === `revoke_bg_${grant.id}`}
                               onClick={() => void handleConfirmRevokeBreakGlass(grant)}
-                              className="rounded bg-[var(--status-danger)] px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                              className="rounded bg-[var(--status-danger)] px-2.5 py-1 text-[11px] font-semibold text-[var(--status-danger-fg)] cursor-pointer"
                             >
                               Confirm Revoke
                             </button>
@@ -1437,7 +1437,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                               type="button"
                               disabled={busyKey === `review_bg_${grant.id}`}
                               onClick={() => void handleConfirmReviewBreakGlass(grant)}
-                              className="rounded bg-[var(--accent-secondary)] px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                              className="rounded bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer"
                             >
                               Submit Review
                             </button>

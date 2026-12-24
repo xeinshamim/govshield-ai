@@ -88,7 +88,9 @@ spec:
                 secretKeyRef:
                   name: {{ $.Values.global.existingSecretName }}
                   key: redis-url
-                  optional: true
+                  optional: false
+            - name: GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION
+              value: "true"
             - name: GOVSHIELD_NATS_URL
               value: {{ $item.cfg.env.natsUrl | quote }}
             - name: GOVSHIELD_ENABLE_NATS_CONSUMER
@@ -219,11 +221,28 @@ spec:
             - name: GOVSHIELD_OIDC_REDIRECT_URI
               value: {{ $item.cfg.env.oidcRedirectUri | quote }}
             {{- end }}
+            {{- if $item.cfg.env.oidcJwksUrl }}
+            - name: GOVSHIELD_OIDC_JWKS_URL
+              value: {{ $item.cfg.env.oidcJwksUrl | quote }}
+            {{- end }}
+            - name: GOVSHIELD_OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecretName }}
+                  key: oidc-console-client-secret
             - name: GOVSHIELD_SESSION_SECRET
               valueFrom:
                 secretKeyRef:
                   name: {{ $.Values.global.existingSecretName }}
                   key: console-session-secret
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $.Values.global.existingSecretName }}
+                  key: redis-url
+                  optional: false
+            - name: GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION
+              value: "true"
             {{- end }}
           volumeMounts:
             - name: tmp

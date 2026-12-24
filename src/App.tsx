@@ -368,7 +368,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => navigate('/en')}
-                className="px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
+                className="px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
               >
                 English Home (/en)
               </button>

@@ -748,7 +748,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleBootstrapDefaultTenant()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 {bn ? 'ডিফল্ট SOC টেন্যান্ট তৈরি করুন' : 'Provision Default SOC Tenant'}
@@ -904,7 +904,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowFeedForm(true)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     {bn ? 'নতুন ফিড নিবন্ধন' : 'Register Threat Feed'}
@@ -1009,7 +1009,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       <button
                         type="submit"
                         disabled={busy}
-                        className="rounded-md border border-[var(--status-success)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+                        className="rounded-md border border-[var(--status-success)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 cursor-pointer disabled:opacity-50"
                       >
                         {bn ? 'ফিড সংরক্ষণ করুন' : 'Save Feed'}
                       </button>
@@ -1171,7 +1171,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   <button
                     type="submit"
                     disabled={busy || !ingestFeedId}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--status-success)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-45 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--status-success)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-45 cursor-pointer"
                   >
                     <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                     {bn ? 'পার্স, ডিডুপ ও সংরক্ষণ করুন' : 'Parse, Deduplicate & Persist IOCs'}
@@ -1283,7 +1283,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   type="button"
                   disabled={busy || activeIocCount === 0}
                   onClick={() => void handleRunCorrelation()}
-                  className="inline-flex items-center gap-2 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-45 cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-2 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-45 cursor-pointer shrink-0"
                 >
                   <Crosshair className="h-4 w-4" aria-hidden="true" />
                   {bn ? 'লাইভ কোরিলেশন চালান' : 'Run Live IOC Correlation'}
@@ -1342,7 +1342,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowVulnForm(true)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   {bn ? 'CVE ফাইন্ডিং নিবন্ধন ও স্কোর' : 'Register & Score CVE Finding'}
@@ -1558,7 +1558,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                     <button
                       type="submit"
                       disabled={busy}
-                      className="rounded-md border border-[var(--status-success)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+                      className="rounded-md border border-[var(--status-success)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 cursor-pointer disabled:opacity-50"
                     >
                       {bn ? 'ঝুঁকি স্কোর ও সংরক্ষণ করুন' : 'Score Risk & Register CVE'}
                     </button>
@@ -1703,7 +1703,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowCampForm(true)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   {bn ? 'নতুন ক্যাম্পেইন তৈরি করুন' : 'Create Remediation Campaign'}
@@ -1818,7 +1818,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                     <button
                       type="submit"
                       disabled={busy}
-                      className="rounded-md border border-[var(--status-success)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+                      className="rounded-md border border-[var(--status-success)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 cursor-pointer disabled:opacity-50"
                     >
                       {bn ? 'ক্যাম্পেইন তৈরি করুন' : 'Create Campaign'}
                     </button>
@@ -2018,7 +2018,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="min-h-[36px] rounded bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 font-semibold text-white cursor-pointer disabled:opacity-50"
+              className="min-h-[36px] rounded bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50"
             >
               {bn ? 'PATCH_VERIFIED নিশ্চিত করুন' : 'Confirm PATCH_VERIFIED'}
             </button>

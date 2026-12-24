@@ -22,6 +22,11 @@ import {
   X,
 } from "lucide-react";
 import { useConsoleSession, type ConsoleSection } from "@/context/ConsoleSessionContext";
+import {
+  CONSOLE_PORTAL_LABELS,
+  CONSOLE_SECTION_PORTAL,
+  isConsoleSectionAuthorized,
+} from "@/lib/contracts";
 import { GovShieldMark } from "@/components/GovShieldMark";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 
@@ -43,7 +48,8 @@ export function ConsoleShell({
   refreshing,
   children,
 }: ConsoleShellProps) {
-  const { locale, dict, toggleLocale, principal, activeTenantId, signOut } = useConsoleSession();
+  const { locale, dict, toggleLocale, principal, activeTenantId, navigation, signOut } =
+    useConsoleSession();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [privacyMode, setPrivacyMode] = useState(false);
   const [themePref, setThemePref] = useState<"dark" | "light" | "system">("dark");
@@ -95,7 +101,7 @@ export function ConsoleShell({
     setThemePref(next);
   }
 
-  const navItems: Array<{
+  const allNavItems: Array<{
     id: ConsoleSection;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
@@ -110,7 +116,33 @@ export function ConsoleShell({
     { id: "session", label: dict.nav.session, icon: UserCheck },
   ];
 
+  const navItems = allNavItems.filter((item) =>
+    isConsoleSectionAuthorized(navigation, item.id)
+  );
+
+  const visiblePortalLinks = (
+    [
+      { id: "alerts", labelBn: "SOC অ্যানালিস্ট", labelEn: "SOC Console" },
+      { id: "audit", labelBn: "AI ফরেনসিক ও অডিট", labelEn: "Forensic & Audit" },
+      { id: "rules", labelBn: "AI রুল বিল্ডার", labelEn: "AI Rule Builder" },
+      { id: "compliance", labelBn: "CISO ও গভর্নেন্স", labelEn: "CISO & Governance" },
+      { id: "agency", labelBn: "এজেন্সি পোর্টাল", labelEn: "Agency Portal" },
+      { id: "admin", labelBn: "প্ল্যাটফর্ম অ্যাডমিন", labelEn: "Platform Admin" },
+    ] as const
+  ).filter((portal) => isConsoleSectionAuthorized(navigation, portal.id));
+
   const currentNavLabel = navItems.find((item) => item.id === activeSection)?.label ?? "";
+  const activePortalId = CONSOLE_SECTION_PORTAL[activeSection].portalId;
+  const activePortalMeta = CONSOLE_PORTAL_LABELS[activePortalId];
+  const activePortalSubtitle =
+    activeSection === "admin"
+      ? locale === "bn"
+        ? "প্ল্যাটফর্ম অ্যাডমিন"
+        : "Platform Admin"
+      : locale === "bn"
+        ? activePortalMeta.bn
+        : activePortalMeta.en;
+  const activePortalBadge = activeSection === "admin" ? "PLATFORM ADMIN" : activePortalMeta.badge;
 
   function handleNavClick(section: ConsoleSection) {
     onSelectSection(section);
@@ -181,7 +213,9 @@ export function ConsoleShell({
               <div className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                 {dict.brand.name}
               </div>
-              <div className="truncate text-[11px] text-[var(--text-secondary)]">SOC Console</div>
+              <div className="truncate text-[11px] text-[var(--text-secondary)]">
+                {activePortalSubtitle}
+              </div>
             </div>
           </div>
         </div>
@@ -265,7 +299,9 @@ export function ConsoleShell({
                   <div className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                     {dict.brand.name}
                   </div>
-                  <div className="truncate text-[11px] text-[var(--text-secondary)]">SOC Console</div>
+                  <div className="truncate text-[11px] text-[var(--text-secondary)]">
+                    {activePortalSubtitle}
+                  </div>
                 </div>
               </div>
               <button
@@ -419,7 +455,7 @@ export function ConsoleShell({
             {/* 2. Environment Pill */}
             <span className="hidden xl:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2.5 py-1 font-mono text-[10px] font-medium tracking-wider text-[var(--text-secondary)] whitespace-nowrap shrink-0">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" aria-hidden="true" />
-              SOVEREIGN SOC
+              {activePortalBadge}
             </span>
 
             {/* 3. Theme Switcher */}
@@ -462,47 +498,44 @@ export function ConsoleShell({
           </div>
         </header>
 
-        <nav
-          aria-label="Connected Console Portals"
-          className="flex flex-nowrap overflow-x-auto items-center gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-1.5 text-xs sm:px-6"
-        >
-          {(
-            [
-              { id: "alerts", labelBn: "SOC অ্যানালিস্ট", labelEn: "SOC Console" },
-              { id: "audit", labelBn: "AI ফরেনসিক ও অডিট", labelEn: "Forensic & Audit" },
-              { id: "rules", labelBn: "AI রুল বিল্ডার", labelEn: "AI Rule Builder" },
-              { id: "compliance", labelBn: "CISO ও গভর্নেন্স", labelEn: "CISO & Governance" },
-              { id: "agency", labelBn: "এজেন্সি পোর্টাল", labelEn: "Agency Portal" },
-              { id: "admin", labelBn: "প্ল্যাটফর্ম অ্যাডমিন", labelEn: "Platform Admin" },
-            ] as const
-          ).map((portal) => {
-            const active = activeSection === portal.id;
-            return (
-              <button
-                key={portal.id}
-                type="button"
-                onClick={() => handleNavClick(portal.id)}
-                aria-current={active ? "page" : undefined}
-                className={`relative min-h-[36px] rounded-md border px-2.5 py-1.5 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  active
-                    ? "border-[var(--border-strong)] bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]"
-                    : "border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {locale === "bn" ? portal.labelBn : portal.labelEn}
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-[var(--accent-primary)]"
-                  />
-                )}
-              </button>
-            );
-          })}
-          <span className="sr-only" aria-live="polite">
+        {visiblePortalLinks.length > 1 ? (
+          <nav
+            aria-label="Connected Console Portals"
+            className="flex flex-nowrap overflow-x-auto items-center gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-1.5 text-xs sm:px-6"
+          >
+            {visiblePortalLinks.map((portal) => {
+              const active = activeSection === portal.id;
+              return (
+                <button
+                  key={portal.id}
+                  type="button"
+                  onClick={() => handleNavClick(portal.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative min-h-[36px] rounded-md border px-2.5 py-1.5 font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    active
+                      ? "border-[var(--border-strong)] bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]"
+                      : "border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {locale === "bn" ? portal.labelBn : portal.labelEn}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-[var(--accent-primary)]"
+                    />
+                  )}
+                </button>
+              );
+            })}
+            <span className="sr-only" aria-live="polite">
+              {currentNavLabel}
+            </span>
+          </nav>
+        ) : (
+          <div aria-label="Connected Console Portals" className="sr-only" aria-live="polite">
             {currentNavLabel}
-          </span>
-        </nav>
+          </div>
+        )}
 
         <main id="console-main" tabIndex={-1} className="flex-1 p-3.5 sm:p-6 gs-safe-bottom focus:outline-none">
           {children}

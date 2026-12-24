@@ -824,7 +824,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={() => void handleBootstrapDefaultTenant()}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {bn ? 'ডিফল্ট SOC টেন্যান্ট তৈরি করুন' : 'Provision Default SOC Tenant'}
@@ -940,7 +940,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setShowNewCaseForm(true)}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer"
               >
                 <FolderPlus className="h-3.5 w-3.5" />
                 {bn ? 'নতুন ফরেনসিক কেস খুলুন' : 'Open New Forensic Case'}
@@ -1065,7 +1065,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                    className="rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                   >
                     {bn ? 'কেস তৈরি করুন' : 'Create Forensic Case'}
                   </button>
@@ -1192,7 +1192,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                       type="button"
                       disabled={isCaseFrozen}
                       onClick={() => setShowNewEvidenceForm(true)}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-40 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-40 cursor-pointer"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {bn ? 'এভিডেন্স ম্যানিফেস্ট সিল করুন' : 'Seal New Evidence Manifest'}
@@ -1389,7 +1389,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                         <button
                           type="submit"
                           disabled={busy}
-                          className="inline-flex items-center gap-1.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                         >
                           <Fingerprint className="h-3.5 w-3.5" />
                           {bn ? 'SHA-256 সিল ও সংরক্ষণ করুন' : 'Seal SHA-256 Manifest (WORM)'}
@@ -1481,7 +1481,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                       type="button"
                       disabled={busy || custodyEvents.length === 0}
                       onClick={() => void handleVerifyCustody()}
-                      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--status-success-border)] bg-[var(--status-success)] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-45 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-[var(--status-success-border)] bg-[var(--status-success)] px-3.5 py-2 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-45 cursor-pointer"
                     >
                       <ShieldCheck className="h-4 w-4" />
                       {bn ? 'কাস্টডি চেইন যাচাই করুন (SHA-256)' : 'Verify Custody Chain (SHA-256)'}
@@ -1620,7 +1620,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                         <button
                           type="submit"
                           disabled={busy}
-                          className="inline-flex items-center gap-1.5 rounded border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
                         >
                           <Link2 className="h-3.5 w-3.5" />
                           {bn ? 'হ্যাশ-লিঙ্কড এন্ট্রি যোগ করুন' : 'Append Hash-Linked Custody Entry'}
@@ -1804,7 +1804,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           <button
                             type="submit"
                             disabled={busy}
-                            className="inline-flex items-center gap-2 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
+                            className="inline-flex items-center gap-2 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
                           >
                             <FileSearch className="h-4 w-4" />
                             {bn ? 'সাইটেড AI সিন্থেসিস তৈরি করুন' : 'Generate Cited AI Synthesis'}
@@ -1940,7 +1940,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                               type="button"
                               disabled={busy || (s.createdBy === currentUid && !isPlatformAdmin)}
                               onClick={() => void handleReviewSynthesis(s, 'APPROVED')}
-                              className="inline-flex items-center gap-1.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                              className="inline-flex items-center gap-1.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-3 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-40 cursor-pointer"
                             >
                               <CheckCircle2 className="h-3.5 w-3.5" />
                               {bn ? 'অনুমোদন করুন (APPROVE)' : 'Approve Synthesis'}
@@ -2036,7 +2036,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           <button
                             type="submit"
                             disabled={busy}
-                            className="w-full rounded border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
+                            className="w-full rounded border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
                           >
                             {bn ? 'টাইমলাইনে যোগ করুন' : 'Add Note'}
                           </button>
@@ -2204,7 +2204,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                               busy || (selectedCase.createdBy === currentUid && !isPlatformAdmin)
                             }
                             onClick={() => void handleSignOffDecision('APPROVED')}
-                            className="inline-flex items-center gap-1.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-4 py-2 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-40 cursor-pointer"
                           >
                             <CheckCircle2 className="h-4 w-4" />
                             {bn ? 'স্বাধীন সাইন-অফ অনুমোদন (APPROVE)' : 'Approve Human Sign-Off'}
@@ -2230,7 +2230,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           type="button"
                           disabled={busy}
                           onClick={() => void handleSealAndExport()}
-                          className="inline-flex items-center gap-2 rounded-md border border-[var(--status-success-border)] bg-[var(--status-success)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer shrink-0"
+                          className="inline-flex items-center gap-2 rounded-md border border-[var(--status-success-border)] bg-[var(--status-success)] px-4 py-2 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer shrink-0"
                         >
                           <Download className="h-4 w-4" />
                           {selectedCase.status === 'SEALED'

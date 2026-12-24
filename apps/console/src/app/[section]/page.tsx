@@ -22,5 +22,5 @@ export default async function ConsoleSectionPage({
   if (!VALID_SECTIONS.has(section as ConsoleSection)) {
     notFound();
   }
-  return <ConsoleApp initialSection={section as ConsoleSection} />;
+  return <ConsoleApp initialSection={section as ConsoleSection} explicitSection />;
 }

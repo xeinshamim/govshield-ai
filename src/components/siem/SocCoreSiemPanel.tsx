@@ -911,7 +911,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
             <button
               type="button"
               onClick={() => setShowConnForm((p) => !p)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
               {bn ? 'নতুন কানেক্টর নিবন্ধন' : 'Register Connector'}
@@ -1053,7 +1053,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded bg-[var(--accent-secondary)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+                  className="rounded bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
                 >
                   {bn ? 'কানেক্টর সংরক্ষণ করুন' : 'Save Connector'}
                 </button>
@@ -1320,7 +1320,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
               <button
                 type="submit"
                 disabled={busy || !selectedConnectorId}
-                className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" />
                 {bn ? 'পাইপলাইনে ইনজেস্ট করুন' : 'Run Ingestion Pipeline'}
@@ -1588,7 +1588,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                           type="button"
                           disabled={busy}
                           onClick={() => void handleSubmitAlertTransition()}
-                          className="rounded bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
+                          className="rounded bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
                         >
                           {bn ? 'অবস্থা সংরক্ষণ ও অডিট করুন' : 'Save Triage Transition'}
                         </button>
@@ -1598,7 +1598,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
 
                   {/* Promote to Incident */}
                   <div className="space-y-2.5 md:border-l md:border-[var(--border-subtle)] md:pl-4">
-                    <div className="text-xs font-semibold text-[var(--accent-secondary)]">
+                    <div className="text-xs font-semibold text-[var(--accent-primary)]">
                       {bn ? 'ইনসিডেন্টে উন্নীত করুন (এক-ক্লিক)' : 'Promote Alert to Security Incident'}
                     </div>
                     {selectedAlert.incidentId ? (
@@ -1628,7 +1628,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                             type="button"
                             disabled={busy}
                             onClick={() => void handlePromoteAlert()}
-                            className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-secondary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 rounded bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
                           >
                             <ArrowUpRight className="h-3.5 w-3.5" />
                             {bn ? 'ইনসিডেন্ট তৈরি করুন' : 'Promote to Incident'}
@@ -1712,7 +1712,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
             <button
               type="button"
               onClick={() => setShowIncidentForm((p) => !p)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-secondary)] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer shrink-0"
             >
               <Plus className="h-3.5 w-3.5" />
               {bn ? 'নতুন ইনসিডেন্ট খুলুন' : 'Open Standalone Incident'}
@@ -1835,7 +1835,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="rounded bg-[var(--accent-secondary)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+                  className="rounded bg-[var(--accent-primary)] px-4 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
                 >
                   {bn ? 'ইনসিডেন্ট সংরক্ষণ করুন' : 'Create Incident'}
                 </button>
@@ -1940,7 +1940,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                     type="button"
                     disabled={busy}
                     onClick={() => void handleUpdateIncident()}
-                    className="rounded bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+                    className="rounded bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 cursor-pointer disabled:opacity-50"
                   >
                     {bn ? 'হালনাগাদ ও অডিট করুন' : 'Update Incident'}
                   </button>
@@ -1982,7 +1982,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => handleOpenIncidentEditor(inc)}
-                        className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-secondary)] hover:border-[var(--accent-secondary)] cursor-pointer shrink-0"
+                        className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer shrink-0"
                       >
                         {bn ? 'লাইফসাইকেল আপডেট' : 'Advance Lifecycle'}
                       </button>

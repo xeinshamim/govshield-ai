@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import "@fontsource/hind-siliguri/400.css";
 import "@fontsource/hind-siliguri/500.css";
 import "@fontsource/hind-siliguri/600.css";
@@ -11,6 +12,8 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
 import "./globals.css";
+
+export const dynamic = "force-dynamic";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -33,15 +36,18 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const reqHeaders = await headers();
+  const nonce = reqHeaders.get("x-nonce") || undefined;
+
   return (
     <html lang="bn" className="dark" suppressHydrationWarning>
       <head>
-        <script src="/theme-init.js" />
+        <script nonce={nonce} src="/theme-init.js" />
       </head>
       <body className="min-h-dvh bg-[var(--background)] text-[var(--text-primary)] antialiased selection:bg-emerald-500/25 selection:text-[var(--text-primary)]">
         {children}

@@ -5,13 +5,14 @@ import {
   UuidSchema,
   normalizeUnifiedPilotReport,
 } from "@/lib/contracts";
-import { extractBearerHeader, fetchControlPlane, jsonNoStore } from "@/lib/upstream";
+import { fetchControlPlane, jsonNoStore, requireConsoleBearer } from "@/lib/upstream";
 
 export async function GET(request: Request) {
-  const authorization = extractBearerHeader(request);
-  if (!authorization) {
-    return jsonNoStore({ detail: "Missing or invalid Bearer authentication token." }, 401);
+  const auth = await requireConsoleBearer(request);
+  if ("errorResponse" in auth) {
+    return auth.errorResponse;
   }
+  const { authorization } = auth;
 
   const url = new URL(request.url);
   const tenantParsed = UuidSchema.safeParse(url.searchParams.get("tenant_id") ?? "");

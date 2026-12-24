@@ -22,16 +22,32 @@ from app.approvals.workflow import HumanApprovalRegistry, PostgresHumanApprovalR
 from app.core.config import PlatformSettings, load_settings
 from app.core.idempotency import IdempotencyConflictError, IdempotencyStore
 from app.core.oidc import (
+    RevocationStoreUnavailableError,
     TokenVerificationError,
     configure_jti_revocation_redis,
+    consume_jti_once,
+    is_distributed_revocation_required,
+    is_hs256_allowed,
     revoke_jti,
     revoke_sid,
+    revoke_sub_before,
+    validate_oidc_issuer_url,
     verify_oidc_jwt,
     verify_oidc_logout_token,
 )
 from app.core.rate_limit import SlidingWindowRateLimiter, extract_client_rate_limit_key
-from app.core.security import ActorPrincipal, AuthorizationError, authorize_action
+from app.core.security import (
+    PORTAL_OWNED_MODULES,
+    ActorPrincipal,
+    AuthorizationError,
+    PortalId,
+    authorize_action,
+    authorize_portal_access,
+    portal_assignment_registry,
+    resolve_authorized_navigation,
+)
 from app.detection.engine import DetectionEngine, load_rules_from_directory
+from app.repositories.portal_assignments import PostgresPortalAssignmentStore
 from app.repositories.storage import InMemorySovereignRepository, PostgresSovereignRepository
 from app.repositories.telemetry_tier import build_telemetry_cold_tier_sink
 from app.services.pipeline import EventValidationError, SovereignDefensePipeline
@@ -54,6 +70,19 @@ if not settings.database_url and not IS_TESTING:
         "(set GOVSHIELD_TESTING=1 strictly for offline automated test suites)."
     )
 
+# AUTH-P1-05 / Phase 0: Fail closed at startup if symmetric HS256 secret is configured outside tests
+if not IS_TESTING and (
+    settings.oidc_hs256_secret or os.environ.get("GOVSHIELD_OIDC_HS256_SECRET", "").strip()
+):
+    raise RuntimeError(
+        "GOVSHIELD_OIDC_HS256_SECRET is strictly forbidden outside GOVSHIELD_TESTING=1. "
+        "Configure asymmetric OIDC JWKS (GOVSHIELD_OIDC_JWKS_URL) in runtime/production."
+    )
+
+# Phase 4: Fail closed at startup if OIDC issuer uses plaintext HTTP in runtime/production
+if not IS_TESTING:
+    validate_oidc_issuer_url(settings.oidc_issuer)
+
 RULES_DIR = pathlib.Path(__file__).resolve().parents[1] / "rules"
 detection_engine = DetectionEngine(
     load_rules_from_directory(RULES_DIR),
@@ -69,6 +98,10 @@ approval_registry = (
     if settings.database_url
     else HumanApprovalRegistry()
 )
+if settings.database_url:
+    portal_assignment_registry.configure_store(
+        PostgresPortalAssignmentStore(settings.database_url)
+    )
 from app.ai import (
     AiFinOpsMeteringService,
     HashChainedAiAuditLog,
@@ -142,7 +175,11 @@ rate_limiter = SlidingWindowRateLimiter(
     redis_url=REDIS_URL,
 )
 idempotency_store = IdempotencyStore(redis_url=REDIS_URL)
-configure_jti_revocation_redis(REDIS_URL)
+_revocation_redis_ready = configure_jti_revocation_redis(REDIS_URL)
+if not _revocation_redis_ready and is_distributed_revocation_required():
+    raise RuntimeError(
+        "REDIS_URL distributed revocation backend is required when GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION=true."
+    )
 
 _TRUSTED_PROXIES = frozenset(
     ip.strip()
@@ -227,6 +264,29 @@ class VerifyMerkleProofRequest(BaseModel):
     proof: list[MerkleProofStep] = Field(default_factory=list, max_length=64)
 
 
+class PortalAssignmentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    target_sub: str = Field(..., min_length=2, max_length=128)
+    tenant_id: str = Field(..., min_length=1, max_length=128)
+    portal_id: PortalId
+    authorized_modules: list[str] = Field(..., min_length=1, max_length=20)
+    scope_type: Literal["STANDARD", "TEMPORARY", "EMERGENCY"] = "STANDARD"
+    reason: str = Field(..., min_length=6, max_length=400)
+    ttl_minutes: int | None = Field(default=None, ge=15, le=43200)
+    incident_ticket_ref: str | None = Field(default=None, max_length=80)
+
+
+class RevokePortalAssignmentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    reason: str = Field(..., min_length=6, max_length=300)
+
+
+class RenewPortalAssignmentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ttl_minutes: int = Field(..., ge=15, le=43200)
+    reason: str = Field(..., min_length=6, max_length=300)
+
+
 class _PayloadTooLargeError(Exception):
     """Internal sentinel raised when a streamed/chunked body exceeds MAX_REQUEST_BODY_BYTES."""
 
@@ -270,7 +330,11 @@ _raw_cors = os.environ.get(
     "GOVSHIELD_CORS_ORIGINS",
     "https://console.govshield.local,http://localhost:3001",
 )
-_cors_origins = [origin.strip() for origin in _raw_cors.split(",") if origin.strip()]
+_cors_origins = [
+    origin.strip()
+    for origin in _raw_cors.split(",")
+    if origin.strip() and origin.strip() != "*"
+]
 if _cors_origins:
     app.add_middleware(
         CORSMiddleware,
@@ -393,6 +457,21 @@ async def security_headers_and_rate_limit_middleware(request: Request, call_next
     return response
 
 
+def _resolve_oidc_verification_params() -> tuple[str, str | None, bool]:
+    jwks_url = (
+        os.environ.get("GOVSHIELD_OIDC_JWKS_URL", "").strip()
+        or (settings.oidc_jwks_url or "")
+        or f"{settings.oidc_issuer.rstrip('/')}/protocol/openid-connect/certs"
+    )
+    allow_hs256 = is_hs256_allowed()
+    hs256_secret = (
+        (os.environ.get("GOVSHIELD_OIDC_HS256_SECRET", "").strip() or settings.oidc_hs256_secret)
+        if allow_hs256
+        else None
+    )
+    return jwks_url, hs256_secret, allow_hs256
+
+
 def require_authenticated_actor(
     authorization: str | None = Header(default=None),
 ) -> ActorPrincipal:
@@ -400,14 +479,11 @@ def require_authenticated_actor(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing or invalid Bearer authentication token.",
+            headers={"WWW-Authenticate": 'Bearer realm="govshield"'},
         )
 
     token = authorization.removeprefix("Bearer ").strip()
-    jwks_url = (
-        os.environ.get("GOVSHIELD_OIDC_JWKS_URL", "").strip()
-        or f"{settings.oidc_issuer.rstrip('/')}/protocol/openid-connect/certs"
-    )
-    hs256_secret = os.environ.get("GOVSHIELD_OIDC_HS256_SECRET") or None
+    jwks_url, hs256_secret, allow_hs256 = _resolve_oidc_verification_params()
 
     try:
         return verify_oidc_jwt(
@@ -416,12 +492,170 @@ def require_authenticated_actor(
             expected_audience=settings.oidc_audience,
             hs256_secret=hs256_secret,
             jwks_url=jwks_url,
+            allow_hs256=allow_hs256,
         )
+    except RevocationStoreUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Distributed session revocation store is temporarily unavailable.",
+        ) from exc
     except TokenVerificationError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=str(exc),
+            headers={"WWW-Authenticate": 'Bearer realm="govshield", error="invalid_token"'},
         ) from exc
+
+
+@app.get("/api/v1/me")
+def get_authenticated_identity(
+    tenant_id: str | None = Query(default=None),
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    navigation = resolve_authorized_navigation(actor, target_tenant_id=tenant_id)
+    return {
+        "provenance": "REAL",
+        "navigation": navigation,
+        "identity": {
+            "sub": actor.sub,
+            "role": actor.role,
+            "mfa_verified": actor.mfa_verified,
+            "is_platform_admin": navigation["is_platform_admin"],
+            "tenant_id": navigation["tenant_id"],
+            "assigned_portals": navigation["assigned_portals"],
+            "default_portal": navigation["default_portal"],
+            "authorized_modules": navigation["authorized_modules"],
+            "module_grants": navigation["module_grants"],
+            "assignments": navigation["assignments"],
+            "assignment_source": navigation["assignment_source"],
+        },
+    }
+
+
+@app.get("/api/v1/navigation")
+def get_assigned_portal_navigation(
+    tenant_id: str | None = Query(default=None),
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    return resolve_authorized_navigation(actor, target_tenant_id=tenant_id)
+
+
+@app.get("/api/v1/admin/portal-assignments")
+def list_portal_assignments(
+    sub: str | None = Query(default=None),
+    tenant_id: str | None = Query(default=None),
+    portal_id: PortalId | None = Query(default=None),
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    if actor.role != "platform_superadmin" or not actor.mfa_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Portal assignment administration requires MFA-verified platform_superadmin.",
+        )
+    try:
+        authorize_portal_access(
+            actor,
+            [("command", None), ("executive", "platform_admin")],
+            target_tenant_id=tenant_id,
+        )
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    return {
+        "portal_catalog": {k: list(v) for k, v in PORTAL_OWNED_MODULES.items()},
+        "assignments": portal_assignment_registry.list_assignments(
+            sub=sub,
+            tenant_id=tenant_id,
+            portal_id=portal_id,
+        ),
+        "audit_events": portal_assignment_registry.list_audit_events(),
+    }
+
+
+@app.post("/api/v1/admin/portal-assignments", status_code=status.HTTP_201_CREATED)
+def assign_portal_access_endpoint(
+    body: PortalAssignmentRequest,
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    if actor.role != "platform_superadmin" or not actor.mfa_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Portal assignment administration requires MFA-verified platform_superadmin.",
+        )
+    try:
+        authorize_portal_access(
+            actor,
+            [("command", None), ("executive", "platform_admin")],
+            target_tenant_id=body.tenant_id if body.tenant_id != "*" else None,
+        )
+        rec = portal_assignment_registry.assign(
+            target_sub=body.target_sub,
+            tenant_id=body.tenant_id,
+            portal_id=body.portal_id,
+            authorized_modules=body.authorized_modules,
+            scope_type=body.scope_type,
+            granted_by_sub=actor.sub,
+            reason=body.reason,
+            ttl_minutes=body.ttl_minutes,
+            incident_ticket_ref=body.incident_ticket_ref,
+        )
+        return {"assignment": rec.to_dict()}
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/admin/portal-assignments/{assignment_id}/revoke")
+def revoke_portal_access_endpoint(
+    assignment_id: str,
+    body: RevokePortalAssignmentRequest,
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    if actor.role != "platform_superadmin" or not actor.mfa_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Portal assignment revocation requires MFA-verified platform_superadmin.",
+        )
+    try:
+        authorize_portal_access(actor, [("command", None), ("executive", "platform_admin")])
+        rec = portal_assignment_registry.revoke(
+            assignment_id=assignment_id,
+            revoked_by_sub=actor.sub,
+            reason=body.reason,
+        )
+        return {"assignment": rec.to_dict()}
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+
+@app.post("/api/v1/admin/portal-assignments/{assignment_id}/renew")
+def renew_portal_access_endpoint(
+    assignment_id: str,
+    body: RenewPortalAssignmentRequest,
+    actor: ActorPrincipal = Depends(require_authenticated_actor),
+) -> dict[str, Any]:
+    if actor.role != "platform_superadmin" or not actor.mfa_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Portal assignment renewal requires MFA-verified platform_superadmin.",
+        )
+    try:
+        authorize_portal_access(actor, [("command", None), ("executive", "platform_admin")])
+        rec = portal_assignment_registry.renew(
+            assignment_id=assignment_id,
+            renewed_by_sub=actor.sub,
+            ttl_minutes=body.ttl_minutes,
+            reason=body.reason,
+        )
+        return {"assignment": rec.to_dict()}
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 
 @app.get("/api/v1/health")
@@ -528,6 +762,11 @@ def list_detection_rules(
 ) -> dict[str, Any]:
     try:
         authorize_action(actor, "alerts:read", target_tenant_id=actor.tenant_id)
+        authorize_portal_access(
+            actor,
+            [("rules", "rules"), ("rules", None), ("soc", None), ("executive", None), ("command", None)],
+            target_tenant_id=actor.tenant_id,
+        )
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
 
@@ -580,6 +819,11 @@ def get_alerts(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
     try:
+        authorize_portal_access(
+            actor,
+            [("soc", "siem"), ("soc", None), ("executive", None), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
         rows = pipeline.list_alerts(
             actor,
             tenant_id=tenant_id,
@@ -617,6 +861,7 @@ def triage_alert(
     payload_obj = {"alert_id": alert_id, **body.model_dump()}
     path = f"/api/v1/alerts/{alert_id}/triage"
     try:
+        authorize_portal_access(actor, [("soc", "siem"), ("soc", None), ("command", None)], target_tenant_id=tenant_id)
         cached = idempotency_store.lookup(
             tenant_id=tenant_id,
             actor_sub=actor.sub,
@@ -668,14 +913,31 @@ async def stream_tenant_security_events(
     Authenticated, tenant-isolated Server-Sent Events (SSE) stream for live SOC alerts (Phase 3).
     Authorization is verified strictly up-front; cross-tenant subscriptions are denied with HTTP 403.
     """
+    sse_portal_reqs: list[tuple[PortalId, str | None]] = [
+        ("soc", "siem"),
+        ("soc", "alerts"),
+        ("command", None),
+    ]
     try:
         authorize_action(actor, "alerts:read", target_tenant_id=tenant_id)
+        authorize_portal_access(actor, sse_portal_reqs, target_tenant_id=tenant_id)
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
 
     async def event_generator():
         emitted = 0
         while True:
+            try:
+                authorize_portal_access(actor, sse_portal_reqs, target_tenant_id=tenant_id)
+            except AuthorizationError:
+                term = json.dumps(
+                    {
+                        "reason": "portal_assignment_revoked_or_expired",
+                        "timestamp": datetime.now(timezone.utc).isoformat(),
+                    }
+                )
+                yield f"event: authorization_revoked\ndata: {term}\n\n"
+                break
             alerts = pipeline.list_alerts(actor, tenant_id=tenant_id, limit=20, offset=0)
             payload = json.dumps(
                 {
@@ -716,6 +978,11 @@ def analyze_alert_forensics(
 ) -> dict[str, Any]:
     tenant_id = body.tenant_id or actor.tenant_id or ""
     try:
+        authorize_portal_access(
+            actor,
+            [("forensics", "forensic_custody"), ("soc", "siem"), ("soc", None), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
         return pipeline.analyze_alert(
             actor=actor,
             tenant_id=tenant_id,
@@ -738,6 +1005,11 @@ def get_audit_logs(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
     try:
+        authorize_portal_access(
+            actor,
+            [("forensics", "audit"), ("forensics", None), ("executive", "compliance"), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
         rows = pipeline.list_audit_logs(
             actor,
             tenant_id=tenant_id,
@@ -769,6 +1041,11 @@ def verify_worm_audit_chain(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
     try:
+        authorize_portal_access(
+            actor,
+            [("forensics", "audit"), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
         return pipeline.verify_tenant_audit_chain(actor, tenant_id=tenant_id)
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
@@ -781,6 +1058,11 @@ def verify_worm_merkle_proof(
 ) -> dict[str, Any]:
     tenant_id = body.tenant_id or actor.tenant_id or ""
     try:
+        authorize_portal_access(
+            actor,
+            [("forensics", "audit"), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
         return pipeline.verify_merkle_inclusion(
             actor=actor,
             tenant_id=tenant_id,
@@ -800,6 +1082,11 @@ def get_pilot_executive_report(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
     try:
+        authorize_portal_access(
+            actor,
+            [("executive", None), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
         return pipeline.generate_pilot_report(
             actor=actor,
             tenant_id=tenant_id,
@@ -822,6 +1109,11 @@ def get_iso27001_evidence_pack(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
     try:
+        authorize_portal_access(
+            actor,
+            [("executive", None), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
         return pipeline.generate_iso27001_evidence_pack(
             actor=actor,
             tenant_id=tenant_id,
@@ -845,6 +1137,11 @@ def verify_commercial_license(
     tenant_id = body.tenant_id or actor.tenant_id or ""
     region = body.region or settings.region
     try:
+        authorize_portal_access(
+            actor,
+            [("executive", None), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
         return pipeline.verify_tenant_license(
             actor=actor,
             tenant_id=tenant_id,
@@ -870,6 +1167,11 @@ def create_human_approval_request(
     tenant_id = body.tenant_id or actor.tenant_id or ""
     payload_obj = body.model_dump()
     try:
+        authorize_portal_access(
+            actor,
+            [("soc", "approvals"), ("soc", None), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
         cached = idempotency_store.lookup(
             tenant_id=tenant_id,
             actor_sub=actor.sub,
@@ -919,6 +1221,11 @@ def decide_human_approval_request(
 ) -> dict[str, Any]:
     tenant_id = body.tenant_id or actor.tenant_id or ""
     try:
+        authorize_portal_access(
+            actor,
+            [("soc", "approvals"), ("soc", None), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
         return pipeline.decide_human_approval(
             actor=actor,
             tenant_id=tenant_id,
@@ -944,6 +1251,11 @@ def execute_human_approved_action(
 ) -> dict[str, Any]:
     tenant_id = body.tenant_id or actor.tenant_id or ""
     try:
+        authorize_portal_access(
+            actor,
+            [("soc", "approvals"), ("soc", None), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
         return pipeline.execute_approved_action(
             actor=actor,
             tenant_id=tenant_id,
@@ -973,24 +1285,9 @@ def revoke_access_token(
     - Any authenticated principal may self-revoke the JTI of their own verified Bearer token.
     """
     is_superadmin = actor.role == "platform_superadmin" and actor.mfa_verified
-    is_self_revoke = False
-    if not is_superadmin and authorization and authorization.startswith("Bearer "):
-        import base64
-        import json as _json
-
-        token_parts = authorization.removeprefix("Bearer ").strip().split(".")
-        if len(token_parts) == 3:
-            try:
-                seg = token_parts[1]
-                payload = _json.loads(
-                    base64.urlsafe_b64decode(seg + "=" * (-len(seg) % 4)).decode("utf-8")
-                )
-                if isinstance(payload.get("jti"), str) and hmac.compare_digest(
-                    payload["jti"].strip(), body.jti.strip()
-                ):
-                    is_self_revoke = True
-            except Exception:
-                is_self_revoke = False
+    is_self_revoke = bool(
+        actor.jti and hmac.compare_digest(actor.jti.strip(), body.jti.strip())
+    )
 
     if not is_superadmin and not is_self_revoke:
         raise HTTPException(
@@ -998,7 +1295,14 @@ def revoke_access_token(
             detail="Token revocation requires MFA-verified platform_superadmin or self-matching JTI.",
         )
 
-    revoke_jti(body.jti, ttl_seconds=body.ttl_seconds)
+    try:
+        revoke_jti(body.jti, ttl_seconds=body.ttl_seconds)
+    except RevocationStoreUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Distributed token revocation store is unavailable.",
+        ) from exc
+
     audit_recorded = False
     if actor.tenant_id:
         try:
@@ -1031,10 +1335,11 @@ def revoke_access_token(
 @app.post("/api/v1/auth/backchannel-logout")
 async def oidc_backchannel_logout(request: Request) -> JSONResponse:
     """
-    OpenID Connect Back-Channel Logout 1.0 receiver (MED-01).
+    OpenID Connect Back-Channel Logout 1.0 receiver (AUTH-P0-02).
     Accepts application/x-www-form-urlencoded `logout_token=<jwt>` signed by the
     configured Keycloak OIDC issuer, verifies cryptographic signature and logout
-    claims, and revokes both `sid` and `jti` across all replicas via Redis.
+    claims against allowed back-channel audiences (e.g., govshield-console, govshield-api),
+    rejects replay via logout-token `jti`, and revokes `sid`/`sub`/`jti` across replicas via Redis.
     """
     from urllib.parse import parse_qs
 
@@ -1054,13 +1359,15 @@ async def oidc_backchannel_logout(request: Request) -> JSONResponse:
             detail="Exactly one non-empty logout_token form field is required.",
         )
 
+    jwks_url, hs256_secret, allow_hs256 = _resolve_oidc_verification_params()
     try:
         verified = verify_oidc_logout_token(
             logout_token=logout_tokens[0].strip(),
             expected_issuer=settings.oidc_issuer,
-            expected_audience=settings.oidc_audience,
-            hs256_secret=settings.oidc_hs256_secret,
-            jwks_url=settings.oidc_jwks_url,
+            expected_audience=settings.oidc_backchannel_audiences,
+            hs256_secret=hs256_secret,
+            jwks_url=jwks_url,
+            allow_hs256=allow_hs256,
         )
     except TokenVerificationError as exc:
         raise HTTPException(
@@ -1069,11 +1376,25 @@ async def oidc_backchannel_logout(request: Request) -> JSONResponse:
         ) from exc
 
     sid = verified.get("sid")
+    sub = verified.get("sub")
     jti = verified.get("jti")
-    if sid:
-        revoke_sid(sid, ttl_seconds=86400)
-    if jti:
-        revoke_jti(jti, ttl_seconds=86400)
+    sub_revoked = False
+    try:
+        if jti and not consume_jti_once(jti, ttl_seconds=86400):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="logout_token jti has already been consumed (replay rejected).",
+            )
+        if sid:
+            revoke_sid(sid, ttl_seconds=86400)
+        elif sub:
+            revoke_sub_before(sub, ttl_seconds=86400)
+            sub_revoked = True
+    except RevocationStoreUnavailableError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Distributed session revocation store is unavailable.",
+        ) from exc
 
     return JSONResponse(
         status_code=status.HTTP_200_OK,
@@ -1081,6 +1402,7 @@ async def oidc_backchannel_logout(request: Request) -> JSONResponse:
         content={
             "status": "revoked",
             "sid_revoked": bool(sid),
+            "sub_revoked": sub_revoked,
             "jti_revoked": bool(jti),
             "timestamp": datetime.now(timezone.utc).isoformat(),
         },
@@ -1108,10 +1430,35 @@ class AiKillSwitchScopedRequest(BaseModel):
 def get_ai_kill_switch_status(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    """Any authenticated SOC/platform actor can inspect AI kill switch status."""
+    """Assigned portal actors can inspect AI kill switch status; full audit logs require Command/Executive Admin."""
+    try:
+        resolved = authorize_portal_access(
+            actor,
+            [
+                ("soc", None),
+                ("forensics", None),
+                ("rules", None),
+                ("executive", None),
+                ("command", None),
+            ],
+            target_tenant_id=actor.tenant_id,
+        )
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    assigned_portals = set(resolved["assigned_portals"])
+    exec_mods = set(resolved["authorized_modules"].get("executive", []))
+    can_inspect_audit = "command" in assigned_portals or "platform_admin" in exec_mods
+    snapshot = ai_kill_switch_registry.snapshot()
+    if not can_inspect_audit:
+        snapshot = {
+            **snapshot,
+            "audit_log": [],
+            "notifications": [],
+        }
     return {
         "viewer_role": actor.role,
-        "state": ai_kill_switch_registry.snapshot(),
+        "redacted_audit_details": not can_inspect_audit,
+        "state": snapshot,
     }
 
 
@@ -1125,6 +1472,10 @@ def update_global_ai_kill_switch(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Global AI Emergency Kill Switch requires MFA-verified platform_superadmin.",
         )
+    try:
+        authorize_portal_access(actor, [("command", None), ("executive", "platform_admin")])
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     if body.disabled and not body.break_glass and not body.approval_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -1151,8 +1502,8 @@ def update_scoped_ai_kill_switch(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
     is_national = actor.role == "platform_superadmin" and actor.mfa_verified
-    is_governance = actor.role in ("platform_superadmin", "soc_supervisor") and actor.mfa_verified
-    is_agency_admin = actor.role == "agency_admin"
+    is_governance = actor.role in ("platform_superadmin", "soc_lead") and actor.mfa_verified
+    is_tenant_admin = actor.role == "tenant_admin" and actor.mfa_verified
 
     if body.scope == "EXTERNAL_EGRESS" and not is_national:
         raise HTTPException(
@@ -1162,14 +1513,23 @@ def update_scoped_ai_kill_switch(
     if body.scope in ("MODEL", "FEATURE") and not is_governance:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Model and feature AI isolation require MFA-verified platform_superadmin or soc_supervisor.",
+            detail="Model and feature AI isolation require MFA-verified platform_superadmin or soc_lead.",
         )
     if body.scope == "AGENCY":
-        if not is_national and not (is_agency_admin and actor.tenant_id == body.target.strip()):
+        if not is_national and not (is_tenant_admin and actor.tenant_id == body.target.strip()):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Agency administrators may only restrict AI access for their own assigned agency.",
+                detail="Tenant administrators (MFA verified) may only restrict AI access for their own assigned agency.",
             )
+
+    try:
+        authorize_portal_access(
+            actor,
+            [("command", None), ("soc", None), ("executive", None)],
+            target_tenant_id=body.target.strip() if body.scope == "AGENCY" else actor.tenant_id,
+        )
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
 
     try:
         state = ai_kill_switch_registry.set_scoped_control(
@@ -1216,6 +1576,21 @@ class CreateExportWatermarkRequest(BaseModel):
 def list_ai_model_cards(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
+    try:
+        authorize_action(actor, "alerts:read", target_tenant_id=actor.tenant_id)
+        authorize_portal_access(
+            actor,
+            [
+                ("soc", None),
+                ("forensics", None),
+                ("rules", None),
+                ("executive", None),
+                ("command", None),
+            ],
+            target_tenant_id=actor.tenant_id,
+        )
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     return {
         "count": len(ai_model_cards),
         "fallback_disclosure": FALLBACK_DISCLOSURE_TEXT,
@@ -1228,6 +1603,21 @@ def list_ai_model_cards(
 def list_ai_model_rollouts(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
+    try:
+        authorize_action(actor, "alerts:read", target_tenant_id=actor.tenant_id)
+        authorize_portal_access(
+            actor,
+            [
+                ("soc", None),
+                ("forensics", None),
+                ("rules", None),
+                ("executive", None),
+                ("command", None),
+            ],
+            target_tenant_id=actor.tenant_id,
+        )
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     return {
         "count": len(ai_model_rollouts),
         "rollouts": [r.to_dict() for r in ai_model_rollouts.values()],
@@ -1244,6 +1634,10 @@ def promote_ai_model_rollout(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Model rollout promotion requires MFA-verified platform_superadmin.",
         )
+    try:
+        authorize_portal_access(actor, [("command", None), ("executive", "platform_admin")])
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     rollout = ai_model_rollouts.get(body.model_id)
     if rollout is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model rollout not found.")
@@ -1268,6 +1662,14 @@ def rollback_ai_model_rollout(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Model rollout rollback requires MFA-verified platform_superadmin or soc_lead.",
         )
+    try:
+        authorize_portal_access(
+            actor,
+            [("command", None), ("soc", None), ("rules", None), ("executive", "platform_admin")],
+            target_tenant_id=actor.tenant_id,
+        )
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     rollout = ai_model_rollouts.get(body.model_id)
     if rollout is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model rollout not found.")
@@ -1282,6 +1684,11 @@ def get_ai_inference_audit_chain(
 ) -> dict[str, Any]:
     try:
         authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
+        authorize_portal_access(
+            actor,
+            [("forensics", "audit"), ("executive", "compliance"), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     entries = ai_audit_log.list_for_tenant(tenant_id)
@@ -1301,6 +1708,11 @@ def get_ai_finops_summary(
 ) -> dict[str, Any]:
     try:
         authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
+        authorize_portal_access(
+            actor,
+            [("command", None), ("executive", None)],
+            target_tenant_id=tenant_id,
+        )
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     return ai_metering.summarize_tenant(tenant_id)
@@ -1310,6 +1722,15 @@ def get_ai_finops_summary(
 def get_ai_reliability_metrics(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
+    try:
+        authorize_action(actor, "audit_logs:read", target_tenant_id=actor.tenant_id)
+        authorize_portal_access(
+            actor,
+            [("command", None), ("executive", None)],
+            target_tenant_id=actor.tenant_id,
+        )
+    except AuthorizationError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     return {
         "service": settings.service_name,
         "metrics": ai_backpressure.metrics_snapshot(),
@@ -1323,6 +1744,11 @@ def invalidate_tenant_ai_cache(
 ) -> dict[str, Any]:
     try:
         authorize_action(actor, "rules:manage", target_tenant_id=tenant_id)
+        authorize_portal_access(
+            actor,
+            [("rules", None), ("soc", None), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     deleted = ai_cache.invalidate_tenant(tenant_id)
@@ -1337,6 +1763,11 @@ def create_tenant_export_watermark(
     tenant_id = body.tenant_id or actor.tenant_id or ""
     try:
         authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
+        authorize_portal_access(
+            actor,
+            [("forensics", None), ("executive", None), ("command", None)],
+            target_tenant_id=tenant_id,
+        )
     except AuthorizationError as exc:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
     signing_key = settings.export_watermark_key or os.environ.get("GOVSHIELD_EXPORT_WATERMARK_KEY")

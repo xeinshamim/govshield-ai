@@ -35,7 +35,7 @@ export function SessionPanel() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <section className="lg:col-span-7 rounded-lg border border-slate-800 bg-[#111827] p-6">
+        <section className="lg:col-span-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-6">
           <dl className="grid grid-cols-1 gap-5 text-xs sm:grid-cols-2">
             <div>
               <dt className="text-slate-500">{dict.session.principalLabel}</dt>
@@ -102,8 +102,8 @@ export function SessionPanel() {
           </div>
         </section>
 
-        <aside className="lg:col-span-5 rounded-lg border border-slate-800 bg-[#111827] p-6">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-400">
+        <aside className="lg:col-span-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-6">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
             <Lock className="h-4 w-4" aria-hidden="true" />
             <span>{dict.session.storagePolicyHeading}</span>
           </div>

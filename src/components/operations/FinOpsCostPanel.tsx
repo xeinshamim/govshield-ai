@@ -28,7 +28,9 @@ export const FinOpsCostPanel: React.FC<FinOpsCostPanelProps> = ({ locale = 'bn' 
           {bn ? 'লাইভ ফিনঅপ্স বিলিং ফিড সংযুক্ত নয়' : 'Live FinOps Metering Feed Not Connected'}
         </h2>
         <p className="text-xs text-[var(--text-secondary)]">
-          Demo cost baselines are disabled in production builds. Connect sovereign billing & GPU exporter telemetry to view live spend.
+          {bn
+            ? 'কমান্ড পোর্টালে কোনো ডেমো খরচ দেখানো হয় না। লাইভ ব্যয় ও GPU ব্যবহার দেখতে সার্বভৌম বিলিং ও GPU এক্সপোর্টার টেলিমেট্রি সংযুক্ত করুন।'
+            : 'Demo cost baselines are disabled across all environments. Connect sovereign billing and GPU exporter telemetry to view live spend.'}
         </p>
       </div>
     );

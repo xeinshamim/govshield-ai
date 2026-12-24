@@ -162,6 +162,200 @@ export const ROLE_CAPABILITIES: Record<
   },
 };
 
+export type ConsolePortalId = "soc" | "forensics" | "rules" | "executive" | "command";
+
+export type ConsoleSectionKey =
+  | "alerts"
+  | "rules"
+  | "audit"
+  | "pilots"
+  | "compliance"
+  | "agency"
+  | "admin"
+  | "session";
+
+export type PortalAssignmentScopeType = "STANDARD" | "TEMPORARY" | "EMERGENCY";
+export type PortalAssignmentStatus = "ACTIVE" | "EXPIRED" | "REVOKED";
+
+export interface ModuleGrantEntry {
+  assignment_id: string;
+  sub: string;
+  tenant_id: string;
+  portal_id: ConsolePortalId;
+  module_id: string;
+  scope_type: PortalAssignmentScopeType;
+  status: PortalAssignmentStatus;
+  granted_at_iso?: string;
+  expires_at_iso?: string | null;
+}
+
+export interface PortalAssignmentEntry {
+  id: string;
+  sub: string;
+  tenant_id: string;
+  portal_id: ConsolePortalId;
+  authorized_modules: string[];
+  scope_type: PortalAssignmentScopeType;
+  status: PortalAssignmentStatus;
+  granted_by_sub?: string;
+  reason?: string;
+  granted_at_iso?: string;
+  expires_at_iso?: string | null;
+  revoked_at_iso?: string | null;
+  revoked_by_sub?: string | null;
+  incident_ticket_ref?: string | null;
+}
+
+export interface AuthorizedNavigationPayload {
+  sub?: string;
+  role?: ConsoleRole;
+  is_platform_admin?: boolean;
+  tenant_id?: string | null;
+  assigned_portals: ConsolePortalId[];
+  authorized_modules: Partial<Record<ConsolePortalId, string[]>>;
+  default_portal: ConsolePortalId | null;
+  assignment_source?: "EXPLICIT" | "ROLE_BOOTSTRAP" | "NONE";
+  module_grants?: ModuleGrantEntry[];
+  assignments?: PortalAssignmentEntry[];
+}
+
+export const CONSOLE_PORTAL_LABELS: Record<
+  ConsolePortalId,
+  { en: string; bn: string; badge: string }
+> = {
+  soc: { en: "SOC Console", bn: "SOC কনসোল", badge: "SOVEREIGN SOC" },
+  forensics: { en: "Forensic Studio", bn: "ফরেনসিক স্টুডিও", badge: "FORENSIC STUDIO" },
+  rules: { en: "AI Rule Builder", bn: "AI রুল বিল্ডার", badge: "RULE BUILDER" },
+  executive: { en: "Executive CISO", bn: "এক্সিকিউটিভ CISO", badge: "CISO GOVERNANCE" },
+  command: { en: "Command Portal", bn: "কমান্ড পোর্টাল", badge: "COMMAND PORTAL" },
+};
+
+export const CONSOLE_SECTION_PORTAL: Record<
+  ConsoleSectionKey,
+  { portalId: Exclude<ConsolePortalId, "command">; moduleId: string }
+> = {
+  alerts: { portalId: "soc", moduleId: "alerts" },
+  audit: { portalId: "forensics", moduleId: "audit" },
+  rules: { portalId: "rules", moduleId: "rules" },
+  pilots: { portalId: "executive", moduleId: "pilots" },
+  compliance: { portalId: "executive", moduleId: "compliance" },
+  agency: { portalId: "executive", moduleId: "agency_workspace" },
+  admin: { portalId: "executive", moduleId: "platform_admin" },
+  session: { portalId: "executive", moduleId: "session" },
+};
+
+const CONSOLE_SECTION_ORDER: ConsoleSectionKey[] = [
+  "alerts",
+  "audit",
+  "rules",
+  "compliance",
+  "pilots",
+  "agency",
+  "admin",
+  "session",
+];
+
+export function isTrackAAssignmentExpired(
+  assignment: Pick<PortalAssignmentEntry, "status" | "expires_at_iso">,
+  nowMs = Date.now()
+): boolean {
+  if (assignment.status !== "ACTIVE") {
+    return true;
+  }
+  if (!assignment.expires_at_iso) {
+    return false;
+  }
+  const expiresMs = Date.parse(assignment.expires_at_iso);
+  if (!Number.isFinite(expiresMs)) {
+    return true;
+  }
+  return expiresMs <= nowMs;
+}
+
+export function getEarliestTrackAAssignmentExpiryMs(
+  navigation: AuthorizedNavigationPayload | null | undefined,
+  nowMs = Date.now()
+): number | null {
+  if (!navigation) return null;
+  let earliest: number | null = null;
+  const candidates: Array<string | null | undefined> = [];
+  if (Array.isArray(navigation.assignments)) {
+    for (const item of navigation.assignments) {
+      if (item.status === "ACTIVE" && item.expires_at_iso) {
+        candidates.push(item.expires_at_iso);
+      }
+    }
+  }
+  if (Array.isArray(navigation.module_grants)) {
+    for (const grant of navigation.module_grants) {
+      if (grant.status === "ACTIVE" && grant.expires_at_iso) {
+        candidates.push(grant.expires_at_iso);
+      }
+    }
+  }
+  for (const iso of candidates) {
+    if (!iso) continue;
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms) || ms <= nowMs) continue;
+    if (earliest === null || ms < earliest) {
+      earliest = ms;
+    }
+  }
+  return earliest;
+}
+
+export function isConsoleSectionAuthorized(
+  navigation: AuthorizedNavigationPayload | null | undefined,
+  section: ConsoleSectionKey,
+  nowMs = Date.now()
+): boolean {
+  if (!navigation || !Array.isArray(navigation.assigned_portals)) {
+    return false;
+  }
+  if (navigation.assignment_source === "NONE") {
+    return false;
+  }
+  const mapping = CONSOLE_SECTION_PORTAL[section];
+  if (section === "admin" && navigation.is_platform_admin === false) {
+    return false;
+  }
+  if (!navigation.assigned_portals.includes(mapping.portalId)) {
+    return false;
+  }
+  const allowedModules = navigation.authorized_modules?.[mapping.portalId];
+  if (!Array.isArray(allowedModules) || !allowedModules.includes(mapping.moduleId)) {
+    return false;
+  }
+  if (Array.isArray(navigation.assignments) && navigation.assignments.length > 0) {
+    const hasLiveAssignment = navigation.assignments.some(
+      (assignment) =>
+        assignment.portal_id === mapping.portalId &&
+        Array.isArray(assignment.authorized_modules) &&
+        assignment.authorized_modules.includes(mapping.moduleId) &&
+        !isTrackAAssignmentExpired(assignment, nowMs)
+    );
+    if (!hasLiveAssignment) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function resolveDefaultConsoleSection(
+  navigation: AuthorizedNavigationPayload | null | undefined,
+  nowMs = Date.now()
+): ConsoleSectionKey | null {
+  if (!navigation || !Array.isArray(navigation.assigned_portals)) {
+    return null;
+  }
+  for (const section of CONSOLE_SECTION_ORDER) {
+    if (isConsoleSectionAuthorized(navigation, section, nowMs)) {
+      return section;
+    }
+  }
+  return null;
+}
+
 export interface AlertRecord {
   schema_version?: string;
   alert_id: string;

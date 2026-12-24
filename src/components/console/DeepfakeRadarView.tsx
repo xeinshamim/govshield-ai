@@ -163,7 +163,7 @@ export const DeepfakeRadarView: React.FC<LiveConsoleModuleProps> = ({
           <button
             type="button"
             onClick={handleExportDossier}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer shrink-0 transition-colors"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer shrink-0 transition-colors"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{bn ? 'CIRT ডসিয়ার ডাউনলোড' : 'Export Rebuttal Dossier'}</span>
@@ -225,7 +225,7 @@ export const DeepfakeRadarView: React.FC<LiveConsoleModuleProps> = ({
         <button
           type="submit"
           disabled={analyzing || contextText.trim().length < 10}
-          className="inline-flex min-h-[40px] items-center gap-2 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-5 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+          className="inline-flex min-h-[44px] sm:min-h-[40px] items-center gap-2 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
         >
           {analyzing ? (
             <RefreshCw className="w-4 h-4 animate-spin" aria-hidden="true" />

@@ -97,7 +97,7 @@ export const LiveSigmaRulesView: React.FC<LiveConsoleModuleProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('detection_workbench')}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer transition-colors"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer transition-colors"
           >
             <span>{bn ? 'ডিটেকশন ওয়ার্কবেঞ্চ' : 'Open Detection Workbench'}</span>
             <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />

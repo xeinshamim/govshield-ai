@@ -97,10 +97,14 @@ export const GovernancePolicyRiskPanel: React.FC<{
       const [polRes, clsRes, riskRes, devRes] = await Promise.all([
         authFetch('/api/v1/governance/policies'),
         authFetch('/api/v1/governance/data-classification'),
-        authFetch(`/api/v1/governance/risks?tenantId=${encodeURIComponent(tenantId)}`),
-        authFetch(`/api/v1/devices?tenantId=${encodeURIComponent(tenantId)}`),
+        tenantId
+          ? authFetch(`/api/v1/governance/risks?tenantId=${encodeURIComponent(tenantId)}`)
+          : Promise.resolve(null),
+        tenantId
+          ? authFetch(`/api/v1/devices?tenantId=${encodeURIComponent(tenantId)}`)
+          : Promise.resolve(null),
       ]);
-      if (!polRes.ok || !clsRes.ok || !riskRes.ok || !devRes.ok) {
+      if (!polRes.ok || !clsRes.ok || (riskRes && !riskRes.ok) || (devRes && !devRes.ok)) {
         setErrorMsg(
           bn
             ? 'গভর্নেন্স ডাটা লোড করা যায়নি। ব্যাকএন্ড অনুমতি বা সেশন যাচাই করুন।'
@@ -110,8 +114,8 @@ export const GovernancePolicyRiskPanel: React.FC<{
       }
       const polJson = (await polRes.json()) as { policies?: PolicyItem[]; certificationNotice?: string };
       const clsJson = (await clsRes.json()) as { levels?: ClassificationLevel[] };
-      const riskJson = (await riskRes.json()) as { risks?: RiskItem[] };
-      const devJson = (await devRes.json()) as { devices?: DeviceItem[] };
+      const riskJson = riskRes ? ((await riskRes.json()) as { risks?: RiskItem[] }) : { risks: [] };
+      const devJson = devRes ? ((await devRes.json()) as { devices?: DeviceItem[] }) : { devices: [] };
       setPolicies(polJson.policies ?? []);
       setCertNotice(polJson.certificationNotice ?? '');
       setLevels(clsJson.levels ?? []);

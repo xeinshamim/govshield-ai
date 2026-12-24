@@ -250,7 +250,7 @@ export const SatelliteMaritimeView: React.FC<LiveConsoleModuleProps> = ({
               type="button"
               disabled={recording}
               onClick={() => void handleLogPassiveStationTelemetry()}
-              className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] py-2 font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+              className="w-full min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] py-2 font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{recording ? 'Logging...' : 'Persist Passive Telemetry Snapshot'}</span>

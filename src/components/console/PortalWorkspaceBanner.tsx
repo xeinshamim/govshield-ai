@@ -28,6 +28,7 @@ interface PortalWorkspaceBannerProps {
   summaryError: string | null;
   onRefreshSummary: () => void;
   onSelectSection: (section: ConsoleSection) => void;
+  authorizedModules?: string[];
 }
 
 const PORTAL_PRIMARY_TABS: Record<PortalId, ConsoleSection[]> = {
@@ -48,6 +49,7 @@ export const PortalWorkspaceBanner: React.FC<PortalWorkspaceBannerProps> = ({
   summaryError,
   onRefreshSummary,
   onSelectSection,
+  authorizedModules,
 }) => {
   const PortalIcon =
     portal.id === 'forensics'
@@ -61,6 +63,7 @@ export const PortalWorkspaceBanner: React.FC<PortalWorkspaceBannerProps> = ({
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activeModule = MODULE_CATALOG.find((m) => m.id === activeSection);
   const quickTabs = PORTAL_PRIMARY_TABS[portal.id]
+    .filter((id) => !Array.isArray(authorizedModules) || authorizedModules.includes(id))
     .map((id) => MODULE_CATALOG.find((m) => m.id === id))
     .filter((m): m is NonNullable<typeof m> => Boolean(m));
 
@@ -346,44 +349,46 @@ export const PortalWorkspaceBanner: React.FC<PortalWorkspaceBannerProps> = ({
           </div>
         </div>
 
-        {/* Portal Sub-Navigation Strip — Neutral Active Surface + 2px Sovereign Emerald Bar */}
-        <div
-          role="tablist"
-          aria-label={bn ? 'পোর্টাল উপ-মডিউল' : 'Portal sub-modules'}
-          className="mt-3 pt-2.5 border-t border-[var(--gs-border)] flex items-center gap-1 overflow-x-auto"
-        >
-          {quickTabs.map((tab, idx) => {
-            const active = tab.id === activeSection;
-            const anyActive = quickTabs.some((t) => t.id === activeSection);
-            return (
-              <button
-                key={tab.id}
-                ref={(el) => {
-                  tabRefs.current[idx] = el;
-                }}
-                role="tab"
-                aria-selected={active}
-                tabIndex={active || (!anyActive && idx === 0) ? 0 : -1}
-                type="button"
-                onClick={() => onSelectSection(tab.id)}
-                onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className={`relative px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                  active
-                    ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
-                    : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-secondary)]'
-                }`}
-              >
-                {bn ? tab.labelBn : tab.labelEn}
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-2.5 right-2.5 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+        {/* Portal Sub-Navigation Strip — Only shown when user has >1 authorized sub-module */}
+        {quickTabs.length > 1 && (
+          <div
+            role="tablist"
+            aria-label={bn ? 'পোর্টাল উপ-মডিউল' : 'Portal sub-modules'}
+            className="mt-3 pt-2.5 border-t border-[var(--gs-border)] flex items-center gap-1 overflow-x-auto"
+          >
+            {quickTabs.map((tab, idx) => {
+              const active = tab.id === activeSection;
+              const anyActive = quickTabs.some((t) => t.id === activeSection);
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
+                  role="tab"
+                  aria-selected={active}
+                  tabIndex={active || (!anyActive && idx === 0) ? 0 : -1}
+                  type="button"
+                  onClick={() => onSelectSection(tab.id)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className={`relative px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    active
+                      ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
+                      : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-secondary)]'
+                  }`}
+                >
+                  {bn ? tab.labelBn : tab.labelEn}
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-2.5 right-2.5 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Real-Data KPI Strip (Zero Fabricated Telemetry) */}

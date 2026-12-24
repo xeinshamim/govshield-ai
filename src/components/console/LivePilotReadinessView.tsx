@@ -103,7 +103,7 @@ export const LivePilotReadinessView: React.FC<LiveConsoleModuleProps> = ({
           type="button"
           onClick={() => void evaluateLive(tenantId)}
           disabled={loading}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors shrink-0"
+          className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors shrink-0"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>{bn ? 'পুনরায় যাচাই করুন' : 'Re-verify Live Gate G6'}</span>

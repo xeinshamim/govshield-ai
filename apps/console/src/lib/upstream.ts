@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { extractSessionFromRequest } from "./oidcSession.ts";
+import {
+  ConsoleRevocationStoreUnavailableError,
+  extractSessionFromRequest,
+  extractSessionFromRequestAsync,
+} from "./oidcSession.ts";
 import {
   extractBearerHeader as extractExplicitBearerHeader,
   resolveSafeUpstreamBaseUrl,
@@ -7,6 +11,7 @@ import {
 } from "./upstreamPolicy.ts";
 
 export {
+  ConsoleRevocationStoreUnavailableError,
   resolveSafeUpstreamBaseUrl,
   resolveSafeUpstreamBaseUrl as getUpstreamApiBaseUrl,
   verifyConsoleMutationOrigin,
@@ -22,6 +27,50 @@ export function extractBearerHeader(request: Request): string | null {
     return `Bearer ${session.accessToken}`;
   }
   return null;
+}
+
+export async function extractBearerHeaderAsync(request: Request): Promise<string | null> {
+  const explicit = extractExplicitBearerHeader(request);
+  if (explicit) {
+    return explicit;
+  }
+  const session = await extractSessionFromRequestAsync(request);
+  if (session?.accessToken) {
+    return `Bearer ${session.accessToken}`;
+  }
+  return null;
+}
+
+export async function requireConsoleBearer(
+  request: Request
+): Promise<{ authorization: string } | { errorResponse: NextResponse }> {
+  try {
+    const authorization = await extractBearerHeaderAsync(request);
+    if (!authorization) {
+      return {
+        errorResponse: jsonNoStore(
+          { detail: "Missing, expired, or revoked Bearer authentication session." },
+          401
+        ),
+      };
+    }
+    return { authorization };
+  } catch (err) {
+    if (err instanceof ConsoleRevocationStoreUnavailableError) {
+      return {
+        errorResponse: jsonNoStore(
+          { detail: "Distributed session revocation store unavailable; authentication failed closed." },
+          503
+        ),
+      };
+    }
+    return {
+      errorResponse: jsonNoStore(
+        { detail: "Unable to validate authentication session." },
+        503
+      ),
+    };
+  }
 }
 
 const UPSTREAM_TIMEOUT_MS = 8000;

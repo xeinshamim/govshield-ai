@@ -1,28 +1,34 @@
-export type CommandTabKey =
-  | 'foundation'
-  | 'registry'
-  | 'siem'
-  | 'detections'
-  | 'forensic_custody'
-  | 'intel_vuln'
-  | 'soar_approvals'
-  | 'sector_modules'
-  | 'backup'
-  | 'logs'
-  | 'finops'
+import {
+  COMMAND_DOMAIN_SPECS,
+  type CommandDomainId,
+  type PortalId,
+} from '../shared/portalAccess';
+
+export { COMMAND_DOMAIN_SPECS, type CommandDomainId };
+
+export type CommandTabKeyCanonical =
+  | 'cmd_national_overview'
+  | 'cmd_agency_coordination'
+  | 'cmd_incident_command'
+  | 'cmd_cii_oversight'
+  | 'cmd_threat_intel'
+  | 'cmd_ops_coordination'
+  | 'cmd_strategic_governance'
+  | 'cmd_platform_sre'
+  | 'cmd_privileged_approvals'
+  | 'cmd_national_reporting'
+  | 'overview'
   | 'comms'
+  | 'risks'
   | 'roadmap'
   | 'phases'
-  | 'risks'
-  | 'overview'
   | 'gates'
   | 'finance'
-  | 'forensics';
+  | 'backup'
+  | 'logs'
+  | 'finops';
 
-export type CommandGroupId =
-  | 'z4_executive'
-  | 'z4_operations'
-  | 'z4_control_plane';
+export type CommandGroupId = CommandDomainId;
 
 export interface CommandNavGroupDef {
   id: CommandGroupId;
@@ -31,7 +37,7 @@ export interface CommandNavGroupDef {
 }
 
 export interface CommandModuleDef {
-  key: CommandTabKey;
+  key: CommandTabKeyCanonical;
   groupId: CommandGroupId;
   code: string;
   labelEn: string;
@@ -43,269 +49,427 @@ export interface CommandModuleDef {
   keywords: string[];
 }
 
+export interface DuplicateCommandRelocation {
+  legacyTab: string;
+  authoritativePortal: Exclude<PortalId, 'command'>;
+  consoleSubpath: string;
+  labelEn: string;
+  labelBn: string;
+}
+
 export const COMMAND_THEME_STORAGE_KEY = 'govshield_command_theme_mode';
 
-export const COMMAND_NAV_GROUPS: CommandNavGroupDef[] = [
-  {
-    id: 'z4_executive',
-    titleEn: '1. Executive Command & Programme Governance',
-    titleBn: '১. এক্সিকিউটিভ কমান্ড ও প্রোগ্রাম গভর্নেন্স',
+export const COMMAND_NAV_GROUPS: CommandNavGroupDef[] = COMMAND_DOMAIN_SPECS.map((d) => ({
+  id: d.id,
+  titleEn: d.titleEn,
+  titleBn: d.titleBn,
+}));
+
+export const REMOVED_DUPLICATE_COMMAND_RELOCATIONS: Record<string, DuplicateCommandRelocation> = {
+  foundation: {
+    legacyTab: 'foundation',
+    authoritativePortal: 'executive',
+    consoleSubpath: '/console/foundation',
+    labelEn: 'Executive CISO Portal — Platform Foundation',
+    labelBn: 'এক্সিকিউটিভ CISO পোর্টাল — প্ল্যাটফর্ম ফাউন্ডেশন',
   },
-  {
-    id: 'z4_operations',
-    titleEn: '2. Privileged Operations & SRE Resilience',
-    titleBn: '২. প্রিভিলেজড অপারেশনস ও এসআরই রেজিলিয়েন্স',
+  registry: {
+    legacyTab: 'registry',
+    authoritativePortal: 'soc',
+    consoleSubpath: '/console/asset_registry',
+    labelEn: 'SOC Analyst Console — Asset Registry',
+    labelBn: 'এসওসি কনসোল — অ্যাসেট রেজিস্ট্রি',
   },
-  {
-    id: 'z4_control_plane',
-    titleEn: '3. Sovereign Control Plane Oversight (P1–P8)',
-    titleBn: '৩. সার্বভৌম কন্ট্রোল প্লেন ওভারসাইট (P1–P8)',
+  siem: {
+    legacyTab: 'siem',
+    authoritativePortal: 'soc',
+    consoleSubpath: '/console/soc_siem',
+    labelEn: 'SOC Analyst Console — Core SIEM',
+    labelBn: 'এসওসি কনসোল — কোর SIEM',
   },
-];
+  detections: {
+    legacyTab: 'detections',
+    authoritativePortal: 'rules',
+    consoleSubpath: '/console/detection_workbench',
+    labelEn: 'AI Rule Builder — Detection Workbench',
+    labelBn: 'AI রুল বিল্ডার — ডিটেকশন ওয়ার্কবেঞ্চ',
+  },
+  forensic_custody: {
+    legacyTab: 'forensic_custody',
+    authoritativePortal: 'forensics',
+    consoleSubpath: '/console/forensic_custody',
+    labelEn: 'AI Forensic Studio — Chain of Custody',
+    labelBn: 'এআই ফরেনসিক স্টুডিও — চেইন অব কাস্টডি',
+  },
+  forensics: {
+    legacyTab: 'forensics',
+    authoritativePortal: 'forensics',
+    consoleSubpath: '/console/forensic_dossier',
+    labelEn: 'AI Forensic Studio — Forensic Dossiers',
+    labelBn: 'এআই ফরেনসিক স্টুডিও — ফরেনসিক ডজিয়ার',
+  },
+  intel_vuln: {
+    legacyTab: 'intel_vuln',
+    authoritativePortal: 'soc',
+    consoleSubpath: '/console/intel_vuln',
+    labelEn: 'SOC Analyst Console — Threat Intel & Vuln',
+    labelBn: 'এসওসি কনসোল — থ্রেট ইন্টেল ও ভালনারেবিলিটি',
+  },
+  soar_approvals: {
+    legacyTab: 'soar_approvals',
+    authoritativePortal: 'soc',
+    consoleSubpath: '/console/soar_approvals',
+    labelEn: 'SOC Analyst Console — SOAR Playbooks',
+    labelBn: 'এসওসি কনসোল — SOAR প্লেবুক',
+  },
+  sector_modules: {
+    legacyTab: 'sector_modules',
+    authoritativePortal: 'soc',
+    consoleSubpath: '/console/sector_modules',
+    labelEn: 'SOC Analyst Console — Sector Telemetry',
+    labelBn: 'এসওসি কনসোল — সেক্টর টেলিমেট্রি',
+  },
+};
 
 export const COMMAND_PORTAL_MODULES: CommandModuleDef[] = [
-  // Group 1 — Executive Command & Programme Governance (5)
+  // 1. National Cyber Command Center
   {
-    key: 'overview',
-    groupId: 'z4_executive',
-    code: 'CMD',
-    labelEn: 'Executive Command Overview',
-    labelBn: 'এক্সিকিউটিভ কমান্ড ওভারভিউ',
-    summaryEn: 'Master programme timeline, stage gate completion, high-risk posture, and executive workstreams.',
-    summaryBn: 'মাস্টার প্রোগ্রাম টাইমলাইন, গেট অগ্রগতি, উচ্চ-ঝুঁকি অবস্থান ও এক্সিকিউটিভ কর্মধারা।',
-    apiBacking: 'Sovereign Governance Telemetry',
+    key: 'cmd_national_overview',
+    groupId: 'national_cyber_command',
+    code: 'CMD-01',
+    labelEn: 'National Cyber Command Overview',
+    labelBn: 'জাতীয় সাইবার কমান্ড ওভারভিউ',
+    summaryEn:
+      'Live national posture across cross-agency security telemetry, AI kill-switch controls, and sovereign resilience readiness.',
+    summaryBn:
+      'সংস্থা-বিস্তৃত নিরাপত্তা টেলিমেট্রি, AI কিল-সুইচ নিয়ন্ত্রণ ও সার্বভৌম প্রস্তুতির লাইভ জাতীয় অবস্থান।',
+    apiBacking: 'GET /api/v1/command/overview',
     approvalRequirement: 'READ_OR_WORKSPACE',
-    keywords: ['executive', 'overview', 'gantt', 'programme', 'kpi', 'command'],
+    keywords: ['national', 'command', 'posture', 'overview', 'executive'],
   },
   {
-    key: 'soar_approvals',
-    groupId: 'z4_executive',
-    code: '4-EYES',
-    labelEn: 'Approval Center & SOAR Control',
-    labelBn: 'অনুমোদন কেন্দ্র ও SOAR কন্ট্রোল',
-    summaryEn: 'Dual-control four-eyes approval queue, dry-run validation, execution authorization, and rollback audit.',
-    summaryBn: '৪-আইজ অনুমোদন কিউ, ড্রাই-রান যাচাই, এক্সিকিউশন অনুমোদন ও রোলব্যাক অডিট।',
-    apiBacking: 'Dual-Control SOAR Engine · MFA + 4-Eyes',
-    approvalRequirement: 'FOUR_EYES',
-    keywords: ['approval', 'four-eyes', 'dual control', 'soar', 'playbook', 'decision'],
+    key: 'overview',
+    groupId: 'national_cyber_command',
+    code: 'PGM',
+    labelEn: 'National Programme Timeline',
+    labelBn: 'জাতীয় প্রোগ্রাম টাইমলাইন',
+    summaryEn:
+      'Master sovereign cybersecurity roadmap, stage-gate completion, and national delivery milestones.',
+    summaryBn:
+      'মাস্টার সার্বভৌম সাইবার নিরাপত্তা রোডম্যাপ, স্টেজ গেট অগ্রগতি ও জাতীয় মাইলফলক।',
+    apiBacking: 'Sovereign Programme Governance',
+    approvalRequirement: 'READ_OR_WORKSPACE',
+    keywords: ['programme', 'gantt', 'timeline', 'milestones'],
+  },
+
+  // 2. Agency Coordination Center
+  {
+    key: 'cmd_agency_coordination',
+    groupId: 'agency_coordination',
+    code: 'CMD-02',
+    labelEn: 'Multi-Agency Coordination Matrix',
+    labelBn: 'বহু-সংস্থা সমন্বয় ম্যাট্রিক্স',
+    summaryEn:
+      'Tenant isolation posture, cross-agency escalation boundaries, and assigned-portal operational readiness.',
+    summaryBn:
+      'টেন্যান্ট আইসোলেশন, সংস্থা-সমূহের এসকেলেশন সীমা এবং পোর্টাল-ভিত্তিক অপারেশনাল প্রস্তুতি।',
+    apiBacking: 'GET /api/v1/command/overview · Tenant Registry',
+    approvalRequirement: 'READ_OR_WORKSPACE',
+    keywords: ['agency', 'coordination', 'tenant', 'boundary'],
+  },
+  {
+    key: 'comms',
+    groupId: 'agency_coordination',
+    code: 'COMMS',
+    labelEn: 'Situation Room & Tactical Comms',
+    labelBn: 'সিচুয়েশন রুম ও ট্যাকটিক্যাল বার্তা',
+    summaryEn:
+      'Tenant-scoped tactical bulletins with deduplicated operator acknowledgments and national directive tracking.',
+    summaryBn:
+      'টেন্যান্ট-ভিত্তিক ট্যাকটিক্যাল বুলেটিন ও অপারেটর স্বীকৃতি ট্র্যাকিং।',
+    apiBacking: 'Tactical Bulletin Service · MFA Step-Up',
+    approvalRequirement: 'MFA_STEP_UP',
+    keywords: ['comms', 'bulletin', 'war room', 'situation room', 'dispatch'],
+  },
+
+  // 3. National Incident Command
+  {
+    key: 'cmd_incident_command',
+    groupId: 'national_incident_command',
+    code: 'CMD-03',
+    labelEn: 'National Incident Command Desk',
+    labelBn: 'জাতীয় ইনসিডেন্ট কমান্ড ডেস্ক',
+    summaryEn:
+      'Strategic escalation tracking for multi-agency cyber emergencies, active incidents, and containment accountability.',
+    summaryBn:
+      'বহু-সংস্থা সাইবার জরুরি অবস্থা, সক্রিয় ইনসিডেন্ট ও কন্টেইনমেন্ট জবাবদিহিতা তদারকি।',
+    apiBacking: 'GET /api/v1/command/overview',
+    approvalRequirement: 'MFA_STEP_UP',
+    keywords: ['incident', 'emergency', 'escalation', 'cirt'],
+  },
+
+  // 4. Critical Infrastructure Oversight
+  {
+    key: 'cmd_cii_oversight',
+    groupId: 'cii_oversight',
+    code: 'CMD-04',
+    labelEn: 'CII & Passive OT/SCADA Oversight',
+    labelBn: 'CII ও প্যাসিভ OT/SCADA তদারকি',
+    summaryEn:
+      'National Critical Information Infrastructure oversight, PQC readiness posture, and passive-only OT safety enforcement.',
+    summaryBn:
+      'জাতীয় CII তদারকি, PQC প্রস্তুতি এবং প্যাসিভ-অনলি OT নিরাপত্তা নীতি পর্যবেক্ষণ।',
+    apiBacking: 'GET /api/v1/command/overview · CII Policy',
+    approvalRequirement: 'READ_OR_WORKSPACE',
+    keywords: ['cii', 'scada', 'ot', 'pqc', 'infrastructure'],
+  },
+
+  // 5. National Threat & Risk Intelligence
+  {
+    key: 'cmd_threat_intel',
+    groupId: 'national_threat_intel',
+    code: 'CMD-05',
+    labelEn: 'National Threat & Risk Briefs',
+    labelBn: 'জাতীয় হুমকি ও ঝুঁকি বিশ্লেষণ',
+    summaryEn:
+      'Strategic national threat posture, verified advisory alerts, and cross-sector vulnerability campaigns.',
+    summaryBn:
+      'জাতীয় হুমকি অবস্থান, যাচাইকৃত অ্যাডভাইজরি এবং খাতভিত্তিক ভালনারেবিলিটি ক্যাম্পেইন।',
+    apiBacking: 'GET /api/v1/command/overview',
+    approvalRequirement: 'READ_OR_WORKSPACE',
+    keywords: ['threat', 'intelligence', 'advisory', 'risk'],
   },
   {
     key: 'risks',
-    groupId: 'z4_executive',
+    groupId: 'national_threat_intel',
     code: 'RISK',
-    labelEn: 'Enterprise Risk Register',
-    labelBn: 'এন্টারপ্রাইজ ঝুঁকি রেজিস্টার',
-    summaryEn: 'National and agency programme risk tracking, impact tiers, ownership, and mitigation lifecycle.',
-    summaryBn: 'জাতীয় ও সংস্থা-স্তরের ঝুঁকি ট্র্যাকিং, প্রভাব শ্রেণি, মালিকানা ও প্রশমন পরিকল্পনা।',
+    labelEn: 'National Enterprise Risk Register',
+    labelBn: 'জাতীয় ঝুঁকি রেজিস্টার',
+    summaryEn:
+      'National and agency risk register, impact tiers, accountability owners, and mitigation status.',
+    summaryBn:
+      'জাতীয় ও সংস্থা-স্তরের ঝুঁকি ট্র্যাকিং, প্রভাব শ্রেণি ও প্রশমন পরিকল্পনা।',
     apiBacking: 'Enterprise Risk Ledger',
     approvalRequirement: 'READ_OR_WORKSPACE',
-    keywords: ['risk', 'register', 'mitigation', 'compliance', 'governance'],
+    keywords: ['risk', 'register', 'mitigation'],
+  },
+
+  // 6. National Operations & Response Coordination
+  {
+    key: 'cmd_ops_coordination',
+    groupId: 'national_ops_coordination',
+    code: 'CMD-06',
+    labelEn: 'Cross-Portal Response Coordination',
+    labelBn: 'ক্রস-পোর্টাল রেসপন্স সমন্বয়',
+    summaryEn:
+      'Coordinate authorized SOC, Forensic Studio, and Detection Engineering workflows across assigned operational teams.',
+    summaryBn:
+      'নির্ধারিত SOC, ফরেনসিক ও ডিটেকশন টিমের মধ্যে সমন্বিত সাইবার রেসপন্স পরিচালনা।',
+    apiBacking: 'GET /api/v1/command/overview',
+    approvalRequirement: 'READ_OR_WORKSPACE',
+    keywords: ['coordination', 'operations', 'response', 'soc'],
+  },
+  {
+    key: 'roadmap',
+    groupId: 'national_ops_coordination',
+    code: 'RELEASE',
+    labelEn: 'National Capability Rollout Roadmap',
+    labelBn: 'জাতীয় সক্ষমতা রোলআউট রোডম্যাপ',
+    summaryEn:
+      'Operational rollout milestones, SLA targets, and agency onboarding cadence.',
+    summaryBn:
+      'অপারেশনাল রোলআউট মাইলফলক, SLA লক্ষ্য ও সংস্থা অনবোর্ডিং অগ্রগতি।',
+    apiBacking: 'Release Governance Tracker',
+    approvalRequirement: 'READ_OR_WORKSPACE',
+    keywords: ['roadmap', 'release', 'sla', 'onboarding'],
+  },
+
+  // 7. Strategic Governance & Policy
+  {
+    key: 'cmd_strategic_governance',
+    groupId: 'strategic_governance',
+    code: 'CMD-07',
+    labelEn: 'Strategic Policy & AI Governance',
+    labelBn: 'কৌশলগত নীতি ও AI গভর্নেন্স',
+    summaryEn:
+      'Global AI kill-switch controls, sovereign data classification boundaries, and compliance verification status.',
+    summaryBn:
+      'গ্লোবাল AI কিল-সুইচ নিয়ন্ত্রণ, ডেটা শ্রেণিবিন্যাস সীমা ও কমপ্লায়েন্স যাচাই অবস্থা।',
+    apiBacking: 'GET /api/v1/command/overview · AI Kill Switch',
+    approvalRequirement: 'MFA_STEP_UP',
+    keywords: ['governance', 'policy', 'kill-switch', 'compliance'],
+  },
+  {
+    key: 'phases',
+    groupId: 'strategic_governance',
+    code: 'ADR',
+    labelEn: 'Architecture Decisions (ADR) & CAB',
+    labelBn: 'আর্কিটেকচারাল ডিসিশন ও CAB',
+    summaryEn:
+      'Phase deliverables, Architecture Decision Records (ADRs), and Change Advisory Board review notes.',
+    summaryBn:
+      'ফেজ ডেলিভারেবল, আর্কিটেকচারাল ডিসিশন রেকর্ড (ADR) ও CAB রিভিউ নোট।',
+    apiBacking: 'ADR & Change Advisory Registry',
+    approvalRequirement: 'READ_OR_WORKSPACE',
+    keywords: ['adr', 'cab', 'architecture', 'phases'],
   },
   {
     key: 'gates',
-    groupId: 'z4_executive',
+    groupId: 'strategic_governance',
     code: 'GATES',
-    labelEn: 'Stage Gates & 30-Day Checklist',
-    labelBn: 'স্টেজ গেট ও ৩০ দিনের চেকলিস্ট',
-    summaryEn: 'Formal Go/No-Go stage gates (G0–G6), release acceptance criteria, and readiness notes.',
-    summaryBn: 'আনুষ্ঠানিক Go/No-Go স্টেজ গেট (G0–G6), রিলিজ মানদণ্ড ও প্রস্তুতি নোট।',
+    labelEn: 'Stage Gates (G0–G6) & Readiness',
+    labelBn: 'স্টেজ গেট (G0–G6) ও প্রস্তুতি',
+    summaryEn:
+      'Formal Go/No-Go stage gates (G0–G6), release acceptance criteria, and readiness verification.',
+    summaryBn:
+      'আনুষ্ঠানিক Go/No-Go স্টেজ গেট (G0–G6), রিলিজ মানদণ্ড ও প্রস্তুতি যাচাই।',
     apiBacking: 'Release Gate Registry',
     approvalRequirement: 'READ_OR_WORKSPACE',
-    keywords: ['gates', 'checklist', 'readiness', 'go/no-go', 'pilot'],
+    keywords: ['gates', 'checklist', 'readiness', 'pilot'],
   },
   {
     key: 'finance',
-    groupId: 'z4_executive',
+    groupId: 'strategic_governance',
     code: 'CAPEX',
-    labelEn: 'Programme Budget & Hiring Plan',
-    labelBn: 'প্রোগ্রাম বাজেট ও নিয়োগ পরিকল্পনা',
-    summaryEn: 'Sovereign programme CapEx/OpEx budget tracking against actuals and specialist staffing milestones.',
-    summaryBn: 'সার্বভৌম প্রোগ্রাম বাজেট বনাম প্রকৃত ব্যয় ও বিশেষজ্ঞ নিয়োগ মাইলফলক।',
+    labelEn: 'Programme Budget & Staffing Plan',
+    labelBn: 'প্রোগ্রাম বাজেট ও জনবল পরিকল্পনা',
+    summaryEn:
+      'Sovereign cybersecurity CapEx/OpEx budget tracking and specialist staffing milestones.',
+    summaryBn:
+      'সার্বভৌম সাইবার নিরাপত্তা বাজেট বনাম প্রকৃত ব্যয় ও বিশেষজ্ঞ নিয়োগ মাইলফলক।',
     apiBacking: 'Programme Finance Ledger',
     approvalRequirement: 'READ_OR_WORKSPACE',
-    keywords: ['finance', 'budget', 'hiring', 'capex', 'staffing'],
+    keywords: ['finance', 'budget', 'hiring', 'capex'],
   },
 
-  // Group 2 — Privileged Operations & SRE Resilience (7)
+  // 8. Platform Operations & SRE Command
+  {
+    key: 'cmd_platform_sre',
+    groupId: 'platform_ops_sre',
+    code: 'CMD-08',
+    labelEn: 'Platform SRE & Availability Posture',
+    labelBn: 'প্ল্যাটফর্ম SRE ও অ্যাভেইলেবিলিটি',
+    summaryEn:
+      'Control plane availability, rate-limiter health, backup readiness, and sovereign compute telemetry.',
+    summaryBn:
+      'কন্ট্রোল প্লেন অ্যাভেইলেবিলিটি, রেট-লিমিটার স্বাস্থ্য, ব্যাকআপ প্রস্তুতি ও কম্পিউট টেলিমেট্রি।',
+    apiBacking: 'GET /api/v1/command/overview · SRE Probes',
+    approvalRequirement: 'READ_OR_WORKSPACE',
+    keywords: ['sre', 'uptime', 'rate-limiter', 'health', 'availability'],
+  },
   {
     key: 'backup',
-    groupId: 'z4_operations',
+    groupId: 'platform_ops_sre',
     code: 'DR-MFA',
     labelEn: 'Sovereign Backup & DR Vault',
     labelBn: 'ব্যাকআপ ও ডিজাস্টার রিকভারি ভল্ট',
-    summaryEn: 'Authoritative SHA-256 verified backups and isolated archive restore drills with MFA step-up.',
-    summaryBn: 'SHA-256 যাচাইকৃত ব্যাকআপ এবং MFA-সুরক্ষিত বিচ্ছিন্ন রিস্টোর ড্রিল।',
+    summaryEn:
+      'Authoritative SHA-256 verified backups and isolated archive restore drills with MFA step-up.',
+    summaryBn:
+      'SHA-256 যাচাইকৃত ব্যাকআপ এবং MFA-সুরক্ষিত বিচ্ছিন্ন রিস্টোর ড্রিল।',
     apiBacking: 'Encrypted DR Vault · MFA Step-Up',
     approvalRequirement: 'MFA_STEP_UP',
-    keywords: ['backup', 'disaster recovery', 'dr', 'restore', 'sha-256', 'vault'],
+    keywords: ['backup', 'disaster recovery', 'dr', 'restore', 'sha-256'],
   },
   {
     key: 'logs',
-    groupId: 'z4_operations',
+    groupId: 'platform_ops_sre',
     code: 'WORM',
-    labelEn: 'Unified Platform Logs & WORM Ledger',
-    labelBn: 'ইউনিফাইড সিস্টেম ও WORM অডিট লগ',
-    summaryEn: 'Tamper-evident SHA-256 audit ledger verification and cross-service operational telemetry logs.',
-    summaryBn: 'অপরিবর্তনীয় SHA-256 অডিট লেজার যাচাই এবং প্ল্যাটফর্ম অপারেশনাল লগ।',
+    labelEn: 'Platform Audit & WORM Ledger',
+    labelBn: 'প্ল্যাটফর্ম অডিট ও WORM লেজার',
+    summaryEn:
+      'Tamper-evident SHA-256 audit ledger verification and cross-service operational event logs.',
+    summaryBn:
+      'অপরিবর্তনীয় SHA-256 অডিট লেজার যাচাই এবং প্ল্যাটফর্ম অপারেশনাল লগ।',
     apiBacking: 'Immutable WORM Audit Ledger',
     approvalRequirement: 'READ_OR_WORKSPACE',
-    keywords: ['logs', 'worm', 'audit', 'ledger', 'hash chain', 'accountability'],
+    keywords: ['logs', 'worm', 'audit', 'ledger', 'hash chain'],
   },
   {
     key: 'finops',
-    groupId: 'z4_operations',
+    groupId: 'platform_ops_sre',
     code: 'FINOPS',
     labelEn: 'FinOps & Sovereign Compute Cost',
     labelBn: 'ইনফ্রা ও ক্লাউড ফিনঅপ্স',
-    summaryEn: 'Sovereign data center, GPU inference, and WORM storage cost baselines (marked DEMO where unconnected).',
-    summaryBn: 'ডেটা সেন্টার, GPU ইনফারেন্স ও WORM স্টোরেজ ব্যয় পর্যালোচনা।',
+    summaryEn:
+      'Sovereign data center, GPU inference, and WORM storage cost baselines.',
+    summaryBn:
+      'ডেটা সেন্টার, GPU ইনফারেন্স ও WORM স্টোরেজ ব্যয় পর্যালোচনা।',
     apiBacking: 'Sovereign FinOps Baseline',
     approvalRequirement: 'READ_OR_WORKSPACE',
     keywords: ['finops', 'cost', 'gpu', 'storage', 'compute'],
   },
+
+  // 9. Privileged Operations & Approval Center
   {
-    key: 'comms',
-    groupId: 'z4_operations',
-    code: 'COMMS',
-    labelEn: 'Situation Room & Team Comms',
-    labelBn: 'সিকিউর ওয়ার-রুম ও ডিসপ্যাচ',
-    summaryEn: 'Tenant-scoped tactical bulletins with deduplicated operator acknowledgments and escalation tracking.',
-    summaryBn: 'টেন্যান্ট-ভিত্তিক ট্যাকটিক্যাল বুলেটিন ও অপারেটর স্বীকৃতি ট্র্যাকিং।',
-    apiBacking: 'Tactical Bulletin Service · MFA Step-Up',
-    approvalRequirement: 'MFA_STEP_UP',
-    keywords: ['comms', 'bulletin', 'war room', 'situation room', 'escalation'],
-  },
-  {
-    key: 'roadmap',
-    groupId: 'z4_operations',
-    code: 'RELEASE',
-    labelEn: 'Continuous Release Roadmap',
-    labelBn: 'রিলিজ রোডম্যাপ ও ডিপ্লয়মেন্ট',
-    summaryEn: 'Release governance milestones and target SLA/MTTA/MTTR ceilings (tagged DEMO until live feed).',
-    summaryBn: 'রিলিজ গভর্নেন্স মাইলফলক এবং লক্ষ্য SLA/MTTA/MTTR সীমা।',
-    apiBacking: 'Release Governance Tracker',
-    approvalRequirement: 'READ_OR_WORKSPACE',
-    keywords: ['roadmap', 'release', 'sla', 'deployment'],
-  },
-  {
-    key: 'phases',
-    groupId: 'z4_operations',
-    code: 'ADR',
-    labelEn: 'Architecture Decisions (ADR) & CAB',
-    labelBn: 'আর্কিটেকচারাল ডিসিশন ও CAB',
-    summaryEn: 'Phase deliverables, Architecture Decision Records (ADRs), and Change Advisory Board review notes.',
-    summaryBn: 'ফেজ ডেলিভারেবল, আর্কিটেকচারাল ডিসিশন রেকর্ড (ADR) ও CAB রিভিউ নোট।',
-    apiBacking: 'ADR & Change Advisory Registry',
-    approvalRequirement: 'READ_OR_WORKSPACE',
-    keywords: ['adr', 'cab', 'architecture', 'phases', 'change'],
-  },
-  {
-    key: 'forensics',
-    groupId: 'z4_operations',
-    code: 'AI-LAB',
-    labelEn: 'AI Forensic & Threat Modeling Archive',
-    labelBn: 'AI ফরেনসিক ও থ্রেট মডেলিং আর্কাইভ',
-    summaryEn: 'Governed AI-assisted threat modeling and archived forensic briefs requiring human verification.',
-    summaryBn: 'মানব-যাচাইকৃত AI থ্রেট মডেলিং এবং সংরক্ষিত ফরেনসিক ব্রিফ আর্কাইভ।',
-    apiBacking: 'Sovereign AI Gateway · Human Sign-Off',
-    approvalRequirement: 'HUMAN_REVIEW',
-    keywords: ['forensics', 'stride', 'ai', 'threat modeling', 'archive'],
+    key: 'cmd_privileged_approvals',
+    groupId: 'privileged_approvals',
+    code: 'CMD-09',
+    labelEn: 'Privileged Approvals & Portal Access Governance',
+    labelBn: 'প্রিভিলেজড অনুমোদন ও পোর্টাল অ্যাক্সেস গভর্নেন্স',
+    summaryEn:
+      'Assigned-portal access grants, emergency break-glass authorizations, role approvals, and denial audit investigation.',
+    summaryBn:
+      'পোর্টাল বরাদ্দ অনুমোদন, ব্রেক-গ্লাস জরুরি প্রবেশাধিকার, রোল অনুমোদন ও অ্যাক্সেস ডিনায়াল অডিট।',
+    apiBacking: 'POST /api/v1/admin/portal-assignments · MFA + SoD',
+    approvalRequirement: 'FOUR_EYES',
+    keywords: ['approvals', 'portal assignment', 'break-glass', 'admin', 'rbac', 'four-eyes'],
   },
 
-  // Group 3 — Sovereign Control Plane Oversight (P1–P8, excluding P7 already in Group 1) (7)
+  // 10. National Reporting & Strategic Analytics
   {
-    key: 'foundation',
-    groupId: 'z4_control_plane',
-    code: 'P1',
-    labelEn: 'Agency IAM, Tenants & AI Governance',
-    labelBn: 'ফেজ ১ সংস্থা IAM, টেন্যান্ট ও AI গভর্নেন্স',
-    summaryEn: 'Agency onboarding, RBAC role grants/revocations, break-glass TTL grants, and verified sessions.',
-    summaryBn: 'সংস্থা অনবোর্ডিং, RBAC রোল প্রদান/বাতিল, ব্রেক-গ্লাস ও যাচাইকৃত সেশন।',
-    apiBacking: 'Authoritative IAM & RBAC Service · MFA',
-    approvalRequirement: 'MFA_STEP_UP',
-    keywords: ['foundation', 'tenant', 'agency', 'rbac', 'iam', 'break-glass', 'p1'],
-  },
-  {
-    key: 'registry',
-    groupId: 'z4_control_plane',
-    code: 'P2',
-    labelEn: 'National Asset Registry Oversight',
-    labelBn: 'ফেজ ২ জাতীয় অ্যাসেট রেজিস্ট্রি',
-    summaryEn: 'National critical asset inventory, agency ownership boundaries, and authorization grants.',
-    summaryBn: 'জাতীয় ক্রিটিক্যাল অ্যাসেট ইনভেন্টরি, সংস্থার মালিকানা ও অনুমোদন।',
-    apiBacking: 'National Asset Registry Core',
+    key: 'cmd_national_reporting',
+    groupId: 'national_reporting',
+    code: 'CMD-10',
+    labelEn: 'National Executive Reporting & Readiness',
+    labelBn: 'জাতীয় এক্সিকিউটিভ রিপোর্টিং ও প্রস্তুতি',
+    summaryEn:
+      'Consolidated national cyber readiness reports, audit denial metrics, and cross-agency posture exports.',
+    summaryBn:
+      'সমন্বিত জাতীয় সাইবার প্রস্তুতি রিপোর্ট, অডিট ডিনায়াল মেট্রিক্স ও সংস্থা-স্তরের সারসংক্ষেপ।',
+    apiBacking: 'GET /api/v1/command/overview',
     approvalRequirement: 'READ_OR_WORKSPACE',
-    keywords: ['registry', 'assets', 'inventory', 'agency', 'p2'],
-  },
-  {
-    key: 'siem',
-    groupId: 'z4_control_plane',
-    code: 'P3',
-    labelEn: 'SOC Core & OCSF SIEM Oversight',
-    labelBn: 'ফেজ ৩ SOC ও SIEM কোর ওভারসাইট',
-    summaryEn: 'Connector posture, OCSF telemetry pipeline health, active incidents, and MITRE coverage oversight.',
-    summaryBn: 'কানেক্টর অবস্থান, OCSF টেলিমেট্রি হেলথ ও ইনসিডেন্ট ওভারসাইট।',
-    apiBacking: 'OCSF SIEM Telemetry Pipeline',
-    approvalRequirement: 'READ_OR_WORKSPACE',
-    keywords: ['siem', 'soc', 'ocsf', 'incidents', 'p3'],
-  },
-  {
-    key: 'detections',
-    groupId: 'z4_control_plane',
-    code: 'P4',
-    labelEn: 'Detection Rule Approval Oversight',
-    labelBn: 'ফেজ ৪ ডিটেকশন রুল অনুমোদন ওভারসাইট',
-    summaryEn: 'Review tested Sigma/eBPF detection rules, approve dual-control releases, or execute rollbacks.',
-    summaryBn: 'যাচাইকৃত সিগমা/eBPF রুল পর্যালোচনা, ৪-আইজ অনুমোদন ও রোলব্যাক।',
-    apiBacking: 'Detection Governance · Separation of Duties',
-    approvalRequirement: 'FOUR_EYES',
-    keywords: ['detections', 'sigma', 'rules', 'approval', 'p4'],
-  },
-  {
-    key: 'forensic_custody',
-    groupId: 'z4_control_plane',
-    code: 'P5',
-    labelEn: 'Forensic Custody & WORM Dossiers',
-    labelBn: 'ফেজ ৫ ফরেনসিক কাস্টডি ও WORM ডজিয়ার',
-    summaryEn: 'Chain-of-custody verification, human sign-off on forensic cases, and court-ready dossier sealing.',
-    summaryBn: 'কাস্টডি চেইন যাচাই, ফরেনসিক কেস সাইন-অফ ও WORM ডজিয়ার সিলিং।',
-    apiBacking: 'Forensic Custody Vault · WORM + 4-Eyes',
-    approvalRequirement: 'FOUR_EYES',
-    keywords: ['custody', 'evidence', 'dossier', 'worm', 'p5'],
-  },
-  {
-    key: 'intel_vuln',
-    groupId: 'z4_control_plane',
-    code: 'P6',
-    labelEn: 'Threat Intel & Vulnerability Oversight',
-    labelBn: 'ফেজ ৬ থ্রেট ইন্টেল ও ভালনারেবিলিটি',
-    summaryEn: 'STIX 2.1 IOC intelligence governance, TLP handling, and national remediation campaigns.',
-    summaryBn: 'STIX 2.1 IOC গভর্নেন্স, TLP নীতি ও জাতীয় প্রতিকার ক্যাম্পেইন।',
-    apiBacking: 'STIX 2.1 Threat & Vulnerability Core',
-    approvalRequirement: 'READ_OR_WORKSPACE',
-    keywords: ['intel', 'stix', 'cve', 'vulnerability', 'p6'],
-  },
-  {
-    key: 'sector_modules',
-    groupId: 'z4_control_plane',
-    code: 'P8',
-    labelEn: 'Sector CII, Passive OT & PQC Governance',
-    labelBn: 'ফেজ ৮ সেক্টর CII, প্যাসিভ OT ও PQC',
-    summaryEn: 'Agency compliance attestations (HMAC signed), passive-only OT/SCADA interlock, and PQC inventory.',
-    summaryBn: 'স্বাক্ষরিত সংস্থার কমপ্লায়েন্স অ্যাটাস্টেশন, প্যাসিভ OT ইন্টারলক ও PQC ইনভেন্টরি।',
-    apiBacking: 'CII & Passive OT Governance Engine',
-    approvalRequirement: 'FOUR_EYES',
-    keywords: ['sector', 'cii', 'ot', 'scada', 'pqc', 'attestation', 'p8'],
+    keywords: ['reporting', 'analytics', 'readiness', 'executive', 'export'],
   },
 ];
 
 export const VALID_COMMAND_TABS = new Set<string>(COMMAND_PORTAL_MODULES.map((m) => m.key));
 
-export function resolveCommandInitialTab(subpath?: string): CommandTabKey {
-  if (!subpath) return 'overview';
-  const normalized = subpath.toLowerCase();
-  if (VALID_COMMAND_TABS.has(normalized)) {
-    return normalized as CommandTabKey;
+export type CommandTabKey = CommandTabKeyCanonical;
+
+export function resolveCommandInitialTab(subpath?: string): {
+  tab: CommandTabKeyCanonical;
+  relocatedFrom: DuplicateCommandRelocation | null;
+} {
+  if (!subpath) {
+    return { tab: 'cmd_national_overview', relocatedFrom: null };
   }
-  return 'overview';
+  const normalized = subpath.toLowerCase();
+  if (REMOVED_DUPLICATE_COMMAND_RELOCATIONS[normalized]) {
+    return {
+      tab: 'cmd_national_overview',
+      relocatedFrom: REMOVED_DUPLICATE_COMMAND_RELOCATIONS[normalized],
+    };
+  }
+  if (VALID_COMMAND_TABS.has(normalized)) {
+    return { tab: normalized as CommandTabKeyCanonical, relocatedFrom: null };
+  }
+  const domainMatch = COMMAND_DOMAIN_SPECS.find((d) => d.id === normalized);
+  if (domainMatch && VALID_COMMAND_TABS.has(domainMatch.defaultModuleKey)) {
+    return {
+      tab: domainMatch.defaultModuleKey as CommandTabKeyCanonical,
+      relocatedFrom: null,
+    };
+  }
+  return { tab: 'cmd_national_overview', relocatedFrom: null };
+}
+
+export function isCommandModuleAllowed(
+  moduleKey: string,
+  authorizedCommandModules: readonly string[] | undefined,
+): boolean {
+  if (!Array.isArray(authorizedCommandModules) || authorizedCommandModules.length === 0) {
+    return false;
+  }
+  return authorizedCommandModules.includes(moduleKey);
 }

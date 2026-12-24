@@ -282,7 +282,7 @@ test("MED-01: resolveOidcRuntimeConfig fails closed in production when GOVSHIELD
   }
 });
 
-test("MED-06 & MED-08: Console enforces per-request nonce CSP and accurate HttpOnly BFF cookie copy", async () => {
+test("MED-06 & MED-08: Console enforces per-request nonce CSP (including layout.tsx theme-init) and accurate HttpOnly BFF cookie copy", async () => {
   const fs = await import("node:fs");
   const path = await import("node:path");
   const middlewarePath = path.resolve(import.meta.dirname, "../src/middleware.ts");
@@ -290,6 +290,21 @@ test("MED-06 & MED-08: Console enforces per-request nonce CSP and accurate HttpO
   assert.ok(middlewareSrc.includes("script-src 'self' 'nonce-${nonce}' 'strict-dynamic'"));
   assert.ok(middlewareSrc.includes("object-src 'none'"));
   assert.equal(middlewareSrc.includes("script-src 'self' 'unsafe-inline'"), false);
+
+  const layoutPath = path.resolve(import.meta.dirname, "../src/app/layout.tsx");
+  const layoutSrc = fs.readFileSync(layoutPath, "utf8");
+  assert.ok(layoutSrc.includes('export const dynamic = "force-dynamic"'));
+  assert.ok(layoutSrc.includes('get("x-nonce")'));
+  assert.ok(layoutSrc.includes('nonce={nonce}'));
+  assert.ok(layoutSrc.includes('src="/theme-init.js"'));
+
+  const componentsDir = path.resolve(import.meta.dirname, "../src/components");
+  for (const file of fs.readdirSync(componentsDir)) {
+    if (!file.endsWith(".tsx")) continue;
+    const src = fs.readFileSync(path.join(componentsDir, file), "utf8");
+    const badTh = src.match(/<th(\s|>)(?![^>]*scope=)/g);
+    assert.equal(badTh, null, `${file} contains <th> missing scope="col"`);
+  }
 
   assert.ok(CONSOLE_DICTIONARY.en.auth.memoryOnlyNotice.includes("HttpOnly"));
   assert.ok(CONSOLE_DICTIONARY.bn.auth.memoryOnlyNotice.includes("HttpOnly"));
@@ -372,7 +387,7 @@ test("ADR-009 Phase 2C: VerifyMerkleProofRequestSchema, BN/EN merkle dictionary,
   );
   const routeSrc = fs.readFileSync(routePath, "utf8");
   assert.ok(routeSrc.includes("verifyConsoleMutationOrigin(request)"));
-  assert.ok(routeSrc.includes("extractBearerHeader(request)"));
+  assert.ok(routeSrc.includes("requireConsoleBearer(request)"));
   assert.ok(routeSrc.includes("VerifyMerkleProofRequestSchema.safeParse"));
   assert.ok(routeSrc.includes('fetchControlPlane("/api/v1/audit/merkle/verify"'));
   assert.ok(routeSrc.includes("jsonNoStore("));

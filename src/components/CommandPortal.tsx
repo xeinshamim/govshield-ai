@@ -9,13 +9,15 @@ import {
   CheckSquare,
   Cloud,
   CloudOff,
-  Database,
+  Cpu,
   Eye,
   EyeOff,
-  FileCode2,
-  Gauge,
+  FileBarChart2,
+  GitBranch,
+  KeyRound,
   LayoutDashboard,
   Layers,
+  Lock,
   LogIn,
   LogOut,
   Menu,
@@ -24,19 +26,18 @@ import {
   Printer,
   Radio,
   RefreshCw,
-  Scale,
   Search,
   Server,
   Shield,
   ShieldAlert,
-  Sparkles,
   Wallet,
   X,
-  Zap,
 } from 'lucide-react';
-import { auth, authFetch, requireVerifiedAuthUid } from '../lib/firebase';
+import { auth, authFetch, requireVerifiedAuthUid, signOutUser, subscribeCrossTabSessionSync } from '../lib/firebase';
 import {
+  CommandOverviewResponse,
   DEFAULT_PILOT_TENANT_ID,
+  fetchCommandOverview,
   fetchVerifiedSession,
   listAccessibleTenants,
   TenantRecord,
@@ -49,13 +50,29 @@ import {
   COMMAND_PORTAL_MODULES,
   COMMAND_THEME_STORAGE_KEY,
   CommandTabKey,
+  DuplicateCommandRelocation,
+  isCommandModuleAllowed,
   resolveCommandInitialTab,
 } from '../localization/commandPortalCatalog';
-import { ConfirmationDialog, ThemeModeSegmentedControl } from './ui/PlatformPrimitives';
+import {
+  formatRoleLabel,
+  getEarliestAssignmentExpiryMs,
+  PRIMARY_PORTALS,
+  resolveDefaultSectionForAssignment,
+} from '../localization/platformCatalog';
+import type { PortalId } from '../shared/portalAccess';
+import {
+  ConfirmationDialog,
+  PermissionDeniedState,
+  ThemeModeSegmentedControl,
+} from './ui/PlatformPrimitives';
+import { SessionExpiryDialog } from './ui/SecurityDialogs';
 import { GovShieldMark } from './ui/GovShieldMark';
 import { useTheme, type ThemePreference } from '../context/ThemeContext';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useIdleSessionMonitor } from '../hooks/useIdleSessionMonitor';
 import { CommandExecutiveHeader } from './operations/CommandExecutiveHeader';
+import { CommandDomainWorkspace } from './operations/CommandDomainWorkspace';
 import { OverviewView } from './OverviewView';
 import { PhasesView } from './PhasesView';
 import { GatesChecklistView } from './GatesChecklistView';
@@ -63,32 +80,7 @@ const FinanceHiringView = lazy(() =>
   import('./FinanceHiringView').then((m) => ({ default: m.FinanceHiringView })),
 );
 import { RisksView } from './RisksView';
-import { ForensicStudioView } from './ForensicStudioView';
 import { SovereignAuthGate } from './foundation/SovereignAuthGate';
-const PlatformFoundationPanel = lazy(() =>
-  import('./foundation/PlatformFoundationPanel').then((m) => ({ default: m.PlatformFoundationPanel })),
-);
-const NationalAssetRegistryPanel = lazy(() =>
-  import('./registry/NationalAssetRegistryPanel').then((m) => ({ default: m.NationalAssetRegistryPanel })),
-);
-const SocCoreSiemPanel = lazy(() =>
-  import('./siem/SocCoreSiemPanel').then((m) => ({ default: m.SocCoreSiemPanel })),
-);
-const DetectionEngineeringPanel = lazy(() =>
-  import('./detections/DetectionEngineeringPanel').then((m) => ({ default: m.DetectionEngineeringPanel })),
-);
-const ForensicCustodyPanel = lazy(() =>
-  import('./forensics/ForensicCustodyPanel').then((m) => ({ default: m.ForensicCustodyPanel })),
-);
-const ThreatIntelVulnPanel = lazy(() =>
-  import('./intel/ThreatIntelVulnPanel').then((m) => ({ default: m.ThreatIntelVulnPanel })),
-);
-const SoarApprovalsPanel = lazy(() =>
-  import('./soar/SoarApprovalsPanel').then((m) => ({ default: m.SoarApprovalsPanel })),
-);
-const SectorModulesPanel = lazy(() =>
-  import('./sector/SectorModulesPanel').then((m) => ({ default: m.SectorModulesPanel })),
-);
 const SovereignBackupPanel = lazy(() =>
   import('./operations/SovereignBackupPanel').then((m) => ({ default: m.SovereignBackupPanel })),
 );
@@ -113,26 +105,40 @@ interface CommandPortalProps {
 }
 
 const COMMAND_ICONS: Record<TabKey, React.FC<{ className?: string }>> = {
+  cmd_national_overview: Shield,
+  cmd_agency_coordination: Radio,
+  cmd_incident_command: ShieldAlert,
+  cmd_cii_oversight: Cpu,
+  cmd_threat_intel: Bell,
+  cmd_ops_coordination: Activity,
+  cmd_strategic_governance: Lock,
+  cmd_platform_sre: Server,
+  cmd_privileged_approvals: KeyRound,
+  cmd_national_reporting: FileBarChart2,
   overview: LayoutDashboard,
-  soar_approvals: Zap,
+  comms: Radio,
   risks: ShieldAlert,
+  roadmap: GitBranch,
+  phases: Layers,
   gates: CheckSquare,
   finance: Wallet,
   backup: Archive,
   logs: Activity,
   finops: Banknote,
-  comms: Radio,
-  roadmap: LayoutDashboard,
-  phases: Layers,
-  forensics: Sparkles,
-  foundation: Shield,
-  registry: Database,
-  siem: Server,
-  detections: FileCode2,
-  forensic_custody: Scale,
-  intel_vuln: Radio,
-  sector_modules: Gauge,
 };
+
+const COMMAND_DOMAIN_WORKSPACE_TABS = new Set<TabKey>([
+  'cmd_national_overview',
+  'cmd_agency_coordination',
+  'cmd_incident_command',
+  'cmd_cii_oversight',
+  'cmd_threat_intel',
+  'cmd_ops_coordination',
+  'cmd_strategic_governance',
+  'cmd_platform_sre',
+  'cmd_privileged_approvals',
+  'cmd_national_reporting',
+]);
 
 function readSystemCommandTheme(): 'dark' | 'light' {
   try {
@@ -173,16 +179,32 @@ const CommandShell: React.FC<CommandPortalProps> = ({
   } = useWorkspace();
 
   const bn = language === 'bn';
-  const [activeTab, setActiveTab] = useState<TabKey>(() =>
-    resolveCommandInitialTab(initialSubpath),
+  const initialResolution = useMemo(
+    () => resolveCommandInitialTab(initialSubpath),
+    [initialSubpath],
+  );
+  const [activeTab, setActiveTab] = useState<TabKey>(initialResolution.tab);
+  const [relocatedNotice, setRelocatedNotice] = useState<DuplicateCommandRelocation | null>(
+    initialResolution.relocatedFrom,
   );
   const [activePhaseId, setActivePhaseId] = useState<string>('P0');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moduleFilter, setModuleFilter] = useState('');
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
+  const [sessionRevokedModalOpen, setSessionRevokedModalOpen] = useState(false);
   const [privacyMode, setPrivacyMode] = useState(false);
   const mobileDrawerRef = useFocusTrap<HTMLElement>(mobileMenuOpen, () => setMobileMenuOpen(false));
+
+  const handleCommandIdleTimeout = useCallback(async () => {
+    await signOutUser({ reason: 'Z4 Command session timed out due to inactivity' });
+  }, []);
+
+  const { expiringOpen: commandIdleExpiring, dismissExpiring: dismissCommandIdleExpiring } =
+    useIdleSessionMonitor({
+      enabled: Boolean(user && user.emailVerified),
+      onTimeout: handleCommandIdleTimeout,
+    });
 
   useEffect(() => {
     document.documentElement.dataset.privacyMode = privacyMode ? 'true' : 'false';
@@ -192,7 +214,6 @@ const CommandShell: React.FC<CommandPortalProps> = ({
   }, [privacyMode]);
 
   const { setPreference: syncGlobalThemePreference } = useTheme();
-  // Command Portal preserves its own dedicated persisted theme preference (Light / Dark / System)
   const [commandThemePref, setCommandThemePref] = useState<ThemePreference>(readCommandTheme);
   const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>(readSystemCommandTheme);
   const commandTheme: 'dark' | 'light' =
@@ -216,7 +237,8 @@ const CommandShell: React.FC<CommandPortalProps> = ({
     [onReturnToWebsite],
   );
 
-  // Server-verified Z4 session, accessible agencies, and real executive summary telemetry
+  // Server-verified Z4 session, assigned portals, accessible agencies, and real telemetry
+  const [sessionVerifying, setSessionVerifying] = useState(false);
   const [verifiedSession, setVerifiedSession] = useState<VerifiedSessionResponse | null>(null);
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [tenants, setTenants] = useState<TenantRecord[]>([]);
@@ -225,6 +247,9 @@ const CommandShell: React.FC<CommandPortalProps> = ({
   const [executiveSummary, setExecutiveSummary] = useState<ExecutivePlatformSummary | null>(null);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
+  const [commandOverview, setCommandOverview] = useState<CommandOverviewResponse | null>(null);
+  const [overviewLoading, setOverviewLoading] = useState(false);
+  const [overviewError, setOverviewError] = useState<string | null>(null);
 
   const [sseState, setSseState] = useState<{
     status: 'idle' | 'live' | 'offline';
@@ -241,10 +266,9 @@ const CommandShell: React.FC<CommandPortalProps> = ({
   const authEpochRef = useRef(0);
 
   useEffect(() => {
-    if (initialSubpath) {
-      setActiveTab(resolveCommandInitialTab(initialSubpath));
-    }
-  }, [initialSubpath]);
+    setActiveTab(initialResolution.tab);
+    setRelocatedNotice(initialResolution.relocatedFrom);
+  }, [initialResolution]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -304,31 +328,36 @@ const CommandShell: React.FC<CommandPortalProps> = ({
     }
   }, []);
 
-  // Verify Z4 session server-side via /api/v1/me whenever Firebase user changes
+  // Verify Z4 session & portal assignments server-side via /api/v1/me
   useEffect(() => {
     let active = true;
     const epoch = ++authEpochRef.current;
 
     if (!user || !user.emailVerified) {
+      setSessionVerifying(false);
       setVerifiedSession(null);
       setSessionError(null);
       setTenants([]);
       setSelectedTenantId('');
       setExecutiveSummary(null);
+      setCommandOverview(null);
       return;
     }
 
+    setSessionVerifying(true);
     void fetchVerifiedSession()
       .then((sess) => {
         if (!active || epoch !== authEpochRef.current) return;
         setVerifiedSession(sess);
         setSessionError(null);
+        setSessionVerifying(false);
         void loadTenants(Boolean(sess.identity.isPlatformAdmin), epoch);
       })
       .catch((err) => {
         if (!active || epoch !== authEpochRef.current) return;
         setVerifiedSession(null);
         setSessionError(err instanceof Error ? err.message : 'Session verification failed');
+        setSessionVerifying(false);
       });
 
     return () => {
@@ -336,9 +365,115 @@ const CommandShell: React.FC<CommandPortalProps> = ({
     };
   }, [user, loadTenants]);
 
-  // Real backend health + SSE snapshot probe
+  const refreshSessionIdentity = useCallback(async (silent = false) => {
+    if (!auth.currentUser?.uid) return;
+    const epoch = authEpochRef.current;
+    if (!silent) setSessionVerifying(true);
+    try {
+      const sess = await fetchVerifiedSession();
+      if (epoch !== authEpochRef.current || !auth.currentUser?.uid) return;
+      setVerifiedSession(sess);
+      setSessionError(null);
+      setSessionVerifying(false);
+      void loadTenants(Boolean(sess.identity.isPlatformAdmin), epoch);
+    } catch (err) {
+      if (epoch !== authEpochRef.current) return;
+      setVerifiedSession(null);
+      setSessionError(err instanceof Error ? err.message : 'Session verification failed');
+      setSessionVerifying(false);
+    }
+  }, [loadTenants]);
+
   useEffect(() => {
-    if (!user) return;
+    const onSessionRevoked = () => {
+      authEpochRef.current += 1;
+      setSessionVerifying(false);
+      setVerifiedSession(null);
+      setTenants([]);
+      setSelectedTenantId('');
+      setExecutiveSummary(null);
+      setCommandOverview(null);
+      setSessionRevokedModalOpen(true);
+      setSessionError('Your operator session was revoked on the server. Please sign in again.');
+    };
+    const onAuthzRevoked = () => {
+      void refreshSessionIdentity(true);
+    };
+    const onFocus = () => {
+      if (auth.currentUser?.emailVerified) void refreshSessionIdentity(true);
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && auth.currentUser?.emailVerified) {
+        void refreshSessionIdentity(true);
+      }
+    };
+    window.addEventListener('govshield:session-revoked', onSessionRevoked);
+    window.addEventListener('govshield:authorization-revoked', onAuthzRevoked);
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    const unsubscribeCrossTab = subscribeCrossTabSessionSync((ev) => {
+      if (ev.type === 'revoked') {
+        onSessionRevoked();
+      } else {
+        authEpochRef.current += 1;
+        setVerifiedSession(null);
+        setTenants([]);
+        setSelectedTenantId('');
+      }
+    });
+    return () => {
+      window.removeEventListener('govshield:session-revoked', onSessionRevoked);
+      window.removeEventListener('govshield:authorization-revoked', onAuthzRevoked);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+      unsubscribeCrossTab();
+    };
+  }, [refreshSessionIdentity]);
+
+  useEffect(() => {
+    const earliest = getEarliestAssignmentExpiryMs(verifiedSession?.navigation?.assignments);
+    if (!earliest) return;
+    const delayMs = Math.max(500, Math.min(earliest - Date.now() + 250, 2_147_000_000));
+    const timer = window.setTimeout(() => {
+      void refreshSessionIdentity(true);
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [verifiedSession?.navigation?.assignments, refreshSessionIdentity]);
+
+  const assignedPortals: PortalId[] = useMemo(
+    () => verifiedSession?.navigation?.assignedPortals ?? [],
+    [verifiedSession],
+  );
+  const authorizedModulesMap = useMemo(
+    () => verifiedSession?.navigation?.authorizedModules ?? {},
+    [verifiedSession],
+  );
+  const hasCommandPortal = useMemo(
+    () => assignedPortals.includes('command'),
+    [assignedPortals],
+  );
+  const authorizedCommandModules = useMemo(
+    () => authorizedModulesMap.command ?? [],
+    [authorizedModulesMap],
+  );
+
+  // When landing on /command with no explicit tab, choose the first authorized Command domain tab
+  useEffect(() => {
+    if (!initialSubpath && hasCommandPortal && authorizedCommandModules.length > 0) {
+      if (!isCommandModuleAllowed(activeTab, authorizedCommandModules)) {
+        const firstAuthorized = COMMAND_PORTAL_MODULES.find((m) =>
+          authorizedCommandModules.includes(m.key),
+        );
+        if (firstAuthorized) {
+          setActiveTab(firstAuthorized.key);
+        }
+      }
+    }
+  }, [initialSubpath, hasCommandPortal, authorizedCommandModules, activeTab]);
+
+  // Real backend health + SSE snapshot probe (gated on Command Portal assignment)
+  useEffect(() => {
+    if (!user || !hasCommandPortal) return;
     let active = true;
     const pollHealthAndSse = async () => {
       try {
@@ -386,10 +521,10 @@ const CommandShell: React.FC<CommandPortalProps> = ({
       active = false;
       window.clearInterval(timer);
     };
-  }, [user]);
+  }, [user, hasCommandPortal]);
 
   const refreshSummary = useCallback(async () => {
-    if (!user || !selectedTenantId) {
+    if (!user || !hasCommandPortal || !selectedTenantId) {
       setExecutiveSummary(null);
       setSummaryError(null);
       return;
@@ -405,11 +540,31 @@ const CommandShell: React.FC<CommandPortalProps> = ({
     } finally {
       setSummaryLoading(false);
     }
-  }, [user, selectedTenantId]);
+  }, [user, hasCommandPortal, selectedTenantId]);
+
+  const refreshOverview = useCallback(async () => {
+    if (!user || !hasCommandPortal) {
+      setCommandOverview(null);
+      setOverviewError(null);
+      return;
+    }
+    setOverviewLoading(true);
+    setOverviewError(null);
+    try {
+      const data = await fetchCommandOverview(selectedTenantId || undefined);
+      setCommandOverview(data);
+    } catch (err) {
+      setCommandOverview(null);
+      setOverviewError(err instanceof Error ? err.message : 'Command overview unavailable');
+    } finally {
+      setOverviewLoading(false);
+    }
+  }, [user, hasCommandPortal, selectedTenantId]);
 
   useEffect(() => {
     void refreshSummary();
-  }, [refreshSummary]);
+    void refreshOverview();
+  }, [refreshSummary, refreshOverview]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -426,6 +581,11 @@ const CommandShell: React.FC<CommandPortalProps> = ({
     [activeTab],
   );
 
+  const activeTabAuthorized = useMemo(
+    () => hasCommandPortal && isCommandModuleAllowed(activeTab, authorizedCommandModules),
+    [hasCommandPortal, activeTab, authorizedCommandModules],
+  );
+
   const activeTenantRecord = useMemo(
     () => tenants.find((t) => t.tenantId === selectedTenantId) || null,
     [tenants, selectedTenantId],
@@ -438,13 +598,28 @@ const CommandShell: React.FC<CommandPortalProps> = ({
     : selectedTenantId || (bn ? 'কোনো সংস্থা নির্বাচিত নয়' : 'No Agency Selected');
 
   const isPlatformAdmin = Boolean(verifiedSession?.identity.isPlatformAdmin);
+  const currentRole =
+    verifiedSession?.identity.roles[0] ||
+    (isPlatformAdmin ? 'PLATFORM_SUPER_ADMIN' : 'UNASSIGNED');
+
+  const visibleConsolePortals = useMemo(
+    () => PRIMARY_PORTALS.filter((p) => assignedPortals.includes(p.id)),
+    [assignedPortals],
+  );
+
+  const defaultConsolePath = useMemo(() => {
+    const sec = resolveDefaultSectionForAssignment(assignedPortals, authorizedModulesMap);
+    return sec ? `/console/${sec}` : null;
+  }, [assignedPortals, authorizedModulesMap]);
 
   const filteredGroups = useMemo(() => {
+    if (!hasCommandPortal) return [];
     const q = moduleFilter.trim().toLowerCase();
     return COMMAND_NAV_GROUPS.map((group) => ({
       group,
       items: COMMAND_PORTAL_MODULES.filter((item) => {
         if (item.groupId !== group.id) return false;
+        if (!isCommandModuleAllowed(item.key, authorizedCommandModules)) return false;
         if (!q) return true;
         return (
           item.labelEn.toLowerCase().includes(q) ||
@@ -456,29 +631,122 @@ const CommandShell: React.FC<CommandPortalProps> = ({
         );
       }),
     })).filter((g) => g.items.length > 0);
-  }, [moduleFilter]);
+  }, [hasCommandPortal, authorizedCommandModules, moduleFilter]);
 
   const handleSelectPhaseFromGantt = (phaseId: string) => {
     setActivePhaseId(phaseId);
-    setActiveTab('phases');
+    handleNavClick('phases');
   };
 
   const handleNavClick = (key: TabKey) => {
+    if (!isCommandModuleAllowed(key, authorizedCommandModules)) {
+      return;
+    }
     setActiveTab(key);
+    setRelocatedNotice(null);
     setMobileMenuOpen(false);
+    if (typeof window !== 'undefined') {
+      const targetPath = `/command/${encodeURIComponent(key)}`;
+      if (window.location.pathname !== targetPath) {
+        window.history.replaceState(null, '', targetPath);
+      }
+    }
   };
 
   if (!authReady || !user) {
     return (
       <SovereignAuthGate
-        portalNameBn="এক্সিকিউশন ও গভর্নেন্স কমান্ড পোর্টাল (Z4)"
-        portalNameEn="Execution & Governance Command Portal (Z4)"
+        portalNameBn="জাতীয় সাইবার কমান্ড পোর্টাল (Z4)"
+        portalNameEn="National Cyber Command Portal (Z4)"
         trustZone="Z4-Privileged-Management"
         locale={language}
         onToggleLocale={() => setLanguage(language === 'bn' ? 'en' : 'bn')}
         onReturnToWebsite={() => onReturnToWebsite(`/${language}`)}
         authReady={authReady}
       />
+    );
+  }
+
+  // Fail-closed minimal loading shell: never expose Command Portal chrome while session/assignments resolve
+  if (sessionVerifying) {
+    return (
+      <div className="min-h-dvh bg-[var(--gs-bg-canvas)] text-[var(--gs-text-primary)] flex items-center justify-center p-6">
+        <div className="max-w-sm w-full rounded-xl border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] p-6 text-center space-y-3">
+          <GovShieldMark size={32} className="mx-auto" />
+          <div className="text-sm font-semibold">
+            {bn ? 'কমান্ড পোর্টাল বরাদ্দ যাচাই হচ্ছে...' : 'Verifying Portal Assignment'}
+          </div>
+          <p className="text-xs text-[var(--gs-text-secondary)]">
+            {bn
+              ? 'কমান্ড পোর্টাল খোলার পূর্বে সার্ভার থেকে আপনার প্রবেশাধিকার যাচাই করা হচ্ছে।'
+              : 'Authoritative backend permissions are being verified before loading this workspace.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Fail-closed minimal access-denied shell when Command Portal is not assigned or expired/revoked
+  if (!verifiedSession || !hasCommandPortal) {
+    return (
+      <div className="min-h-dvh bg-[var(--gs-bg-canvas)] text-[var(--gs-text-primary)] flex items-center justify-center p-6">
+        <div className="max-w-2xl w-full space-y-4">
+          <PermissionDeniedState
+            bn={bn}
+            title={
+              sessionError
+                ? bn
+                  ? 'সেশন যাচাই ব্যর্থ হয়েছে'
+                  : 'Unable to Verify Access'
+                : bn
+                  ? 'কমান্ড পোর্টালে প্রবেশাধিকার নির্ধারিত নেই'
+                  : 'Command Portal Access Not Assigned'
+            }
+            description={
+              sessionError
+                ? sessionError
+                : bn
+                  ? 'কমান্ড পোর্টাল একটি পৃথকভাবে বরাদ্দকৃত পোর্টাল। আপনার অ্যাকাউন্টে বর্তমানে সক্রিয় কমান্ড পোর্টাল অ্যাসাইনমেন্ট নেই।'
+                  : 'Command Portal requires an explicit, active portal assignment. Your verified account does not currently have access.'
+            }
+            currentRole={verifiedSession ? formatRoleLabel(currentRole, bn) : undefined}
+            requiredRoles={[]}
+            onReturn={
+              defaultConsolePath
+                ? () => onReturnToWebsite(defaultConsolePath)
+                : () => onReturnToWebsite(`/${language}`)
+            }
+            returnLabel={
+              defaultConsolePath
+                ? bn
+                  ? 'অনুমোদিত পোর্টালে ফিরুন'
+                  : 'Return to Authorized Portal'
+                : bn
+                  ? 'পাবলিক সাইটে ফিরুন'
+                  : 'Return to Public Site'
+            }
+            onRefresh={() => void refreshSessionIdentity(false)}
+          />
+          <div className="flex items-center justify-center gap-4 text-xs">
+            {defaultConsolePath && (
+              <button
+                type="button"
+                onClick={() => onReturnToWebsite(`/${language}`)}
+                className="text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] underline cursor-pointer"
+              >
+                {bn ? 'পাবলিক সাইটে ফিরুন' : 'Return to Public Site'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void signOutUser()}
+              className="text-red-600 dark:text-red-400 hover:underline cursor-pointer"
+            >
+              {bn ? 'সাইন আউট করুন' : 'Sign Out'}
+            </button>
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -545,7 +813,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
       ))}
       {filteredGroups.length === 0 && !isCollapsedRail && (
         <div className="p-4 text-center text-xs text-[var(--gs-text-muted)]">
-          {bn ? 'কোনো কমান্ড মডিউল পাওয়া যায়নি' : 'No command modules match search'}
+          {bn ? 'কোনো অনুমোদিত কমান্ড ডোমেইন নেই' : 'No authorized command domains'}
         </div>
       )}
     </div>
@@ -626,8 +894,8 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                 type="text"
                 value={moduleFilter}
                 onChange={(e) => setModuleFilter(e.target.value)}
-                aria-label={bn ? '১৯টি কমান্ড মডিউল খুঁজুন' : 'Filter 19 command modules'}
-                placeholder={bn ? '১৯টি কমান্ড মডিউল খুঁজুন...' : 'Filter 19 command modules...'}
+                aria-label={bn ? 'কমান্ড ডোমেইন খুঁজুন' : 'Filter command domains'}
+                placeholder={bn ? 'কমান্ড ডোমেইন খুঁজুন...' : 'Filter command domains...'}
                 className="w-full min-h-[34px] rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] pl-8 pr-7 py-1 text-xs text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:border-emerald-500 focus:outline-none"
               />
               {moduleFilter && (
@@ -744,21 +1012,24 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{bn ? 'কর্পোরেট ওয়েবসাইট' : 'Corporate Website'}</span>
               </button>
-              <a
-                href="/console"
-                onClick={(e) => handlePortalLinkClick(e, '/console')}
-                className="w-full min-h-[44px] flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] text-[var(--gs-text-primary)]"
-              >
-                <Shield className="w-3.5 h-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-                <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
-              </a>
+              {defaultConsolePath && (
+                <a
+                  href={defaultConsolePath}
+                  onClick={(e) => handlePortalLinkClick(e, defaultConsolePath)}
+                  className="w-full min-h-[44px] flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-md bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] text-[var(--gs-text-primary)]"
+                >
+                  <Shield className="w-3.5 h-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                  <span>{bn ? 'নির্ধারিত কনসোল পোর্টাল' : 'Assigned Console Portal'}</span>
+                </a>
+              )}
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-[var(--gs-text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
+                  aria-label={bn ? 'কমান্ড ডোমেইন খুঁজুন' : 'Filter command domains'}
                   value={moduleFilter}
                   onChange={(e) => setModuleFilter(e.target.value)}
-                  placeholder={bn ? 'কমান্ড মডিউল খুঁজুন...' : 'Filter command modules...'}
+                  placeholder={bn ? 'কমান্ড ডোমেইন খুঁজুন...' : 'Filter command domains...'}
                   className="w-full min-h-[44px] rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] pl-8 pr-7 py-2 text-base sm:text-xs text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:border-emerald-500 focus:outline-none"
                 />
               </div>
@@ -812,34 +1083,36 @@ const CommandShell: React.FC<CommandPortalProps> = ({
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Agency / Tenant Context Selector */}
-            <div className="hidden lg:flex items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs">
-              <select
-                aria-label={bn ? 'সক্রিয় সংস্থা নির্বাচন করুন' : 'Select active agency'}
-                value={selectedTenantId}
-                onChange={(e) => setSelectedTenantId(e.target.value)}
-                className="bg-transparent text-xs font-medium text-[var(--gs-text-primary)] focus:outline-none max-w-[160px]"
-              >
-                {tenants.length === 0 ? (
-                  <option value="">{bn ? 'সংস্থা নেই' : 'No Agencies'}</option>
-                ) : (
-                  tenants.map((t) => (
-                    <option key={t.tenantId} value={t.tenantId}>
-                      {bn && t.nameBn ? t.nameBn : t.nameEn || t.tenantId}
-                    </option>
-                  ))
-                )}
-              </select>
-              <button
-                type="button"
-                onClick={() => void loadTenants(isPlatformAdmin)}
-                aria-label={bn ? 'সংস্থা তালিকা রিফ্রেশ করুন' : 'Refresh agencies'}
-                className="p-0.5 text-[var(--gs-text-muted)] hover:text-emerald-500 cursor-pointer"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${loadingTenants ? 'animate-spin' : ''}`} />
-              </button>
-            </div>
+            {hasCommandPortal && (
+              <div className="hidden lg:flex items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-xs">
+                <select
+                  aria-label={bn ? 'সক্রিয় সংস্থা নির্বাচন করুন' : 'Select active agency'}
+                  value={selectedTenantId}
+                  onChange={(e) => setSelectedTenantId(e.target.value)}
+                  className="bg-transparent text-xs font-medium text-[var(--gs-text-primary)] focus:outline-none max-w-[160px]"
+                >
+                  {tenants.length === 0 ? (
+                    <option value="">{bn ? 'সংস্থা নেই' : 'No Agencies'}</option>
+                  ) : (
+                    tenants.map((t) => (
+                      <option key={t.tenantId} value={t.tenantId}>
+                        {bn && t.nameBn ? t.nameBn : t.nameEn || t.tenantId}
+                      </option>
+                    ))
+                  )}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void loadTenants(isPlatformAdmin)}
+                  aria-label={bn ? 'সংস্থা তালিকা রিফ্রেশ করুন' : 'Refresh agencies'}
+                  className="p-0.5 text-[var(--gs-text-muted)] hover:text-emerald-500 cursor-pointer"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loadingTenants ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
+            )}
 
-            {/* 1. Privacy Mode (Blur PII) */}
+            {/* 1. Privacy Mode */}
             <button
               type="button"
               onClick={() => setPrivacyMode((prev) => !prev)}
@@ -863,14 +1136,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               {privacyMode ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
             </button>
 
-            {/* 2. Environment Pill (Track B Guardrail + Live Backend Health & SSE Status) */}
-            <span
-              className="hidden 2xl:inline-flex min-h-[34px] items-center px-2 py-1 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] font-mono text-[10px] font-medium tracking-wider text-[var(--gs-text-muted)] whitespace-nowrap shrink-0"
-              title={bn ? 'ট্র্যাক বি ডেভেলপমেন্ট ও স্যান্ডবক্স হাব' : 'Track B Development & Sandbox Hub'}
-            >
-              SANDBOX / DEV HUB
-            </span>
-
+            {/* Live Backend Health & SSE Indicator */}
             <div
               className="hidden xl:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-[11px] font-mono text-[var(--gs-text-secondary)] whitespace-nowrap shrink-0"
               title={
@@ -911,7 +1177,6 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
 
-            {/* 3. Unified 3-State Theme Switcher (Desktop/Tablet header; moved into drawer on <sm) */}
             <div className="hidden sm:inline-flex shrink-0">
               <ThemeModeSegmentedControl
                 value={commandThemePref}
@@ -921,7 +1186,6 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               />
             </div>
 
-            {/* 4. Bilingual Language Selector (বাংলা / EN) */}
             <div
               role="group"
               aria-label={bn ? 'ভাষা পরিবর্তন করুন' : 'Switch language'}
@@ -931,7 +1195,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                 type="button"
                 onClick={() => setLanguage('bn')}
                 aria-pressed={language === 'bn'}
-                className={`px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
                   language === 'bn'
                     ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                     : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)]'
@@ -943,7 +1207,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                 type="button"
                 onClick={() => setLanguage('en')}
                 aria-pressed={language === 'en'}
-                className={`px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
                   language === 'en'
                     ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                     : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)]'
@@ -953,7 +1217,6 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               </button>
             </div>
 
-            {/* Secondary Cross-Portal Links */}
             <button
               type="button"
               onClick={() => onReturnToWebsite(`/${language}`)}
@@ -972,189 +1235,242 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               <span>{bn ? 'ম্যানুয়াল' : 'Manual'}</span>
             </a>
 
-            {/* 5. Primary Sovereign Emerald CTA — Enterprise SOC Console */}
-            <a
-              href="/console"
-              onClick={(e) => handlePortalLinkClick(e, '/console')}
-              className="hidden sm:inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
-            >
-              <Shield className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{bn ? 'এসওসি কনসোল' : 'SOC Console'}</span>
-            </a>
+            {/* Primary Assigned Portal Switch Link (only rendered if user has another portal assigned) */}
+            {defaultConsolePath && (
+              <a
+                href={defaultConsolePath}
+                onClick={(e) => handlePortalLinkClick(e, defaultConsolePath)}
+                className="hidden sm:inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] px-3 py-1 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+              >
+                <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{bn ? 'কনসোল পোর্টাল' : 'Console Portal'}</span>
+              </a>
+            )}
           </div>
         </header>
 
-        {/* Cross-Application Boundary Bar — Links to Separate Portals Without Merging Shells */}
-        <nav
-          aria-label={bn ? 'পৃথক GovShield অ্যাপ্লিকেশনসমূহ' : 'Separate GovShield Applications'}
-          className="border-b border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-3 sm:px-6 py-2 flex items-center justify-between gap-2 overflow-x-auto text-xs"
-        >
-          <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[11px] font-mono text-[var(--gs-text-muted)] mr-1 whitespace-nowrap">
-              {bn ? 'Z4 দ্রুত অ্যাক্সেস:' : 'Z4 Quick Views:'}
-            </span>
-            {(
-              [
-                { key: 'overview' as TabKey, en: 'Executive Overview', bn: 'এক্সিকিউটিভ ওভারভিউ' },
-                { key: 'soar_approvals' as TabKey, en: 'Approval Center', bn: 'অনুমোদন কেন্দ্র' },
-                { key: 'risks' as TabKey, en: 'Risk Register', bn: 'ঝুঁকি রেজিস্টার' },
-                { key: 'backup' as TabKey, en: 'Backup & DR', bn: 'ব্যাকআপ ও DR' },
-                { key: 'logs' as TabKey, en: 'WORM Audit', bn: 'WORM অডিট' },
-              ] as const
-            ).map((item) => {
-              const active = activeTab === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => handleNavClick(item.key)}
-                  className={`relative px-2.5 py-1 rounded-md font-medium whitespace-nowrap transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
-                      : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)]'
-                  }`}
-                >
-                  {bn ? item.bn : item.en}
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-2 right-2 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+        {/* Z4 Command Quick Bar + Strictly Assigned Cross-Portal Switcher */}
+        {hasCommandPortal && (
+          <nav
+            aria-label={bn ? 'কমান্ড পোর্টাল দ্রুত নেভিগেশন' : 'Command Portal Quick Navigation'}
+            className="border-b border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-3 sm:px-6 py-2 flex items-center justify-between gap-2 overflow-x-auto text-xs"
+          >
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="text-[11px] font-mono text-[var(--gs-text-muted)] mr-1 whitespace-nowrap">
+                {bn ? 'Z4 ডোমেইন:' : 'Z4 Domains:'}
+              </span>
+              {(
+                [
+                  { key: 'cmd_national_overview' as TabKey, en: 'Command Overview', bn: 'কমান্ড ওভারভিউ' },
+                  { key: 'cmd_privileged_approvals' as TabKey, en: 'Portal & Approvals', bn: 'পোর্টাল ও অনুমোদন' },
+                  { key: 'risks' as TabKey, en: 'Risk Register', bn: 'ঝুঁকি রেজিস্টার' },
+                  { key: 'backup' as TabKey, en: 'Backup & DR', bn: 'ব্যাকআপ ও DR' },
+                  { key: 'logs' as TabKey, en: 'WORM Audit', bn: 'WORM অডিট' },
+                ] as const
+              )
+                .filter((item) => isCommandModuleAllowed(item.key, authorizedCommandModules))
+                .map((item) => {
+                  const active = activeTab === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => handleNavClick(item.key)}
+                      className={`relative px-2.5 py-1 rounded-md font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
+                          : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)]'
+                      }`}
+                    >
+                      {bn ? item.bn : item.en}
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-2 right-2 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+            </div>
 
-          <div className="hidden xl:flex items-center gap-2 text-[11px] text-[var(--gs-text-muted)] shrink-0">
-            <span>{bn ? 'অন্যান্য পোর্টাল:' : 'Separate Portals:'}</span>
-            <a
-              href="/console/soc"
-              onClick={(e) => handlePortalLinkClick(e, '/console/soc')}
-              className="hover:text-[var(--accent-primary)] whitespace-nowrap"
-            >
-              {bn ? 'SOC কনসোল' : 'SOC Console'}
-            </a>
-            <span aria-hidden="true">·</span>
-            <a
-              href="/console/forensics"
-              onClick={(e) => handlePortalLinkClick(e, '/console/forensics')}
-              className="hover:text-[var(--accent-primary)] whitespace-nowrap"
-            >
-              {bn ? 'ফরেনসিক স্টুডিও' : 'Forensic Studio'}
-            </a>
-            <span aria-hidden="true">·</span>
-            <a
-              href="/console/rules"
-              onClick={(e) => handlePortalLinkClick(e, '/console/rules')}
-              className="hover:text-[var(--accent-primary)] whitespace-nowrap"
-            >
-              {bn ? 'রুল বিল্ডার' : 'Rule Builder'}
-            </a>
-            <span aria-hidden="true">·</span>
-            <a
-              href="/console/executive"
-              onClick={(e) => handlePortalLinkClick(e, '/console/executive')}
-              className="hover:text-[var(--accent-primary)] whitespace-nowrap"
-            >
-              {bn ? 'এক্সিকিউটিভ CISO' : 'Executive CISO'}
-            </a>
-          </div>
-        </nav>
+            {visibleConsolePortals.length > 0 && (
+              <div className="hidden xl:flex items-center gap-2 text-[11px] text-[var(--gs-text-muted)] shrink-0">
+                <span>{bn ? 'নির্ধারিত পোর্টাল:' : 'Assigned Portals:'}</span>
+                {visibleConsolePortals.map((portal, idx) => (
+                  <React.Fragment key={portal.id}>
+                    {idx > 0 && <span aria-hidden="true">·</span>}
+                    <a
+                      href={`/console/${portal.id}`}
+                      onClick={(e) => handlePortalLinkClick(e, `/console/${portal.id}`)}
+                      className="hover:text-[var(--accent-primary)] whitespace-nowrap"
+                    >
+                      {bn ? portal.shortBn : portal.shortEn}
+                    </a>
+                  </React.Fragment>
+                ))}
+              </div>
+            )}
+          </nav>
+        )}
 
         <main
           id="command-main"
           tabIndex={-1}
           className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5"
         >
-          {/* Mobile / Tablet Agency Selector */}
-          <div className="flex lg:hidden items-center justify-between gap-2 rounded-lg border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-3 py-2 text-xs">
-            <label htmlFor="command-mobile-tenant" className="font-mono text-[var(--gs-text-muted)]">
-              {bn ? 'সংস্থা:' : 'AGENCY:'}
-            </label>
-            <select
-              id="command-mobile-tenant"
-              value={selectedTenantId}
-              onChange={(e) => setSelectedTenantId(e.target.value)}
-              className="flex-1 bg-transparent font-medium text-[var(--gs-text-primary)] focus:outline-none min-h-[34px]"
-            >
-              {tenants.length === 0 ? (
-                <option value="">{bn ? 'সংস্থা নেই' : 'No Agencies'}</option>
-              ) : (
-                tenants.map((t) => (
-                  <option key={t.tenantId} value={t.tenantId}>
-                    {bn && t.nameBn ? t.nameBn : t.nameEn || t.tenantId}
-                  </option>
-                ))
-              )}
-            </select>
-            <button
-              type="button"
-              onClick={() => void loadTenants(isPlatformAdmin)}
-              aria-label={bn ? 'সংস্থা রিফ্রেশ করুন' : 'Refresh agencies'}
-              className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center text-[var(--gs-text-muted)] hover:text-emerald-500 cursor-pointer"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loadingTenants ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
+          <>
+              {/* Mobile / Tablet Agency Selector */}
+              <div className="flex lg:hidden items-center justify-between gap-2 rounded-lg border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-3 py-2 text-xs">
+                <label htmlFor="command-mobile-tenant" className="font-mono text-[var(--gs-text-muted)]">
+                  {bn ? 'সংস্থা:' : 'AGENCY:'}
+                </label>
+                <select
+                  id="command-mobile-tenant"
+                  value={selectedTenantId}
+                  onChange={(e) => setSelectedTenantId(e.target.value)}
+                  className="flex-1 bg-transparent font-medium text-[var(--gs-text-primary)] focus:outline-none min-h-[34px]"
+                >
+                  {tenants.length === 0 ? (
+                    <option value="">{bn ? 'সংস্থা নেই' : 'No Agencies'}</option>
+                  ) : (
+                    tenants.map((t) => (
+                      <option key={t.tenantId} value={t.tenantId}>
+                        {bn && t.nameBn ? t.nameBn : t.nameEn || t.tenantId}
+                      </option>
+                    ))
+                  )}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void loadTenants(isPlatformAdmin)}
+                  aria-label={bn ? 'সংস্থা রিফ্রেশ করুন' : 'Refresh agencies'}
+                  className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center text-[var(--gs-text-muted)] hover:text-emerald-500 cursor-pointer"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${loadingTenants ? 'animate-spin' : ''}`} />
+                </button>
+              </div>
 
-          {/* Dedicated Z4 Privileged Executive Header & Real KPIs */}
-          <CommandExecutiveHeader
-            activeModule={activeModule}
-            bn={bn}
-            verifiedSession={verifiedSession}
-            sessionError={sessionError}
-            tenantId={selectedTenantId}
-            tenantName={activeTenantName}
-            summary={executiveSummary}
-            summaryLoading={summaryLoading}
-            summaryError={summaryError}
-            onRefreshSummary={() => void refreshSummary()}
-            onOpenApprovals={() => handleNavClick('soar_approvals')}
-            onOpenAuditLogs={() => handleNavClick('logs')}
-          />
-
-          {/* Active Command Portal Module Viewport (All 19 Existing Modules Preserved Intact) */}
-          <div className="gs-module-viewport">
-            <Suspense
-              fallback={
-                <div className="p-8 text-xs font-mono text-[var(--gs-text-secondary)]">
-                  Loading workspace module...
+              {relocatedNotice && (
+                <div className="rounded-lg border border-sky-500/40 bg-sky-500/10 px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-3">
+                  <span>
+                    {assignedPortals.includes(relocatedNotice.authoritativePortal)
+                      ? bn
+                        ? `‘${relocatedNotice.legacyTab}’ মডিউলটি কমান্ড পোর্টাল থেকে তার অনুমোদিত পোর্টালে স্থানান্তরিত হয়েছে: ${relocatedNotice.labelBn}`
+                        : `Module '${relocatedNotice.legacyTab}' now has a single authoritative owner: ${relocatedNotice.labelEn}.`
+                      : bn
+                        ? `‘${relocatedNotice.legacyTab}’ মডিউলটি আর কমান্ড পোর্টালে অন্তর্ভুক্ত নয়; এটি এর অনুমোদিত অপারেশনাল পোর্টালে স্থানান্তরিত হয়েছে।`
+                        : `Legacy module '${relocatedNotice.legacyTab}' has been relocated out of Command Portal to its authoritative operational portal. Explicit assignment is required to access it.`}
+                  </span>
+                  {assignedPortals.includes(relocatedNotice.authoritativePortal) && (
+                    <a
+                      href={relocatedNotice.consoleSubpath}
+                      onClick={(e) => handlePortalLinkClick(e, relocatedNotice.consoleSubpath)}
+                      className="font-semibold text-[var(--accent-primary)] hover:underline"
+                    >
+                      {bn ? 'অনুমোদিত পোর্টালে খুলুন' : 'Open Authoritative Portal'}
+                    </a>
+                  )}
                 </div>
-              }
-            >
-              {activeTab === 'foundation' && <PlatformFoundationPanel locale={language} />}
-              {activeTab === 'registry' && <NationalAssetRegistryPanel locale={language} />}
-              {activeTab === 'siem' && <SocCoreSiemPanel locale={language} />}
-              {activeTab === 'detections' && <DetectionEngineeringPanel locale={language} />}
-              {activeTab === 'forensic_custody' && <ForensicCustodyPanel locale={language} />}
-              {activeTab === 'intel_vuln' && <ThreatIntelVulnPanel locale={language} />}
-              {activeTab === 'soar_approvals' && <SoarApprovalsPanel locale={language} />}
-              {activeTab === 'sector_modules' && <SectorModulesPanel locale={language} />}
-              {activeTab === 'backup' && <SovereignBackupPanel locale={language} />}
-              {activeTab === 'logs' && (
-                <UnifiedPlatformLogsPanel locale={language} tenantId={selectedTenantId} />
               )}
-              {activeTab === 'finops' && <FinOpsCostPanel locale={language} />}
-              {activeTab === 'comms' && <SecureTeamCommsPanel locale={language} />}
-              {activeTab === 'roadmap' && (
-                <RoadmapGovernanceView
-                  locale={language}
-                  onNavigateToPhase={(key) => setActiveTab(key as TabKey)}
-                />
-              )}
-              {activeTab === 'phases' && (
-                <PhasesView activePhaseId={activePhaseId} onSelectPhase={setActivePhaseId} />
-              )}
-              {activeTab === 'risks' && <RisksView />}
-              {activeTab === 'overview' && (
-                <OverviewView onSelectPhase={handleSelectPhaseFromGantt} onNavigate={setActiveTab} />
-              )}
-              {activeTab === 'gates' && <GatesChecklistView />}
-              {activeTab === 'finance' && <FinanceHiringView />}
-              {activeTab === 'forensics' && <ForensicStudioView />}
-            </Suspense>
-          </div>
+
+              {/* Dedicated Z4 Privileged Executive Header & Real KPIs */}
+              <CommandExecutiveHeader
+                activeModule={activeModule}
+                bn={bn}
+                verifiedSession={verifiedSession}
+                sessionError={sessionError}
+                tenantId={selectedTenantId}
+                tenantName={activeTenantName}
+                summary={executiveSummary}
+                summaryLoading={summaryLoading}
+                summaryError={summaryError}
+                canOpenApprovals={isCommandModuleAllowed('cmd_privileged_approvals', authorizedCommandModules)}
+                canOpenAuditLogs={isCommandModuleAllowed('logs', authorizedCommandModules)}
+                onRefreshSummary={() => {
+                  void refreshSummary();
+                  void refreshOverview();
+                }}
+                onOpenApprovals={() => handleNavClick('cmd_privileged_approvals')}
+                onOpenAuditLogs={() => handleNavClick('logs')}
+              />
+
+              {/* Active 10-Domain Command Portal Module Viewport */}
+              <div className="gs-module-viewport">
+                {!activeTabAuthorized ? (
+                  <PermissionDeniedState
+                    bn={bn}
+                    currentRole={formatRoleLabel(currentRole, bn)}
+                    requiredRoles={[]}
+                    onReturn={() => {
+                      const firstAllowed = COMMAND_PORTAL_MODULES.find((m) =>
+                        authorizedCommandModules.includes(m.key),
+                      );
+                      if (firstAllowed) setActiveTab(firstAllowed.key);
+                    }}
+                  />
+                ) : (
+                  <Suspense
+                    fallback={
+                      <div className="p-8 text-xs font-mono text-[var(--gs-text-secondary)]">
+                        Loading Command workspace module...
+                      </div>
+                    }
+                  >
+                    {COMMAND_DOMAIN_WORKSPACE_TABS.has(activeTab) && (
+                      <CommandDomainWorkspace
+                        domainKey={activeTab}
+                        bn={bn}
+                        tenantId={selectedTenantId}
+                        tenantName={activeTenantName}
+                        actorRole={currentRole}
+                        overview={commandOverview}
+                        overviewLoading={overviewLoading}
+                        overviewError={overviewError}
+                        verifiedSession={verifiedSession}
+                        assignedPortals={assignedPortals}
+                        authorizedCommandModules={authorizedCommandModules}
+                        onRefreshOverview={() => void refreshOverview()}
+                        onSelectCommandTab={(tab) => handleNavClick(tab)}
+                        onOpenPortalPath={(path) => onReturnToWebsite(path)}
+                      />
+                    )}
+                    {activeTab === 'backup' && <SovereignBackupPanel locale={language} />}
+                    {activeTab === 'logs' && (
+                      <UnifiedPlatformLogsPanel locale={language} tenantId={selectedTenantId} />
+                    )}
+                    {activeTab === 'finops' && <FinOpsCostPanel locale={language} />}
+                    {activeTab === 'comms' && <SecureTeamCommsPanel locale={language} />}
+                    {activeTab === 'roadmap' && (
+                      <RoadmapGovernanceView
+                        locale={language}
+                        onNavigateToPhase={(key) => handleNavClick(key as TabKey)}
+                      />
+                    )}
+                    {activeTab === 'phases' && (
+                      <PhasesView activePhaseId={activePhaseId} onSelectPhase={setActivePhaseId} />
+                    )}
+                    {activeTab === 'risks' && <RisksView />}
+                    {activeTab === 'overview' && (
+                      <OverviewView
+                        onSelectPhase={handleSelectPhaseFromGantt}
+                        onNavigate={(tab) => {
+                          if (tab === 'forensics') {
+                            if (assignedPortals.includes('forensics')) {
+                              onReturnToWebsite('/console/forensic_dossier');
+                            }
+                          } else {
+                            handleNavClick(tab);
+                          }
+                        }}
+                      />
+                    )}
+                    {activeTab === 'gates' && <GatesChecklistView />}
+                    {activeTab === 'finance' && <FinanceHiringView />}
+                  </Suspense>
+                )}
+              </div>
+            </>
         </main>
       </div>
 
@@ -1188,6 +1504,18 @@ const CommandShell: React.FC<CommandPortalProps> = ({
         onCancel={() => setSignOutDialogOpen(false)}
         onConfirm={() => {
           setSignOutDialogOpen(false);
+          void handleSignOut();
+        }}
+      />
+
+      <SessionExpiryDialog
+        open={sessionRevokedModalOpen || commandIdleExpiring}
+        reason={sessionRevokedModalOpen ? 'revoked' : 'expiring'}
+        bn={bn}
+        onDismiss={sessionRevokedModalOpen ? undefined : dismissCommandIdleExpiring}
+        onSignOut={() => {
+          setSessionRevokedModalOpen(false);
+          dismissCommandIdleExpiring();
           void handleSignOut();
         }}
       />

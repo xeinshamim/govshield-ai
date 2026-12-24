@@ -18,6 +18,7 @@ import {
   attachCorrelationId,
   authorizeTenantAccess,
   type AuthenticatedRequest,
+  requireAnyPortalAccess,
   requireAnyRole,
   requirePlatformAdmin,
   requireVerifiedAuth,
@@ -328,8 +329,8 @@ async function startServer() {
         : undefined) || req.headers.host;
     if (origin && rawExpectedHost) {
       try {
-        const originHost = new URL(origin).host;
-        if (originHost !== rawExpectedHost) {
+        const originHost = new URL(origin).host.toLowerCase();
+        if (originHost !== rawExpectedHost.toLowerCase()) {
           res.status(403).json({ error: 'Cross-origin form submissions are not permitted.' });
           return;
         }
@@ -515,6 +516,13 @@ async function startServer() {
     '/api/ai/analyze',
     requireVerifiedAuth,
     requireAnyRole(AI_ANALYZE_ROLES),
+    requireAnyPortalAccess([
+      { portalId: 'soc' },
+      { portalId: 'forensics' },
+      { portalId: 'rules' },
+      { portalId: 'executive' },
+      { portalId: 'command' },
+    ]),
     async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
     const uid = req.authIdentity!.uid;
@@ -527,10 +535,23 @@ async function startServer() {
       return;
     }
 
+    const assignedTenant = Object.keys(req.authIdentity!.tenantRoles)[0] || '';
     const verifiedTenantId =
       requestedTenant ||
-      Object.keys(req.authIdentity!.tenantRoles)[0] ||
-      'tenant-bd-sovereign-pilot';
+      assignedTenant ||
+      (req.authIdentity!.isPlatformAdmin ? 'tenant-bd-sovereign-pilot' : '');
+
+    if (!verifiedTenantId) {
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'tenant-membership-required',
+        title: 'Forbidden',
+        detail: 'Caller has no authorized tenant membership for AI analysis.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
 
     const rateCheck = await checkAiRateLimit(
       uid,
@@ -570,6 +591,29 @@ async function startServer() {
         instance: req.originalUrl,
         correlationId,
         fieldErrors,
+      });
+      return;
+    }
+
+    const modePortalMap: Record<string, 'soc' | 'forensics' | 'rules'> = {
+      forensic_report: 'forensics',
+      sigma_draft: 'rules',
+      stride_assessment: 'soc',
+      gate_audit: 'soc',
+    };
+    const requiredPortal = modePortalMap[parsed.data.mode] ?? 'soc';
+    const assignedPortals = req.authIdentity!.assignedPortals ?? [];
+    if (
+      !assignedPortals.includes(requiredPortal) &&
+      !assignedPortals.includes('command')
+    ) {
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'forbidden-portal-not-assigned',
+        title: 'Forbidden',
+        detail: `Access denied: '${parsed.data.mode}' inference requires assigned access to portal '${requiredPortal}'.`,
+        instance: req.originalUrl,
+        correlationId,
       });
       return;
     }

@@ -116,7 +116,7 @@ export const RisksView: React.FC = () => {
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
+          className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
         >
           <Plus className="w-4 h-4" />
           {bn ? 'নতুন ঝুঁকি যোগ করুন' : 'Log New Risk'}
@@ -349,7 +349,7 @@ export const RisksView: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="min-h-[40px] px-4 py-2 text-xs font-semibold rounded-md bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
+              className="min-h-[44px] sm:min-h-[40px] px-4 py-2 text-xs font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
             >
               {submitting ? (bn ? 'সংরক্ষণ হচ্ছে...' : 'Saving...') : bn ? 'ঝুঁকি সেভ করুন' : 'Save Risk'}
             </button>

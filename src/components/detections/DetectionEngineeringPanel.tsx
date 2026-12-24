@@ -63,8 +63,9 @@ import {
   ModalDialog,
   WorkflowGuidanceBanner,
 } from '../ui/PlatformPrimitives';
+import { MultiSiemTranspilerPanel } from './MultiSiemTranspilerPanel';
 
-export type DetectionSubTab = 'library' | 'ai_builder' | 'test_runner' | 'coverage';
+export type DetectionSubTab = 'library' | 'ai_builder' | 'test_runner' | 'coverage' | 'transpiler';
 
 interface DetectionEngineeringPanelProps {
   locale: 'bn' | 'en';
@@ -783,7 +784,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
               type="button"
               disabled={busy}
               onClick={() => void handleBootstrapDefaultTenant()}
-              className="rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer shrink-0"
+              className="min-h-[44px] sm:min-h-[36px] rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer shrink-0"
             >
               {bn ? 'ন্যাশনাল SOC টেন্যান্ট তৈরি করুন' : 'Provision National SOC Tenant'}
             </button>
@@ -842,6 +843,12 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                 labelBn: '৪. MITRE কভারেজ ও সাইন্ড রিলিজ',
                 labelEn: '4. MITRE Coverage & Signed Releases',
               },
+              {
+                id: 'transpiler' as const,
+                icon: Code2,
+                labelBn: '৫. মাল্টি-SIEM pySigma ট্রান্সপাইলার',
+                labelEn: '5. Multi-SIEM pySigma Transpiler',
+              },
             ] as const
           ).map((t) => {
             const Icon = t.icon;
@@ -879,7 +886,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
             <button
               type="button"
               onClick={() => setShowCreateForm(true)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               {bn ? 'নতুন DRAFT সিগমা রুল' : 'New DRAFT Sigma Rule'}
@@ -1036,7 +1043,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="inline-flex items-center gap-1.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-4 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" />
                   {bn ? 'DRAFT রুল সংরক্ষণ করুন' : 'Persist DRAFT Rule'}
@@ -1251,7 +1258,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                         <button
                           type="submit"
                           disabled={busy}
-                          className="rounded border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
+                          className="min-h-[34px] rounded border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
                         >
                           {bn ? 'ভার্সন সংরক্ষণ করুন' : 'Snapshot Version'}
                         </button>
@@ -1378,7 +1385,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           type="button"
                           disabled={busy}
                           onClick={() => void handleSignAndDeploy()}
-                          className="inline-flex items-center gap-1.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-[var(--status-success-border)] bg-[var(--status-success)] px-3 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                         >
                           <Shield className="h-3.5 w-3.5" />
                           {bn ? 'সাইন ও রিলিজ ডিপ্লয় করুন' : 'Sign & Deploy Release'}
@@ -1532,7 +1539,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
             <button
               type="submit"
               disabled={busy}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
+              className="w-full min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
             >
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               {busy
@@ -1584,7 +1591,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                     type="button"
                     disabled={busy}
                     onClick={() => void handleSaveAiDraftAsRule()}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--status-success-border)] bg-[var(--status-success)] px-3.5 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-[var(--status-success-border)] bg-[var(--status-success)] px-3.5 py-2 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                   >
                     <ShieldCheck className="h-4 w-4" />
                     {bn
@@ -1708,7 +1715,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
               type="button"
               disabled={busy || !testRuleId}
               onClick={() => void handleRunTestSuite()}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-40 cursor-pointer"
+              className="w-full min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 rounded-md border border-[var(--accent-primary)] bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-40 cursor-pointer"
             >
               <Play className="h-3.5 w-3.5" />
               {bn
@@ -1956,6 +1963,19 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
             )}
           </div>
         </div>
+      )}
+
+      {/* =================================================================== */}
+      {/* SUB-TAB 5: MULTI-SIEM PYSIGMA TRANSPILER                            */}
+      {/* =================================================================== */}
+      {activeTenantId && subTab === 'transpiler' && (
+        <MultiSiemTranspilerPanel
+          tenantId={activeTenantId}
+          rules={rules}
+          actorUid={session?.identity.uid || ''}
+          operatorEmail={session?.identity.email || ''}
+          bn={bn}
+        />
       )}
     </div>
   );

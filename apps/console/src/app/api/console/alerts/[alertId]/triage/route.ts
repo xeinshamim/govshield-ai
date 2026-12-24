@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 import { TriageRequestSchema, UuidSchema } from "@/lib/contracts";
 import {
-  extractBearerHeader,
   fetchControlPlane,
   jsonNoStore,
+  requireConsoleBearer,
   verifyConsoleMutationOrigin,
 } from "@/lib/upstream";
 
@@ -16,10 +16,11 @@ export async function PATCH(
     return jsonNoStore({ detail: originError }, 403);
   }
 
-  const authorization = extractBearerHeader(request);
-  if (!authorization) {
-    return jsonNoStore({ detail: "Missing or invalid Bearer authentication token." }, 401);
+  const auth = await requireConsoleBearer(request);
+  if ("errorResponse" in auth) {
+    return auth.errorResponse;
   }
+  const { authorization } = auth;
 
   const { alertId } = await context.params;
   const parsedAlertId = UuidSchema.safeParse(alertId);

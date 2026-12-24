@@ -7,6 +7,10 @@
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
   "resetPasswordAllowed": false,
+  "verifyEmail": true,
+  "eventsEnabled": true,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
   "bruteForceProtected": true,
   "failureFactor": 5,
   "waitIncrementSeconds": 60,
@@ -16,6 +20,11 @@
   "refreshTokenMaxReuse": 0,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 28800,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA256",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
   "passwordPolicy": "length(14) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and notUsername",
   "requiredActions": [
     {
@@ -51,7 +60,10 @@
       "name": "GovShield Enterprise Security Console",
       "protocol": "openid-connect",
       "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
       "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
       "directAccessGrantsEnabled": false,
       "attributes": {
         "pkce.code.challenge.method": "S256",
@@ -124,7 +136,10 @@
       "name": "GovShield Sovereign Desktop Client (Windows / macOS / Linux)",
       "protocol": "openid-connect",
       "publicClient": true,
+      "fullScopeAllowed": false,
       "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
       "directAccessGrantsEnabled": false,
       "attributes": {
         "pkce.code.challenge.method": "S256"
@@ -140,7 +155,10 @@
       "name": "GovShield Sovereign Mobile Client (Android)",
       "protocol": "openid-connect",
       "publicClient": true,
+      "fullScopeAllowed": false,
       "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
       "directAccessGrantsEnabled": false,
       "attributes": {
         "pkce.code.challenge.method": "S256"
@@ -155,7 +173,10 @@
       "name": "GovShield Sovereign Mobile Client (iOS / iPadOS)",
       "protocol": "openid-connect",
       "publicClient": true,
+      "fullScopeAllowed": false,
       "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
       "directAccessGrantsEnabled": false,
       "attributes": {
         "pkce.code.challenge.method": "S256"

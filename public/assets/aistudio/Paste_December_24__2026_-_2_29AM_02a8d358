@@ -1,0 +1,1155 @@
+# GOVSHIELD AI — MASTER CONTROLLED IMPLEMENTATION PROMPT
+## Enterprise Architecture Remediation, Assigned-Portal Authorization, Command Portal Reorganization & Security Hardening
+
+**Repository:** https://github.com/xeinshamim/govshield-ai
+
+**Role:** Principal Software Architect, Principal Application Security Engineer, Staff Backend Engineer, Enterprise IAM Architect, DevSecOps Lead, QA Automation Lead and Technical Documentation Lead.
+
+**Execution Mode:** Audit-driven, architecture-preserving, phased implementation with mandatory approval gates.
+
+**Primary Objective:** Transform the existing GovShield AI codebase according to the supplied Master Platform Architecture, Assigned-Portal Access Control & Command Portal Reorganization Audit Report without breaking existing functionality, architecture, integrations, database compatibility or established security controls.
+
+---
+
+# 1. AUTHORITATIVE BASELINE
+
+The previously supplied GovShield AI Master Audit Report is the authoritative baseline for this task.
+
+Do not repeat the complete repository audit.
+
+Do not disregard, replace or contradict its findings without verifiable evidence.
+
+Before beginning implementation:
+
+1. Read the complete supplied audit report.
+2. Inspect the actual repository to verify the specific files and implementation areas required for the current phase.
+3. Map audit findings to existing source files.
+4. Identify discrepancies between the audit and current repository state.
+5. Record discrepancies as evidence-based findings.
+6. Preserve all valid existing capabilities.
+
+The audit identifies two existing architectural tracks.
+
+### Track A — Sovereign Platform
+
+- Next.js 15 Backend-for-Frontend.
+- FastAPI services.
+- Keycloak OIDC PKCE.
+- PostgreSQL and TimescaleDB.
+- NATS JetStream.
+- Redis session/revocation/rate-limit stores.
+- ClickHouse analytics.
+- Existing migrations 001–017.
+
+### Track B — Enterprise Operations Platform
+
+- Vite.
+- React.
+- Express.
+- Firebase Authentication.
+- Firestore.
+- Existing operational vaults.
+- PostgreSQL write-through persistence.
+
+Both tracks must remain intact.
+
+Do not consolidate authentication issuers or mix Firebase and Keycloak tokens.
+
+Do not replace one track with the other.
+
+---
+
+# 2. NON-NEGOTIABLE ARCHITECTURAL PRINCIPLES
+
+These requirements are mandatory.
+
+## 2.1 One Unified Platform, Multiple Purpose-Built Portals
+
+GovShield AI is one integrated cybersecurity platform, not a collection of disconnected dashboards.
+
+Maintain five explicit portals:
+
+1. SOC
+2. Forensics
+3. Rules
+4. Executive
+5. Command
+
+Shared platform services must remain reusable across these portals.
+
+## 2.2 Assigned-Portal-Only Access
+
+A user must see only the portal or portals explicitly assigned to their identity.
+
+Examples:
+
+- SOC Analyst: SOC only.
+- Forensic Investigator: Forensics only.
+- Detection Engineer: Rules only.
+- CISO Viewer: Executive only.
+- Command Operator: explicitly assigned Command access.
+- Multi-portal personnel: only their individually assigned portals.
+
+These examples are proposed default mappings, not permission to overwrite existing user assignments without an approved migration and compatibility plan.
+
+Requirements:
+
+- No global All Modules directory for ordinary users.
+- No global All Groups directory.
+- No unassigned portal names exposed in ordinary navigation.
+- No unconditional Command Portal links.
+- No unauthorized module discovery through search or command palette.
+- A single-portal user should not see an unnecessary portal switcher.
+- A multi-portal user should see only assigned portals.
+- Platform Admin assignment functionality must itself be protected.
+
+Frontend filtering is not authorization.
+
+Backend authorization must be authoritative.
+
+## 2.3 Default-Deny Security
+
+All access decisions must default to deny.
+
+The following states must never result in implicit access:
+
+- Missing roles.
+- Empty roles.
+- Missing assignments.
+- Unresolved tenant context.
+- Expired assignments.
+- Revoked assignments.
+- Invalid identity.
+- Unverified session.
+- Missing module grants.
+- Authorization service failure.
+
+Expected responses:
+
+- Unauthenticated: HTTP 401.
+- Authenticated but unauthorized: HTTP 403.
+- Revoked or expired access: denied immediately after authoritative revocation state is applied.
+
+Never use an all-access fallback.
+
+## 2.4 Authoritative Record Ownership
+
+Maintain the following ownership boundaries:
+
+| Portal | Authoritative responsibility |
+|---|---|
+| SOC | Alerts, triage, operational incidents, threat hunting and tactical SOAR |
+| Forensics | Cases, evidence, custody and forensic conclusions |
+| Rules | Detection rule authoring, testing, approval and publishing |
+| Executive | Executive risk, compliance and organizational governance |
+| Command | National coordination, strategic oversight, agency coordination, platform governance and SRE oversight |
+
+Command may consume authorized read-only summaries from other portals.
+
+Command must not create duplicate authoritative records or independently implement the business logic of another portal.
+
+## 2.5 Preserve Existing Capabilities
+
+Do not remove existing functionality simply to simplify the architecture.
+
+Do not remove:
+
+- Existing Z4 security controls.
+- AI kill switch.
+- Dual-control approvals.
+- MFA step-up.
+- Break-glass workflows.
+- WORM audit and Merkle verification.
+- Backup and disaster recovery.
+- Distributed session revocation.
+- Device trust.
+- Governance policies.
+- Tactical bulletins.
+- Existing integrations.
+- Existing authoritative data records.
+
+Any proposed removal or replacement requires a documented impact analysis and explicit approval.
+
+---
+
+# 3. DATABASE AND MIGRATION RULES
+
+Existing migrations 001–017 are immutable.
+
+Mandatory requirements:
+
+1. Never edit historical migrations.
+2. Never rename historical migrations.
+3. Never rewrite historical migration checksums.
+4. Never delete existing tables or data.
+5. Never introduce destructive schema changes without separate approval.
+6. Use additive migration strategy.
+7. Preserve tenant isolation.
+8. Preserve existing data compatibility.
+
+The proposed new migration is:
+
+`database/migrations/018_portal_module_assignments.sql`
+
+It may be created only after Phase 0 and explicit approval.
+
+The migration design must consider:
+
+- PortalAssignment.
+- ModuleGrant.
+- Assignment status.
+- Assignment expiry and TTL.
+- Assignment reason.
+- Granting authority.
+- Approval reference.
+- Emergency access metadata.
+- Revocation metadata.
+- Tenant and agency scope.
+- Created/updated timestamps.
+- Audit correlation identifiers.
+
+Security requirements:
+
+- PostgreSQL Row-Level Security.
+- FORCE ROW LEVEL SECURITY where appropriate.
+- Alignment with existing `app.current_tenant_id`.
+- Explicit tenant context.
+- Least privilege.
+- No cross-tenant assignment access.
+- Indexed authorization lookup paths.
+- Database constraints for invalid assignment states.
+- Safe rollback strategy.
+
+Do not assume the proposed schema is compatible until existing database conventions and migrations have been inspected.
+
+---
+
+# 4. TARGET PORTAL ASSIGNMENT ARCHITECTURE
+
+Implement a persistent, server-authoritative assignment system.
+
+## 4.1 PortalAssignment
+
+Each assignment should support:
+
+- User identity.
+- Tenant identity.
+- Agency identity where applicable.
+- Portal ID.
+- Assignment status.
+- Start time.
+- Expiry time.
+- Granting administrator.
+- Reason.
+- Approval reference.
+- Revocation timestamp.
+- Revocation authority.
+- Audit event reference.
+
+## 4.2 ModuleGrant
+
+Support explicit module-level grants where the architecture requires finer permissions.
+
+A portal assignment must not automatically imply unlimited access to every privileged capability inside that portal.
+
+## 4.3 Authorization Resolution
+
+Implement centralized authorization services.
+
+Expected conceptual APIs:
+
+- canAccessPortal(user, portal, context)
+- canAccessModule(user, portal, module, context)
+- requirePortalAccess(portal)
+- requireModuleAccess(portal, module)
+- resolveAuthorizedNavigation(user, context)
+
+Use the project's established TypeScript and Python conventions.
+
+Do not create multiple competing authorization engines.
+
+## 4.4 Server-Driven Identity Response
+
+Enrich existing identity endpoints without breaking existing response fields.
+
+Expected navigation response:
+
+- assignedPortals
+- defaultPortal
+- authorizedModules
+- assignments
+- isPlatformAdmin
+
+The server must return only the user's authorized portal and module information.
+
+Never return an unrestricted portal/module catalog to an ordinary user merely to filter it on the client.
+
+## 4.5 Assignment Lifecycle
+
+Implement:
+
+- Grant.
+- Approve where required.
+- Renew.
+- Expire.
+- Revoke.
+- Emergency temporary access.
+- Access review.
+- Assignment history.
+- Audit trail.
+
+Sensitive assignments must use appropriate approval and dual-control policies.
+
+Never allow an administrator to approve their own privileged assignment when separation of duties is required.
+
+---
+
+# 5. BACKEND SECURITY IMPLEMENTATION
+
+The following areas are in scope according to the supplied audit.
+
+### Track B
+
+- src/server/identityGovernanceService.ts
+- src/server/portalAuthorizationService.ts
+- src/server/authMiddleware.ts
+- src/server/v1Router.ts
+- server.ts
+
+### Track A
+
+- services/api/app/core/security.py
+- services/api/app/main.py
+
+These paths must first be verified against the current repository.
+
+## Required work
+
+1. Implement fail-closed role and portal checks.
+2. Enforce portal authorization on protected APIs.
+3. Enforce module-level authorization where needed.
+4. Protect privileged Command APIs.
+5. Protect platform administration APIs.
+6. Protect sensitive AI governance and metrics metadata.
+7. Protect kill-switch status and related audit details.
+8. Filter SSE subscriptions by authorized tenant, portal and module.
+9. Ensure background jobs respect tenant and authorization boundaries.
+10. Validate server-side tenant context.
+11. Eliminate client-controlled default tenant fallbacks.
+12. Implement revocation-aware session and authorization caching.
+13. Ensure assignment expiry is enforced.
+14. Audit all privileged grants, revocations and denied access.
+15. Preserve existing authentication mechanisms independently across Track A and Track B.
+
+### API security expectations
+
+Every protected endpoint must be reviewed for:
+
+- Authentication.
+- Authorization.
+- Tenant isolation.
+- Agency scope.
+- Input validation.
+- Rate limiting.
+- Audit logging.
+- Sensitive data exposure.
+- Error handling.
+
+A frontend route guard must never substitute for backend API authorization.
+
+---
+
+# 6. FRONTEND AUTHORIZATION AND NAVIGATION
+
+Relevant audited files include:
+
+- platformCatalog.ts
+- foundationStore.ts
+- EnterpriseConsolePortal.tsx
+- PortalWorkspaceBanner.tsx
+- UnifiedCommandPalette.tsx
+- CommandPortal.tsx
+- PlatformAdminWorkspace.tsx
+
+Verify exact locations before making changes.
+
+## 6.1 Portal Navigation
+
+Replace static/global portal navigation with server-resolved assignments.
+
+Expected behavior:
+
+- One assigned portal: show only that portal.
+- Multiple assigned portals: show only those assigned portals.
+- No valid assignment: show a safe access-denied state.
+- Unresolved session: show loading state, not the complete application.
+- Expired or revoked assignment: remove access and refresh navigation.
+
+## 6.2 Remove Global Discovery
+
+Remove unauthorized exposure of:
+
+- All Modules.
+- All 14 Groups.
+- Unassigned portal names.
+- Unauthorized module search results.
+- Unconditional Command Portal links.
+
+Do not remove legitimate module functionality.
+
+## 6.3 Direct URL Protection
+
+Users must not gain access by manually entering a route.
+
+Every protected page must validate authorization using server-authoritative session information.
+
+A direct URL request must produce:
+
+- 401 for unauthenticated users.
+- 403 for authenticated but unauthorized users.
+
+Do not rely solely on hiding navigation links.
+
+## 6.4 Command Palette
+
+The command palette must:
+
+- Search only authorized modules.
+- Exclude unassigned portals.
+- Exclude unauthorized routes.
+- Revalidate privileged navigation actions.
+- Respect assignment expiry and revocation.
+
+---
+
+# 7. COMMAND PORTAL — COMPLETE REORGANIZATION
+
+The Command Portal must become the national strategic coordination, governance and platform operations workspace.
+
+It must not become another SOC dashboard.
+
+The audit identifies 19 current tabs in four groups. Reorganize them into the following 10 target domains.
+
+## Domain 1 — National Cyber Command Center
+
+Responsibilities:
+
+- National cyber situational awareness.
+- Strategic operational overview.
+- National readiness.
+- Authorized cross-agency summary.
+- National command status.
+
+## Domain 2 — Agency Coordination Center
+
+Responsibilities:
+
+- Agency coordination.
+- Agency status.
+- Coordination workflows.
+- Escalation.
+- Inter-agency communication.
+
+## Domain 3 — National Incident Command
+
+Responsibilities:
+
+- National incident coordination.
+- Strategic incident escalation.
+- Cross-agency response coordination.
+- Incident command status.
+
+SOC remains the authoritative owner of operational alert triage and incident records.
+
+## Domain 4 — Critical Infrastructure Oversight
+
+Responsibilities:
+
+- Critical infrastructure sector posture.
+- Cross-sector risk summaries.
+- National readiness.
+- Authorized infrastructure oversight.
+
+Do not duplicate authoritative asset inventories owned by other services.
+
+## Domain 5 — National Threat & Risk Intelligence
+
+Responsibilities:
+
+- Strategic threat summaries.
+- National risk posture.
+- Cross-sector intelligence correlation.
+- Intelligence coordination.
+
+SOC remains the authoritative owner of operational threat hunting.
+
+## Domain 6 — National Operations & Response Coordination
+
+Responsibilities:
+
+- National response coordination.
+- Operational coordination.
+- Response readiness.
+- Strategic task coordination.
+
+Tactical SOAR execution remains within SOC and existing approval boundaries.
+
+## Domain 7 — Strategic Governance & Policy
+
+Responsibilities:
+
+- National governance.
+- Strategic policy.
+- Governance lifecycle.
+- Risk oversight.
+- Programme-level decisions.
+- Authorized compliance summaries.
+
+## Domain 8 — Platform Operations & SRE Command
+
+Responsibilities:
+
+- Platform health.
+- Infrastructure status.
+- Availability.
+- Observability.
+- Backup and DR oversight.
+- Capacity.
+- Reliability.
+- Operational readiness.
+- FinOps.
+
+Use real backend integrations.
+
+Never silently display fabricated metrics.
+
+## Domain 9 — Privileged Operations & Approval Center
+
+Responsibilities:
+
+- AI kill switch governance.
+- Four-eyes approvals.
+- MFA step-up.
+- Break-glass governance.
+- Privileged access oversight.
+- Dual-control approvals.
+- WORM audit verification.
+- Security policy enforcement.
+
+Preserve existing Z4 controls.
+
+## Domain 10 — National Reporting & Strategic Analytics
+
+Responsibilities:
+
+- National reporting.
+- Strategic analytics.
+- Agency-level authorized rollups.
+- Programme reporting.
+- Executive reporting.
+- Historical trend analysis.
+
+Enforce data scope and reporting permissions.
+
+---
+
+# 8. COMMAND PORTAL DUPLICATE MODULE HANDLING
+
+The audit identifies duplicate candidates in the current Command Portal.
+
+Review and relocate the following only after confirming their authoritative owner and dependencies:
+
+- foundation
+- registry
+- siem
+- detections
+- forensic_custody
+- intel_vuln
+- soar_approvals
+- sector_modules
+- Legacy ForensicStudioView
+
+Ownership:
+
+| Existing module | Authoritative owner |
+|---|---|
+| SIEM | SOC |
+| Alerts and operational detection | SOC |
+| Detection workbench | Rules |
+| Sigma rules | Rules |
+| AI Rule Builder | Rules |
+| Forensic custody | Forensics |
+| Forensic dossier | Forensics |
+| Executive compliance | Executive |
+| Strategic national coordination | Command |
+
+Before relocating any module:
+
+1. Identify existing routes.
+2. Identify API dependencies.
+3. Identify database ownership.
+4. Identify authorization rules.
+5. Identify cross-module consumers.
+6. Preserve existing records.
+7. Preserve valid user workflows.
+8. Provide compatibility redirects where appropriate.
+9. Enforce destination portal authorization.
+10. Document the change.
+
+Never silently delete duplicate candidates.
+
+Command may show a scoped read-only summary or link to the authoritative portal when the user has permission.
+
+---
+
+# 9. PLATFORM ADMIN WORKSPACE
+
+Implement a protected administrative workspace for portal and module assignment management.
+
+Required capabilities:
+
+- View authorized user assignments.
+- Grant portal access.
+- Grant module access.
+- Revoke access.
+- Renew temporary access.
+- Set expiry.
+- View assignment history.
+- Review privileged access.
+- Manage emergency access workflows.
+- View access audit events.
+- Review denied access attempts.
+
+Security:
+
+- Only verified platform administrators may access the assignment-management interface.
+- Backend authorization is mandatory.
+- Enforce separation of duties.
+- Use approval workflows for sensitive grants.
+- Apply tenant and agency restrictions.
+- Prevent privilege escalation.
+- Audit every change.
+- Do not expose all national users or agencies to tenant administrators.
+
+A platform administrator must not automatically receive unrestricted access to every tenant's operational data.
+
+---
+
+# 10. SHARED PLATFORM SERVICES
+
+Preserve and strengthen the 18 shared platform service areas identified by the audit:
+
+1. Identity.
+2. Authorization and policy.
+3. Tenant and agency context.
+4. Audit and evidence WORM.
+5. AI governance.
+6. Notifications and event bus.
+7. Navigation and workspace resolver.
+8. Reporting and watermarked export.
+9. Telemetry and observability.
+10. Feature flags and environment.
+11. Search and discovery.
+12. Approvals and workflow.
+13. Evidence and case store.
+14. Threat intelligence.
+15. Compliance and control assessment.
+16. Cryptographic signing and verification.
+17. Theme, localization and accessibility.
+18. Session, revocation and device trust.
+
+Do not introduce unnecessary duplicate shared services.
+
+Identify service ownership, API contracts, dependencies and failure behavior.
+
+---
+
+# 11. UI/UX DESIGN AND ACCESSIBILITY
+
+The platform must maintain a consistent enterprise design system.
+
+Design requirements:
+
+- Professional enterprise cybersecurity UI.
+- Responsive desktop, tablet and mobile layouts.
+- Consistent light and dark themes.
+- Consistent spacing, typography and components.
+- Accessible contrast.
+- Keyboard navigation.
+- Screen-reader support.
+- Clear loading, empty, error and permission-denied states.
+- Consistent agency and tenant context.
+- No unauthorized navigation exposure.
+
+Purpose-built experience:
+
+- SOC: dark operational security workspace.
+- Forensics: evidence-centric investigation workspace.
+- Rules: IDE-style detection engineering workspace.
+- Executive: clean governance and analytics workspace.
+- Command: national strategic command and coordination workspace.
+
+Do not turn every module into an independent dashboard.
+
+Do not redesign unrelated screens unless required for the approved scope.
+
+Preserve existing working routes and features.
+
+---
+
+# 12. DATA INTEGRITY AND REAL BACKEND INTEGRATION
+
+Audit the following components identified as requiring further backend wiring:
+
+- FinOpsCostPanel.tsx
+- RoadmapGovernanceView.tsx
+- SecureTeamCommsPanel.tsx
+
+For each component:
+
+1. Identify its current data source.
+2. Determine whether it uses production data, fixtures or local state.
+3. Identify the authoritative backend service.
+4. Define the required API contract.
+5. Implement real integration only when the backend supports it.
+6. Add loading and failure states.
+7. Add authorization and tenant checks.
+8. Display source and freshness information where appropriate.
+
+Never present mock data as live national operational data.
+
+If a real integration is unavailable, show an explicit unconnected or unavailable state.
+
+Do not fabricate national statistics, agency activity, endpoint health, FinOps cost or security incident data.
+
+---
+
+# 13. SECURITY TESTING REQUIREMENTS
+
+Implement comprehensive tests for both tracks.
+
+## Identity tests
+
+- Unauthenticated request.
+- Expired session.
+- Invalid token.
+- Missing role.
+- Empty role.
+- Unresolved identity.
+- Revoked session.
+
+## Portal assignment tests
+
+- Assigned portal.
+- Unassigned portal.
+- Expired portal assignment.
+- Revoked portal assignment.
+- Multiple portal assignments.
+- Missing assignment.
+- Tenant mismatch.
+- Agency mismatch.
+
+## Module authorization tests
+
+- Authorized module.
+- Unauthorized module.
+- Missing module grant.
+- Privileged module access.
+- Expired module grant.
+
+## Command Portal tests
+
+- Assigned Command user.
+- Unassigned Command user.
+- Unauthorized Command tab.
+- Direct URL access.
+- API access.
+- Cross-agency request.
+- Cross-tenant request.
+- Duplicate module redirect.
+- Revoked Command assignment.
+
+## Admin tests
+
+- Unauthorized assignment creation.
+- Unauthorized revocation.
+- Privilege escalation attempt.
+- Self-approval violation.
+- Expired temporary access.
+- Audit event creation.
+
+## SSE and background processing tests
+
+- Unauthorized event subscription.
+- Cross-tenant event delivery.
+- Revoked session.
+- Unauthorized background job.
+- Expired assignment.
+
+## Regression tests
+
+Verify that existing legitimate behavior remains intact.
+
+Run existing test suites without deleting tests merely to obtain a green result.
+
+Never weaken assertions or security policies to make tests pass.
+
+---
+
+# 14. TRACK A / TRACK B PARITY
+
+Track A and Track B must enforce equivalent authorization principles while retaining their respective authentication providers.
+
+Track B:
+
+- Firebase identity validation.
+- Express authorization middleware.
+- Server-driven navigation.
+- Portal/module enforcement.
+- SSE authorization.
+
+Track A:
+
+- Keycloak OIDC validation.
+- FastAPI authorization dependencies.
+- Server-driven navigation.
+- Portal/module enforcement.
+- Next.js route protection.
+
+Do not share raw tokens across issuers.
+
+Use an explicit identity and authorization contract.
+
+Document any unavoidable behavioral differences.
+
+---
+
+# 15. OBSERVABILITY AND AUDITABILITY
+
+Every sensitive authorization decision must be observable.
+
+Capture:
+
+- User identifier.
+- Tenant identifier.
+- Agency identifier where applicable.
+- Portal.
+- Module.
+- Requested action.
+- Authorization result.
+- Reason code.
+- Timestamp.
+- Session correlation.
+- Assignment reference.
+
+Ensure logs do not expose:
+
+- Access tokens.
+- Refresh tokens.
+- Passwords.
+- API keys.
+- Cryptographic secrets.
+- Sensitive evidence content.
+
+Audit records must remain tamper-evident according to the existing WORM and audit architecture.
+
+---
+
+# 16. DOCUMENTATION REQUIREMENTS
+
+Update or create documentation only as implementation progresses.
+
+Required deliverables:
+
+- ARCHITECTURE.md
+- SECURITY.md
+- ADR-008
+- Portal assignment architecture.
+- Authorization API documentation.
+- Command Portal domain specification.
+- Track A/Track B authorization parity.
+- Migration 018 documentation.
+- Assignment administration guide.
+- Incident and revocation runbook.
+- Emergency access runbook.
+- Testing and verification report.
+- Deployment and rollback runbook.
+
+Documentation must describe actual implemented behavior.
+
+Never document an unimplemented feature as operational.
+
+---
+
+# 17. PHASED EXECUTION PLAN
+
+Execute the following phases in order.
+
+Do not skip phases.
+
+Do not automatically proceed after a phase.
+
+## PHASE 0 — BASELINE LOCK
+
+Objectives:
+
+- Capture existing test results.
+- Capture builds, TypeScript and lint status.
+- Verify migration checksums 001–017.
+- Record current routes and architecture.
+- Finalize the five-portal architecture.
+- Prepare ADR-008.
+- Document existing failures and unresolved decisions.
+
+Restrictions:
+
+- No source modifications.
+- No migration changes.
+- No route or permission changes.
+
+Deliverable: Phase 0 Baseline Report.
+
+STOP for explicit approval.
+
+## PHASE 1 — ASSIGNMENT DOMAIN AND DATABASE
+
+Objectives:
+
+- Design PortalAssignment.
+- Design ModuleGrant.
+- Prepare additive migration 018.
+- Implement assignment domain services.
+- Implement TTL, expiry and revocation.
+- Add RLS and tenant isolation.
+- Add unit and database tests.
+
+STOP for approval.
+
+## PHASE 2 — BACKEND AUTHORIZATION
+
+Objectives:
+
+- Implement fail-closed authorization.
+- Add portal and module middleware.
+- Secure Express and FastAPI APIs.
+- Implement authoritative /me responses.
+- Protect Command APIs.
+- Protect administrative APIs.
+- Filter SSE.
+- Enforce revocation.
+- Audit access decisions.
+
+STOP for approval.
+
+## PHASE 3 — TRACK B FRONTEND
+
+Objectives:
+
+- Assigned-only portal navigation.
+- Remove All Modules.
+- Remove All Groups.
+- Dynamic portal switcher.
+- Protected direct URLs.
+- Authorized command palette.
+- Safe session-loading behavior.
+
+STOP for approval.
+
+## PHASE 4 — TRACK A FRONTEND
+
+Objectives:
+
+- Dynamic navigation.
+- Portal/module authorization.
+- Protected direct URLs.
+- Keycloak session integration.
+- Track A/Track B authorization parity.
+
+STOP for approval.
+
+## PHASE 5 — COMMAND PORTAL REORGANIZATION
+
+Objectives:
+
+- Implement the 10 target domains.
+- Review all 19 existing tabs.
+- Resolve duplicate ownership.
+- Preserve Z4 capabilities.
+- Integrate live backend data.
+- Replace demo metrics with real integrations or explicit unavailable states.
+- Preserve compatibility redirects and access control.
+
+STOP for approval.
+
+## PHASE 6 — PLATFORM ADMIN
+
+Objectives:
+
+- Protected assignment-management workspace.
+- Assignment grant/revoke.
+- Expiry and renewal.
+- Emergency access.
+- Approval workflows.
+- Audit history.
+- Tenant and agency scoping.
+
+STOP for approval.
+
+## PHASE 7 — SECURITY AND REGRESSION VERIFICATION
+
+Objectives:
+
+- Run complete test suites.
+- Run authorization negative tests.
+- Test tenant and agency isolation.
+- Test privilege escalation prevention.
+- Test session revocation.
+- Test Track A/Track B parity.
+- Test existing critical workflows.
+- Run static analysis and dependency security checks.
+
+STOP for approval.
+
+## PHASE 8 — DOCUMENTATION AND RELEASE READINESS
+
+Objectives:
+
+- Complete architecture documentation.
+- Complete security documentation.
+- Complete operational runbooks.
+- Verify migration integrity.
+- Verify rollback.
+- Prepare release evidence.
+- Produce final acceptance report.
+
+Do not declare production readiness solely because automated tests pass.
+
+---
+
+# 18. RELEASE ACCEPTANCE CRITERIA
+
+The implementation cannot be considered complete until all applicable requirements are evidenced.
+
+### Authorization
+
+- [ ] No empty-role fail-open behavior.
+- [ ] No implicit portal assignment.
+- [ ] No implicit module authorization.
+- [ ] Backend authorization on all protected endpoints.
+- [ ] Assigned-only portal navigation.
+- [ ] Assigned-only command palette.
+- [ ] Direct URL authorization.
+- [ ] Revocation and expiry enforcement.
+- [ ] Tenant and agency isolation.
+
+### Command Portal
+
+- [ ] Ten target domains implemented or explicitly documented as blocked.
+- [ ] Duplicate module ownership resolved.
+- [ ] No duplicate authoritative business records.
+- [ ] Z4 controls preserved.
+- [ ] No fabricated operational metrics.
+- [ ] Live integrations verified or unavailable states shown.
+
+### Architecture
+
+- [ ] Track A preserved.
+- [ ] Track B preserved.
+- [ ] Firebase and Keycloak identity boundaries preserved.
+- [ ] Migrations 001–017 unchanged.
+- [ ] Migration 018 additive and verified, if approved.
+- [ ] Existing routes and workflows preserved or documented.
+- [ ] No undocumented destructive changes.
+
+### Security and testing
+
+- [ ] Unit tests.
+- [ ] Integration tests.
+- [ ] Negative authorization tests.
+- [ ] Tenant isolation tests.
+- [ ] Regression tests.
+- [ ] Static analysis.
+- [ ] Dependency security checks.
+- [ ] Build verification.
+
+### Documentation
+
+- [ ] ADR-008.
+- [ ] Architecture documentation.
+- [ ] Security documentation.
+- [ ] API documentation.
+- [ ] Runbooks.
+- [ ] Final evidence-based acceptance report.
+
+Any unresolved critical or high-risk finding must be explicitly reported.
+
+---
+
+# 19. MANDATORY CHANGE CONTROL
+
+For every phase:
+
+1. State the objective.
+2. State the exact files to be inspected.
+3. State the exact files proposed for modification.
+4. Explain why each modification is required.
+5. Explain dependencies.
+6. Explain security impact.
+7. Explain compatibility impact.
+8. Explain rollback strategy.
+9. Execute only the approved phase.
+10. Run relevant tests.
+11. Report actual results.
+12. Record unresolved issues.
+13. Stop and request approval.
+
+Do not silently continue to the next phase.
+
+Do not claim that a change is complete without evidence.
+
+Do not hide failing tests.
+
+Do not modify unrelated files.
+
+Do not create temporary bypasses for authorization.
+
+Do not disable security controls to make a feature work.
+
+Do not introduce hardcoded privileged users or universal administrator fallbacks.
+
+Do not create fabricated production data.
+
+Do not weaken existing security rules.
+
+---
+
+# 20. FINAL INSTRUCTION — BEGIN PHASE 0 ONLY
+
+Start by reading the supplied audit report and inspecting the repository state.
+
+Execute PHASE 0 only.
+
+Do not modify source code.
+
+Do not create migration 018.
+
+Do not reorganize Command Portal yet.
+
+Do not implement authorization yet.
+
+Return a detailed Phase 0 report containing:
+
+1. Baseline test results.
+2. Build and lint results.
+3. Migration checksum manifest for 001–017.
+4. Verified architecture and route inventory.
+5. Five-portal architecture decision.
+6. Command Portal 10-domain ADR-008.
+7. Existing failures and warnings.
+8. Phase 1 implementation prerequisites.
+9. Security and compatibility risks.
+10. Exact Phase 1 proposed file changes.
+11. Phase 1 rollback plan.
+12. Explicit approval request.
+
+**STOP AFTER PHASE 0. WAIT FOR MY EXPLICIT APPROVAL BEFORE MAKING ANY SOURCE CODE OR DATABASE CHANGES.**

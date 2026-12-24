@@ -266,7 +266,7 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             disabled={probing}
             onClick={() => void handleLiveTelemetryProbe()}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-bold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
           >
             <Zap className="h-3.5 w-3.5" />
             <span>
@@ -333,7 +333,7 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigateTab('asset_registry')}
-                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white text-xs font-semibold cursor-pointer"
+                  className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1 px-3 py-1.5 rounded bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] text-xs font-semibold cursor-pointer"
                 >
                   <span>{bn ? 'অ্যাসেট নিবন্ধন করুন (ফেজ ২)' : 'Register Assets (Phase 2)'}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -367,7 +367,7 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
                     <div
                       className={`mt-1 rounded px-1.5 py-0.5 text-[9px] font-mono whitespace-nowrap border shadow-xs ${
                         isSelected
-                          ? 'bg-[var(--accent-primary)] text-white border-[var(--accent-primary)] font-bold'
+                          ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border-[var(--accent-primary)] font-bold'
                           : 'bg-[var(--surface)] text-[var(--text-primary)] border-[var(--border-strong)]'
                       }`}
                     >

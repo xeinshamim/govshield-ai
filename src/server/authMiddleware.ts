@@ -7,6 +7,8 @@ import {
   type IdentityGovernanceService,
   identityGovernance,
 } from './identityGovernanceService.ts';
+import { portalAuthorizationService } from './portalAuthorizationService.ts';
+import type { PortalId } from '../shared/portalAccess.ts';
 import { resolvedFirebaseProjectId } from './firebaseAdmin.ts';
 
 export interface VerifiedServerIdentity {
@@ -20,9 +22,15 @@ export interface VerifiedServerIdentity {
   roleSource: 'CUSTOM_CLAIMS' | 'SERVER_GOVERNANCE_STORE' | 'ENV_INITIAL_UID' | 'DEFAULT_OPERATOR';
   activeBreakGlassId?: string;
   mfaVerified: boolean;
+  tokenMfaVerified?: boolean;
   mfaMethod: string;
+  authTime?: number;
   issuedAt: number;
   expiresAt: number;
+  assignedPortals?: PortalId[];
+  defaultPortal?: PortalId | null;
+  authorizedModules?: Partial<Record<PortalId, string[]>>;
+  assignmentSource?: 'EXPLICIT' | 'ROLE_BOOTSTRAP' | 'NONE';
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -142,6 +150,7 @@ export interface AuthVerifierLike {
     name?: string;
     iss?: string;
     aud?: string;
+    auth_time?: number;
     iat: number;
     exp: number;
     [key: string]: unknown;
@@ -154,11 +163,15 @@ export function createRequireVerifiedAuth(deps?: {
   expectedProjectId?: string;
   nowEpochSec?: () => number;
   env?: NodeJS.ProcessEnv;
+  requireIssuerAndAudience?: boolean;
 }) {
   const verifier = deps?.verifier ?? adminAuth;
   const governance = deps?.governance ?? identityGovernance;
   const expectedProjectId = deps?.expectedProjectId ?? resolvedFirebaseProjectId;
   const nowEpochSec = deps?.nowEpochSec ?? (() => Math.floor(Date.now() / 1000));
+  const strictIssAud =
+    deps?.requireIssuerAndAudience ??
+    (!deps?.verifier || deps?.env?.NODE_ENV === 'production');
 
   return async function requireVerifiedAuth(
     req: AuthenticatedRequest,
@@ -201,16 +214,47 @@ export function createRequireVerifiedAuth(deps?: {
       const env = deps?.env ?? process.env;
       const checkRevoked = shouldCheckFirebaseRevocation(env);
       const decoded = await verifier.verifyIdToken(token, checkRevoked);
+      const nowSec = nowEpochSec();
+      const maxClockSkewSec = 300;
 
-      // Defense-in-depth issuer, audience, and expiry validation
+      if (typeof decoded.uid !== 'string' || !decoded.uid.trim()) {
+        throw Object.assign(new Error('Token subject UID missing'), { code: 'auth/argument-error' });
+      }
+      if (typeof decoded.sub === 'string' && decoded.sub !== decoded.uid) {
+        throw Object.assign(new Error('Token subject/UID mismatch'), { code: 'auth/argument-error' });
+      }
+      const fbMeta =
+        typeof decoded.firebase === 'object' && decoded.firebase !== null
+          ? (decoded.firebase as Record<string, unknown>)
+          : undefined;
+      if (fbMeta?.sign_in_provider === 'anonymous') {
+        throw Object.assign(new Error('Anonymous sessions are not permitted'), { code: 'auth/argument-error' });
+      }
+
+      // Defense-in-depth issuer, audience, issuance time, nbf, and expiry validation
       const expectedIssuer = `https://securetoken.google.com/${expectedProjectId}`;
-      if (typeof decoded.iss === 'string' && decoded.iss !== expectedIssuer) {
-        throw Object.assign(new Error('Token issuer mismatch'), { code: 'auth/argument-error' });
+      if (strictIssAud) {
+        if (typeof decoded.iss !== 'string' || decoded.iss !== expectedIssuer) {
+          throw Object.assign(new Error('Token issuer missing or mismatch'), { code: 'auth/argument-error' });
+        }
+        if (typeof decoded.aud !== 'string' || decoded.aud !== expectedProjectId) {
+          throw Object.assign(new Error('Token audience missing or mismatch'), { code: 'auth/argument-error' });
+        }
+      } else {
+        if (typeof decoded.iss === 'string' && decoded.iss !== expectedIssuer) {
+          throw Object.assign(new Error('Token issuer mismatch'), { code: 'auth/argument-error' });
+        }
+        if (typeof decoded.aud === 'string' && decoded.aud !== expectedProjectId) {
+          throw Object.assign(new Error('Token audience mismatch'), { code: 'auth/argument-error' });
+        }
       }
-      if (typeof decoded.aud === 'string' && decoded.aud !== expectedProjectId) {
-        throw Object.assign(new Error('Token audience mismatch'), { code: 'auth/argument-error' });
+      if (typeof decoded.iat !== 'number' || !Number.isFinite(decoded.iat) || decoded.iat > nowSec + maxClockSkewSec) {
+        throw Object.assign(new Error('Token issuance timestamp invalid or in future'), { code: 'auth/argument-error' });
       }
-      if (typeof decoded.exp !== 'number' || decoded.exp <= nowEpochSec()) {
+      if (typeof decoded.nbf === 'number' && decoded.nbf > nowSec + maxClockSkewSec) {
+        throw Object.assign(new Error('Token not yet valid'), { code: 'auth/argument-error' });
+      }
+      if (typeof decoded.exp !== 'number' || decoded.exp <= nowSec) {
         throw Object.assign(new Error('Token expired'), { code: 'auth/id-token-expired' });
       }
 
@@ -271,9 +315,15 @@ export function createRequireVerifiedAuth(deps?: {
         roleSource: resolved.roleSource,
         activeBreakGlassId: resolved.activeBreakGlassId,
         mfaVerified: resolved.mfaVerified,
+        tokenMfaVerified: resolved.tokenMfaVerified,
         mfaMethod: resolved.mfaMethod,
+        authTime: typeof decoded.auth_time === 'number' ? decoded.auth_time : undefined,
         issuedAt: decoded.iat,
         expiresAt: decoded.exp,
+        assignedPortals: resolved.assignedPortals,
+        defaultPortal: resolved.defaultPortal,
+        authorizedModules: resolved.authorizedModules,
+        assignmentSource: resolved.assignmentSource,
       };
 
       next();
@@ -479,3 +529,117 @@ export function authorizeTenantAccess(
 
   return true;
 }
+
+function extractRequestTenantScope(req: AuthenticatedRequest): string | undefined {
+  const rawTenantId =
+    (typeof req.params?.tenantId === 'string' && req.params.tenantId.trim()) ||
+    (typeof (req.body as { tenantId?: unknown } | undefined)?.tenantId === 'string' &&
+      String((req.body as { tenantId?: unknown }).tenantId).trim()) ||
+    (typeof req.query?.tenantId === 'string' && req.query.tenantId.trim()) ||
+    '';
+  return rawTenantId || undefined;
+}
+
+/**
+ * Default-deny backend portal & module authorization gate.
+ * Enforces explicit assigned-portal-only boundaries even on direct URL/API calls.
+ */
+export function requirePortalAccess(portalId: PortalId, moduleId?: string) {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+    const identity = req.authIdentity;
+    if (!identity) {
+      sendProblem(res, {
+        status: 401,
+        typeSlug: 'unauthorized',
+        title: 'Unauthorized',
+        detail: 'Verified authentication context is missing.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
+    const tenantScope = extractRequestTenantScope(req);
+    const allowed = portalAuthorizationService.isPortalModuleAuthorized(
+      identity,
+      portalId,
+      moduleId,
+      tenantScope,
+    );
+    if (!allowed) {
+      identityGovernance.recordSecurityDeny({
+        eventType: 'PORTAL_ACCESS_DENIED',
+        actorUid: identity.uid,
+        tenantId: tenantScope ?? '*',
+        portalId: moduleId ? `${portalId}:${moduleId}` : portalId,
+        detail: `Portal gate denied ${req.method} ${req.originalUrl}: ${portalAuthorizationService.getDeniedPortalDiagnostic(identity, portalId, moduleId)}`,
+      });
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'forbidden-portal-not-assigned',
+        title: 'Forbidden',
+        detail: `Access denied: you are not assigned to portal '${portalId}'${moduleId ? ` (module '${moduleId}')` : ''}.`,
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    next();
+  };
+}
+
+export function requireModuleAccess(portalId: PortalId, moduleId: string) {
+  return requirePortalAccess(portalId, moduleId);
+}
+
+export function requireAnyPortalAccess(
+  requirements: ReadonlyArray<{ portalId: PortalId; moduleId?: string }>,
+) {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+    const identity = req.authIdentity;
+    if (!identity) {
+      sendProblem(res, {
+        status: 401,
+        typeSlug: 'unauthorized',
+        title: 'Unauthorized',
+        detail: 'Verified authentication context is missing.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
+    const tenantScope = extractRequestTenantScope(req);
+    const allowed = portalAuthorizationService.isAnyPortalRequirementSatisfied(
+      identity,
+      requirements,
+      tenantScope,
+    );
+    if (!allowed) {
+      const portalsLabel = requirements
+        .map((r) => (r.moduleId ? `${r.portalId}:${r.moduleId}` : r.portalId))
+        .join('|')
+        .slice(0, 64);
+      identityGovernance.recordSecurityDeny({
+        eventType: 'PORTAL_ACCESS_DENIED',
+        actorUid: identity.uid,
+        tenantId: tenantScope ?? '*',
+        portalId: portalsLabel || 'unassigned',
+        detail: `Portal gate denied ${req.method} ${req.originalUrl}: requires assigned access to [${portalsLabel}]`,
+      });
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'forbidden-portal-not-assigned',
+        title: 'Forbidden',
+        detail: 'Access denied: caller does not hold an active portal assignment for this resource.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    next();
+  };
+}
+

@@ -691,7 +691,11 @@ func main() {
 	deduper := stream.NewEventDeduplicator(10*time.Minute, 100000)
 	metrics := &ingestMetrics{}
 	limiter := newIngestRateLimiter(rateLimitRPS, rateLimitBurst, 10000)
+	hasAnyTLS := tlsCertFile != "" || tlsKeyFile != "" || tlsCAFile != ""
 	mtlsEnabled := tlsCertFile != "" && tlsKeyFile != "" && tlsCAFile != ""
+	if hasAnyTLS && !mtlsEnabled {
+		log.Fatalf("fatal: incomplete mTLS configuration; GOVSHIELD_TLS_CERT_FILE, GOVSHIELD_TLS_KEY_FILE, and GOVSHIELD_TLS_CA_FILE must all be set together")
+	}
 
 	// CRIT-01: Default to dedicated internal admin port :9091 whenever mTLS is active
 	// so Kubernetes HTTP probes & Prometheus scrapes succeed without mTLS client certs.

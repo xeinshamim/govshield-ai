@@ -18,7 +18,6 @@ import {
   DEMO_ON_CALL,
   fetchOperationsBulletins,
   IncidentDispatch,
-  IS_PRODUCTION_BUILD,
   OnCallMember,
   TacticalBulletin,
 } from '../../lib/operationsStore';
@@ -157,15 +156,15 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
             <span>{bn ? 'অন-কল কমান্ডার ও রোস্টার' : 'On-Call Incident Commanders'}</span>
           </div>
           <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning)]">
-            {IS_PRODUCTION_BUILD
-              ? 'UNCONNECTED — Connect enterprise directory / Pager feed'
-              : 'PROVENANCE: DEMO FIXTURE (Disabled in Production Builds)'}
+            UNCONNECTED — {bn ? 'এন্টারপ্রাইজ ডিরেক্টরি / পেজার ফিড সংযুক্ত নয়' : 'Connect enterprise directory / Pager feed'}
           </span>
         </div>
 
         {onCall.length === 0 ? (
           <div className="text-xs font-mono text-[var(--text-muted)] py-3">
-            No live on-call roster directory configured in production environment.
+            {bn
+              ? 'লাইভ অন-কল রোস্টার ডিরেক্টরি সংযুক্ত নয়।'
+              : 'No live on-call roster directory configured.'}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -205,13 +204,15 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                 <span>{bn ? 'ইনসিডেন্ট ওয়ার-রুম' : 'Incident War-Rooms'}</span>
               </div>
               <span className="text-[10px] font-mono text-[var(--status-warning)] bg-[var(--status-warning-bg)] px-2 py-0.5 rounded border border-[var(--status-warning-border)]">
-                {IS_PRODUCTION_BUILD ? 'NO LIVE FEED' : 'DEMO SCENARIO'}
+                NO LIVE FEED
               </span>
             </div>
 
             {dispatches.length === 0 ? (
               <div className="text-xs font-mono text-[var(--text-muted)] py-4">
-                No live war-room dispatch feed connected in production.
+                {bn
+                  ? 'লাইভ ওয়ার-রুম ডিসপ্যাচ ফিড সংযুক্ত নয়।'
+                  : 'No live war-room dispatch feed connected.'}
               </div>
             ) : (
               <div className="space-y-3">
@@ -316,7 +317,7 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                 <button
                   type="submit"
                   disabled={posting}
-                  className="min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
+                  className="min-h-[44px] sm:min-h-[38px] inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>

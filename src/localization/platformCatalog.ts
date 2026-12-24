@@ -1,8 +1,10 @@
 import type { TenantRole } from '../lib/foundationStore';
 import type { ConsoleSection } from '../components/console/EnterpriseConsolePortal';
 import type { ThemeMode } from '../context/ThemeContext';
+import type { PortalId as CanonicalPortalId } from '../shared/portalAccess';
 
 export type PortalId = 'soc' | 'forensics' | 'rules' | 'executive';
+export type { CanonicalPortalId };
 
 export interface PortalDefinition {
   id: PortalId;
@@ -41,17 +43,16 @@ export interface NavigationGroupDef {
   portalId: PortalId;
 }
 
-const ALL_AUTHENTICATED_ROLES: TenantRole[] = [
-  'PLATFORM_SUPER_ADMIN',
-  'ORG_ADMIN',
-  'SOC_MANAGER',
-  'SOC_ANALYST',
-  'DETECTION_ENGINEER',
-  'FORENSIC_INVESTIGATOR',
-  'AUDITOR',
-  'CISO_VIEWER',
-  'READ_ONLY',
-];
+export const COMMAND_PORTAL_META = {
+  id: 'command' as const,
+  nameEn: 'Command Portal',
+  nameBn: 'কমান্ড পোর্টাল',
+  shortEn: 'Command',
+  shortBn: 'কমান্ড',
+  missionEn: 'National cybersecurity command, multi-agency coordination, CII oversight, and sovereign platform governance.',
+  missionBn: 'জাতীয় সাইবার নিরাপত্তা কমান্ড, সংস্থা সমন্বয়, CII তদারকি ও সার্বভৌম প্ল্যাটফর্ম গভর্নেন্স।',
+  route: '/command',
+};
 
 export const PRIMARY_PORTALS: PortalDefinition[] = [
   {
@@ -87,7 +88,7 @@ export const PRIMARY_PORTALS: PortalDefinition[] = [
       'supply_chain_sbom',
       'deepfake_radar',
     ],
-    allowedRoles: ALL_AUTHENTICATED_ROLES,
+    allowedRoles: ['PLATFORM_SUPER_ADMIN', 'SOC_MANAGER', 'SOC_ANALYST'],
   },
   {
     id: 'forensics',
@@ -100,14 +101,7 @@ export const PRIMARY_PORTALS: PortalDefinition[] = [
     defaultTheme: 'dark',
     defaultSection: 'forensic_custody',
     sections: ['forensic_custody', 'forensic_dossier', 'audit'],
-    allowedRoles: [
-      'PLATFORM_SUPER_ADMIN',
-      'ORG_ADMIN',
-      'SOC_MANAGER',
-      'SOC_ANALYST',
-      'FORENSIC_INVESTIGATOR',
-      'AUDITOR',
-    ],
+    allowedRoles: ['PLATFORM_SUPER_ADMIN', 'SOC_MANAGER', 'FORENSIC_INVESTIGATOR', 'AUDITOR'],
   },
   {
     id: 'rules',
@@ -120,14 +114,7 @@ export const PRIMARY_PORTALS: PortalDefinition[] = [
     defaultTheme: 'dark',
     defaultSection: 'detection_workbench',
     sections: ['detection_workbench', 'ai_rule_builder', 'rules'],
-    allowedRoles: [
-      'PLATFORM_SUPER_ADMIN',
-      'ORG_ADMIN',
-      'SOC_MANAGER',
-      'DETECTION_ENGINEER',
-      'SOC_ANALYST',
-      'AUDITOR',
-    ],
+    allowedRoles: ['PLATFORM_SUPER_ADMIN', 'SOC_MANAGER', 'DETECTION_ENGINEER'],
   },
   {
     id: 'executive',
@@ -150,7 +137,7 @@ export const PRIMARY_PORTALS: PortalDefinition[] = [
       'cyber_range',
       'terminal',
     ],
-    allowedRoles: ALL_AUTHENTICATED_ROLES,
+    allowedRoles: ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'CISO_VIEWER', 'AUDITOR'],
   },
 ];
 
@@ -552,7 +539,8 @@ export const MODULE_CATALOG: ModuleCatalogItem[] = [
     summaryBn: '৫-স্তরের AI ইমার্জেন্সি কিল সুইচ, ডুয়াল-কন্ট্রোল অনুমোদন কিউ, ব্রেক-গ্লাস ও গ্লোবাল লগআউট।',
     code: 'ADM',
     requiresFourEyes: true,
-    keywords: ['admin', 'kill switch', 'ai governance', 'dual-control', 'break-glass', 'critical action'],
+    allowedRoles: ['PLATFORM_SUPER_ADMIN'],
+    keywords: ['admin', 'kill switch', 'ai governance', 'dual-control', 'break-glass', 'critical action', 'portal assignment'],
     backingStatus: 'BACKEND_INTEGRATED',
   },
   {
@@ -601,6 +589,7 @@ export const MODULE_CATALOG: ModuleCatalogItem[] = [
     labelBn: 'সাইবার রেঞ্জ ভেরিফিকেশন',
     summaryEn: 'Controlled adversary emulation validation and detection telemetry drills.',
     summaryBn: 'নিয়ন্ত্রিত অ্যাডভার্সারি ইমুলেশন ও ডিটেকশন টেলিমেট্রি ড্রিল।',
+    allowedRoles: ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN'],
     keywords: ['cyber range', 'drill', 'verification', 'simulation'],
     backingStatus: 'GOVERNED_WORKFLOW',
   },
@@ -612,6 +601,7 @@ export const MODULE_CATALOG: ModuleCatalogItem[] = [
     labelBn: 'সোভেরেইন সিএলআই টার্মিনাল',
     summaryEn: 'Audited operator command console backed by real GovShield inspection endpoints.',
     summaryBn: 'বাস্তব GovShield এন্ডপয়েন্ট-সমর্থিত অডিটেড অপারেটর কমান্ড কনসোল।',
+    allowedRoles: ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN'],
     keywords: ['cli', 'terminal', 'command', 'shell'],
     backingStatus: 'BACKEND_INTEGRATED',
   },
@@ -624,15 +614,83 @@ export function resolvePortalForSection(section: ConsoleSection): PortalId {
 
 export function canRoleAccessPortal(roles: string[], isPlatformAdmin: boolean, portal: PortalDefinition): boolean {
   if (isPlatformAdmin) return true;
-  if (!roles || roles.length === 0) return true;
+  if (!roles || roles.length === 0) return false;
   return roles.some((r) => portal.allowedRoles.includes(r as TenantRole));
 }
 
 export function canRoleAccessModule(roles: string[], isPlatformAdmin: boolean, item: ModuleCatalogItem): boolean {
   if (isPlatformAdmin) return true;
-  if (!item.allowedRoles || item.allowedRoles.length === 0) return true;
-  if (!roles || roles.length === 0) return true;
-  return roles.some((r) => item.allowedRoles!.includes(r as TenantRole));
+  if (!roles || roles.length === 0) return false;
+  if (item.allowedRoles && item.allowedRoles.length > 0) {
+    return roles.some((r) => item.allowedRoles!.includes(r as TenantRole));
+  }
+  const portal = PRIMARY_PORTALS.find((p) => p.id === item.portalId);
+  return portal ? canRoleAccessPortal(roles, isPlatformAdmin, portal) : false;
+}
+
+export function isPortalAssigned(
+  assignedPortals: readonly string[] | undefined,
+  portalId: CanonicalPortalId,
+): boolean {
+  if (!assignedPortals || assignedPortals.length === 0) return false;
+  return assignedPortals.includes(portalId);
+}
+
+export function isAssignmentExpired(
+  expiresAtIso?: string | null,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!expiresAtIso) return false;
+  const parsed = Date.parse(expiresAtIso);
+  if (!Number.isFinite(parsed)) return true;
+  return parsed <= nowMs;
+}
+
+export function getEarliestAssignmentExpiryMs(
+  assignments: readonly { expiresAtIso?: string | null }[] | undefined,
+  nowMs: number = Date.now(),
+): number | null {
+  if (!assignments || assignments.length === 0) return null;
+  let earliest: number | null = null;
+  for (const item of assignments) {
+    if (!item.expiresAtIso) continue;
+    const ms = Date.parse(item.expiresAtIso);
+    if (!Number.isFinite(ms)) continue;
+    if (ms <= nowMs) return nowMs;
+    if (earliest === null || ms < earliest) earliest = ms;
+  }
+  return earliest;
+}
+
+export function isModuleAuthorizedForPortal(
+  assignedPortals: readonly string[] | undefined,
+  authorizedModules: Partial<Record<string, string[]>> | undefined,
+  portalId: PortalId,
+  moduleId: ConsoleSection,
+): boolean {
+  if (!isPortalAssigned(assignedPortals, portalId)) return false;
+  const allowed = authorizedModules?.[portalId];
+  if (!Array.isArray(allowed) || allowed.length === 0) return false;
+  return allowed.includes(moduleId);
+}
+
+export function resolveDefaultSectionForAssignment(
+  assignedPortals: readonly string[] | undefined,
+  authorizedModules: Partial<Record<string, string[]>> | undefined,
+): ConsoleSection | null {
+  if (!assignedPortals || assignedPortals.length === 0) return null;
+  for (const portal of PRIMARY_PORTALS) {
+    if (!assignedPortals.includes(portal.id)) continue;
+    const allowed = authorizedModules?.[portal.id] ?? [];
+    if (allowed.includes(portal.defaultSection)) {
+      return portal.defaultSection;
+    }
+    const firstValid = portal.sections.find((sec) => allowed.includes(sec));
+    if (firstValid) {
+      return firstValid;
+    }
+  }
+  return null;
 }
 
 export function formatRoleLabel(role: string, bn: boolean): string {

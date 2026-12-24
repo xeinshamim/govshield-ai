@@ -232,7 +232,7 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             onClick={() => void refreshData(tenantId)}
             disabled={loading}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -240,7 +240,7 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
           <button
             type="button"
             onClick={() => setShowNewModal(true)}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors cursor-pointer"
           >
             <Lock className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{bn ? 'নতুন অনুমোদন টিকিট' : 'New 4-Eyes Ticket'}</span>
@@ -388,7 +388,7 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
               <button
                 type="submit"
                 disabled={busyId === 'NEW'}
-                className="min-h-[36px] px-4 py-1.5 text-xs font-semibold rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-white disabled:opacity-50 cursor-pointer transition-colors"
+                className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 text-xs font-semibold rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] disabled:opacity-50 cursor-pointer transition-colors"
               >
                 {busyId === 'NEW'
                   ? bn ? 'ড্রাই-রান ও সাবমিট চলছে...' : 'Running Dry-Run & Submitting...'

@@ -198,6 +198,9 @@ async function verifyHttpSecurityGates(baseUrl) {
     '/api/v1/governance/policies',
     '/api/v1/governance/risks',
     '/api/v1/devices',
+    '/api/v1/assurance/overview',
+    '/api/v1/benchmarks/tenant/overview',
+    '/api/v1/transpiler/targets',
   ];
   for (const p of protectedPaths) {
     const res = await fetch(`${baseUrl}${p}`);
@@ -211,6 +214,7 @@ async function verifyHttpSecurityGates(baseUrl) {
     '/api/v1/soar/evaluate-execution',
     '/api/v1/vulnerabilities/score-risk',
     '/api/v1/ai/kill-switch/activate',
+    '/api/v1/transpiler/artifacts/probe-id/deploy',
   ];
   for (const p of protectedPostPaths) {
     const res = await fetch(`${baseUrl}${p}`, {
@@ -528,6 +532,21 @@ async function runBrowserChecks(baseUrl, chromiumBin) {
             if (fs < 11.9) bnSmallButtons++;
           }
         }
+        const thMissingScope = [];
+        for (const th of document.querySelectorAll('th')) {
+          const rect = th.getBoundingClientRect();
+          if (rect.width === 0 && rect.height === 0) continue;
+          if (!th.getAttribute('scope')) {
+            thMissingScope.push((th.textContent || '').trim().slice(0, 40));
+          }
+        }
+        const rootStyle = getComputedStyle(html);
+        const missingTokens = [
+          '--accent-primary-fg',
+          '--status-success-fg',
+          '--status-warning-fg',
+          '--status-danger-fg',
+        ].filter((tok) => !rootStyle.getPropertyValue(tok).trim());
         const bodyText = (document.body.innerText || '').toLowerCase();
         const hasAuthPrompt = /sign in|authenticate|sovereign|login|access|identity|google|email/i.test(bodyText);
         return {
@@ -535,6 +554,8 @@ async function runBrowserChecks(baseUrl, chromiumBin) {
           title,
           unlabeledControls,
           imagesWithoutAlt,
+          thMissingScope,
+          missingTokens,
           secretLeak,
           bnSmallButtons,
           hasAuthPrompt,
@@ -558,6 +579,16 @@ async function runBrowserChecks(baseUrl, chromiumBin) {
       if (audit.imagesWithoutAlt.length > 0) {
         throw new Error(
           `WCAG 1.1.1 violation on ${route}: visible <img> missing alt attribute: ${JSON.stringify(audit.imagesWithoutAlt.slice(0, 5))}`,
+        );
+      }
+      if (audit.thMissingScope.length > 0) {
+        throw new Error(
+          `WCAG 1.3.1 violation on ${route}: visible <th> missing scope attribute: ${JSON.stringify(audit.thMissingScope.slice(0, 5))}`,
+        );
+      }
+      if (audit.missingTokens.length > 0) {
+        throw new Error(
+          `UI-DS-01 violation on ${route}: unresolved WCAG foreground CSS tokens: ${JSON.stringify(audit.missingTokens)}`,
         );
       }
       if (audit.secretLeak) {

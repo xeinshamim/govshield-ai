@@ -10,6 +10,11 @@ import {
   X,
 } from 'lucide-react';
 import type { ExecutivePlatformSummary } from '../../lib/sectorStore';
+import {
+  CanonicalPortalId,
+  isModuleAuthorizedForPortal,
+  resolvePortalForSection,
+} from '../../localization/platformCatalog';
 import type { ConsoleSection } from './EnterpriseConsolePortal';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 
@@ -28,6 +33,8 @@ interface NotificationCenterPopoverProps {
   health: LiveSystemHealth;
   summary: ExecutivePlatformSummary | null;
   summaryError: string | null;
+  assignedPortals?: CanonicalPortalId[];
+  authorizedModules?: Partial<Record<CanonicalPortalId, string[]>>;
   onRefresh: () => void;
   onNavigateSection: (section: ConsoleSection) => void;
 }
@@ -39,6 +46,8 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
   health,
   summary,
   summaryError,
+  assignedPortals = [],
+  authorizedModules = {},
   onRefresh,
   onNavigateSection,
 }) => {
@@ -67,6 +76,13 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
     target?: ConsoleSection;
   }[] = [];
 
+  const canTargetSection = (sec: ConsoleSection): ConsoleSection | undefined => {
+    const portalId = resolvePortalForSection(sec);
+    return isModuleAuthorizedForPortal(assignedPortals, authorizedModules, portalId, sec)
+      ? sec
+      : undefined;
+  };
+
   if (health.status === 'offline') {
     items.push({
       id: 'health-offline',
@@ -86,7 +102,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
       detail: bn
         ? `সর্বশেষ যাচাই: ${health.checkedAtIso || '—'} · স্ট্রিম স্ন্যাপশট: ${health.streamEventsCount}`
         : `Last verified: ${health.checkedAtIso || '—'} · Stream snapshots: ${health.streamEventsCount}`,
-      target: 'soc_siem',
+      target: canTargetSection('soc_siem'),
     });
   }
 
@@ -101,7 +117,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
         detail: bn
           ? `মোট খোলা অ্যালার্ট: ${summary.soc.openAlerts} · খোলা ইনসিডেন্ট: ${summary.soc.openIncidents}`
           : `Total open alerts: ${summary.soc.openAlerts} · Active incidents: ${summary.soc.openIncidents}`,
-        target: 'alerts',
+        target: canTargetSection('alerts'),
       });
     }
 
@@ -113,7 +129,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
         detail: bn
           ? 'অডিট লেজার তাৎক্ষণিক যাচাই ও ফরেনসিক পর্যালোচনা প্রয়োজন।'
           : 'Immediate audit ledger verification and forensic review required.',
-        target: 'audit',
+        target: canTargetSection('audit'),
       });
     } else {
       items.push({
@@ -123,7 +139,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
         detail: bn
           ? `${summary.soc.auditEventsCount}টি অপরিবর্তনীয় ইভেন্ট অখণ্ড আছে।`
           : `${summary.soc.auditEventsCount} immutable ledger events verified intact.`,
-        target: 'audit',
+        target: canTargetSection('audit'),
       });
     }
 
@@ -137,7 +153,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
         detail: bn
           ? 'প্যাসিভ মনিটরিং মোড সক্রিয়; কোনো অ্যাক্টিভ PLC কমান্ড অনুমোদিত নয়।'
           : 'Passive monitoring enforced; active PLC writes blocked by safety interlock.',
-        target: 'scada_ics_defense',
+        target: canTargetSection('scada_ics_defense'),
       });
     }
   } else if (summaryError) {
@@ -146,7 +162,7 @@ export const NotificationCenterPopover: React.FC<NotificationCenterPopoverProps>
       tone: 'warning',
       title: bn ? 'টেন্যান্ট টেলিমেট্রি অনুপলব্ধ' : 'Tenant Telemetry Unavailable',
       detail: summaryError,
-      target: 'foundation',
+      target: canTargetSection('foundation'),
     });
   }
 

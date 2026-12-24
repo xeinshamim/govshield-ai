@@ -226,7 +226,7 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
             aria-pressed={isAudioEnabled}
             className={`inline-flex min-h-[36px] items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
               isAudioEnabled
-                ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                ? 'bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)]'
                 : 'bg-[var(--surface-secondary)] text-[var(--text-secondary)] border border-[var(--border-strong)]'
             }`}
           >
@@ -364,7 +364,7 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                         textEn: `${alert.severity} security alert: ${alert.titleEn} targeting ${alert.targetAsset}. MITRE ${alert.mitreTechnique}.`,
                       })
                     }
-                    className="inline-flex min-h-[32px] items-center gap-1 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50"
                   >
                     <Play className="h-3 w-3" aria-hidden="true" />
                     <span>{bn ? 'ঘোষণা করুন' : 'Broadcast Alert'}</span>
@@ -407,7 +407,7 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                       textEn: `Active incident ${inc.priority}: ${inc.titleEn}. Current status ${inc.status}.`,
                     })
                   }
-                  className="inline-flex min-h-[32px] items-center gap-1 rounded-md bg-rose-600 hover:bg-rose-500 px-3 py-1 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md bg-[var(--status-danger)] hover:opacity-90 px-3 py-1 text-[11px] font-semibold text-[var(--status-danger-fg)] cursor-pointer disabled:opacity-50"
                 >
                   <Play className="h-3 w-3" aria-hidden="true" />
                   <span>{bn ? 'ইনসিডেন্ট ঘোষণা' : 'Broadcast Incident'}</span>

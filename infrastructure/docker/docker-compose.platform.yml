@@ -197,6 +197,7 @@ services:
       # Least-privilege NOBYPASSRLS runtime role (migration 014)
       GOVSHIELD_DATABASE_URL: postgresql://${POSTGRES_RUNTIME_USER:-govshield_runtime}:${POSTGRES_RUNTIME_PASSWORD:?POSTGRES_RUNTIME_PASSWORD must be set}@timescaledb:5432/${POSTGRES_DB:-govshield}
       REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
+      GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION: ${GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION:-true}
       GOVSHIELD_NATS_URL: ${GOVSHIELD_NATS_URL:-nats://nats:4222}
       GOVSHIELD_NATS_TOKEN: ${GOVSHIELD_NATS_TOKEN:?GOVSHIELD_NATS_TOKEN must be set}
       GOVSHIELD_NATS_STREAM_REPLICAS: ${GOVSHIELD_NATS_STREAM_REPLICAS:-1}
@@ -235,6 +236,8 @@ services:
     depends_on:
       govshield-api:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     networks:
       - govshield_internal
     ports:
@@ -244,7 +247,11 @@ services:
       GOVSHIELD_ALLOWED_UPSTREAM_HOSTS: govshield-api,127.0.0.1,localhost
       GOVSHIELD_DEPLOYMENT_PROFILE: ${GOVSHIELD_DEPLOYMENT_PROFILE:-connected}
       GOVSHIELD_SESSION_SECRET: ${GOVSHIELD_SESSION_SECRET:?GOVSHIELD_SESSION_SECRET (min 32 chars) must be set}
+      GOVSHIELD_OIDC_CLIENT_SECRET: ${GOVSHIELD_OIDC_CLIENT_SECRET:?GOVSHIELD_OIDC_CLIENT_SECRET must be set for confidential client govshield-console}
+      REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set}@redis:6379/0}
+      GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION: ${GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION:-true}
       GOVSHIELD_OIDC_INTERNAL_ISSUER: http://keycloak:8080/realms/govshield
+      GOVSHIELD_ALLOW_INSECURE_INTERNAL_OIDC: ${GOVSHIELD_ALLOW_INSECURE_INTERNAL_OIDC:-true}
       GOVSHIELD_OIDC_REDIRECT_URI: ${GOVSHIELD_OIDC_REDIRECT_URI:-http://localhost:3001/api/auth/callback}
       NEXT_PUBLIC_KEYCLOAK_ISSUER: ${GOVSHIELD_OIDC_ISSUER:-https://auth.govshield.local/realms/govshield}
       NEXT_PUBLIC_KEYCLOAK_CLIENT_ID: govshield-console

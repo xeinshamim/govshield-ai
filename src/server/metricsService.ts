@@ -15,14 +15,62 @@ interface MetricCounter {
   values: { labels?: Record<string, string>; value: number }[];
 }
 
+interface RequestMetricEntry {
+  method: string;
+  route: string;
+  code: string;
+  count: number;
+}
+
+const MAX_REQUEST_BUCKETS = 512;
+const MAX_ROUTE_LENGTH = 128;
+
+export function escapePrometheusLabel(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/"/g, '\\"');
+}
+
+export function normalizeMetricRoute(rawRoute: string): string {
+  const sanitized = String(rawRoute || '/')
+    .replace(/[\x00-\x1f\x7f]/g, '')
+    .split('?')[0]
+    .replace(/\/+/g, '/');
+  const normalized = sanitized
+    .replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/gi, '/:id')
+    .replace(/\/[0-9a-f]{16,}(?=\/|$)/gi, '/:id')
+    .replace(/\/\d+(?=\/|$)/g, '/:id');
+  const bounded = normalized.length > MAX_ROUTE_LENGTH ? `${normalized.slice(0, MAX_ROUTE_LENGTH)}...` : normalized;
+  return bounded.startsWith('/') ? bounded : `/${bounded}`;
+}
+
 export class MetricsService {
-  private requestCounts: Map<string, number> = new Map();
+  private requestCounts: Map<string, RequestMetricEntry> = new Map();
   private startTimeMs: number = Date.now();
 
   public recordHttpRequest(method: string, route: string, statusCode: number): void {
-    const key = `${method.toUpperCase()}|${route}|${statusCode}`;
-    const current = this.requestCounts.get(key) ?? 0;
-    this.requestCounts.set(key, current + 1);
+    const safeMethod = String(method || 'UNKNOWN').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 12) || 'UNKNOWN';
+    const safeRoute = normalizeMetricRoute(route);
+    const safeCode = Number.isInteger(statusCode) && statusCode >= 100 && statusCode <= 599 ? String(statusCode) : '0';
+    let key = JSON.stringify([safeMethod, safeRoute, safeCode]);
+    if (!this.requestCounts.has(key) && this.requestCounts.size >= MAX_REQUEST_BUCKETS) {
+      key = JSON.stringify([safeMethod, '/__overflow__', safeCode]);
+      const overflow = this.requestCounts.get(key);
+      if (overflow) {
+        overflow.count += 1;
+      } else {
+        this.requestCounts.set(key, { method: safeMethod, route: '/__overflow__', code: safeCode, count: 1 });
+      }
+      return;
+    }
+    const existing = this.requestCounts.get(key);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      this.requestCounts.set(key, { method: safeMethod, route: safeRoute, code: safeCode, count: 1 });
+    }
   }
 
   public async generatePrometheusMetrics(): Promise<string> {
@@ -219,7 +267,7 @@ export class MetricsService {
       for (const val of metric.values) {
         if (val.labels && Object.keys(val.labels).length > 0) {
           const labelStr = Object.entries(val.labels)
-            .map(([k, v]) => `${k}="${v}"`)
+            .map(([k, v]) => `${k}="${escapePrometheusLabel(String(v))}"`)
             .join(',');
           lines.push(`${metric.name}{${labelStr}} ${val.value}`);
         } else {
@@ -235,9 +283,10 @@ export class MetricsService {
     if (this.requestCounts.size === 0) {
       lines.push('govshield_http_requests_total{method="GET",route="/api/health",code="200"} 1');
     } else {
-      for (const [key, count] of this.requestCounts.entries()) {
-        const [method, route, code] = key.split('|');
-        lines.push(`govshield_http_requests_total{method="${method}",route="${route}",code="${code}"} ${count}`);
+      for (const entry of this.requestCounts.values()) {
+        lines.push(
+          `govshield_http_requests_total{method="${escapePrometheusLabel(entry.method)}",route="${escapePrometheusLabel(entry.route)}",code="${escapePrometheusLabel(entry.code)}"} ${entry.count}`,
+        );
       }
     }
     lines.push('');

@@ -23,6 +23,8 @@ interface CommandExecutiveHeaderProps {
   summary: ExecutivePlatformSummary | null;
   summaryLoading: boolean;
   summaryError: string | null;
+  canOpenApprovals?: boolean;
+  canOpenAuditLogs?: boolean;
   onRefreshSummary: () => void;
   onOpenApprovals: () => void;
   onOpenAuditLogs: () => void;
@@ -38,6 +40,8 @@ export const CommandExecutiveHeader: React.FC<CommandExecutiveHeaderProps> = ({
   summary,
   summaryLoading,
   summaryError,
+  canOpenApprovals = false,
+  canOpenAuditLogs = false,
   onRefreshSummary,
   onOpenApprovals,
   onOpenAuditLogs,
@@ -112,22 +116,26 @@ export const CommandExecutiveHeader: React.FC<CommandExecutiveHeaderProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenApprovals}
-              className="min-h-[34px] inline-flex items-center gap-1.5 rounded-md border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-warning)] hover:opacity-90 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{bn ? '৪-আইজ অনুমোদন কেন্দ্র' : 'Approval Center'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onOpenAuditLogs}
-              className="min-h-[34px] inline-flex items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
-              <span>{bn ? 'WORM লেজার' : 'WORM Ledger'}</span>
-            </button>
+            {canOpenApprovals && (
+              <button
+                type="button"
+                onClick={onOpenApprovals}
+                className="min-h-[34px] inline-flex items-center gap-1.5 rounded-md border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-warning)] hover:opacity-90 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{bn ? 'প্রিভিলেজড অনুমোদন কেন্দ্র' : 'Privileged Approvals'}</span>
+              </button>
+            )}
+            {canOpenAuditLogs && (
+              <button
+                type="button"
+                onClick={onOpenAuditLogs}
+                className="min-h-[34px] inline-flex items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                <span>{bn ? 'WORM লেজার' : 'WORM Ledger'}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onRefreshSummary}

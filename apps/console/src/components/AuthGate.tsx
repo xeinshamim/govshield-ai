@@ -46,9 +46,11 @@ export function AuthGate() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
-      const authErr = params.get("auth_error");
-      if (authErr) {
+      const authErr = params.get("auth_error")?.trim().toLowerCase();
+      if (authErr && /^[a-z0-9_]{1,64}$/.test(authErr)) {
         setErrorMessage(`SSO authentication error: ${authErr}`);
+      } else if (authErr) {
+        setErrorMessage("SSO authentication error: oidc_callback_error");
       }
     }
   }, []);

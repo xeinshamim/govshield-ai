@@ -722,7 +722,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
               type="button"
               disabled={busyAction === 'provision_tenant'}
               onClick={() => void handleProvisionDefaultTenant()}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               {bn ? 'ডিফল্ট টেন্যান্ট তৈরি করুন' : 'Provision Default Tenant'}
@@ -1230,7 +1230,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
               <button
                 type="submit"
                 disabled={!selectedTenantId || busyAction === 'create_playbook'}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
               >
                 <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 {busyAction === 'create_playbook'
@@ -1354,7 +1354,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
               type="button"
               disabled={!selectedPlaybook || selectedPlaybook.status !== 'ACTIVE' || !selectedAsset || busyAction === 'run_dry_run'}
               onClick={() => void handleRunDryRun()}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Play className="w-4 h-4" aria-hidden="true" />
               {busyAction === 'run_dry_run'
@@ -1493,7 +1493,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                         type="button"
                         disabled={busyAction === 'submit_approval'}
                         onClick={() => void handleSubmitApprovalTicket()}
-                        className="w-full rounded bg-[var(--status-warning)] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+                        className="w-full min-h-[36px] rounded bg-[var(--status-warning)] px-3 py-1.5 text-xs font-bold text-[var(--status-warning-fg)] hover:opacity-90 cursor-pointer disabled:opacity-50"
                       >
                         {busyAction === 'submit_approval'
                           ? bn
@@ -1576,7 +1576,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                         type="button"
                         disabled={busyAction === 'live_execute'}
                         onClick={() => void handleExecuteLive()}
-                        className="w-full rounded bg-[var(--status-success)] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+                        className="w-full min-h-[36px] rounded bg-[var(--status-success)] px-3 py-1.5 text-xs font-bold text-[var(--status-success-fg)] hover:opacity-90 cursor-pointer disabled:opacity-50"
                       >
                         {busyAction === 'live_execute'
                           ? bn
@@ -1719,7 +1719,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                               type="button"
                               disabled={busyAction === `apr_${apr.id}`}
                               onClick={() => void handleDecideApproval(apr.id, 'APPROVED')}
-                              className="rounded bg-[var(--status-success)] px-3 py-1.5 text-xs font-bold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+                              className="min-h-[34px] rounded bg-[var(--status-success)] px-3 py-1.5 text-xs font-bold text-[var(--status-success-fg)] hover:opacity-90 cursor-pointer disabled:opacity-50"
                             >
                               {bn ? 'অনুমোদন (Approve)' : 'Approve'}
                             </button>

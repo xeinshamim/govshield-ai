@@ -3,6 +3,7 @@ import {
   PKCE_COOKIE_NAME,
   buildSetCookieHeader,
   generatePkcePair,
+  resolveCookieName,
   resolveOidcRuntimeConfig,
   sealJsonCookie,
   type PkceTransactionPayload,
@@ -35,7 +36,12 @@ export async function GET(request: Request) {
     response.headers.set("Cache-Control", "no-store, max-age=0");
     response.headers.append(
       "Set-Cookie",
-      buildSetCookieHeader(PKCE_COOKIE_NAME, sealJsonCookie(tx), 300, cfg.secureCookie)
+      buildSetCookieHeader(
+        resolveCookieName(PKCE_COOKIE_NAME, cfg.secureCookie),
+        sealJsonCookie(tx, undefined, "pkce"),
+        300,
+        cfg.secureCookie
+      )
     );
     return response;
   } catch (err) {

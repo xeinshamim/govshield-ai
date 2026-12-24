@@ -335,7 +335,7 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
           <button
             type="submit"
             disabled={recording}
-            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-4 py-2 font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+            className="inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2 font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{recording ? 'Recording...' : bn ? 'প্যাসিভ টেলিমেট্রি সেভ করুন' : 'Log Passive Observation'}</span>

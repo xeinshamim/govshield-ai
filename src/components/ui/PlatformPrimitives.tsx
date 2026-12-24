@@ -485,21 +485,37 @@ export const LoadingSkeleton: React.FC<{ rows?: number }> = ({ rows = 4 }) => (
 
 export const PermissionDeniedState: React.FC<{
   bn?: boolean;
+  title?: string;
+  description?: string;
   requiredRoles?: string[];
   currentRole?: string;
   onReturn?: () => void;
-}> = ({ bn = false, requiredRoles = [], currentRole, onReturn }) => (
+  returnLabel?: string;
+  onRefresh?: () => void;
+  refreshLabel?: string;
+}> = ({
+  bn = false,
+  title,
+  description,
+  requiredRoles = [],
+  currentRole,
+  onReturn,
+  returnLabel,
+  onRefresh,
+  refreshLabel,
+}) => (
   <div className="rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-6 max-w-2xl mx-auto">
     <div className="flex items-start gap-3">
       <Lock className="h-5 w-5 text-[var(--status-warning)] shrink-0 mt-0.5" aria-hidden="true" />
       <div className="space-y-2">
         <h2 className="text-base font-semibold text-[var(--text-primary)]">
-          {bn ? 'অনুমতি সীমাবদ্ধ (RBAC নীতি)' : 'Access Restricted by Role Policy'}
+          {title || (bn ? 'অনুমতি সীমাবদ্ধ (RBAC নীতি)' : 'Access Restricted by Role Policy')}
         </h2>
         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-          {bn
-            ? 'আপনার বর্তমান যাচাইকৃত ভূমিকার জন্য এই পোর্টাল বা মডিউলে প্রবেশাধিকার অনুমোদিত নয়। ব্যাকএন্ড সার্ভার প্রতিটি অনুরোধে অনুমোদন যাচাই করে।'
-            : 'Your verified server role is not authorized for this portal or module. Backend authorization enforces access on every API request.'}
+          {description ||
+            (bn
+              ? 'আপনার বর্তমান যাচাইকৃত ভূমিকার জন্য এই পোর্টাল বা মডিউলে প্রবেশাধিকার অনুমোদিত নয়। ব্যাকএন্ড সার্ভার প্রতিটি অনুরোধে অনুমোদন যাচাই করে।'
+              : 'Your verified server role is not authorized for this portal or module. Backend authorization enforces access on every API request.')}
         </p>
         <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-muted)] pt-1">
           {currentRole && (
@@ -516,15 +532,26 @@ export const PermissionDeniedState: React.FC<{
             </>
           )}
         </div>
-        {onReturn && (
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={onReturn}
-              className="inline-flex min-h-[40px] items-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer whitespace-nowrap"
-            >
-              {bn ? 'অনুমোদিত পোর্টালে ফিরুন' : 'Return to Authorized Portal'}
-            </button>
+        {(onReturn || onRefresh) && (
+          <div className="pt-2 flex flex-wrap items-center gap-2">
+            {onReturn && (
+              <button
+                type="button"
+                onClick={onReturn}
+                className="inline-flex min-h-[40px] items-center rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer whitespace-nowrap"
+              >
+                {returnLabel || (bn ? 'অনুমোদিত পোর্টালে ফিরুন' : 'Return to Authorized Portal')}
+              </button>
+            )}
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                className="inline-flex min-h-[40px] items-center rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] cursor-pointer whitespace-nowrap"
+              >
+                {refreshLabel || (bn ? 'অ্যাসাইনমেন্ট পুনরায় যাচাই করুন' : 'Refresh Assignments')}
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -1,0 +1,23 @@
+# GovShield AI — Isolated pySigma Worker Dependencies
+#
+# Licensing & Isolation Note:
+#   pySigma and its official backends are licensed under LGPL-3.0 (or compatible).
+#   To preserve license boundaries and process sandboxing, GovShield AI executes
+#   this Python worker exclusively as an isolated short-lived subprocess via JSON
+#   stdin/stdout IPC with no network access and strict memory/timeout/YAML caps.
+#
+# Install into an isolated virtualenv (example):
+#   python3 -m venv /opt/pysigma-venv
+#   /opt/pysigma-venv/bin/pip install --no-cache-dir -r services/pysigma_worker/requirements-pysigma.txt
+
+pyyaml==6.0.2
+pySigma==0.11.21
+
+# P1 SIEM Targets
+pysigma-backend-splunk==1.1.3
+pysigma-backend-kusto==0.2.5
+pysigma-backend-elasticsearch==1.1.0
+
+# P2 SIEM Targets
+pysigma-backend-qradar-aql==0.1.3
+pysigma-backend-secops==0.3.2

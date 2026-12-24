@@ -260,7 +260,7 @@ export const DarkWebIntelView: React.FC<LiveConsoleModuleProps> = ({
           <button
             type="submit"
             disabled={checkingHibp || candidateSecret.length < 4}
-            className="w-full min-h-[40px] rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+            className="w-full min-h-[44px] sm:min-h-[40px] rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] py-2 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
           >
             {checkingHibp ? 'Querying HIBP Range API...' : bn ? 'HIBP ব্রিচ ডাটাবেসে যাচাই করুন' : 'Check Against Live HIBP Breaches'}
           </button>
@@ -316,7 +316,7 @@ export const DarkWebIntelView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             onClick={() => void handleRunAiLeakTriage()}
             disabled={analyzingAi || aiQuery.trim().length < 10}
-            className="w-full min-h-[40px] rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+            className="w-full min-h-[44px] sm:min-h-[40px] rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] py-2 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
           >
             {analyzingAi ? 'Analyzing via Sovereign AI Gateway...' : bn ? 'AI কন্টেইনমেন্ট প্ল্যান তৈরি করুন' : 'Generate Containment Plan'}
           </button>
@@ -386,7 +386,7 @@ export const DarkWebIntelView: React.FC<LiveConsoleModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleSuppressOrRevokeIoc(ioc)}
-                    className="min-h-[32px] px-3 py-1 rounded-md bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold cursor-pointer transition-colors"
+                    className="min-h-[34px] px-3 py-1 rounded-md bg-[var(--status-danger)] hover:opacity-90 text-[var(--status-danger-fg)] text-[11px] font-semibold cursor-pointer transition-colors"
                   >
                     Revoke & Audit
                   </button>

@@ -178,7 +178,7 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             disabled={!selectedCase || isExporting || custodyEvents.length === 0}
             onClick={() => void handleExportDossier()}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             <span>

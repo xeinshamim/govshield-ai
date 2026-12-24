@@ -20,6 +20,7 @@ import {
   LiveConsoleModuleProps,
 } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import { AssuranceEvidencePanel } from './AssuranceEvidencePanel';
 import {
   ErrorState,
   LoadingSkeleton,
@@ -31,11 +32,19 @@ export const LiveComplianceLicenseView: React.FC<LiveConsoleModuleProps> = ({
   tenantId,
   tenantName,
   bn,
+  verifiedSession,
   onNavigateTab,
 }) => {
+  const [viewMode, setViewMode] = useState<'assurance' | 'attestation'>('assurance');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [attestation, setAttestation] = useState<LiveAttestationResult | null>(null);
+
+  const isAdmin = Boolean(
+    verifiedSession?.identity.isPlatformAdmin ||
+      verifiedSession?.identity.roles?.includes('ORG_ADMIN') ||
+      verifiedSession?.identity.roles?.includes('PLATFORM_SUPER_ADMIN'),
+  );
 
   const loadCompliance = async (tid: string) => {
     if (!tid) return;
@@ -120,38 +129,79 @@ export const LiveComplianceLicenseView: React.FC<LiveConsoleModuleProps> = ({
           <div className="flex items-center gap-2">
             <Award className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
             <h1 className="text-base font-bold tracking-tight text-[var(--text-primary)]">
-              {bn ? 'ISO/IEC 27001 এভিডেন্স ও ক্রিপ্টোগ্রাফিক অ্যাটাস্টেশন (লাইভ)' : 'ISO/IEC 27001 Evidence & Cryptographic Attestation (Live)'}
+              {bn
+                ? 'এন্টারপ্রাইজ অ্যাসিউরেন্স, এভিডেন্স প্যাক ও ISO 27001 অ্যাটাস্টেশন'
+                : 'Enterprise Assurance, Audit Evidence & ISO 27001 Attestation'}
             </h1>
           </div>
           <p className="text-xs text-[var(--text-secondary)]">
             {bn
-              ? 'লাইভ ফায়ারস্টোর এভিডেন্স কাউন্ট থেকে গণনাকৃত Annex A স্কোর ও সার্ভার-স্বাক্ষরিত HMAC টোকেন।'
-              : 'Live Annex A control verification computed from persisted tenant evidence with server HMAC-SHA256 attestation.'}
+              ? 'VAPT, ISO/IEC 27001:2022 ও SOC 2 Type II প্রমাণ সংগ্রহ, চার-চোখ পর্যালোচনা এবং স্বাক্ষরিত অডিট প্যাক এক্সপোর্ট।'
+              : 'Continuous VAPT, ISO/IEC 27001:2022, and SOC 2 Type II evidence packs alongside live tenant HMAC-SHA256 attestation.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleDownloadAttestation}
-            disabled={!attestation}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
-          >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{bn ? 'স্বাক্ষরিত JSON ডাউনলোড' : 'Export Signed Attestation'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => void loadCompliance(tenantId)}
-            disabled={loading}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
-          </button>
+          <div className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('assurance')}
+              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+                viewMode === 'assurance'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {bn ? 'এভিডেন্স ও অডিট প্যাক' : 'Assurance & Evidence Packs'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('attestation')}
+              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+                viewMode === 'attestation'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {bn ? 'ISO 27001 স্ন্যাপশট' : 'ISO 27001 Attestation'}
+            </button>
+          </div>
+          {viewMode === 'attestation' && (
+            <>
+              <button
+                type="button"
+                onClick={handleDownloadAttestation}
+                disabled={!attestation}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{bn ? 'স্বাক্ষরিত JSON' : 'Export JSON'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void loadCompliance(tenantId)}
+                disabled={loading}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      <WorkflowGuidanceBanner
+      {viewMode === 'assurance' ? (
+        <AssuranceEvidencePanel
+          tenantId={tenantId}
+          tenantName={tenantName}
+          bn={bn}
+          operatorEmail={verifiedSession?.identity.email || ''}
+          operatorUid={verifiedSession?.identity.uid || ''}
+          isAdmin={isAdmin}
+        />
+      ) : (
+        <>
+          <WorkflowGuidanceBanner
         title={bn ? 'এভিডেন্স-ভিত্তিক ISO 27001 Annex A মূল্যায়ন' : 'Evidence-Backed ISO/IEC 27001 Verification'}
         description={
           bn
@@ -248,6 +298,8 @@ export const LiveComplianceLicenseView: React.FC<LiveConsoleModuleProps> = ({
             </div>
           </>
         )
+      )}
+        </>
       )}
     </div>
   );

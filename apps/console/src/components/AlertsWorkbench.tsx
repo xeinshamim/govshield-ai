@@ -506,11 +506,11 @@ export function AlertsWorkbench({
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                      <th className="px-4 py-3">{dict.alerts.columns.severity}</th>
-                      <th className="px-4 py-3">{dict.alerts.columns.alertTitle}</th>
-                      <th className="px-4 py-3">{dict.alerts.columns.mitre}</th>
-                      <th className="px-4 py-3">{dict.alerts.columns.status}</th>
-                      <th className="px-4 py-3">{dict.alerts.columns.detectedAt}</th>
+                      <th scope="col" className="px-4 py-3">{dict.alerts.columns.severity}</th>
+                      <th scope="col" className="px-4 py-3">{dict.alerts.columns.alertTitle}</th>
+                      <th scope="col" className="px-4 py-3">{dict.alerts.columns.mitre}</th>
+                      <th scope="col" className="px-4 py-3">{dict.alerts.columns.status}</th>
+                      <th scope="col" className="px-4 py-3">{dict.alerts.columns.detectedAt}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">

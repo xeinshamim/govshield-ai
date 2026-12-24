@@ -89,25 +89,26 @@ export function RulesInspector({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 border-b border-slate-800 pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-slate-50">
+          <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
             {dict.rules.heading}
           </h1>
-          <p className="mt-1 text-sm text-slate-400">{dict.rules.subtitle}</p>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">{dict.rules.subtitle}</p>
         </div>
 
         <div className="relative">
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500"
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]"
             aria-hidden="true"
           />
           <input
             type="search"
+            aria-label={dict.rules.searchPlaceholder}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={dict.rules.searchPlaceholder}
-            className="w-full rounded-md border border-slate-700 bg-[#111827] py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-[var(--accent-primary)] focus:outline-none sm:w-72"
+            className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface)] py-1.5 pl-8 pr-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none sm:w-72"
           />
         </div>
       </div>
@@ -122,35 +123,35 @@ export function RulesInspector({
         </div>
       )}
 
-      <section className="overflow-hidden rounded-lg border border-slate-800 bg-[#111827]">
+      <section className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]">
         {loading ? (
           <div className="space-y-3 p-5">
             {[0, 1, 2, 3].map((idx) => (
-              <div key={idx} className="h-5 w-full animate-pulse rounded bg-slate-800/80" />
+              <div key={idx} className="h-5 w-full animate-pulse rounded bg-[var(--surface-secondary)]" />
             ))}
           </div>
         ) : filteredRules.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-            <FileCode2 className="h-8 w-8 text-slate-500" aria-hidden="true" />
-            <h2 className="mt-3 text-sm font-semibold text-slate-200">
+            <FileCode2 className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
+            <h2 className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
               {dict.rules.emptyTitle}
             </h2>
-            <p className="mt-1 text-xs text-slate-400">{dict.rules.emptyBody}</p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">{dict.rules.emptyBody}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-800 bg-[#0D1426] text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  <th className="px-4 py-3">{dict.rules.columns.ruleId}</th>
-                  <th className="px-4 py-3">{dict.rules.columns.title}</th>
-                  <th className="px-4 py-3">{dict.rules.columns.eventType}</th>
-                  <th className="px-4 py-3">{dict.rules.columns.severity}</th>
-                  <th className="px-4 py-3">{dict.rules.columns.mitre}</th>
-                  <th className="px-4 py-3">{dict.rules.columns.state}</th>
+                <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  <th scope="col" className="px-4 py-3">{dict.rules.columns.ruleId}</th>
+                  <th scope="col" className="px-4 py-3">{dict.rules.columns.title}</th>
+                  <th scope="col" className="px-4 py-3">{dict.rules.columns.eventType}</th>
+                  <th scope="col" className="px-4 py-3">{dict.rules.columns.severity}</th>
+                  <th scope="col" className="px-4 py-3">{dict.rules.columns.mitre}</th>
+                  <th scope="col" className="px-4 py-3">{dict.rules.columns.state}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {filteredRules.map((rule) => (
                   <tr key={rule.rule_id} className="hover:bg-slate-800/35">
                     <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-slate-200">

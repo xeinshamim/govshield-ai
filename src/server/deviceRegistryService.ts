@@ -216,6 +216,7 @@ export class DeviceRegistryService {
     deviceId: string;
     actorUid: string;
     actorTenantId: string;
+    actorTenantRoles?: Record<string, string[]>;
     isPlatformAdmin: boolean;
     isTenantAdmin: boolean;
     reason: string;
@@ -225,7 +226,9 @@ export class DeviceRegistryService {
       throw new Error(`Device '${params.deviceId}' not found.`);
     }
     const isOwner = device.uid === params.actorUid;
-    const isSameTenantAdmin = params.isTenantAdmin && device.tenantId === params.actorTenantId;
+    const isSameTenantAdmin = params.actorTenantRoles
+      ? (params.actorTenantRoles[device.tenantId] ?? []).includes('ORG_ADMIN')
+      : params.isTenantAdmin && device.tenantId === params.actorTenantId;
     if (!params.isPlatformAdmin && !isOwner && !isSameTenantAdmin) {
       throw new Error('Access denied: cannot revoke a device belonging to another operator or agency.');
     }

@@ -14,11 +14,16 @@ import {
 import {
   canRoleAccessModule,
   canRoleAccessPortal,
+  CanonicalPortalId,
+  isAssignmentExpired,
+  isModuleAuthorizedForPortal,
+  isPortalAssigned,
   MODULE_CATALOG,
   NAVIGATION_GROUPS,
   PortalId,
   PRIMARY_PORTALS,
 } from '../../localization/platformCatalog';
+import type { AuthorizedNavigationSummary } from '../../lib/foundationStore';
 import type { ConsoleSection } from './EnterpriseConsolePortal';
 import type { ThemeMode } from '../../context/ThemeContext';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
@@ -30,6 +35,10 @@ interface UnifiedCommandPaletteProps {
   theme: ThemeMode;
   roles: string[];
   isPlatformAdmin: boolean;
+  assignedPortals?: CanonicalPortalId[];
+  authorizedModules?: Partial<Record<CanonicalPortalId, string[]>>;
+  assignments?: AuthorizedNavigationSummary['assignments'];
+  onRevalidatePrivileged?: (targetLabel: string, proceed: () => void) => Promise<void> | void;
   onSelectSection: (section: ConsoleSection) => void;
   onSelectPortal: (portalId: PortalId) => void;
   onToggleTheme: () => void;
@@ -46,6 +55,10 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
   theme,
   roles,
   isPlatformAdmin,
+  assignedPortals = [],
+  authorizedModules = {},
+  assignments = [],
+  onRevalidatePrivileged,
   onSelectSection,
   onSelectPortal,
   onToggleTheme,
@@ -72,20 +85,58 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
     [],
   );
 
+  const isPortalUnexpired = (portalId: CanonicalPortalId): boolean => {
+    if (!isPortalAssigned(assignedPortals, portalId)) return false;
+    if (!assignments || assignments.length === 0) return true;
+    const portalGrants = assignments.filter((a) => a.portalId === portalId);
+    if (portalGrants.length === 0) return true;
+    return portalGrants.some((a) => !isAssignmentExpired(a.expiresAtIso));
+  };
+
+  const isModuleUnexpired = (portalId: CanonicalPortalId, moduleId: string): boolean => {
+    if (!isPortalUnexpired(portalId)) return false;
+    if (!assignments || assignments.length === 0) return true;
+    const moduleGrants = assignments.filter(
+      (a) => a.portalId === portalId && a.authorizedModules.includes(moduleId),
+    );
+    if (moduleGrants.length === 0) return true;
+    return moduleGrants.some((a) => !isAssignmentExpired(a.expiresAtIso));
+  };
+
+  const runNavigationAction = (label: string, privileged: boolean, proceed: () => void) => {
+    if (privileged && onRevalidatePrivileged) {
+      void onRevalidatePrivileged(label, proceed);
+    } else {
+      proceed();
+    }
+    onClose();
+  };
+
   const visiblePortals = useMemo(
-    () => PRIMARY_PORTALS.filter((p) => canRoleAccessPortal(roles, isPlatformAdmin, p)),
-    [roles, isPlatformAdmin],
+    () =>
+      PRIMARY_PORTALS.filter(
+        (p) =>
+          isPortalUnexpired(p.id) &&
+          canRoleAccessPortal(roles, isPlatformAdmin, p),
+      ),
+    [assignedPortals, assignments, roles, isPlatformAdmin],
   );
 
   const visibleModules = useMemo(
     () =>
       MODULE_CATALOG.filter((m) => {
+        if (!isModuleAuthorizedForPortal(assignedPortals, authorizedModules, m.portalId, m.id)) {
+          return false;
+        }
+        if (!isModuleUnexpired(m.portalId, m.id)) return false;
         const portal = PRIMARY_PORTALS.find((p) => p.id === m.portalId);
         if (portal && !canRoleAccessPortal(roles, isPlatformAdmin, portal)) return false;
         return canRoleAccessModule(roles, isPlatformAdmin, m);
       }),
-    [roles, isPlatformAdmin],
+    [assignedPortals, authorizedModules, assignments, roles, isPlatformAdmin],
   );
+
+  const commandAssigned = isPortalUnexpired('command');
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -105,10 +156,7 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
         title: bn ? p.nameBn : p.nameEn,
         subtitle: bn ? p.missionBn : p.missionEn,
         code: p.defaultTheme === 'light' ? 'LIGHT' : 'DARK',
-        action: () => {
-          onSelectPortal(p.id);
-          onClose();
-        },
+        action: () => runNavigationAction(p.id, false, () => onSelectPortal(p.id)),
       }));
 
     const moduleMatches = visibleModules
@@ -129,16 +177,14 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
       .slice(0, q ? 18 : 10)
       .map((m) => {
         const grp = groupMap.get(m.groupId);
+        const isPrivileged = Boolean(m.requiresFourEyes || m.id === 'platform_admin');
         return {
           key: `mod:${m.id}`,
           category: grp ? `${grp.number} · ${bn ? grp.titleBn : grp.titleEn}` : bn ? 'মডিউল' : 'Module',
           title: bn ? m.labelBn : m.labelEn,
           subtitle: bn ? m.summaryBn : m.summaryEn,
           code: m.code || '',
-          action: () => {
-            onSelectSection(m.id);
-            onClose();
-          },
+          action: () => runNavigationAction(m.id, isPrivileged, () => onSelectSection(m.id)),
         };
       });
 
@@ -183,21 +229,27 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
           onClose();
         },
       },
-      {
-        key: 'action:command',
-        category: bn ? 'পোর্টাল' : 'Portal',
-        title: bn ? 'ন্যাশনাল কমান্ড ও SRE পোর্টাল' : 'Open National Command & SRE Portal',
-        subtitle: bn ? 'ব্যাকআপ, লগ, FinOps ও টিম কমিউনিকেশন প্যানেল' : 'Backup, DR drills, platform logs, FinOps & secure comms',
-        code: 'SRE',
-        action: () => {
-          if (onOpenCommand) {
-            onOpenCommand();
-          } else {
-            window.location.assign('/command');
-          }
-          onClose();
-        },
-      },
+      ...(commandAssigned
+        ? [
+            {
+              key: 'action:command',
+              category: bn ? 'পোর্টাল' : 'Portal',
+              title: bn ? 'ন্যাশনাল কমান্ড পোর্টাল' : 'Open National Command Portal',
+              subtitle: bn
+                ? 'জাতীয় সাইবার কমান্ড, সংস্থা সমন্বয়, CII তদারকি ও প্ল্যাটফর্ম গভর্নেন্স'
+                : 'National cyber command, multi-agency coordination, CII oversight & platform governance',
+              code: 'CMD',
+              action: () =>
+                runNavigationAction('command', true, () => {
+                  if (onOpenCommand) {
+                    onOpenCommand();
+                  } else {
+                    window.location.assign('/command');
+                  }
+                }),
+            },
+          ]
+        : []),
       {
         key: 'action:docs',
         category: bn ? 'ডকুমেন্টেশন' : 'Documentation',
@@ -226,6 +278,7 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
     query,
     visiblePortals,
     visibleModules,
+    commandAssigned,
     groupMap,
     bn,
     theme,
@@ -236,6 +289,7 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
     onRefreshTenants,
     onOpenDocs,
     onOpenCommand,
+    onRevalidatePrivileged,
     onClose,
   ]);
 
@@ -298,8 +352,8 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={
               bn
-                ? 'পোর্টাল, মডিউল, Sigma, WORM, ISO 27001 বা অ্যাকশন খুঁজুন...'
-                : 'Search portals, modules, Sigma, WORM, ISO 27001, or actions...'
+                ? 'অনুমোদিত পোর্টাল, মডিউল বা অ্যাকশন খুঁজুন...'
+                : 'Search authorized portals, modules, or actions...'
             }
             className="flex-1 bg-transparent text-sm text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:outline-none"
           />
@@ -391,8 +445,8 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
         <div className="flex items-center justify-between gap-2 border-t border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-4 py-2 text-[11px] text-[var(--gs-text-muted)]">
           <span>
             {bn
-              ? '↑↓ নেভিগেট · Enter খুলুন · আপনার যাচাইকৃত RBAC ভূমিকা অনুযায়ী ফিল্টারকৃত'
-              : '↑↓ Navigate · Enter Open · Filtered by your verified RBAC role'}
+              ? '↑↓ নেভিগেট · Enter খুলুন · আপনার নির্ধারিত পোর্টাল ও যাচাইকৃত ভূমিকা অনুযায়ী ফিল্টারকৃত'
+              : '↑↓ Navigate · Enter Open · Filtered by assigned portals & verified role'}
           </span>
           <span className="font-mono tabular-nums">{filteredItems.length}</span>
         </div>

@@ -47,23 +47,80 @@ export function extractBearerHeader(request: Request): string | null {
   return `Bearer ${token}`;
 }
 
+function collectAllowedMutationHosts(request: Request): Set<string> {
+  const allowed = new Set<string>();
+  const host = request.headers.get("host")?.trim().toLowerCase();
+  if (host) allowed.add(host);
+
+  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim().toLowerCase();
+  if (forwardedHost) allowed.add(forwardedHost);
+
+  const configuredRedirect = process.env.GOVSHIELD_OIDC_REDIRECT_URI?.trim();
+  if (configuredRedirect) {
+    try {
+      allowed.add(new URL(configuredRedirect).host.toLowerCase());
+    } catch {
+      // ignore malformed env
+    }
+  }
+  return allowed;
+}
+
+/**
+ * Multi-layered anti-CSRF origin verifier for Console BFF mutations (Phase 2 AUTH-P2-02):
+ * 1. Requires custom `X-GovShield-Console: 1` header (triggers CORS preflight on cross-origin XHR/fetch).
+ * 2. Unconditionally rejects `Sec-Fetch-Site: cross-site`.
+ * 3. Validates `Origin` (or `Referer` fallback) against allowed request/proxy/configured host.
+ * 4. In `NODE_ENV=production`, requires at least one of `Origin` or `Referer` to be present and match.
+ */
 export function verifyConsoleMutationOrigin(request: Request): string | null {
   const consoleHeader = request.headers.get("x-govshield-console");
   if (consoleHeader !== "1") {
     return "Missing required X-GovShield-Console anti-CSRF header.";
   }
 
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
-  if (origin && host) {
+  const fetchSite = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite === "cross-site") {
+    return "Cross-site mutation request rejected by Fetch Metadata policy.";
+  }
+
+  const origin = request.headers.get("origin")?.trim() || null;
+  const referer = request.headers.get("referer")?.trim() || null;
+  const allowedHosts = collectAllowedMutationHosts(request);
+
+  if (origin) {
     try {
       const originUrl = new URL(origin);
-      if (originUrl.host.toLowerCase() !== host.toLowerCase()) {
+      if (originUrl.protocol !== "https:" && originUrl.protocol !== "http:") {
+        return "Malformed Origin protocol.";
+      }
+      if (allowedHosts.size > 0 && !allowedHosts.has(originUrl.host.toLowerCase())) {
         return "Cross-origin mutation request rejected.";
       }
+      return null;
     } catch {
       return "Malformed Origin header.";
     }
   }
+
+  if (referer) {
+    try {
+      const refererUrl = new URL(referer);
+      if (refererUrl.protocol !== "https:" && refererUrl.protocol !== "http:") {
+        return "Malformed Referer protocol.";
+      }
+      if (allowedHosts.size > 0 && !allowedHosts.has(refererUrl.host.toLowerCase())) {
+        return "Cross-origin Referer mutation request rejected.";
+      }
+      return null;
+    } catch {
+      return "Malformed Referer header.";
+    }
+  }
+
+  if (process.env.NODE_ENV === "production") {
+    return "Origin or Referer header is required for Console mutations in production.";
+  }
+
   return null;
 }

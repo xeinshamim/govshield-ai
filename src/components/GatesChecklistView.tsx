@@ -215,7 +215,7 @@ export const GatesChecklistView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => void updateGate(gate.id, status, currentNote)}
-                          className="min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
+                          className="min-h-[44px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
                         >
                           <Save className="w-3.5 h-3.5" />
                           {bn ? 'প্রমাণ সেভ' : 'Save Evidence'}

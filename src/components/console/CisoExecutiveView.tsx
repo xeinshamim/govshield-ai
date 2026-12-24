@@ -36,6 +36,7 @@ import {
 } from '../../lib/liveOpsClient';
 import { ComplianceFramework } from '../../shared/sectorSchema';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
+import { FederatedBenchmarkTenantPanel } from './FederatedBenchmarkTenantPanel';
 import {
   EmptyState,
   ErrorState,
@@ -50,8 +51,10 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
   tenantId,
   tenantName,
   bn,
+  verifiedSession,
   onNavigateTab,
 }) => {
+  const [hubTab, setHubTab] = useState<'health' | 'benchmark'>('health');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [attestation, setAttestation] = useState<LiveAttestationResult | null>(null);
@@ -237,29 +240,80 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => void loadExecutiveMetrics(tenantId)}
-            disabled={loading}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div
+            role="tablist"
+            aria-label={bn ? 'CISO হাব ভিউ' : 'CISO Hub Views'}
+            className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-0.5"
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                setHubTab((prev) => (prev === 'health' ? 'benchmark' : 'health'));
+              }
+            }}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-            <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
-          </button>
-          <button
-            type="button"
-            disabled={!attestation}
-            onClick={handleDownloadBoardDossier}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer transition-colors"
-          >
-            <Download className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{bn ? 'বোর্ড ব্রিফ ডাউনলোড' : 'Export Board Dossier'}</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={hubTab === 'health'}
+              onClick={() => setHubTab('health')}
+              className={`min-h-[44px] sm:min-h-[32px] px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+                hubTab === 'health'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {bn ? 'স্বাস্থ্য সূচক' : 'Sovereign Health Index'}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={hubTab === 'benchmark'}
+              onClick={() => setHubTab('benchmark')}
+              className={`min-h-[44px] sm:min-h-[32px] px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
+                hubTab === 'benchmark'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {bn ? 'ফেডারেটেড বেঞ্চমার্কিং' : 'Federated Benchmarking'}
+            </button>
+          </div>
+          {hubTab === 'health' && (
+            <>
+              <button
+                type="button"
+                onClick={() => void loadExecutiveMetrics(tenantId)}
+                disabled={loading}
+                className="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={!attestation}
+                onClick={handleDownloadBoardDossier}
+                className="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50 cursor-pointer transition-colors"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{bn ? 'বোর্ড ব্রিফ ডাউনলোড' : 'Export Board Dossier'}</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
-      <WorkflowGuidanceBanner
+      {hubTab === 'benchmark' ? (
+        <FederatedBenchmarkTenantPanel
+          tenantId={tenantId}
+          tenantName={tenantName}
+          bn={bn}
+          operatorEmail={verifiedSession?.identity.email || ''}
+        />
+      ) : (
+        <>
+          <WorkflowGuidanceBanner
         title={bn ? 'বোর্ড-স্তরের সার্বভৌম সাইবার গভর্ন্যান্স' : 'Executive Sovereign Assurance & WORM Attestation'}
         description={
           bn
@@ -621,7 +675,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
           <button
             type="button"
             onClick={() => setSigningModalOpen(true)}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer self-start sm:self-auto shrink-0 transition-colors"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer self-start sm:self-auto shrink-0 transition-colors"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{bn ? 'নতুন এটেস্টেশন স্বাক্ষর করুন' : 'Sign New Attestation'}</span>
@@ -698,7 +752,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
               <button
                 type="submit"
                 disabled={signingLoading || !signTitle.trim()}
-                className="min-h-[36px] px-4 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[44px] sm:min-h-[36px] px-4 py-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50 cursor-pointer inline-flex items-center gap-1.5 transition-colors"
               >
                 {signingLoading && <RefreshCw className="h-3 w-3 animate-spin" aria-hidden="true" />}
                 <span>{bn ? 'HMAC-SHA256 দিয়ে স্বাক্ষর ও লক করুন' : 'Sign & Archive to WORM Vault'}</span>
@@ -809,6 +863,8 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
             <span className="font-mono text-[11px] text-[var(--text-secondary)]">{attestation.issuedAt}</span>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

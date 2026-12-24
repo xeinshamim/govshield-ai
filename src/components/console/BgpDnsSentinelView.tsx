@@ -153,7 +153,7 @@ export const BgpDnsSentinelView: React.FC<LiveConsoleModuleProps> = ({
               <button
                 type="submit"
                 disabled={dnsLoading}
-                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+                className="inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${dnsLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
                 <span>{bn ? 'DNS যাচাই' : 'Query DNS'}</span>
@@ -223,7 +223,7 @@ export const BgpDnsSentinelView: React.FC<LiveConsoleModuleProps> = ({
               <button
                 type="submit"
                 disabled={asnLoading}
-                className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+                className="inline-flex min-h-[44px] sm:min-h-[38px] items-center justify-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
               >
                 <Server className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{bn ? 'RIPEstat BGP' : 'Inspect ASN'}</span>

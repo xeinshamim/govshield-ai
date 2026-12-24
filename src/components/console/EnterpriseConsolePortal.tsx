@@ -42,7 +42,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { auth, authFetch, requireVerifiedAuthUid, signOutAllDevices, signOutUser } from '../../lib/firebase';
+import { auth, authFetch, requireVerifiedAuthUid, signOutAllDevices, signOutUser, subscribeCrossTabSessionSync } from '../../lib/firebase';
 import {
   DEFAULT_PILOT_TENANT_ID,
   fetchVerifiedSession,
@@ -56,11 +56,18 @@ import { useTheme } from '../../context/ThemeContext';
 import {
   canRoleAccessModule,
   canRoleAccessPortal,
+  CanonicalPortalId,
+  COMMAND_PORTAL_META,
   formatRoleLabel,
+  getEarliestAssignmentExpiryMs,
+  isAssignmentExpired,
+  isModuleAuthorizedForPortal,
+  isPortalAssigned,
   MODULE_CATALOG,
   NAVIGATION_GROUPS,
   PortalId,
   PRIMARY_PORTALS,
+  resolveDefaultSectionForAssignment,
   resolvePortalForSection,
 } from '../../localization/platformCatalog';
 import { ConfirmationDialog, PermissionDeniedState, ThemeModeSegmentedControl } from '../ui/PlatformPrimitives';
@@ -72,6 +79,7 @@ import {
 } from '../ui/SecurityDialogs';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useIdleSessionMonitor } from '../../hooks/useIdleSessionMonitor';
 import { UnifiedCommandPalette } from './UnifiedCommandPalette';
 import { LiveSystemHealth, NotificationCenterPopover } from './NotificationCenterPopover';
 import { PortalWorkspaceBanner } from './PortalWorkspaceBanner';
@@ -254,6 +262,8 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
 
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
+  const [sessionVerifying, setSessionVerifying] = useState(false);
+  const [sessionError, setSessionError] = useState<string | null>(null);
   const [verifiedSession, setVerifiedSession] = useState<VerifiedSessionResponse | null>(null);
 
   const [tenants, setTenants] = useState<TenantRecord[]>([]);
@@ -264,7 +274,6 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
     resolveInitialSection(initialSubpath),
   );
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [sidebarScope, setSidebarScope] = useState<'portal' | 'all'>('all');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [moduleFilter, setModuleFilter] = useState('');
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -284,10 +293,30 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
     };
   }, [privacyMode]);
 
+  const handleIdleSignOut = useCallback(async () => {
+    await signOutUser({ reason: 'Operator session timed out due to inactivity' });
+  }, []);
+
+  const { expiringOpen: idleExpiringOpen, dismissExpiring: dismissIdleExpiring } = useIdleSessionMonitor({
+    enabled: Boolean(firebaseUser && firebaseUser.emailVerified),
+    onTimeout: handleIdleSignOut,
+  });
+
   useEffect(() => {
     const onSessionRevoked = () => setSessionRevokedModalOpen(true);
     window.addEventListener('govshield:session-revoked', onSessionRevoked);
-    return () => window.removeEventListener('govshield:session-revoked', onSessionRevoked);
+    const unsubscribeCrossTab = subscribeCrossTabSessionSync((ev) => {
+      if (ev.type === 'revoked') {
+        setSessionRevokedModalOpen(true);
+      } else {
+        setVerifiedSession(null);
+        setFirebaseUser(null);
+      }
+    });
+    return () => {
+      window.removeEventListener('govshield:session-revoked', onSessionRevoked);
+      unsubscribeCrossTab();
+    };
   }, []);
 
   const [systemHealth, setSystemHealth] = useState<LiveSystemHealth>({
@@ -349,10 +378,12 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
     [activePortalId],
   );
 
-  // Respect per-portal default theme (Executive = Light; SOC/Forensics/Rules = Dark) unless user locked preference
+  // Respect per-portal default theme only once verified session confirms the portal is assigned
   useEffect(() => {
+    if (!verifiedSession) return;
+    if (!isPortalAssigned(verifiedSession.navigation?.assignedPortals, activePortal.id)) return;
     applyPortalDefaultTheme(activePortal.defaultTheme);
-  }, [activePortal.defaultTheme, applyPortalDefaultTheme]);
+  }, [verifiedSession, activePortal.id, activePortal.defaultTheme, applyPortalDefaultTheme]);
 
   const loadTenants = useCallback(async (isAdmin: boolean, expectedEpoch?: number) => {
     const uid = await requireVerifiedAuthUid();
@@ -384,6 +415,39 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
     }
   }, []);
 
+  const refreshSessionIdentity = useCallback(
+    async (options?: { silent?: boolean; autoLand?: boolean }) => {
+      if (!auth.currentUser?.uid) return null;
+      const epoch = authEpochRef.current;
+      if (!options?.silent) setSessionVerifying(true);
+      try {
+        const sess = await fetchVerifiedSession();
+        if (epoch !== authEpochRef.current || !auth.currentUser?.uid) return null;
+        setVerifiedSession(sess);
+        setSessionError(null);
+        setSessionVerifying(false);
+        if (options?.autoLand && !initialSubpath && sess.navigation) {
+          const assigned = sess.navigation.assignedPortals ?? [];
+          const modMap = sess.navigation.authorizedModules ?? {};
+          const landingSection = resolveDefaultSectionForAssignment(assigned, modMap);
+          if (landingSection) {
+            setActiveSection(landingSection);
+          }
+        }
+        void loadTenants(Boolean(sess.identity.isPlatformAdmin), epoch);
+        return sess;
+      } catch (err) {
+        if (epoch === authEpochRef.current) {
+          setVerifiedSession(null);
+          setSessionError(err instanceof Error ? err.message : 'Unable to verify server session.');
+          setSessionVerifying(false);
+        }
+        return null;
+      }
+    },
+    [initialSubpath, loadTenants],
+  );
+
   useEffect(() => {
     let active = true;
     const unsub = onAuthStateChanged(auth, (u) => {
@@ -392,21 +456,37 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
       setFirebaseUser(u);
       setAuthReady(true);
       if (!u || !u.emailVerified) {
+        setSessionVerifying(false);
+        setSessionError(null);
         setVerifiedSession(null);
         setTenants([]);
         setSelectedTenantId('');
         setLoadingTenants(false);
         setExecutiveSummary(null);
       } else {
+        setSessionVerifying(true);
+        setSessionError(null);
         void fetchVerifiedSession()
           .then((sess) => {
             if (!active || epoch !== authEpochRef.current || !auth.currentUser?.uid) return;
             setVerifiedSession(sess);
+            setSessionError(null);
+            setSessionVerifying(false);
+            if (!initialSubpath && sess.navigation) {
+              const assigned = sess.navigation.assignedPortals ?? [];
+              const modMap = sess.navigation.authorizedModules ?? {};
+              const landingSection = resolveDefaultSectionForAssignment(assigned, modMap);
+              if (landingSection) {
+                setActiveSection(landingSection);
+              }
+            }
             void loadTenants(Boolean(sess.identity.isPlatformAdmin), epoch);
           })
-          .catch(() => {
+          .catch((err) => {
             if (active && epoch === authEpochRef.current) {
               setVerifiedSession(null);
+              setSessionError(err instanceof Error ? err.message : 'Unable to verify server session.');
+              setSessionVerifying(false);
             }
           });
       }
@@ -416,17 +496,79 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
       authEpochRef.current += 1;
       unsub();
     };
-  }, [loadTenants]);
+  }, [initialSubpath, loadTenants]);
 
-  // Live backend health + event stream snapshot probe
+  // Immediately re-verify server assignments when a 403 portal/module denial occurs
+  useEffect(() => {
+    const onAuthzRevoked = () => {
+      void refreshSessionIdentity({ silent: true });
+    };
+    const onWindowFocus = () => {
+      if (auth.currentUser?.emailVerified) {
+        void refreshSessionIdentity({ silent: true });
+      }
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && auth.currentUser?.emailVerified) {
+        void refreshSessionIdentity({ silent: true });
+      }
+    };
+    window.addEventListener('govshield:authorization-revoked', onAuthzRevoked);
+    window.addEventListener('focus', onWindowFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('govshield:authorization-revoked', onAuthzRevoked);
+      window.removeEventListener('focus', onWindowFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [refreshSessionIdentity]);
+
+  // Schedule proactive navigation refresh at the earliest temporary/emergency assignment expiry
+  useEffect(() => {
+    const earliest = getEarliestAssignmentExpiryMs(verifiedSession?.navigation?.assignments);
+    if (!earliest) return;
+    const delayMs = Math.max(500, Math.min(earliest - Date.now() + 250, 2_147_000_000));
+    const timer = window.setTimeout(() => {
+      void refreshSessionIdentity({ silent: true });
+    }, delayMs);
+    return () => window.clearTimeout(timer);
+  }, [verifiedSession?.navigation?.assignments, refreshSessionIdentity]);
+
+  const assignedPortalsRaw: CanonicalPortalId[] = useMemo(
+    () => verifiedSession?.navigation?.assignedPortals ?? [],
+    [verifiedSession],
+  );
+  const authorizedModulesRaw = useMemo(
+    () => verifiedSession?.navigation?.authorizedModules ?? {},
+    [verifiedSession],
+  );
+  const activeNavAssignments = useMemo(
+    () =>
+      (verifiedSession?.navigation?.assignments ?? []).filter(
+        (a) => !isAssignmentExpired(a.expiresAtIso),
+      ),
+    [verifiedSession],
+  );
+  const canSubscribeEventsStream = useMemo(() => {
+    if (!verifiedSession) return false;
+    if (isPortalAssigned(assignedPortalsRaw, 'command')) return true;
+    return (
+      isModuleAuthorizedForPortal(assignedPortalsRaw, authorizedModulesRaw, 'soc', 'alerts') ||
+      isModuleAuthorizedForPortal(assignedPortalsRaw, authorizedModulesRaw, 'soc', 'soc_siem')
+    );
+  }, [verifiedSession, assignedPortalsRaw, authorizedModulesRaw]);
+
+  // Live backend health + event stream snapshot probe (SSE gated on authorized stream modules)
   const refreshSystemHealth = useCallback(async () => {
-    if (!firebaseUser) return;
+    if (!firebaseUser || !verifiedSession) return;
     try {
       const [healthRes, streamRes] = await Promise.all([
         fetch('/api/health', { headers: { Accept: 'application/json' } }),
-        authFetch('/api/v1/events/stream?once=true', {
-          headers: { Accept: 'text/event-stream' },
-        }).catch(() => null),
+        canSubscribeEventsStream
+          ? authFetch('/api/v1/events/stream?once=true', {
+              headers: { Accept: 'text/event-stream' },
+            }).catch(() => null)
+          : Promise.resolve(null),
       ]);
       const nowIso = new Date().toISOString();
       if (!healthRes.ok) {
@@ -461,20 +603,27 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         errorMessage: err instanceof Error ? err.message : 'Network error',
       }));
     }
-  }, [firebaseUser]);
+  }, [firebaseUser, verifiedSession, canSubscribeEventsStream]);
 
   useEffect(() => {
-    if (!firebaseUser) return;
+    if (!firebaseUser || !verifiedSession) return;
     void refreshSystemHealth();
     const timer = window.setInterval(() => {
       void refreshSystemHealth();
     }, 45_000);
     return () => window.clearInterval(timer);
-  }, [firebaseUser, refreshSystemHealth]);
+  }, [firebaseUser, verifiedSession, refreshSystemHealth]);
 
-  // Fetch real portal summary from backend API for selected tenant
+  const assignedPortals: CanonicalPortalId[] = assignedPortalsRaw;
+  const authorizedModules = authorizedModulesRaw;
+  const hasCommandPortal = useMemo(
+    () => isPortalAssigned(assignedPortals, 'command'),
+    [assignedPortals],
+  );
+
+  // Fetch real portal summary from backend API only when user has assigned portals
   const refreshSummary = useCallback(async () => {
-    if (!firebaseUser || !selectedTenantId) {
+    if (!firebaseUser || !selectedTenantId || !verifiedSession || assignedPortals.length === 0) {
       setExecutiveSummary(null);
       setSummaryError(null);
       return;
@@ -490,7 +639,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
     } finally {
       setSummaryLoading(false);
     }
-  }, [firebaseUser, selectedTenantId]);
+  }, [firebaseUser, selectedTenantId, verifiedSession, assignedPortals.length]);
 
   useEffect(() => {
     void refreshSummary();
@@ -498,28 +647,55 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
 
   const isSuperAdmin = Boolean(verifiedSession?.identity.isPlatformAdmin);
   const verifiedRoles = verifiedSession?.identity.roles ?? [];
-  const currentRole =
-    verifiedRoles[0] || (isSuperAdmin ? 'PLATFORM_SUPER_ADMIN' : 'SOC_ANALYST');
+  const currentRole = verifiedRoles[0] || (isSuperAdmin ? 'PLATFORM_SUPER_ADMIN' : 'UNASSIGNED');
   const currentSub = verifiedSession?.identity.email || firebaseUser?.email || 'verified-operator';
   const mfaVerified = Boolean(verifiedSession?.identity.mfaVerified);
 
   const visiblePortals = useMemo(
-    () => PRIMARY_PORTALS.filter((p) => canRoleAccessPortal(verifiedRoles, isSuperAdmin, p)),
-    [verifiedRoles, isSuperAdmin],
+    () =>
+      PRIMARY_PORTALS.filter(
+        (p) =>
+          isPortalAssigned(assignedPortals, p.id) &&
+          canRoleAccessPortal(verifiedRoles, isSuperAdmin, p),
+      ),
+    [assignedPortals, verifiedRoles, isSuperAdmin],
   );
+
+  const showPortalSwitcher =
+    visiblePortals.length > 1 || (visiblePortals.length > 0 && hasCommandPortal);
 
   const activeModuleDef = useMemo(
     () => MODULE_CATALOG.find((m) => m.id === activeSection) || null,
     [activeSection],
   );
 
+  const activePortalAssigned = useMemo(
+    () => isPortalAssigned(assignedPortals, activePortal.id),
+    [assignedPortals, activePortal.id],
+  );
+
   const activeSectionAuthorized = useMemo(() => {
+    if (!verifiedSession || assignedPortals.length === 0) return false;
+    if (!activePortalAssigned) return false;
     if (!canRoleAccessPortal(verifiedRoles, isSuperAdmin, activePortal)) return false;
+    if (!isModuleAuthorizedForPortal(assignedPortals, authorizedModules, activePortal.id, activeSection)) {
+      return false;
+    }
     if (activeModuleDef && !canRoleAccessModule(verifiedRoles, isSuperAdmin, activeModuleDef)) {
       return false;
     }
     return true;
-  }, [verifiedRoles, isSuperAdmin, activePortal, activeModuleDef]);
+  }, [
+    verifiedSession,
+    assignedPortals,
+    authorizedModules,
+    activePortalAssigned,
+    verifiedRoles,
+    isSuperAdmin,
+    activePortal,
+    activeSection,
+    activeModuleDef,
+  ]);
 
   const activeTenantRecord = useMemo(
     () => tenants.find((t) => t.tenantId === selectedTenantId) || null,
@@ -532,11 +708,59 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
       : activeTenantRecord.nameEn
     : selectedTenantId || (bn ? 'কোনো টেন্যান্ট নির্বাচিত নয়' : 'No Tenant Selected');
 
-  const handleSelectPortal = useCallback((portalId: PortalId) => {
-    const portal = PRIMARY_PORTALS.find((p) => p.id === portalId);
-    if (!portal) return;
-    setActiveSection(portal.defaultSection);
-  }, []);
+  const navigateToSection = useCallback(
+    (nextSection: ConsoleSection) => {
+      const targetPortal = resolvePortalForSection(nextSection);
+      if (!isModuleAuthorizedForPortal(assignedPortals, authorizedModules, targetPortal, nextSection)) {
+        void refreshSessionIdentity({ silent: true });
+        return;
+      }
+      setActiveSection(nextSection);
+      if (typeof window !== 'undefined' && window.location.pathname.startsWith('/console')) {
+        const nextUrl = `/console/${nextSection}`;
+        if (window.location.pathname !== nextUrl) {
+          window.history.replaceState(null, '', nextUrl);
+        }
+      }
+    },
+    [assignedPortals, authorizedModules, refreshSessionIdentity],
+  );
+
+  const revalidatePrivilegedNavigation = useCallback(
+    async (_targetLabel: string, proceed: () => void) => {
+      const fresh = await refreshSessionIdentity({ silent: true });
+      if (!fresh?.navigation) return;
+      const freshPortals = fresh.navigation.assignedPortals ?? [];
+      const freshModules = fresh.navigation.authorizedModules ?? {};
+      if (_targetLabel === 'command') {
+        if (isPortalAssigned(freshPortals, 'command')) proceed();
+        return;
+      }
+      const modPortal = resolvePortalForSection(_targetLabel as ConsoleSection);
+      if (isModuleAuthorizedForPortal(freshPortals, freshModules, modPortal, _targetLabel as ConsoleSection)) {
+        proceed();
+      }
+    },
+    [refreshSessionIdentity],
+  );
+
+  const handleSelectPortal = useCallback(
+    (portalId: PortalId) => {
+      if (!isPortalAssigned(assignedPortals, portalId)) return;
+      const portal = PRIMARY_PORTALS.find((p) => p.id === portalId);
+      if (!portal) return;
+      const allowed = authorizedModules[portalId] ?? [];
+      if (allowed.includes(portal.defaultSection)) {
+        navigateToSection(portal.defaultSection);
+        return;
+      }
+      const firstValid = portal.sections.find((sec) => allowed.includes(sec));
+      if (firstValid) {
+        navigateToSection(firstValid);
+      }
+    },
+    [assignedPortals, authorizedModules, navigateToSection],
+  );
 
   const liveModuleProps: LiveConsoleModuleProps = {
     tenantId: selectedTenantId,
@@ -544,16 +768,20 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
     actorRole: currentRole,
     bn,
     verifiedSession,
-    onNavigateTab: (tabId: string) => setActiveSection(tabId as ConsoleSection),
+    onNavigateTab: (tabId: string) => navigateToSection(tabId as ConsoleSection),
   };
 
-  // Build filtered 14-group navigation tree
+  // Build portal-scoped navigation tree filtered strictly by server-assigned portals & modules
   const filteredNavGroups = useMemo(() => {
+    if (!verifiedSession || !activePortalAssigned) return [];
     const q = moduleFilter.trim().toLowerCase();
-    return NAVIGATION_GROUPS.filter((g) => sidebarScope === 'all' || g.portalId === activePortalId)
+    return NAVIGATION_GROUPS.filter((g) => g.portalId === activePortalId)
       .map((group) => {
         const items = MODULE_CATALOG.filter((item) => {
           if (item.groupId !== group.id) return false;
+          if (!isModuleAuthorizedForPortal(assignedPortals, authorizedModules, item.portalId, item.id)) {
+            return false;
+          }
           const portal = PRIMARY_PORTALS.find((p) => p.id === item.portalId);
           if (portal && !canRoleAccessPortal(verifiedRoles, isSuperAdmin, portal)) return false;
           if (!canRoleAccessModule(verifiedRoles, isSuperAdmin, item)) return false;
@@ -572,7 +800,16 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         return { group, items };
       })
       .filter((entry) => entry.items.length > 0);
-  }, [moduleFilter, sidebarScope, activePortalId, verifiedRoles, isSuperAdmin]);
+  }, [
+    verifiedSession,
+    activePortalAssigned,
+    moduleFilter,
+    activePortalId,
+    assignedPortals,
+    authorizedModules,
+    verifiedRoles,
+    isSuperAdmin,
+  ]);
 
   const notificationAttentionCount = useMemo(() => {
     let count = 0;
@@ -597,6 +834,98 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
     );
   }
 
+  // Fail-closed minimal loading shell: never expose application chrome while session/assignments are unresolved
+  if (sessionVerifying) {
+    return (
+      <div className="min-h-dvh bg-[var(--gs-bg-canvas)] text-[var(--gs-text-primary)] flex items-center justify-center p-6">
+        <div className="max-w-sm w-full rounded-xl border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] p-6 text-center space-y-3">
+          <GovShieldMark size={32} className="mx-auto" />
+          <div className="text-sm font-semibold">
+            {bn ? 'সেশন ও পোর্টাল বরাদ্দ যাচাই হচ্ছে...' : 'Verifying Session & Portal Assignments'}
+          </div>
+          <p className="text-xs text-[var(--gs-text-secondary)]">
+            {bn
+              ? 'অনুমোদিত পোর্টাল ও মডিউল প্রদর্শনের পূর্বে সার্ভার থেকে আপনার প্রবেশাধিকার যাচাই করা হচ্ছে।'
+              : 'Authoritative backend permissions are being verified before loading any portal workspace.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  // Fail-closed minimal access-denied shell when session verification failed or no console portal is assigned
+  if (!verifiedSession || visiblePortals.length === 0) {
+    const commandOnlyUser = Boolean(verifiedSession && hasCommandPortal && visiblePortals.length === 0);
+    return (
+      <div className="min-h-dvh bg-[var(--gs-bg-canvas)] text-[var(--gs-text-primary)] flex items-center justify-center p-6">
+        <div className="max-w-2xl w-full space-y-4">
+          <PermissionDeniedState
+            bn={bn}
+            title={
+              sessionError
+                ? bn
+                  ? 'সেশন যাচাই ব্যর্থ হয়েছে'
+                  : 'Unable to Verify Access'
+                : commandOnlyUser
+                  ? bn
+                    ? 'এই কনসোল পোর্টালে আপনার প্রবেশাধিকার নেই'
+                    : 'No Console Portal Assigned'
+                  : bn
+                    ? 'কোনো অনুমোদিত পোর্টাল নির্ধারিত নেই'
+                    : 'No Valid Portal Assignment'
+            }
+            description={
+              sessionError
+                ? sessionError
+                : commandOnlyUser
+                  ? bn
+                    ? 'আপনার অ্যাকাউন্টটি শুধুমাত্র আপনার নির্ধারিত পোর্টালের জন্য অনুমোদিত। নিচের বাটনে ক্লিক করে সেখানে প্রবেশ করুন।'
+                    : 'Your account does not have an active assignment for this console workspace. Continue to your assigned portal below.'
+                  : bn
+                    ? 'আপনার অ্যাকাউন্টের জন্য বর্তমানে কোনো সক্রিয় পোর্টাল বা মডিউল বরাদ্দ নেই অথবা অ্যাসাইনমেন্টের মেয়াদ শেষ হয়েছে।'
+                    : 'Your account currently has no active portal or module assignment, or a temporary assignment has expired or been revoked.'
+            }
+            currentRole={verifiedSession ? formatRoleLabel(currentRole, bn) : undefined}
+            requiredRoles={[]}
+            onReturn={
+              commandOnlyUser && onOpenCommand
+                ? onOpenCommand
+                : () => onReturnToWebsite()
+            }
+            returnLabel={
+              commandOnlyUser
+                ? bn
+                  ? `${COMMAND_PORTAL_META.nameBn} খুলুন`
+                  : `Open ${COMMAND_PORTAL_META.nameEn}`
+                : bn
+                  ? 'পাবলিক সাইটে ফিরুন'
+                  : 'Return to Public Site'
+            }
+            onRefresh={() => void refreshSessionIdentity({ autoLand: true })}
+          />
+          <div className="flex items-center justify-center gap-4 text-xs">
+            {commandOnlyUser && (
+              <button
+                type="button"
+                onClick={onReturnToWebsite}
+                className="text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] underline cursor-pointer"
+              >
+                {bn ? 'পাবলিক সাইটে ফিরুন' : 'Return to Public Site'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => void signOutUser()}
+              className="text-red-600 dark:text-red-400 hover:underline cursor-pointer"
+            >
+              {bn ? 'সাইন আউট করুন' : 'Sign Out'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const renderSidebarNav = (isCollapsedRail: boolean, onSelect?: () => void) => (
     <div className="flex flex-col h-full">
       {!isCollapsedRail && (
@@ -612,9 +941,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               onChange={(e) => setModuleFilter(e.target.value)}
               aria-label={bn ? 'মডিউল খুঁজুন' : 'Filter platform modules'}
               placeholder={
-                bn
-                  ? `${MODULE_CATALOG.length}টি মডিউল খুঁজুন...`
-                  : `Filter ${MODULE_CATALOG.length} modules...`
+                bn ? 'অনুমোদিত মডিউল খুঁজুন...' : 'Filter authorized modules...'
               }
               className="w-full min-h-[34px] rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] pl-8 pr-7 py-1 text-xs text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
@@ -630,33 +957,8 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             )}
           </div>
 
-          <div
-            role="group"
-            aria-label={bn ? 'সাইডবার স্কোপ' : 'Sidebar navigation scope'}
-            className="grid grid-cols-2 gap-1 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-canvas)] p-0.5 text-[11px]"
-          >
-            <button
-              type="button"
-              onClick={() => setSidebarScope('all')}
-              className={`rounded py-1 font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                sidebarScope === 'all'
-                  ? 'bg-[var(--gs-bg-surface)] text-[var(--gs-text-primary)] shadow-xs'
-                  : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)]'
-              }`}
-            >
-              {bn ? 'সব ১৪ গ্রুপ' : 'All 14 Groups'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSidebarScope('portal')}
-              className={`rounded py-1 font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                sidebarScope === 'portal'
-                  ? 'bg-[var(--gs-bg-surface)] text-[var(--gs-text-primary)] shadow-xs'
-                  : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)]'
-              }`}
-            >
-              {bn ? activePortal.shortBn : activePortal.shortEn}
-            </button>
+          <div className="flex items-center justify-between px-1 text-[11px] font-semibold text-[var(--gs-text-secondary)]">
+            <span className="truncate">{bn ? activePortal.nameBn : activePortal.nameEn}</span>
           </div>
         </div>
       )}
@@ -686,7 +988,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
                     title={bn ? item.labelBn : item.labelEn}
                     aria-current={active ? 'page' : undefined}
                     onClick={() => {
-                      setActiveSection(item.id);
+                      navigateToSection(item.id);
                       onSelect?.();
                     }}
                     className={`relative w-full flex items-center ${
@@ -737,9 +1039,9 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         )}
       </nav>
 
-      {/* Footer Rail Toggle & Quick Command Link */}
+      {/* Footer Rail Toggle & Quick Command Link (only if Command Portal assigned) */}
       <div className="border-t border-[var(--gs-border)] p-2 flex items-center justify-between gap-1">
-        {!isCollapsedRail && (
+        {!isCollapsedRail && hasCommandPortal && (
           <a
             href="/command"
             onClick={(e) => {
@@ -751,7 +1053,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             className="flex-1 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-medium text-[var(--gs-text-secondary)] hover:bg-[var(--gs-bg-surface)] hover:text-[var(--gs-text-primary)] whitespace-nowrap truncate"
           >
             <Server className="h-3.5 w-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
-            <span className="truncate">{bn ? 'SRE কমান্ড পোর্টাল' : 'SRE Command Portal'}</span>
+            <span className="truncate">{bn ? COMMAND_PORTAL_META.nameBn : COMMAND_PORTAL_META.nameEn}</span>
           </a>
         )}
         <button
@@ -819,41 +1121,56 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
                 </span>
               </div>
               <div className="text-[10px] font-mono text-[var(--gs-text-muted)] hidden sm:block whitespace-nowrap">
-                Z2-SOC · {systemHealth.status === 'online' ? 'API LIVE' : systemHealth.status.toUpperCase()}
+                {bn ? activePortal.shortBn : activePortal.shortEn} · {systemHealth.status === 'online' ? 'API LIVE' : systemHealth.status.toUpperCase()}
               </div>
             </div>
           </div>
 
-          {/* 4-Portal Unified Switcher (Desktop & Landscape Tablet lg+) — Neutral Active Surface + 2px Emerald Bar */}
-          <nav
-            aria-label={bn ? 'প্রাথমিক পোর্টাল সুইচার' : 'Primary Portal Switcher'}
-            className="hidden lg:flex items-center gap-1 ml-2 pl-3 border-l border-[var(--gs-border)]"
-          >
-            {visiblePortals.map((portal) => {
-              const active = portal.id === activePortalId;
-              return (
-                <button
-                  key={portal.id}
-                  type="button"
-                  onClick={() => handleSelectPortal(portal.id)}
-                  aria-current={active ? 'page' : undefined}
-                  className={`relative px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    active
-                      ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
-                      : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)]'
-                  }`}
+          {/* Assigned Portal Switcher (Desktop & Landscape Tablet lg+) — Hidden when <= 1 portal assigned */}
+          {showPortalSwitcher && (
+            <nav
+              aria-label={bn ? 'নির্ধারিত পোর্টাল সুইচার' : 'Assigned Portal Switcher'}
+              className="hidden lg:flex items-center gap-1 ml-2 pl-3 border-l border-[var(--gs-border)]"
+            >
+              {visiblePortals.map((portal) => {
+                const active = portal.id === activePortalId;
+                return (
+                  <button
+                    key={portal.id}
+                    type="button"
+                    onClick={() => handleSelectPortal(portal.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`relative px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                      active
+                        ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
+                        : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)]'
+                    }`}
+                  >
+                    {bn ? portal.shortBn : portal.shortEn}
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-2 right-2 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+              {hasCommandPortal && (
+                <a
+                  href="/command"
+                  onClick={(e) => {
+                    if (!onOpenCommand || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    onOpenCommand();
+                  }}
+                  className="px-2.5 py-1.5 rounded-md text-xs font-medium text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)] whitespace-nowrap"
                 >
-                  {bn ? portal.shortBn : portal.shortEn}
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-2 right-2 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+                  {bn ? COMMAND_PORTAL_META.shortBn : COMMAND_PORTAL_META.shortEn}
+                </a>
+              )}
+            </nav>
+          )}
         </div>
 
         {/* Right: Search, Agency Selector, Health/Notifications, Theme, Language, Profile */}
@@ -894,7 +1211,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               type="button"
               onClick={() => void loadTenants(isSuperAdmin)}
               aria-label={bn ? 'টেন্যান্ট তালিকা রিফ্রেশ করুন' : 'Refresh accessible tenants'}
-              className="p-0.5 text-[var(--gs-text-muted)] hover:text-[var(--accent-primary)] cursor-pointer"
+              className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded text-[var(--gs-text-muted)] hover:text-[var(--accent-primary)] cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loadingTenants ? 'animate-spin' : ''}`} />
             </button>
@@ -928,11 +1245,13 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               health={systemHealth}
               summary={executiveSummary}
               summaryError={summaryError}
+              assignedPortals={assignedPortals}
+              authorizedModules={authorizedModules}
               onRefresh={() => {
                 void refreshSystemHealth();
                 void refreshSummary();
               }}
-              onNavigateSection={(sec) => setActiveSection(sec)}
+              onNavigateSection={(sec) => navigateToSection(sec)}
             />
           </div>
 
@@ -1001,7 +1320,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               type="button"
               onClick={() => updateLocale('bn')}
               aria-pressed={locale === 'bn'}
-              className={`min-h-[36px] sm:min-h-0 px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
                 locale === 'bn'
                   ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                   : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)]'
@@ -1013,7 +1332,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               type="button"
               onClick={() => updateLocale('en')}
               aria-pressed={locale === 'en'}
-              className={`min-h-[36px] sm:min-h-0 px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-h-[44px] sm:min-h-[32px] px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
                 locale === 'en'
                   ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
                   : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)]'
@@ -1064,44 +1383,50 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
                 </div>
 
                 <div className="p-1.5 space-y-0.5">
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setActiveSection('session');
-                      setProfileMenuOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-secondary)] cursor-pointer"
-                  >
-                    <KeyRound className="h-3.5 w-3.5 text-[var(--gs-text-muted)]" />
-                    <span>{bn ? 'যাচাইকৃত সেশন ও পরিচয়' : 'Verified Session & Identity'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setActiveSection('audit');
-                      setProfileMenuOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-secondary)] cursor-pointer"
-                  >
-                    <Activity className="h-3.5 w-3.5 text-[var(--gs-text-muted)]" />
-                    <span>{bn ? 'WORM অডিট লেজার' : 'WORM Audit Ledger'}</span>
-                  </button>
-                  <a
-                    href="/command"
-                    role="menuitem"
-                    onClick={(e) => {
-                      if (!onOpenCommand || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                      e.preventDefault();
-                      setProfileMenuOpen(false);
-                      onOpenCommand();
-                    }}
-                    className="w-full flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-secondary)]"
-                  >
-                    <Server className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
-                    <span>{bn ? 'কমান্ড ও SRE পোর্টাল' : 'Command & SRE Portal'}</span>
-                  </a>
+                  {isModuleAuthorizedForPortal(assignedPortals, authorizedModules, 'executive', 'session') && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        navigateToSection('session');
+                        setProfileMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-secondary)] cursor-pointer"
+                    >
+                      <KeyRound className="h-3.5 w-3.5 text-[var(--gs-text-muted)]" />
+                      <span>{bn ? 'যাচাইকৃত সেশন ও পরিচয়' : 'Verified Session & Identity'}</span>
+                    </button>
+                  )}
+                  {isModuleAuthorizedForPortal(assignedPortals, authorizedModules, 'forensics', 'audit') && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        navigateToSection('audit');
+                        setProfileMenuOpen(false);
+                      }}
+                      className="w-full flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-secondary)] cursor-pointer"
+                    >
+                      <Activity className="h-3.5 w-3.5 text-[var(--gs-text-muted)]" />
+                      <span>{bn ? 'WORM অডিট লেজার' : 'WORM Audit Ledger'}</span>
+                    </button>
+                  )}
+                  {hasCommandPortal && (
+                    <a
+                      href="/command"
+                      role="menuitem"
+                      onClick={(e) => {
+                        if (!onOpenCommand || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        setProfileMenuOpen(false);
+                        onOpenCommand();
+                      }}
+                      className="w-full flex items-center gap-2 rounded-md px-2.5 py-2 text-left text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-secondary)]"
+                    >
+                      <Server className="h-3.5 w-3.5 text-[var(--accent-primary)]" />
+                      <span>{bn ? COMMAND_PORTAL_META.nameBn : COMMAND_PORTAL_META.nameEn}</span>
+                    </a>
+                  )}
                   <button
                     type="button"
                     role="menuitem"
@@ -1161,36 +1486,51 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         </div>
       </header>
 
-      {/* Tablet / Mobile 4-Portal Quick Switcher Strip (Non-sticky to preserve viewport height) */}
-      <nav
-        aria-label={bn ? 'প্রাথমিক পোর্টাল সুইচার' : 'Primary Portal Switcher'}
-        className="lg:hidden border-b border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-3 sm:px-5 py-1.5 flex items-center gap-1.5 overflow-x-auto"
-      >
-        {visiblePortals.map((portal) => {
-          const active = portal.id === activePortalId;
-          return (
-            <button
-              key={portal.id}
-              type="button"
-              onClick={() => handleSelectPortal(portal.id)}
-              aria-current={active ? 'page' : undefined}
-              className={`relative min-h-[36px] px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                active
-                  ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
-                  : 'text-[var(--gs-text-secondary)] hover:bg-[var(--gs-bg-surface)] hover:text-[var(--gs-text-primary)]'
-              }`}
+      {/* Tablet / Mobile Assigned Portal Quick Switcher Strip (hidden when <= 1 portal assigned) */}
+      {showPortalSwitcher && (
+        <nav
+          aria-label={bn ? 'নির্ধারিত পোর্টাল সুইচার' : 'Assigned Portal Switcher'}
+          className="lg:hidden border-b border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-3 sm:px-5 py-1.5 flex items-center gap-1.5 overflow-x-auto"
+        >
+          {visiblePortals.map((portal) => {
+            const active = portal.id === activePortalId;
+            return (
+              <button
+                key={portal.id}
+                type="button"
+                onClick={() => handleSelectPortal(portal.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`relative min-h-[36px] px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
+                    : 'text-[var(--gs-text-secondary)] hover:bg-[var(--gs-bg-surface)] hover:text-[var(--gs-text-primary)]'
+                }`}
+              >
+                {bn ? portal.shortBn : portal.shortEn}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-2.5 right-2.5 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
+                  />
+                )}
+              </button>
+            );
+          })}
+          {hasCommandPortal && (
+            <a
+              href="/command"
+              onClick={(e) => {
+                if (!onOpenCommand || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                onOpenCommand();
+              }}
+              className="min-h-[36px] px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 text-[var(--gs-text-secondary)] hover:bg-[var(--gs-bg-surface)] hover:text-[var(--gs-text-primary)] inline-flex items-center"
             >
-              {bn ? portal.shortBn : portal.shortEn}
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute left-2.5 right-2.5 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
-                />
-              )}
-            </button>
-          );
-        })}
-      </nav>
+              {bn ? COMMAND_PORTAL_META.shortBn : COMMAND_PORTAL_META.shortEn}
+            </a>
+          )}
+        </nav>
+      )}
 
       {/* Main Workspace with Tablet Icon Rail (md) + Collapsible Desktop Sidebar (lg+) + Mobile Focus-Trapped Drawer */}
       <div className="flex-1 flex overflow-hidden">
@@ -1227,8 +1567,8 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               className="relative z-10 w-72 max-w-[85vw] bg-[var(--gs-bg-secondary)] border-r border-[var(--gs-border)] flex flex-col gs-safe-top gs-safe-bottom focus:outline-none"
             >
               <div className="h-14 px-4 flex items-center justify-between border-b border-[var(--gs-border)] shrink-0">
-                <span className="text-sm font-bold text-[var(--gs-text-primary)]">
-                  {bn ? 'প্ল্যাটফর্ম মডিউল (১৪ গ্রুপ)' : 'Platform Modules (14 Groups)'}
+                <span className="text-sm font-bold text-[var(--gs-text-primary)] truncate">
+                  {bn ? activePortal.shortBn : activePortal.shortEn}
                 </span>
                 <button
                   type="button"
@@ -1315,31 +1655,44 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             bn={bn}
           />
 
-          {/* Unified Portal Workspace Header & Live Telemetry KPIs */}
-          <PortalWorkspaceBanner
-            portal={activePortal}
-            activeSection={activeSection}
-            tenantId={selectedTenantId}
-            tenantName={activeTenantName}
-            bn={bn}
-            summary={executiveSummary}
-            summaryLoading={summaryLoading}
-            summaryError={summaryError}
-            onRefreshSummary={() => void refreshSummary()}
-            onSelectSection={(sec) => setActiveSection(sec)}
-          />
+          {/* Unified Portal Workspace Header & Live Telemetry KPIs (only when portal is assigned) */}
+          {activePortalAssigned && (
+            <PortalWorkspaceBanner
+              portal={activePortal}
+              activeSection={activeSection}
+              tenantId={selectedTenantId}
+              tenantName={activeTenantName}
+              bn={bn}
+              summary={executiveSummary}
+              summaryLoading={summaryLoading}
+              summaryError={summaryError}
+              authorizedModules={authorizedModules[activePortal.id] ?? []}
+              onRefreshSummary={() => void refreshSummary()}
+              onSelectSection={(sec) => navigateToSection(sec)}
+            />
+          )}
 
-          {/* Role-Protected Module Viewport (All existing modules + dedicated Agency & Platform Admin workspaces) */}
+          {/* Assigned-Portal & Role-Protected Module Viewport */}
           <div className="gs-module-viewport space-y-5">
             {!activeSectionAuthorized ? (
               <PermissionDeniedState
                 bn={bn}
                 currentRole={formatRoleLabel(currentRole, bn)}
-                requiredRoles={activePortal.allowedRoles}
-                onReturn={() => {
-                  const fallbackPortal = visiblePortals[0] || PRIMARY_PORTALS[0];
-                  setActiveSection(fallbackPortal.defaultSection);
-                }}
+                requiredRoles={[]}
+                onRefresh={() => void refreshSessionIdentity({ autoLand: false })}
+                onReturn={
+                  visiblePortals.length > 0
+                    ? () => {
+                        const fallbackSec = resolveDefaultSectionForAssignment(
+                          assignedPortals,
+                          authorizedModules,
+                        );
+                        if (fallbackSec) navigateToSection(fallbackSec);
+                      }
+                    : hasCommandPortal && onOpenCommand
+                      ? () => onOpenCommand()
+                      : undefined
+                }
               />
             ) : (
               <>
@@ -1442,7 +1795,11 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         theme={theme}
         roles={verifiedRoles}
         isPlatformAdmin={isSuperAdmin}
-        onSelectSection={(sec) => setActiveSection(sec)}
+        assignedPortals={assignedPortals}
+        authorizedModules={authorizedModules}
+        assignments={activeNavAssignments}
+        onRevalidatePrivileged={revalidatePrivilegedNavigation}
+        onSelectSection={(sec) => navigateToSection(sec)}
         onSelectPortal={handleSelectPortal}
         onToggleTheme={toggleTheme}
         onToggleLocale={() => updateLocale((p) => (p === 'bn' ? 'en' : 'bn'))}
@@ -1489,13 +1846,15 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         }}
       />
 
-      {/* Proactive Session Revoked Dialog */}
+      {/* Proactive Session Revoked & Idle Expiry Dialogs */}
       <SessionExpiryDialog
-        open={sessionRevokedModalOpen}
-        reason="revoked"
+        open={sessionRevokedModalOpen || idleExpiringOpen}
+        reason={sessionRevokedModalOpen ? 'revoked' : 'expiring'}
         bn={bn}
+        onDismiss={sessionRevokedModalOpen ? undefined : dismissIdleExpiring}
         onSignOut={() => {
           setSessionRevokedModalOpen(false);
+          dismissIdleExpiring();
           void signOutUser();
         }}
       />

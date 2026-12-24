@@ -354,19 +354,19 @@ export function AuditChainVerifier({
       })()}
 
       {!forbiddenMessage && merkleOpen && (
-        <section className="rounded-lg border border-slate-800 bg-[#111827] p-5">
+        <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
           <div className="mb-4">
-            <h2 className="text-sm font-semibold text-slate-100">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
               {dict.audit.merkle.heading}
             </h2>
-            <p className="mt-1 text-xs text-slate-400">{dict.audit.merkle.subtitle}</p>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">{dict.audit.merkle.subtitle}</p>
           </div>
 
           <form onSubmit={handleVerifyMerkle} className="space-y-4">
             <div>
               <label
                 htmlFor="merkle-root-input"
-                className="block text-xs font-medium text-slate-300"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
               >
                 {dict.audit.merkle.rootLabel}
               </label>
@@ -377,7 +377,7 @@ export function AuditChainVerifier({
                 onChange={(e) => setMerkleRoot(e.target.value)}
                 placeholder={dict.audit.merkle.rootPlaceholder}
                 required
-                className="font-mono-tabular mt-1.5 w-full rounded-md border border-slate-700 bg-[#0D1426] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-[var(--accent-primary)] focus:outline-none"
+                className="font-mono-tabular mt-1.5 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
             </div>
 
@@ -385,7 +385,7 @@ export function AuditChainVerifier({
               <div>
                 <label
                   htmlFor="merkle-leaf-input"
-                  className="block text-xs font-medium text-slate-300"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
                 >
                   {dict.audit.merkle.leafLabel}
                 </label>
@@ -395,13 +395,13 @@ export function AuditChainVerifier({
                   value={leafJson}
                   onChange={(e) => setLeafJson(e.target.value)}
                   required
-                  className="font-mono-tabular mt-1.5 w-full rounded-md border border-slate-700 bg-[#0D1426] px-3 py-2 text-xs text-slate-100 focus:border-[var(--accent-primary)] focus:outline-none"
+                  className="font-mono-tabular mt-1.5 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </div>
               <div>
                 <label
                   htmlFor="merkle-proof-input"
-                  className="block text-xs font-medium text-slate-300"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
                 >
                   {dict.audit.merkle.proofLabel}
                 </label>
@@ -411,7 +411,7 @@ export function AuditChainVerifier({
                   value={proofJson}
                   onChange={(e) => setProofJson(e.target.value)}
                   required
-                  className="font-mono-tabular mt-1.5 w-full rounded-md border border-slate-700 bg-[#0D1426] px-3 py-2 text-xs text-slate-100 focus:border-[var(--accent-primary)] focus:outline-none"
+                  className="font-mono-tabular mt-1.5 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </div>
             </div>
@@ -488,35 +488,35 @@ export function AuditChainVerifier({
       )}
 
       {!forbiddenMessage && (
-        <section className="overflow-hidden rounded-lg border border-slate-800 bg-[#111827]">
+        <section className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]">
           {loading ? (
             <div className="space-y-3 p-5">
               {[0, 1, 2, 3].map((idx) => (
-                <div key={idx} className="h-5 w-full animate-pulse rounded bg-slate-800/80" />
+                <div key={idx} className="h-5 w-full animate-pulse rounded bg-[var(--surface-secondary)]" />
               ))}
             </div>
           ) : entries.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-              <Link2 className="h-8 w-8 text-slate-500" aria-hidden="true" />
-              <h2 className="mt-3 text-sm font-semibold text-slate-200">
+              <Link2 className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
+              <h2 className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
                 {dict.audit.emptyTitle}
               </h2>
-              <p className="mt-1 text-xs text-slate-400">{dict.audit.emptyBody}</p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">{dict.audit.emptyBody}</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-800 bg-[#0D1426] text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                    <th className="px-4 py-3">{dict.audit.columns.seq}</th>
-                    <th className="px-4 py-3">{dict.audit.columns.timestamp}</th>
-                    <th className="px-4 py-3">{dict.audit.columns.actor}</th>
-                    <th className="px-4 py-3">{dict.audit.columns.action}</th>
-                    <th className="px-4 py-3">{dict.audit.columns.resource}</th>
-                    <th className="px-4 py-3">{dict.audit.columns.hashLink}</th>
+                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                    <th scope="col" className="px-4 py-3">{dict.audit.columns.seq}</th>
+                    <th scope="col" className="px-4 py-3">{dict.audit.columns.timestamp}</th>
+                    <th scope="col" className="px-4 py-3">{dict.audit.columns.actor}</th>
+                    <th scope="col" className="px-4 py-3">{dict.audit.columns.action}</th>
+                    <th scope="col" className="px-4 py-3">{dict.audit.columns.resource}</th>
+                    <th scope="col" className="px-4 py-3">{dict.audit.columns.hashLink}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   {entries.map((entry) => {
                     const anchoredRoot =
                       entry.action === "alert.batch_merkle_anchored" &&

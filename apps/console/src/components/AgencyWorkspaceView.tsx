@@ -261,27 +261,27 @@ export function AgencyWorkspaceView({
         </div>
       )}
 
-      <div className="rounded-lg border border-slate-800 bg-[#111B2E]">
-        <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-            <ShieldAlert className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]">
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+            <ShieldAlert className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
             <span>{bn ? "সাম্প্রতিক এজেন্সি অ্যালার্ট" : "Recent Agency Alerts"}</span>
           </h2>
-          <span className="text-xs text-slate-400 font-mono-tabular">
+          <span className="text-xs text-[var(--text-muted)] font-mono-tabular">
             {alerts.length} {bn ? "টি রেকর্ড" : "records"}
           </span>
         </div>
 
         {loading ? (
-          <div className="p-6 text-sm text-slate-400">
+          <div className="p-6 text-sm text-[var(--text-secondary)]">
             {bn ? "এজেন্সি অ্যালার্ট লোড হচ্ছে..." : "Loading agency alerts..."}
           </div>
         ) : alerts.length === 0 ? (
-          <div className="p-6 text-sm text-slate-400">
-            <div className="font-medium text-slate-200">
+          <div className="p-6 text-sm text-[var(--text-secondary)]">
+            <div className="font-medium text-[var(--text-primary)]">
               {bn ? "কোনো অ্যালার্ট ইনজেস্ট হয়নি" : "No alerts ingested"}
             </div>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
               {bn
                 ? "এই এজেন্সি টেন্যান্টে এখনো কোনো লাইভ এন্ডপয়েন্ট অ্যালার্ট রেকর্ড হয়নি।"
                 : "No live security alerts have been ingested for this agency tenant yet. Enroll endpoints to stream real telemetry."}
@@ -290,15 +290,15 @@ export function AgencyWorkspaceView({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800 text-slate-400">
+              <thead className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
                 <tr>
-                  <th className="px-4 py-2.5 font-medium">{bn ? "শিরোনাম" : "Alert Title"}</th>
-                  <th className="px-4 py-2.5 font-medium">{bn ? "তীব্রতা" : "Severity"}</th>
-                  <th className="px-4 py-2.5 font-medium">{bn ? "অবস্থা" : "Status"}</th>
-                  <th className="px-4 py-2.5 font-medium text-right">{bn ? "সময়" : "Detected"}</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">{bn ? "শিরোনাম" : "Alert Title"}</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">{bn ? "তীব্রতা" : "Severity"}</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">{bn ? "অবস্থা" : "Status"}</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium text-right">{bn ? "সময়" : "Detected"}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/70">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {alerts.slice(0, 10).map((item, idx) => (
                   <tr key={item.alert_id ?? idx} className="hover:bg-slate-800/30">
                     <td className="px-4 py-2.5 text-slate-200">

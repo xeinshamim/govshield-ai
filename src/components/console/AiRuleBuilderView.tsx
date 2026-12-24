@@ -343,7 +343,7 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
           <button
             type="submit"
             disabled={busy}
-            className="w-full min-h-[40px] rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] py-2 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+            className="w-full min-h-[44px] sm:min-h-[40px] rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] py-2 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
           >
             {busy
               ? bn ? 'AI গেটওয়ে প্রক্রিয়া চলছে...' : 'Calling Sovereign AI Gateway...'
@@ -369,7 +369,7 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
                   type="button"
                   disabled={busy}
                   onClick={() => void handleSaveDraftToFirestore()}
-                  className="min-h-[36px] rounded-md bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+                  className="min-h-[44px] sm:min-h-[36px] rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
                 >
                   {bn ? 'ফায়ারস্টোরে DRAFT সেভ করুন' : 'Save DRAFT to Firestore'}
                 </button>
@@ -468,7 +468,7 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
                           : undefined
                       }
                       onClick={() => void handleAdvanceRuleStage(r)}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                     >
                       <Play className="w-3 h-3" aria-hidden="true" />
                       <span>

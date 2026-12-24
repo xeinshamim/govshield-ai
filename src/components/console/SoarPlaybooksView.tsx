@@ -374,7 +374,7 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             disabled={busy}
             onClick={() => void handleCreateBaselinePlaybook()}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{bn ? 'নিরাপদ প্লেবুক যোগ' : 'Add Safe Playbook'}</span>
@@ -450,7 +450,7 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
           <button
             type="button"
             onClick={() => onNavigateTab('asset_registry')}
-            className="min-h-[34px] px-3 py-1.5 rounded-md bg-[var(--accent-primary)] text-white font-semibold cursor-pointer"
+            className="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] text-[var(--accent-primary-fg)] font-semibold cursor-pointer"
           >
             {bn ? 'অ্যাসেট রেজিস্ট্রি খুলুন' : 'Open Asset Registry'}
           </button>
@@ -549,7 +549,7 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
                       type="button"
                       disabled={busy}
                       onClick={() => void handleActivatePlaybook(pb)}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+                      className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
                     >
                       <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{bn ? 'প্লেবুক সক্রিয় করুন (ACTIVE)' : 'Activate Playbook'}</span>
@@ -577,7 +577,7 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
                         : 'Requires explicit target and blast-radius confirmation'
                     }
                     onClick={() => handleRequestLiveExecution(pb)}
-                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-40 transition-colors"
+                    className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--status-success)] hover:opacity-90 px-3.5 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] cursor-pointer disabled:opacity-40 transition-opacity"
                   >
                     <Play className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>
@@ -646,7 +646,7 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
                       type="button"
                       disabled={busy}
                       onClick={() => void handleRollback(ex)}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded-md bg-amber-600 hover:bg-amber-500 px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+                      className="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1 rounded-md bg-[var(--status-warning)] hover:opacity-90 px-3 py-1.5 text-[11px] font-semibold text-[var(--status-warning-fg)] cursor-pointer disabled:opacity-50 transition-opacity"
                     >
                       <RotateCcw className="w-3 h-3" aria-hidden="true" />
                       <span>{bn ? 'রোলব্যাক' : 'Rollback'}</span>

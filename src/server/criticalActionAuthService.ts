@@ -567,6 +567,10 @@ export class CriticalActionAuthService {
     return entry;
   }
 
+  public getProposal(approvalId: string): CriticalActionApprovalRecord | undefined {
+    return this.state.requests.find((r) => r.id === approvalId);
+  }
+
   public listProposals(tenantId?: string): CriticalActionApprovalRecord[] {
     const nowMs = Date.now();
     let changed = false;

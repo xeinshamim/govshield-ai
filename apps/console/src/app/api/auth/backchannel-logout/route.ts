@@ -1,23 +1,28 @@
 import {
-  decodeJwtPayloadUnsafe,
-  revokeConsoleSessionSid,
-  revokeConsoleSessionSub,
+  OidcJwtVerificationError,
+  verifyOidcLogoutTokenWithJwks,
+} from "@/lib/oidcCrypto";
+import {
+  ConsoleRevocationStoreUnavailableError,
+  resolveOidcRuntimeConfig,
+  revokeConsoleSessionJtiAsync,
+  revokeConsoleSessionSidAsync,
+  revokeConsoleSessionSubAsync,
 } from "@/lib/oidcSession";
 import { getUpstreamApiBaseUrl, jsonNoStore } from "@/lib/upstream";
 
 /**
- * OpenID Connect Back-Channel Logout 1.0 receiver for Track A Console BFF.
+ * OpenID Connect Back-Channel Logout 1.0 receiver for Track A Console BFF (Phase 2 AUTH-P1-02 / AUTH-P1-03).
  * Matches Keycloak realm configuration:
  *   backchannel.logout.url = https://console.govshield.local/api/auth/backchannel-logout
  *
- * Security flow (Fail-Closed):
+ * Security flow (Fail-Closed, Zero Unsafe Decode):
  *   1. Validates application/x-www-form-urlencoded `logout_token=<jwt>`.
- *   2. Delegates cryptographic JWKS signature, issuer, audience, events, and nonce-absence
- *      verification + distributed Redis `sid`/`jti` revocation to upstream FastAPI
- *      `POST /api/v1/auth/backchannel-logout`.
- *   3. Only after upstream cryptographic verification succeeds, revokes `sid` and/or `sub`
- *      in the Console BFF session registry so existing encrypted HttpOnly cookies are
- *      rejected immediately.
+ *   2. Cryptographically verifies `logout_token` locally against Keycloak JWKS (RS256/PS256/ES256,
+ *      iss, aud, events, iat freshness, jti, no nonce) AND delegates to upstream FastAPI
+ *      `POST /api/v1/auth/backchannel-logout` for API-tier anti-replay & revocation.
+ *   3. Revokes verified `sid`, `sub` (when `sid` omitted), and `jti` across ALL Console + FastAPI
+ *      replicas via the shared distributed Redis revocation store.
  */
 export async function POST(request: Request) {
   const contentType = (request.headers.get("content-type") || "").toLowerCase();
@@ -42,6 +47,22 @@ export async function POST(request: Request) {
     );
   }
   const logoutToken = tokens[0];
+
+  const cfg = resolveOidcRuntimeConfig(request);
+  let verified: Awaited<ReturnType<typeof verifyOidcLogoutTokenWithJwks>>;
+  try {
+    verified = await verifyOidcLogoutTokenWithJwks(logoutToken, {
+      expectedIssuer: cfg.issuer,
+      expectedAudiences: [cfg.clientId, cfg.apiAudience],
+      jwksUrl: cfg.jwksUrl,
+    });
+  } catch (err) {
+    const detail =
+      err instanceof OidcJwtVerificationError
+        ? err.message
+        : "logout_token cryptographic verification failed.";
+    return jsonNoStore({ detail }, 400);
+  }
 
   const upstreamBase = getUpstreamApiBaseUrl();
   let upstreamResponse: Response;
@@ -70,22 +91,30 @@ export async function POST(request: Request) {
     );
   }
 
-  // Upstream cryptographically verified the logout_token; revoke matching BFF sessions now
-  const claims = decodeJwtPayloadUnsafe(logoutToken);
-  const sid = typeof claims?.sid === "string" ? claims.sid.trim() : "";
-  const sub = typeof claims?.sub === "string" ? claims.sub.trim() : "";
-  if (sid) {
-    revokeConsoleSessionSid(sid, 86400);
-  }
-  if (!sid && sub) {
-    revokeConsoleSessionSub(sub);
+  // Persist verified revocations into shared distributed store across all Console replicas
+  try {
+    if (verified.sid) {
+      await revokeConsoleSessionSidAsync(verified.sid, 86400);
+    } else if (verified.sub) {
+      await revokeConsoleSessionSubAsync(verified.sub, verified.iat, 86400);
+    }
+    await revokeConsoleSessionJtiAsync(verified.jti, 86400);
+  } catch (err) {
+    if (err instanceof ConsoleRevocationStoreUnavailableError) {
+      return jsonNoStore(
+        { detail: "Distributed session revocation store is unavailable." },
+        503
+      );
+    }
+    throw err;
   }
 
   return jsonNoStore(
     {
       status: "revoked",
-      sidRevoked: Boolean(sid),
-      subRevoked: Boolean(!sid && sub),
+      sidRevoked: Boolean(verified.sid),
+      subRevoked: Boolean(!verified.sid && verified.sub),
+      jtiRevoked: Boolean(verified.jti),
     },
     200
   );

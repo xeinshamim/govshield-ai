@@ -1,66 +1,55 @@
 # GovShield AI — Enterprise UI Security & UX Remediation Plan
 
-- **Audit Date:** 2026-12-22
+- **Audit Date:** 2026-12-24 (Cycle 2 Full Cross-App Audit & Remediation; preserves Cycle 1 2026-12-22 baseline)
 - **Workspace Snapshot:** Local sandbox snapshot (`/app/applet`; no `.git` metadata present in workspace)
-- **Status:** Implemented & Verified (Phases 1–6)
-- **Preservation Policy:** All existing routes, portals, API contracts, `firestore.rules`, and PostgreSQL migrations `001`–`017` preserved without destructive schema changes.
+- **Status:** Implemented & Verified (Cycle 1 Phases 1–6 + Cycle 2 Stages 1–6)
+- **Preservation Policy:** All 5 portals (`soc`, `forensics`, `rules`, `executive`, `command`), all routes, all API contracts, `firestore.rules`, and all 21 PostgreSQL migrations (`001`–`021`) preserved intact without destructive changes.
 
 ---
 
-## 1. Prioritized Finding Backlog & Remediation Status
+## 1. Cycle 2 Prioritized Finding Backlog & Closure Status (2026-12-24)
 
 | ID | Severity | Category | Summary | Affected Modules | Status |
 |---|---|---|---|---|---|
-| `UI-SEC-01` | P0 (Critical) | Data Integrity / Authorization Evidence | Prevent unattested one-click `PATCH_VERIFIED` transitions; require cryptographic SHA-256 verification proof and verified UID | `src/shared/patchVerificationPolicy.ts`, `src/lib/threatVulnStore.ts`, `src/components/console/AttackSurfaceView.tsx`, `src/components/intel/ThreatIntelVulnPanel.tsx` | **Remediated** |
-| `UI-SEC-02` | P0 (Critical) | Dangerous Action Protection | Decouple SOAR dry-run simulation from live playbook execution; enforce target-matched dry-run gate, `ACTIVE` status check, and explicit blast-radius `ConfirmationDialog` | `src/components/console/SoarPlaybooksView.tsx` | **Remediated** |
-| `UI-SEC-03` | P1 (High) | AI Governance & Human Verification | Add explicit `AI GENERATED — UNVERIFIED` vs `ANALYST REVIEWED` provenance badges, non-authoritative disclaimers, and inline 4-eyes human sign-off calling `reviewAiInvocation` | `src/components/console/LiveAlertsWorkbench.tsx` | **Remediated** |
-| `UI-SEC-04` | P1 (High) | Target Authorization / Third-Party Protection | Remove hardcoded external defaults (`google.com`); default to registered tenant assets; require explicit authorization consent before passive checks on unregistered domains; suppress automated SIEM/CRITICAL alerts and baseline pinning for unregistered targets | `src/components/console/AttackSurfaceView.tsx`, `src/components/console/DefacementSimulatorView.tsx` | **Remediated** |
-| `UI-SEC-05` | P1 (High) | AI Rule Governance & 4-Eyes Separation | Label synthesized rules as `AI GENERATED — EXPERIMENTAL DRAFT` and enforce UI-level 4-eyes self-approval guard aligned with Firestore rules | `src/components/console/AiRuleBuilderView.tsx` | **Remediated** |
-| `UI-ARCH-01` | P2 (Medium) | UI Honesty / Restricted Shell Disclosure | Replace ambiguous `REAL API SHELL` label with `GOVERNED API DISPATCHER (RESTRICTED)` and disclose default-deny OS shell (`bash`/`sh`/`exec`) policy | `src/components/console/SovereignCliTerminalView.tsx` | **Remediated** |
-| `UI-UX-01` | P2 (Medium) | Bilingual Typography (Bengali) | Extend `html[lang="bn"]` optical line-height (`1.65`) and minimum legible size (`0.75rem`) across table headers, buttons, and dense badges to prevent stacked diacritic clipping | `src/index.css` | **Remediated** |
-| `UI-UX-02` | P2 (Medium) | WCAG 2.2 AA Focus & ARIA Semantics | Add full ARIA combobox/listbox/option linkage to Command Palette and touch-compatible `pointerdown` outside-dismiss + autofocus target to Notification Center | `src/components/console/UnifiedCommandPalette.tsx`, `src/components/console/NotificationCenterPopover.tsx` | **Remediated** |
+| `UI-SEC-06` | P0 (Critical) | CSP Nonce SSR Safety | Enforce `dynamic = "force-dynamic"` and bind `x-nonce` onto `/theme-init.js` in Next.js Console root layout | `apps/console/src/app/layout.tsx`, `apps/console/tests/console-contracts.test.ts` | **Remediated** |
+| `UI-SEC-07` | P0 (Critical) | Step-Up MFA & Destructive Confirmation | Gate Multi-SIEM rule production deploy behind `ConfirmationDialog` + `ReauthenticationDialog` (`TRANSPILER_DEPLOY`) and send `X-GovShield-MFA-Assertion` | `src/components/detections/MultiSiemTranspilerPanel.tsx`, `src/lib/transpilationClient.ts` | **Remediated** |
+| `UI-SEC-08` | P1 (High) | PII Redaction & Error Sanitization | Redact `email` and `providerInfo` from `handleFirestoreError()`; sanitize runtime error boundaries and bilingual auth errors | `src/lib/firebase.ts`, `src/components/ErrorBoundary.tsx`, `src/components/foundation/SovereignAuthGate.tsx` | **Remediated** |
+| `UI-SEC-09` | P1 (High) | Session Lifecycle & Multi-Tab Sync | Implement 25m warning / 30m idle timeout hook (`useIdleSessionMonitor`), cross-tab `BroadcastChannel('govshield:session-sync')` including `'revoked'` events, and `SessionExpiryDialog` in SPA portals | `src/hooks/useIdleSessionMonitor.ts`, `src/lib/firebase.ts`, `src/components/console/EnterpriseConsolePortal.tsx`, `src/components/CommandPortal.tsx` | **Remediated** |
+| `UI-SEC-10` | P1 (High) | Dangerous Action Confirmation | Gate `Logout All Devices` behind destructive `ConfirmationDialog` (`confirmLogoutAllOpen`) | `src/components/console/PlatformAdminWorkspace.tsx` | **Remediated** |
+| `UI-DS-01` | P1 (High) | WCAG 2.2 AA Contrast Tokens | Define `--status-{success,warning,danger}-fg` in `src/index.css` (dark & light) and eliminate all low-contrast `text-white` on bright semantic/600 button fills across SPA & Console | `src/index.css` + 55 SPA & Next.js Console views | **Remediated** |
+| `UI-DS-02` | P1 (High) | Undefined CSS Token Removal | Replace all 14 undefined `var(--accent-secondary)` references with defined semantic tokens | `ServerRbacGovernanceTab.tsx`, `PlatformFoundationPanel.tsx`, `SocCoreSiemPanel.tsx`, `NationalAssetRegistryPanel.tsx` | **Remediated** |
+| `UI-DS-03` | P1 (High) | Canonical Accessible Dialogs | Replace un-trapped raw `z-50 bg-black/60` overlays in `AssuranceEvidencePanel.tsx` with `<ModalDialog>` | `src/components/console/AssuranceEvidencePanel.tsx` | **Remediated** |
+| `UI-A11Y-01` | P1 (High) | Table Header Semantics (WCAG 1.3.1) | Add explicit `scope="col"` to every `<th>` across `src/` and `apps/console/src/` (0 remaining violations) | 14 SPA & Next.js Console table views | **Remediated** |
+| `UI-A11Y-02` | P1 (High) | ARIA Tablist & Form Labeling | Add `role="tablist"`, `role="tab"`, `aria-selected`, and peer-review `<textarea>` `aria-label` in `AssuranceEvidencePanel.tsx` | `src/components/console/AssuranceEvidencePanel.tsx` | **Remediated** |
 
 ---
 
-## 2. Phase-by-Phase Execution Architecture
+## 2. Cycle 1 Backlog Preserved & Verified (2026-12-22)
 
-### Phase 1 — Patch Verification Evidence Enforcement (`UI-SEC-01`)
-- Introduced shared pure policy module `src/shared/patchVerificationPolicy.ts` defining `PatchVerificationMethod`, `PatchVerificationEvidence`, `validatePatchVerificationEvidence()`, `hasAuthoritativePatchEvidence()`, and WebCrypto `sha256HexBrowser()`.
-- Enforced server-aligned proof serialization in `src/lib/threatVulnStore.ts` (`[PATCH_VERIFIED_EVIDENCE method=... ref=... sha256=... at=...]`) inside `remediationNotes` (<= 500 chars), preserving 100% compatibility with live `firestore.rules` allowed update keys (`['status', 'remediationNotes', 'updatedAt']`) and emitting WORM audit action `vuln.patch_verified`.
-- Replaced instant remediation buttons in `AttackSurfaceView.tsx` and `ThreatIntelVulnPanel.tsx` with `IN_REMEDIATION` workflow transitions and an authoritative `Verify Patch (Evidence)` `ModalDialog` supporting live re-scan SHA-256 binding or manual SHA-256 attestation.
-- Legacy `PATCH_VERIFIED` records lacking cryptographic proof render `VERIFICATION PENDING (UNATTESTED)` instead of falsely asserting verified closure.
-
-### Phase 2 — SOAR Simulation vs. Live Execution Separation (`UI-SEC-02`)
-- Eliminated the combined dry-run-and-execute handler in `SoarPlaybooksView.tsx`.
-- Implemented a two-stage operational sequence:
-  1. **Step 1 — Dry-Run Simulation (`handleRunDryRunOnly`):** Executes sandboxed blast-radius calculation and renders a distinct `[SIMULATION ONLY — NO LIVE STATE CHANGED]` evidence card with SHA-256 digest.
-  2. **Step 2 — Live Execution Request (`handleRequestLiveExecution` -> `ConfirmationDialog` -> `handleConfirmLiveExecution`):** Requires `pb.status === 'ACTIVE'`, a matching target-bound passing dry-run, and explicit operator confirmation disclosing environment, target asset, criticality, blast radius, dry-run SHA-256, and 4-eyes policy state.
-- Ledger badges strictly differentiate `SIMULATION (DRY_RUN)`, `LIVE EXECUTION`, and `BLOCKED_POLICY`.
-
-### Phase 3 — AI Provenance & 4-Eyes Analyst Sign-Off (`UI-SEC-03`, `UI-SEC-05`)
-- `LiveAlertsWorkbench.tsx` captures the persisted `invocationId` from `recordAiInvocation()`, renders explicit `AI GENERATED — UNVERIFIED` vs `ANALYST REVIEWED — APPROVED` / `REJECTED` badges, separates telemetry facts from advisory recommendations, and wires inline analyst sign-off via `reviewAiInvocation()` with a 4-eyes self-review guard (`brief.actorUid === currentUid && !isPlatformAdmin`, matching `firestore.rules` line 2601).
-- `AiRuleBuilderView.tsx` labels AI-synthesized Sigma/YARA/KQL drafts as `AI GENERATED — EXPERIMENTAL DRAFT` and blocks self-approval of `PENDING_APPROVAL` rules when `createdBy === currentUid && !isPlatformAdmin`.
-
-### Phase 4 — Authorized Target Scoping & Restricted CLI Honesty (`UI-SEC-04`, `UI-ARCH-01`)
-- Removed hardcoded third-party `google.com` defaults in `AttackSurfaceView.tsx` and `DefacementSimulatorView.tsx`.
-- Scoped inspection targets to registered tenant digital assets by default; unregistered external domains require an explicit `externalTargetAuthorized` attestation checkbox and suppress automated SIEM connector provisioning, `CRITICAL` alert creation, and baseline pinning.
-- Renamed `DefacementSimulatorView` header to `Web Integrity & Defacement Sentinel (FIM · SHA-256)`.
-- Relabeled `SovereignCliTerminalView` badge to `GOVERNED API DISPATCHER (RESTRICTED)` with a visible default-deny OS shell notice.
-
-### Phase 5 — Bilingual Optical Typography & WCAG 2.2 AA Remediation (`UI-UX-01`, `UI-UX-02`)
-- Extended `html[lang="bn"]` optical line-height (`1.65`) and minimum font sizing (`0.75rem`, `line-height: 1.55`) in `src/index.css`.
-- Added ARIA `combobox`, `listbox`, `option`, `aria-controls`, `aria-expanded`, `aria-activedescendant`, and `aria-selected` semantics to `UnifiedCommandPalette.tsx`.
-- Upgraded `NotificationCenterPopover.tsx` outside-dismiss listener to `pointerdown` for unified pointer/touch handling and set `data-autofocus="true"` on the close button.
-
-### Phase 6 — Automated Regression & Security Verification
-- Added `src/server/__tests__/uiSecurityCompliance.test.ts` (8 automated checks covering all 8 findings plus XSS/secret hygiene).
-- Registered the suite in `package.json` `"test"` script and verified via `npm run verify:all`.
+- `UI-SEC-01` (Authoritative `PATCH_VERIFIED` SHA-256 evidence) — **Preserved & PASS**
+- `UI-SEC-02` (SOAR dry-run vs live execution separation) — **Preserved & PASS**
+- `UI-SEC-03` (AI triage provenance & 4-eyes review) — **Preserved & PASS**
+- `UI-SEC-04` (Registered asset scoping & external authorization consent) — **Preserved & PASS**
+- `UI-SEC-05` (AI Rule Builder draft provenance & 4-eyes guard) — **Preserved & PASS**
+- `UI-ARCH-01` (Restricted CLI dispatcher disclosure) — **Preserved & PASS**
+- `UI-UX-01` (Bengali optical typography floor outside `@layer base`) — **Preserved & PASS**
+- `UI-UX-02` (Command Palette ARIA combobox & Notification Center pointer/focus parity) — **Preserved & PASS**
 
 ---
 
-## 3. Rollback Strategy
+## 3. Cycle 2 Execution Stages Completed
 
-All UI remediations are additive or client-workflow-hardening changes with zero destructive database or `firestore.rules` mutations:
-1. Revert the modified files listed in `docs/audit/UI_CHANGELOG.md` and remove `src/shared/patchVerificationPolicy.ts` and `src/server/__tests__/uiSecurityCompliance.test.ts` (and its entry in `package.json`).
-2. Existing Firestore vulnerability documents remain fully readable under both versions because proof annotations are stored inside the existing `remediationNotes` string field.
-3. No PostgreSQL migrations (`001`–`017`) or Firestore rules were modified, so zero database rollback is required.
+1. **Stage 1 — Baseline & Repository Inspection:** Inventoried all 3 apps (`src/`, `apps/console/`, `apps/corporate-web/`), design tokens, auth/session flows, migrations `001`–`021`, and `firestore.rules`.
+2. **Stage 2 — Auth, Session, CSP Nonce & Step-Up MFA Hardening:** Implemented `UI-SEC-06` through `UI-SEC-10`.
+3. **Stage 3 — Accessibility & Semantic Dialog Remediation:** Implemented `UI-A11Y-01`, `UI-A11Y-02`, and `UI-DS-03` across SPA and Next.js Console.
+4. **Stage 4 — Cross-App Contrast & Semantic Token Cleanup:** Defined `--status-*-fg` tokens and remediated all low-contrast `text-white` fills and undefined `--accent-secondary` usages across all views (`0` remaining violations).
+5. **Stage 5 — Automated Regression Tests & Full Verification:** Authored `src/server/__tests__/uiSecurityComplianceAudit.test.ts` (6 tests), registered it in `package.json`, and verified `tsc --noEmit`, `eslint firestore.rules`, `npm test` (`156/156`), `npm run build`, `apps/console` (`32/32`), `apps/corporate-web` (`9/9`), `npm audit --omit=dev` (`0`), and `verify-production-release.sh` (`39/39`).
+6. **Stage 6 — Audit Documentation & Release Acceptance:** Updated all 10 deliverables in `docs/audit/UI_*.md`.
+
+---
+
+## 4. Rollback Strategy
+
+All Cycle 2 remediations are additive UI/client hardening changes with zero destructive database, API contract, or `firestore.rules` mutations:
+1. Revert the modified files listed in `docs/audit/UI_CHANGELOG.md` and remove `src/hooks/useIdleSessionMonitor.ts` and `src/server/__tests__/uiSecurityComplianceAudit.test.ts` (plus its entry in `package.json`).
+2. Zero database rollback or Firestore rules rollback is required (`database/migrations/001`–`021` and `firestore.rules` were not modified).

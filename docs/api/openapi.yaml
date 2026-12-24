@@ -132,10 +132,94 @@ paths:
         "400":
           $ref: "#/components/responses/BadRequestProblem"
 
+  /api/v1/me:
+    get:
+      tags: [Identity & Session Security]
+      summary: Resolve authoritative operator identity, assigned portals, authorized modules, and module grants
+      responses:
+        "200":
+          description: Server-authoritative identity and assigned-portal navigation envelope
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/navigation:
+    get:
+      tags: [Identity & Session Security]
+      summary: Resolve only assigned portals and authorized modules for the authenticated operator
+      responses:
+        "200":
+          description: Server-authoritative assigned portal navigation map (fail-closed empty array when unassigned)
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+
+  /api/v1/admin/portal-assignments:
+    get:
+      tags: [Identity & Session Security]
+      summary: List operator portal and module assignments and portal denial audit logs (MFA Superadmin)
+      responses:
+        "200":
+          description: Portal assignments and denial audit feed
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+    post:
+      tags: [Identity & Session Security]
+      summary: Assign scoped portal and module permissions (STANDARD, TEMPORARY TTL, or EMERGENCY with SoD)
+      parameters:
+        - $ref: "#/components/parameters/MfaAssertionHeader"
+      responses:
+        "201":
+          description: Portal assignment created
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/admin/portal-assignments/{assignment_id}/revoke:
+    post:
+      tags: [Identity & Session Security]
+      summary: Revoke an operator portal assignment immediately and log immutable audit event
+      parameters:
+        - name: assignment_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/MfaAssertionHeader"
+      responses:
+        "200":
+          description: Portal assignment revoked
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+        "404":
+          $ref: "#/components/responses/BadRequestProblem"
+
+  /api/v1/admin/portal-assignments/{assignment_id}/renew:
+    post:
+      tags: [Identity & Session Security]
+      summary: Renew or reactivate a non-revoked temporary/emergency portal assignment with bounded TTL
+      parameters:
+        - name: assignment_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: "#/components/parameters/MfaAssertionHeader"
+      responses:
+        "200":
+          description: Portal assignment TTL renewed
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+        "404":
+          $ref: "#/components/responses/BadRequestProblem"
+
   /api/v1/ai/kill-switch/status:
     get:
       tags: [AI Kill Switch & Dual Control]
-      summary: Read multi-level AI emergency kill switch state and audit chain head
+      summary: Read multi-level AI emergency kill switch state and audit chain head (requires assigned portal; full audit details restricted to Command/Admin)
       responses:
         "200":
           description: Active kill switch controls across GLOBAL, EXTERNAL_EGRESS, MODEL, FEATURE, AGENCY
@@ -153,6 +237,8 @@ paths:
                       $ref: "#/components/schemas/AiKillSwitchControl"
         "401":
           $ref: "#/components/responses/UnauthorizedProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
 
   /api/v1/ai/kill-switch/activate:
     post:

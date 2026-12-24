@@ -381,10 +381,40 @@ fi
 if [[ -f "${ROOT_DIR}/infrastructure/scripts/verify-live-production-browser.mjs" ]] \
   && node --check "${ROOT_DIR}/infrastructure/scripts/verify-live-production-browser.mjs" \
   && [[ -f "${ROOT_DIR}/src/server/__tests__/responsiveUiRemediation.test.ts" ]] \
+  && [[ -f "${ROOT_DIR}/src/server/__tests__/uiSecurityComplianceAudit.test.ts" ]] \
+  && [[ -f "${ROOT_DIR}/src/hooks/useIdleSessionMonitor.ts" ]] \
   && [[ -f "${ROOT_DIR}/docs/architecture/RESPONSIVE_UI_UX_AUDIT_AND_REMEDIATION.md" ]]; then
-  pass "Live production ESM + Headless Chromium verifier and Responsive UI/UX WCAG AA contract suite verified"
+  pass "Live production ESM + Headless Chromium verifier, idle session monitor, and Cycle 1/2 UI compliance suites verified"
 else
-  fail "Missing or invalid live production browser verifier or Responsive UI/UX remediation artifacts"
+  fail "Missing or invalid live production browser verifier or Cycle 1/2 UI compliance remediation artifacts"
+fi
+
+# 8j. Auth, OIDC, Distributed Revocation, Helm NetworkPolicy & Firestore Governance Parity (Audit Phases 0–6)
+NETPOL_FILE="${ROOT_DIR}/infrastructure/helm/govshield-platform/templates/networkpolicies.yaml"
+EXTSEC_FILE="${ROOT_DIR}/infrastructure/helm/govshield-platform/templates/external-secrets.yaml"
+DEPLOY_FILE="${ROOT_DIR}/infrastructure/helm/govshield-platform/templates/deployments.yaml"
+REALM_FILE="${ROOT_DIR}/infrastructure/keycloak/govshield-realm.json"
+FIRESTORE_RULES_FILE="${ROOT_DIR}/firestore.rules"
+
+if grep -q 'app.kubernetes.io/name: govshield-redis' "${NETPOL_FILE}" \
+  && grep -q 'port: 6379' "${NETPOL_FILE}" \
+  && grep -q 'secretKey: oidc-console-client-secret' "${EXTSEC_FILE}" \
+  && grep -q 'secretKey: redis-url' "${EXTSEC_FILE}" \
+  && grep -q 'GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION' "${DEPLOY_FILE}" \
+  && ! grep -B1 -A4 'key: redis-url' "${DEPLOY_FILE}" | grep -q 'optional: true'; then
+  pass "Helm Console/API Redis NetworkPolicy egress, ExternalSecrets parity, and mandatory distributed revocation verified"
+else
+  fail "Helm Console/API Redis NetworkPolicy, ExternalSecrets oidc-console-client-secret, or mandatory REDIS_URL parity failed"
+fi
+
+if grep -q '"verifyEmail": true' "${REALM_FILE}" \
+  && grep -q '"eventsEnabled": true' "${REALM_FILE}" \
+  && grep -q '"clientAuthenticatorType": "client-secret"' "${REALM_FILE}" \
+  && grep -q '"implicitFlowEnabled": false' "${REALM_FILE}" \
+  && grep -q "isPlatformAdmin()" "${FIRESTORE_RULES_FILE}"; then
+  pass "Keycloak realm hardening (verifyEmail, audit events, confidential client-secret, no implicit flow) and Firestore privilege rules verified"
+else
+  fail "Keycloak realm or Firestore privilege escalation protection check failed"
 fi
 
 if [[ "${FAILURES}" -gt 0 ]]; then

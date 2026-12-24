@@ -15,15 +15,29 @@ import {
   WriteThroughPersistenceAdapter,
   type WriteThroughPersistenceOptions,
 } from './writeThroughPersistence.ts';
+import {
+  PORTAL_AUDIT_GENESIS_HASH,
+  PortalAssignmentRepository,
+  computePortalAuditEntryHash,
+  portalAssignmentRepository,
+  type PortalAssignmentAuditEventType,
+  type PortalAssignmentAuditRow,
+} from './portalAssignmentRepository.ts';
 
 export {
   BaseTenantRepository,
   CANONICAL_TRACK_B_DOMAINS,
   DomainStateRepository,
+  PORTAL_AUDIT_GENESIS_HASH,
+  PortalAssignmentRepository,
   WriteThroughPersistenceAdapter,
+  computePortalAuditEntryHash,
   domainStateRepository,
+  portalAssignmentRepository,
   type CanonicalDomainCounts,
   type DomainSnapshotRow,
+  type PortalAssignmentAuditEventType,
+  type PortalAssignmentAuditRow,
   type QueryExecutorLike,
   type TenantTransactionRunnerLike,
   type TrackBDomainName,

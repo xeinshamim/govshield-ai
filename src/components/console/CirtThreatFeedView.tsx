@@ -257,7 +257,7 @@ export const CirtThreatFeedView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             onClick={() => void handleCorrelate()}
             disabled={busy || iocs.length === 0}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
           >
             <Shield className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{bn ? 'লাইভ কোরিলেশন চালান' : 'Correlate vs SIEM & Assets'}</span>
@@ -266,7 +266,7 @@ export const CirtThreatFeedView: React.FC<LiveConsoleModuleProps> = ({
             type="button"
             onClick={() => void handleExportStix()}
             disabled={busy || iocs.length === 0}
-            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+            className="inline-flex min-h-[44px] sm:min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export STIX 2.1</span>
@@ -321,7 +321,7 @@ export const CirtThreatFeedView: React.FC<LiveConsoleModuleProps> = ({
               type="button"
               disabled={busy}
               onClick={() => void handleIngestStix()}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-50 transition-colors"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{bn ? 'STIX পার্স ও সেভ করুন' : 'Parse & Persist STIX 2.1'}</span>

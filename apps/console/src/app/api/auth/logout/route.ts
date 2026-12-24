@@ -1,14 +1,12 @@
 import {
-  PKCE_COOKIE_NAME,
-  SESSION_COOKIE_NAME,
-  buildSetCookieHeader,
-  decodeJwtPayloadUnsafe,
-  parseCookieHeader,
+  ConsoleRevocationStoreUnavailableError,
+  appendClearAuthCookies,
+  buildOidcClientAuthHeaders,
   resolveOidcRuntimeConfig,
-  revokeConsoleSessionSid,
-  revokeConsoleSessionSub,
-  unsealJsonCookie,
-  type OidcSessionPayload,
+  revokeConsoleSessionJtiAsync,
+  revokeConsoleSessionSidAsync,
+  revokeConsoleSessionSubAsync,
+  unsealSessionCookieFromHeader,
 } from "@/lib/oidcSession";
 import { getUpstreamApiBaseUrl, jsonNoStore, verifyConsoleMutationOrigin } from "@/lib/upstream";
 
@@ -27,23 +25,31 @@ export async function POST(request: Request) {
   }
 
   const cfg = resolveOidcRuntimeConfig(request);
-  const cookies = parseCookieHeader(request.headers.get("cookie"));
-  const existing = unsealJsonCookie<OidcSessionPayload>(cookies[SESSION_COOKIE_NAME]);
+  const existing = unsealSessionCookieFromHeader(request.headers.get("cookie"));
+  let revocationStoreDegraded = false;
 
   if (existing) {
-    const tokenClaims = decodeJwtPayloadUnsafe(existing.accessToken);
-    const sid = existing.sid || (typeof tokenClaims?.sid === "string" ? tokenClaims.sid : "");
-    const jti = existing.jti || (typeof tokenClaims?.jti === "string" ? tokenClaims.jti : "");
+    const sid = existing.sid?.trim() || "";
+    const jti = existing.jti?.trim() || "";
 
-    // Immediately revoke BFF session in server memory
-    if (sid) {
-      revokeConsoleSessionSid(sid, 86400);
-    }
-    if (allDevices && existing.sub) {
-      revokeConsoleSessionSub(existing.sub);
+    // Immediately revoke BFF + FastAPI session across all replicas via shared Redis store
+    try {
+      if (sid) {
+        await revokeConsoleSessionSidAsync(sid, 86400);
+      }
+      if (jti) {
+        await revokeConsoleSessionJtiAsync(jti, 86400);
+      }
+      if (allDevices && existing.sub) {
+        await revokeConsoleSessionSubAsync(existing.sub, Math.floor(Date.now() / 1000), 86400);
+      }
+    } catch (err) {
+      if (err instanceof ConsoleRevocationStoreUnavailableError) {
+        revocationStoreDegraded = true;
+      }
     }
 
-    // Best-effort upstream FastAPI JTI revocation across replicas via Redis
+    // Best-effort upstream FastAPI JTI revocation + WORM audit logging
     if (jti && existing.accessToken) {
       try {
         const upstreamBase = getUpstreamApiBaseUrl();
@@ -62,16 +68,20 @@ export async function POST(request: Request) {
     }
   }
 
-  // Best-effort RP-initiated back-channel refresh token revocation in Keycloak
+  // Best-effort RP-initiated back-channel refresh token & session revocation in Keycloak
   if (existing?.refreshToken) {
     try {
+      const authHeaders = buildOidcClientAuthHeaders(cfg);
       const form = new URLSearchParams({
         client_id: cfg.clientId,
         refresh_token: existing.refreshToken,
       });
+      if (existing.idToken) {
+        form.set("id_token_hint", existing.idToken);
+      }
       await fetch(`${cfg.internalTokenIssuer}/protocol/openid-connect/logout`, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: authHeaders,
         body: form.toString(),
         signal: AbortSignal.timeout(4000),
       });
@@ -81,17 +91,14 @@ export async function POST(request: Request) {
   }
 
   const response = jsonNoStore(
-    { signedOut: true, scope: allDevices ? "all_devices" : "current_session" },
-    200
+    {
+      signedOut: true,
+      scope: allDevices ? "all_devices" : "current_session",
+      distributedRevocationSynced: !revocationStoreDegraded,
+    },
+    revocationStoreDegraded ? 503 : 200
   );
   response.headers.set("Clear-Site-Data", '"cookies"');
-  response.headers.append(
-    "Set-Cookie",
-    buildSetCookieHeader(SESSION_COOKIE_NAME, "", 0, cfg.secureCookie)
-  );
-  response.headers.append(
-    "Set-Cookie",
-    buildSetCookieHeader(PKCE_COOKIE_NAME, "", 0, cfg.secureCookie)
-  );
+  appendClearAuthCookies(response.headers, cfg.secureCookie);
   return response;
 }

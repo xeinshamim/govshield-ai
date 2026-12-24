@@ -160,7 +160,7 @@ export function PilotReportView({
           <div
             role="tablist"
             aria-label="Select pilot track"
-            className="inline-flex rounded-md border border-slate-800 bg-[#111827] p-1"
+            className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] p-1"
           >
             {(
               [
@@ -229,7 +229,7 @@ export function PilotReportView({
       {loading && !forbiddenMessage && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-lg border border-slate-800 bg-[#111827]" />
+            <div key={i} className="h-24 animate-pulse rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]" />
           ))}
         </div>
       )}
@@ -321,23 +321,23 @@ export function PilotReportView({
             ].map((kpi) => (
               <div
                 key={kpi.label}
-                className="rounded-lg border border-slate-800 bg-[#111827] p-4"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4"
               >
-                <div className="text-xs text-slate-400">{kpi.label}</div>
+                <div className="text-xs text-[var(--text-secondary)]">{kpi.label}</div>
                 <div className={`font-mono-tabular mt-2 text-2xl font-semibold ${kpi.accent}`}>
                   {kpi.value}
                 </div>
                 {kpi.sublabel && (
-                  <div className="mt-1 text-[11px] text-slate-400">{kpi.sublabel}</div>
+                  <div className="mt-1 text-[11px] text-[var(--text-muted)]">{kpi.sublabel}</div>
                 )}
               </div>
             ))}
           </section>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <section className="lg:col-span-7 rounded-lg border border-slate-800 bg-[#111827] p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-                <h2 className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <section className="lg:col-span-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+                <h2 className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   <ClipboardCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                   <span>{dict.pilots.gateHeading}</span>
                 </h2>
@@ -405,8 +405,8 @@ export function PilotReportView({
               )}
             </section>
 
-            <aside className="lg:col-span-5 rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-4">
-              <h2 className="border-b border-slate-800 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <aside className="lg:col-span-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+              <h2 className="border-b border-[var(--border-subtle)] pb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 {dict.pilots.alignmentHeading}
               </h2>
               <ul className="space-y-2.5 text-xs text-slate-300">

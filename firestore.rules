@@ -2455,6 +2455,7 @@ service cloud.firestore {
           incoming().createdAt == request.time &&
           incoming().updatedAt == request.time &&
           isTenantAdmin(tenantId) &&
+          (incoming().role != 'PLATFORM_SUPER_ADMIN' || isPlatformAdmin()) &&
           hasTenantParent(tenantId);
 
         allow update: if isVerified() &&
@@ -2475,6 +2476,7 @@ service cloud.firestore {
             'updatedAt'
           ]) &&
           isTenantAdmin(tenantId) &&
+          ((incoming().role != 'PLATFORM_SUPER_ADMIN' && existing().role != 'PLATFORM_SUPER_ADMIN') || isPlatformAdmin()) &&
           hasTenantParent(tenantId);
 
         allow delete: if false;

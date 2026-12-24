@@ -1,35 +1,40 @@
 # GovShield AI — Enterprise UI Security & UX Release Acceptance Report
 
-- **Report Date:** 2026-12-22
+- **Report Date:** 2026-12-24 (Cycle 2 Full Cross-App Audit & Remediation)
 - **Workspace Snapshot:** Local sandbox snapshot (`/app/applet`; no `.git` metadata present in workspace)
-- **Remediation Scope:** Enterprise UI Security, Design System & UX Compliance Audit (Phases 1–6)
+- **Remediation Scope:** Enterprise UI Security, Design System & UX Compliance Master Directive — Cycle 1 (`UI-SEC-01`–`05`, `UI-ARCH-01`, `UI-UX-01`–`02`) + Cycle 2 (`UI-SEC-06`–`10`, `UI-DS-01`–`03`, `UI-A11Y-01`–`02`)
 
 ---
 
 ## 1. Acceptance Decision Summary
 
-| Gate | Scope | Status | Evidence |
+| Gate | Scope | Status | Executed Verification Evidence |
 |---|---|---|---|
-| **Code-Level UI Security Remediation** | All 8 audit findings (`UI-SEC-01`–`UI-SEC-05`, `UI-ARCH-01`, `UI-UX-01`, `UI-UX-02`) | **ACCEPTED (Codebase & Live Browser Verified)** | Implemented across 13 modified files and 2 new source/test modules; all 8 findings verified by automated tests and live Headless Chromium checks |
-| **Repository Preservation Guarantee** | Routes, portals, API contracts, `firestore.rules`, PostgreSQL migrations `001`–`017` | **ACCEPTED** | Zero routes removed; zero migrations altered (SHA-256 checksums verified); `firestore.rules` unchanged and lint-clean |
-| **Automated Build, Lint, Test & Live Browser Verification** | `run-staging-acceptance-pack.sh --mode local` + `npm audit` + `compile_applet` + `lint_applet` | **ACCEPTED** | **10 / 10 local gates PASS**: `tsc --noEmit` PASS, `eslint firestore.rules` PASS, Node tests **138/138 PASS**, Python FastAPI **92 ran / OK**, `npm audit` **0 high/critical**, Vite build PASS, pre-flight **37/37 PASS**, live Headless Chromium **33 renders + 5 WCAG/Bengali/security DOM audits PASS** |
-| **Audit Documentation Completeness** | 10 required deliverables in `docs/audit/` | **ACCEPTED** | All 10 documents authored and grounded in repository source & executed command outputs |
-| **External Staging Infrastructure & Compliance Sign-Off** | Go 1.23 CI, live PG16 RLS, Helm/Terraform CLI, live multi-role IdP E2E, manual screen-reader QA, independent VAPT, CISO sign-off | **PENDING EXTERNAL GATES** | Requires external staging cluster/tooling outside sandbox (`5 SKIPPED_LOCAL_MODE` in Phase 12 pack) |
+| **Code-Level UI Security & UX Remediation** | All 18 findings across Cycle 1 & Cycle 2 (`UI-SEC-01`–`10`, `UI-ARCH-01`, `UI-UX-01`–`02`, `UI-DS-01`–`03`, `UI-A11Y-01`–`02`) | **PASSED — REMEDIATED** | Implemented across 2 new files and 68 modified code/CI/script/test files; all controls locked by automated regression suites |
+| **Repository Preservation Guarantee** | All 5 portals (`soc`, `forensics`, `rules`, `executive`, `command`), all routes, API contracts, `firestore.rules`, PostgreSQL migrations `001`–`021` | **PASSED — PRESERVED** | Zero routes or portals removed; migrations `001`–`016` & additive `017`–`018` SHA-256 verified intact; `firestore.rules` unchanged and lint-clean (0 errors) |
+| **Typecheck, Lint, Tests, Build & Audit** | `tsc --noEmit`, `eslint firestore.rules`, `npm test`, `npm run build`, `apps/console` test, `apps/corporate-web` test, Python API tests, `npm audit --omit=dev`, `verify-production-release.sh` | **PASSED — REMEDIATED** | `tsc --noEmit`: 0 errors · `eslint firestore.rules`: 0 errors · Root tests: **156/156 PASS** · Console tests: **32/32 PASS** · Corporate tests: **9/9 PASS** · Python API: **117/121 PASS** (4 FastAPI-only skipped) · `npm audit --omit=dev`: **0 vulnerabilities** · Vite build: PASS · Pre-flight: **39/39 PASS** |
+| **Live Production Server & Headless Chromium Gate** | `verify-live-production-browser.mjs --require-browser` + `run-staging-acceptance-pack.sh --mode local` | **PASSED — VERIFIED LIVE** | **33 viewport/route/theme renders** + **5 live WCAG 2.2 AA / Bengali / `<th scope>` / semantic token / secret-hygiene DOM audits** + keyboard `Tab` & mobile dialog `Escape` + fail-closed `401` GET/POST probes (**0 overflow, 0 JS exceptions, 0 a11y/secret violations**) · Phase 12 Local Acceptance Pack: **`LOCAL_BASELINE_PASSED_STAGING_PENDING` (PASS=10, FAIL=0, SKIPPED=5 external staging gates)** |
+| **Audit Documentation Completeness** | All 10 required deliverables in `docs/audit/UI_*.md` | **PASSED — UPDATED** | All 10 deliverables updated on 2026-12-24 with exact post-remediation and live Chromium verification evidence |
+| **External Staging & Independent Assurance Gates** | Standalone Next.js sub-app `tsc`/`next build` in CI (`ci-platform.yml` & `devsecops-pipeline.yml`), authenticated multi-role Playwright/`axe-core` E2E against staging IdP, manual screen-reader QA (NVDA/JAWS/VoiceOver), live PG16 `NOBYPASSRLS`, Go 1.23 `-race`, Helm/Terraform CLI, independent VAPT, CISO sign-off | **PENDING EXTERNAL GATES** | Cannot be executed inside sandbox (no `.git`, no standalone `apps/*/node_modules`, no `psql`/`go`/`helm`/`terraform`, no external IdP/staging cluster) |
 
 ---
 
-## 2. Finding-by-Finding Closure Matrix
+## 2. Cycle 2 Finding-by-Finding Closure Matrix (2026-12-24)
 
 | Finding ID | Priority | Control Implemented | Verification |
 |---|---|---|---|
-| `UI-SEC-01` | P0 | Authoritative cryptographic SHA-256 patch verification modal & store enforcement (`patchVerificationPolicy.ts`, `threatVulnStore.ts`, `AttackSurfaceView.tsx`, `ThreatIntelVulnPanel.tsx`); legacy unattested items labeled `VERIFICATION PENDING (UNATTESTED)` | Automated test PASS |
-| `UI-SEC-02` | P0 | Decoupled SOAR Step 1 simulation (`[SIMULATION ONLY — NO LIVE STATE CHANGED]`) from Step 2 live execution gated by `ACTIVE` status, matching dry-run, and explicit blast-radius `ConfirmationDialog` (`SoarPlaybooksView.tsx`) | Automated test PASS |
-| `UI-SEC-03` | P1 | AI triage provenance badges (`AI GENERATED — UNVERIFIED` vs `ANALYST REVIEWED`), fact/advisory separation, and inline 4-eyes sign-off via `reviewAiInvocation` (`LiveAlertsWorkbench.tsx`) | Automated test PASS |
-| `UI-SEC-04` | P1 | Removed hardcoded `google.com` defaults; scoped probes to registered tenant assets; gated unregistered external targets behind explicit authorization consent and suppressed automated SIEM/CRITICAL alert generation (`AttackSurfaceView.tsx`, `DefacementSimulatorView.tsx`) | Automated test PASS |
-| `UI-SEC-05` | P1 | AI Rule Builder drafts labeled `AI GENERATED — EXPERIMENTAL DRAFT`; 4-eyes self-approval blocked in UI aligned with `firestore.rules` (`AiRuleBuilderView.tsx`) | Automated test PASS |
-| `UI-ARCH-01` | P2 | Relabeled CLI terminal badge to `GOVERNED API DISPATCHER (RESTRICTED)` with explicit default-deny OS shell notice (`SovereignCliTerminalView.tsx`) | Automated test PASS |
-| `UI-UX-01` | P2 | Extended Bengali (`html[lang="bn"]`) optical line-height (`1.65`) and minimum legible size (`0.75rem`) in `src/index.css` | Automated test PASS |
-| `UI-UX-02` | P2 | Added WAI-ARIA combobox/listbox/option linkage (`UnifiedCommandPalette.tsx`) and `pointerdown` + `data-autofocus` handling (`NotificationCenterPopover.tsx`) | Automated test PASS |
+| `UI-SEC-06` | P0 | `export const dynamic = "force-dynamic"` + `x-nonce` binding on `/theme-init.js` in `apps/console/src/app/layout.tsx` | Automated test PASS (`uiSecurityComplianceAudit.test.ts` Test 6; `console-contracts.test.ts`) |
+| `UI-SEC-07` | P0 | `ConfirmationDialog` + `ReauthenticationDialog` (`TRANSPILER_DEPLOY`) in `MultiSiemTranspilerPanel.tsx` and `X-GovShield-MFA-Assertion` header in `transpilationClient.ts` | Automated test PASS (`uiSecurityComplianceAudit.test.ts` Test 4) + live production `POST /api/v1/transpiler/artifacts/probe-id/deploy` 401 fail-closed PASS |
+| `UI-SEC-08` | P1 | Redacted `email`/`providerInfo` from `handleFirestoreError()` in `firebase.ts`; sanitized `ErrorBoundary.tsx` and `SovereignAuthGate.tsx` | Automated test PASS (`uiSecurityComplianceAudit.test.ts` Test 6) |
+| `UI-SEC-09` | P1 | Added `useIdleSessionMonitor.ts` (25m/30m), `BroadcastChannel('govshield:session-sync')` incl. `'revoked'`, and `<SessionExpiryDialog>` in `EnterpriseConsolePortal.tsx` & `CommandPortal.tsx` | Automated test PASS (`uiSecurityComplianceAudit.test.ts` Test 6) + pre-flight check PASS |
+| `UI-SEC-10` | P1 | Gated `Logout All Devices` behind destructive `ConfirmationDialog` (`confirmLogoutAllOpen`) in `PlatformAdminWorkspace.tsx` | Automated test PASS (`uiSecurityComplianceAudit.test.ts` Test 4) |
+| `UI-DS-01` | P1 | Defined `--status-{success,warning,danger}-fg` tokens in `src/index.css` (dark & light) and replaced all low-contrast `text-white` fills across `src/` & `apps/console/src/` (**0** remaining) | Automated test PASS (`uiSecurityComplianceAudit.test.ts` Tests 1–2) + live Headless Chromium computed CSS token resolution PASS |
+| `UI-DS-02` | P1 | Replaced all 14 undefined `--accent-secondary` CSS token references with semantic tokens (**0** remaining) | Automated test PASS (`uiSecurityComplianceAudit.test.ts` Test 2) |
+| `UI-DS-03` | P1 | Replaced raw un-trapped `z-50 bg-black/60` overlays in `AssuranceEvidencePanel.tsx` with `<ModalDialog>` | Automated test PASS (`uiSecurityComplianceAudit.test.ts` Test 5) |
+| `UI-A11Y-01` | P1 | Added `scope="col"` to every `<th>` across `src/` and `apps/console/src/` (**0** missing) | Automated test PASS (`uiSecurityComplianceAudit.test.ts` Test 3) + live Headless Chromium rendered `<th scope>` DOM check PASS |
+| `UI-A11Y-02` | P1 | Added `role="tablist"`, `role="tab"`, `aria-selected`, and peer-review `<textarea>` `aria-label` in `AssuranceEvidencePanel.tsx` | Automated test PASS (`uiSecurityComplianceAudit.test.ts` Test 5) |
+
+*(All 8 Cycle 1 findings — `UI-SEC-01`–`05`, `UI-ARCH-01`, `UI-UX-01`–`02` — remain closed and verified by `uiSecurityCompliance.test.ts` inside the `156/156` run.)*
 
 ---
 
@@ -48,11 +53,7 @@
 
 ---
 
-## 4. Mandatory Non-Certification & Operational Honesty Disclaimer
+## 4. Mandatory Non-Certification & Sandbox Disclosure
 
-- **No External Certification Claimed:** Completion of this codebase remediation and automated verification suite does **not** certify GovShield AI for ISO/IEC 27001, SOC 2 Type II, NIST SP 800-53, WCAG 2.2 AA third-party VPAT accreditation, or national cybersecurity regulatory approval.
-- **No Production Readiness Approval Solely From UI Tests:** Production deployment requires independent completion of external operational gates in target sovereign infrastructure:
-  1. Live staging end-to-end RBAC/ABAC and multi-tenant isolation tests (including live PostgreSQL `NOBYPASSRLS` verification and live Firestore Emulator/staging rules tests).
-  2. Independent Vulnerability Assessment and Penetration Testing (VAPT) covering backend APIs, authentication/MFA, SSRF/network egress, and frontend CSP/XSS posture.
-  3. Live browser assistive-technology verification (NVDA, JAWS, VoiceOver) and keyboard/mobile QA across target browsers.
-  4. Formal CISO / Agency Security Governance sign-off and signed container image provenance checks.
+- **Sandbox Limitations Disclosed:** (1) `.git` metadata is absent in `/app/applet`, so commit SHAs are omitted rather than fabricated. (2) Standalone `node_modules` are not installed inside `apps/console` or `apps/corporate-web` in this sandbox, so standalone sub-app `tsc`/`next build` execute in CI (`ci-platform.yml` & `devsecops-pipeline.yml`) where sub-app dependencies are installed (their native Node test suites `32/32` and `9/9` ran and passed here). (3) Local Phase 12 Acceptance Pack verified 10/10 local gates including real Headless Chromium multi-viewport rendering (`33` renders + `5` live DOM audits); the 5 staging-infrastructure gates (`g03_go_race_and_lockfile`, `g03_live_pg16_rls`, `g07_helm_7env_validate`, `g07_terraform_validate`, `g09_staging_api_health`) require the staging CI runner / cluster.
+- **No External Certification Claimed:** Completion of this codebase remediation and local acceptance pack does **not** constitute ISO/IEC 27001 certification, SOC 2 Type II attestation, independent VAPT clearance, WCAG 2.2 AA VPAT accreditation, or final production go-live approval without completing the external staging and organizational sign-off gates listed in Section 1.

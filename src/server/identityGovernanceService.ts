@@ -4,8 +4,23 @@ import path from 'path';
 import Redis from 'ioredis';
 import {
   DomainStateRepository,
+  PortalAssignmentRepository,
   WriteThroughPersistenceAdapter,
+  portalAssignmentRepository as defaultPortalAssignmentRepository,
 } from './db/repositories/index.ts';
+import {
+  ALL_PORTAL_IDS,
+  filterModulesForPortal,
+  isAssignmentCurrentlyActive,
+  isValidPortalId,
+  PORTAL_OWNED_MODULES,
+  resolveBootstrapPortalModulesForRoles,
+  resolveModuleGrantsForAssignment,
+  type ModuleGrant,
+  type PortalAssignment,
+  type PortalAssignmentScope,
+  type PortalId,
+} from '../shared/portalAccess.ts';
 
 export class IdentityServiceUnavailableError extends Error {
   public readonly code = 'identity/revocation-store-unavailable';
@@ -19,6 +34,11 @@ export interface DistributedSessionRevocationBackend {
   readonly kind: 'redis' | 'shared-memory';
   setRevokedAfter(uid: string, epochSec: number, ttlSec: number): Promise<void>;
   getRevokedAfter(uid: string): Promise<number | null>;
+  /**
+   * Atomically claim a single-use token identifier for ttlSec seconds.
+   * Returns true if claimed for the first time, false if already consumed (replay).
+   */
+  consumeOnce?(key: string, ttlSec: number): Promise<boolean>;
   close?(): Promise<void>;
 }
 
@@ -50,6 +70,14 @@ export class RedisSessionRevocationBackend implements DistributedSessionRevocati
     if (!val) return null;
     const parsed = Number(val);
     return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  public async consumeOnce(key: string, ttlSec: number): Promise<boolean> {
+    if (this.client.status === 'wait') {
+      await this.client.connect();
+    }
+    const result = await this.client.set(key, '1', 'EX', Math.max(60, Math.ceil(ttlSec)), 'NX');
+    return result === 'OK';
   }
 
   public async close(): Promise<void> {
@@ -122,6 +150,19 @@ export interface RoleRequestRecord {
   resultingBindingId?: string;
 }
 
+export type PortalAssignmentScopeType = PortalAssignmentScope;
+
+export type PortalAssignmentRecord = PortalAssignment;
+
+export interface PortalAccessResolution {
+  assignedPortals: PortalId[];
+  defaultPortal: PortalId | null;
+  authorizedModules: Partial<Record<PortalId, string[]>>;
+  moduleGrants: ModuleGrant[];
+  activeAssignments: PortalAssignmentRecord[];
+  assignmentSource: 'EXPLICIT' | 'ROLE_BOOTSTRAP' | 'NONE';
+}
+
 export interface IdentityAuditRecord {
   id: string;
   timestampIso: string;
@@ -137,7 +178,12 @@ export interface IdentityAuditRecord {
     | 'BREAK_GLASS_REVIEWED'
     | 'MFA_STEP_UP_DENIED'
     | 'TENANT_ACCESS_DENIED'
-    | 'SESSION_REVOKED';
+    | 'SESSION_REVOKED'
+    | 'PORTAL_ASSIGNED'
+    | 'PORTAL_REVOKED'
+    | 'PORTAL_EXPIRED'
+    | 'PORTAL_EMERGENCY_ASSIGNED'
+    | 'PORTAL_ACCESS_DENIED';
   actorUid: string;
   targetUid: string;
   tenantId: string;
@@ -159,6 +205,7 @@ interface GovernanceStoreData {
   roleBindings: RoleBindingRecord[];
   roleRequests: RoleRequestRecord[];
   breakGlassGrants: BreakGlassGrantRecord[];
+  portalAssignments: PortalAssignmentRecord[];
   auditLog: IdentityAuditRecord[];
   auditAnchorPrevHash?: string;
   sessionRevocations: Record<string, SessionRevocationRecord>;
@@ -172,7 +219,12 @@ export interface ResolvedIdentityGovernance {
   activeBreakGlassId?: string;
   roleSource: 'CUSTOM_CLAIMS' | 'SERVER_GOVERNANCE_STORE' | 'ENV_INITIAL_UID' | 'DEFAULT_OPERATOR';
   mfaVerified: boolean;
+  tokenMfaVerified?: boolean;
   mfaMethod: string;
+  assignedPortals?: PortalId[];
+  defaultPortal?: PortalId | null;
+  authorizedModules?: Partial<Record<PortalId, string[]>>;
+  assignmentSource?: 'EXPLICIT' | 'ROLE_BOOTSTRAP' | 'NONE';
 }
 
 const VALID_ROLES = new Set<GovShieldRole>([
@@ -202,6 +254,10 @@ export function normalizeRoles(input: unknown): GovShieldRole[] {
 export class IdentityGovernanceService {
   private readonly storePath: string;
   private readonly persistence: WriteThroughPersistenceAdapter<GovernanceStoreData>;
+  private readonly portalRepo: PortalAssignmentRepository;
+  private readonly pendingPortalDbWrites: Set<Promise<void>> = new Set();
+  private portalDbWriteChain: Promise<void> = Promise.resolve();
+  private lastPortalDbWriteError: Error | null = null;
   private data: GovernanceStoreData;
   private readonly distributedRevocation: DistributedSessionRevocationBackend | null;
   private readonly requireDistributedRevocation: boolean;
@@ -212,6 +268,7 @@ export class IdentityGovernanceService {
       distributedRevocation?: DistributedSessionRevocationBackend | null;
       requireDistributedRevocation?: boolean;
       repository?: DomainStateRepository;
+      portalAssignmentRepository?: PortalAssignmentRepository;
       isLocalFallbackAllowed?: () => boolean;
     },
   ) {
@@ -228,6 +285,7 @@ export class IdentityGovernanceService {
       repository: opts?.repository,
       isLocalFallbackAllowed: opts?.isLocalFallbackAllowed,
     });
+    this.portalRepo = opts?.portalAssignmentRepository ?? defaultPortalAssignmentRepository;
     this.data = this.loadStore();
 
     if (opts && 'distributedRevocation' in opts) {
@@ -241,6 +299,32 @@ export class IdentityGovernanceService {
       process.env.GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION === 'true';
   }
 
+  private trackPortalDbWrite(work: () => Promise<unknown>): void {
+    if (!this.portalRepo.isPostgresActive()) {
+      return;
+    }
+    const task = this.portalDbWriteChain
+      .then(() => work())
+      .then(() => {
+        this.lastPortalDbWriteError = null;
+      })
+      .catch((err: unknown) => {
+        const normalized = err instanceof Error ? err : new Error(String(err));
+        this.lastPortalDbWriteError = normalized;
+        console.error(
+          JSON.stringify({
+            event: 'portal_assignment_db_write_failed',
+            message: normalized.message,
+          }),
+        );
+      })
+      .finally(() => {
+        this.pendingPortalDbWrites.delete(task);
+      });
+    this.portalDbWriteChain = task;
+    this.pendingPortalDbWrites.add(task);
+  }
+
   private loadStore(): GovernanceStoreData {
     try {
       if (fs.existsSync(this.storePath)) {
@@ -251,6 +335,7 @@ export class IdentityGovernanceService {
           roleBindings: Array.isArray(parsed.roleBindings) ? parsed.roleBindings : [],
           roleRequests: Array.isArray(parsed.roleRequests) ? parsed.roleRequests : [],
           breakGlassGrants: Array.isArray(parsed.breakGlassGrants) ? parsed.breakGlassGrants : [],
+          portalAssignments: Array.isArray(parsed.portalAssignments) ? parsed.portalAssignments : [],
           auditLog: Array.isArray(parsed.auditLog) ? parsed.auditLog : [],
           sessionRevocations:
             parsed.sessionRevocations && typeof parsed.sessionRevocations === 'object'
@@ -266,6 +351,7 @@ export class IdentityGovernanceService {
       roleBindings: [],
       roleRequests: [],
       breakGlassGrants: [],
+      portalAssignments: [],
       auditLog: [],
       sessionRevocations: {},
     };
@@ -281,28 +367,50 @@ export class IdentityGovernanceService {
   }
 
   public async hydrateFromPostgres(): Promise<boolean> {
-    const remote = await this.persistence.hydrateFromPostgres();
-    if (!remote) return false;
+    const [remote, normalizedAssignments] = await Promise.all([
+      this.persistence.hydrateFromPostgres(),
+      this.portalRepo.isPostgresActive()
+        ? this.portalRepo.listAssignments({ roleContext: 'platform_superadmin' })
+        : Promise.resolve([]),
+    ]);
+    if (!remote && normalizedAssignments.length === 0) return false;
     this.data = {
       version: 1,
-      roleBindings: Array.isArray(remote.roleBindings) ? remote.roleBindings : [],
-      roleRequests: Array.isArray(remote.roleRequests) ? remote.roleRequests : [],
-      breakGlassGrants: Array.isArray(remote.breakGlassGrants) ? remote.breakGlassGrants : [],
-      auditLog: Array.isArray(remote.auditLog) ? remote.auditLog : [],
+      roleBindings: Array.isArray(remote?.roleBindings) ? remote.roleBindings : this.data.roleBindings,
+      roleRequests: Array.isArray(remote?.roleRequests) ? remote.roleRequests : this.data.roleRequests,
+      breakGlassGrants: Array.isArray(remote?.breakGlassGrants)
+        ? remote.breakGlassGrants
+        : this.data.breakGlassGrants,
+      portalAssignments:
+        normalizedAssignments.length > 0
+          ? normalizedAssignments
+          : Array.isArray(remote?.portalAssignments)
+            ? remote.portalAssignments
+            : this.data.portalAssignments,
+      auditLog: Array.isArray(remote?.auditLog) ? remote.auditLog : this.data.auditLog,
       sessionRevocations:
-        remote.sessionRevocations && typeof remote.sessionRevocations === 'object'
+        remote?.sessionRevocations && typeof remote.sessionRevocations === 'object'
           ? remote.sessionRevocations
-          : {},
+          : this.data.sessionRevocations,
     };
     return true;
   }
 
   public async flushPostgresWrites(): Promise<void> {
     await this.persistence.flushPendingWrites();
+    if (this.pendingPortalDbWrites.size > 0) {
+      await Promise.all(Array.from(this.pendingPortalDbWrites));
+    }
   }
 
   public getPersistenceStats() {
-    return this.persistence.getStats();
+    return {
+      ...this.persistence.getStats(),
+      normalizedPortalRepoActive: this.portalRepo.isPostgresActive(),
+      lastPortalDbWriteError: this.lastPortalDbWriteError
+        ? this.lastPortalDbWriteError.message
+        : null,
+    };
   }
 
   private appendAudit(params: {
@@ -461,25 +569,27 @@ export class IdentityGovernanceService {
       }
     }
 
-    // 3. Active TTL-bounded break-glass grant
-    const activeBreakGlass = this.data.breakGlassGrants.find(
+    // 3. Active TTL-bounded break-glass grants (merge all active non-expired grants)
+    const activeBreakGlassGrants = this.data.breakGlassGrants.filter(
       (g) =>
         g.uid === params.uid &&
         g.status === 'ACTIVE' &&
         Date.parse(g.expiresAtIso) > nowMs,
     );
-    if (activeBreakGlass) {
+    if (activeBreakGlassGrants.length > 0) {
       roleSource = 'SERVER_GOVERNANCE_STORE';
-      activeBreakGlassId = activeBreakGlass.id;
-      for (const r of activeBreakGlass.roles) {
-        roleSet.add(r);
-      }
-      if (activeBreakGlass.tenantId !== '*') {
-        const existing = new Set(tenantRoles[activeBreakGlass.tenantId] ?? []);
-        for (const r of activeBreakGlass.roles) {
-          existing.add(r);
+      activeBreakGlassId = activeBreakGlassGrants[0].id;
+      for (const grant of activeBreakGlassGrants) {
+        for (const r of grant.roles) {
+          roleSet.add(r);
         }
-        tenantRoles[activeBreakGlass.tenantId] = Array.from(existing);
+        if (grant.tenantId !== '*') {
+          const existing = new Set(tenantRoles[grant.tenantId] ?? []);
+          for (const r of grant.roles) {
+            existing.add(r);
+          }
+          tenantRoles[grant.tenantId] = Array.from(existing);
+        }
       }
     }
 
@@ -499,14 +609,33 @@ export class IdentityGovernanceService {
     const roles = Array.from(roleSet);
     const isPlatformAdmin = roles.includes('PLATFORM_SUPER_ADMIN');
 
-    // MFA evaluation: check Firebase second factor claim or signed/verified step-up header
+    // MFA evaluation: check Firebase second factor claim, OIDC amr/acr, or signed/verified step-up header
     const firebaseClaim = params.tokenClaims.firebase as Record<string, unknown> | undefined;
     const secondFactor = typeof firebaseClaim?.sign_in_second_factor === 'string'
       ? firebaseClaim.sign_in_second_factor
       : '';
-    const amr = Array.isArray(params.tokenClaims.amr) ? params.tokenClaims.amr : [];
-    const hasTokenMfa = Boolean(secondFactor) || amr.includes('mfa') || params.tokenClaims.mfa_verified === true;
-    const hasStepUpAssertion = this.verifyStepUpAssertion(params.uid, params.mfaAssertionHeader, nowMs);
+    const amr = Array.isArray(params.tokenClaims.amr)
+      ? params.tokenClaims.amr.map((v) => String(v).trim().toLowerCase())
+      : [];
+    const acr = typeof params.tokenClaims.acr === 'string'
+      ? params.tokenClaims.acr.trim().toLowerCase()
+      : '';
+    const hasAmrMfa = amr.some((m) => m === 'mfa' || m === 'otp' || m === 'totp' || m === 'hwk' || m === 'webauthn');
+    const hasAcrMfa = acr === 'aal2' || acr === 'aal3';
+    const hasTokenMfa = Boolean(secondFactor) || hasAmrMfa || hasAcrMfa || params.tokenClaims.mfa_verified === true;
+    // Validate step-up assertion syntax/signature during middleware resolution without consuming
+    // the single-use jti; privileged action routes validate actionScope and consume atomically.
+    const hasStepUpAssertion = this.verifyStepUpAssertion(params.uid, params.mfaAssertionHeader, nowMs, {
+      consumeSingleUse: false,
+    });
+
+    const portalAccess = this.resolvePortalAccess({
+      uid: params.uid,
+      roles,
+      isPlatformAdmin,
+      tenantRoles,
+      nowMs,
+    });
 
     return {
       uid: params.uid,
@@ -516,7 +645,12 @@ export class IdentityGovernanceService {
       activeBreakGlassId,
       roleSource,
       mfaVerified: hasTokenMfa || hasStepUpAssertion,
+      tokenMfaVerified: hasTokenMfa,
       mfaMethod: secondFactor || (hasStepUpAssertion ? 'STEP_UP_HMAC_ASSERTION' : hasTokenMfa ? 'IDP_AMR_MFA' : 'NONE'),
+      assignedPortals: portalAccess.assignedPortals,
+      defaultPortal: portalAccess.defaultPortal,
+      authorizedModules: portalAccess.authorizedModules,
+      assignmentSource: portalAccess.assignmentSource,
     };
   }
 
@@ -530,62 +664,125 @@ export class IdentityGovernanceService {
     }
   }
 
+  private parseAndVerifyStepUpAssertion(
+    uid: string,
+    headerValue?: string,
+    nowMs: number = Date.now(),
+    requiredAction?: string,
+  ): { expMs: number; jti: string; actionScope: string } | null {
+    if (!headerValue || typeof headerValue !== 'string') return null;
+    const secret = process.env.GOVSHIELD_MFA_STEPUP_SECRET?.trim();
+    const minSecretLen = process.env.NODE_ENV === 'production' ? 32 : 16;
+    if (!secret || secret.length < minSecretLen) return null;
+
+    this.pruneConsumedStepUpJtis(nowMs);
+    const parts = headerValue.trim().split('.');
+
+    // Hardened 4-part format: "<expMs>.<jti>.<actionScope>.<hmacHex>"
+    if (parts.length !== 4) return null;
+    const [expRaw, jti, actionScope, sigHex] = parts;
+    const expMs = Number(expRaw);
+    if (!Number.isFinite(expMs) || expMs <= nowMs || expMs > nowMs + 60 * 60 * 1000) return null;
+    if (!/^[a-zA-Z0-9_\-]{12,64}$/.test(jti)) return null;
+    if (!/^[A-Z0-9_:\-]{2,64}$/.test(actionScope)) return null;
+    if (!/^[0-9a-f]{64}$/i.test(sigHex)) return null;
+
+    if (
+      requiredAction &&
+      actionScope !== 'PRIVILEGED' &&
+      actionScope !== requiredAction
+    ) {
+      return null;
+    }
+
+    if (this.consumedStepUpJtis.has(jti)) {
+      return null; // Replay blocked locally
+    }
+
+    const expected = crypto
+      .createHmac('sha256', secret)
+      .update(`${uid}:${expMs}:${jti}:${actionScope}`, 'utf8')
+      .digest('hex');
+
+    const valid = crypto.timingSafeEqual(
+      Buffer.from(sigHex.toLowerCase(), 'utf8'),
+      Buffer.from(expected, 'utf8'),
+    );
+    return valid ? { expMs, jti, actionScope } : null;
+  }
+
   public verifyStepUpAssertion(
     uid: string,
     headerValue?: string,
     nowMs: number = Date.now(),
     options?: { requiredAction?: string; consumeSingleUse?: boolean },
   ): boolean {
-    if (!headerValue || typeof headerValue !== 'string') return false;
-    const secret = process.env.GOVSHIELD_MFA_STEPUP_SECRET?.trim();
-    if (!secret || secret.length < 16) return false;
+    const verified = this.parseAndVerifyStepUpAssertion(
+      uid,
+      headerValue,
+      nowMs,
+      options?.requiredAction,
+    );
+    if (!verified) return false;
+    if (options?.consumeSingleUse !== false) {
+      this.consumedStepUpJtis.set(verified.jti, verified.expMs);
+    }
+    return true;
+  }
 
-    this.pruneConsumedStepUpJtis(nowMs);
-    const parts = headerValue.trim().split('.');
+  public async verifyStepUpAssertionAsync(
+    uid: string,
+    headerValue?: string,
+    nowMs: number = Date.now(),
+    options?: { requiredAction?: string; consumeSingleUse?: boolean },
+  ): Promise<boolean> {
+    const verified = this.parseAndVerifyStepUpAssertion(
+      uid,
+      headerValue,
+      nowMs,
+      options?.requiredAction,
+    );
+    if (!verified) return false;
 
-    // Hardened 4-part format: "<expMs>.<jti>.<actionScope>.<hmacHex>"
-    if (parts.length === 4) {
-      const [expRaw, jti, actionScope, sigHex] = parts;
-      const expMs = Number(expRaw);
-      if (!Number.isFinite(expMs) || expMs <= nowMs || expMs > nowMs + 60 * 60 * 1000) return false;
-      if (!/^[a-zA-Z0-9_\-]{12,64}$/.test(jti)) return false;
-      if (!/^[A-Z0-9_:\-]{2,64}$/.test(actionScope)) return false;
-      if (!/^[0-9a-f]{64}$/i.test(sigHex)) return false;
-
-      if (
-        options?.requiredAction &&
-        actionScope !== 'PRIVILEGED' &&
-        actionScope !== options.requiredAction
-      ) {
-        return false;
-      }
-
-      if (this.consumedStepUpJtis.has(jti)) {
-        return false; // Replay blocked
-      }
-
-      const expected = crypto
-        .createHmac('sha256', secret)
-        .update(`${uid}:${expMs}:${jti}:${actionScope}`, 'utf8')
-        .digest('hex');
-
-      const valid = crypto.timingSafeEqual(
-        Buffer.from(sigHex.toLowerCase(), 'utf8'),
-        Buffer.from(expected, 'utf8'),
-      );
-      if (valid && options?.consumeSingleUse !== false) {
-        this.consumedStepUpJtis.set(jti, expMs);
-      }
-      return valid;
+    if (options?.consumeSingleUse === false) {
+      return true;
     }
 
-    return false;
+    const ttlSec = Math.max(60, Math.ceil((verified.expMs - nowMs) / 1000) + 5);
+    const key = `gs:stepup_jti:${verified.jti}`;
+
+    if (this.distributedRevocation && typeof this.distributedRevocation.consumeOnce === 'function') {
+      let claimed = false;
+      try {
+        claimed = await this.distributedRevocation.consumeOnce(key, ttlSec);
+      } catch (err) {
+        if (this.requireDistributedRevocation) {
+          throw new IdentityServiceUnavailableError(
+            `Distributed step-up replay protection unavailable: ${err instanceof Error ? err.message : 'store error'}`,
+          );
+        }
+        // In non-strict local mode fall back to process-local anti-replay map
+        claimed = !this.consumedStepUpJtis.has(verified.jti);
+      }
+      if (!claimed) {
+        this.consumedStepUpJtis.set(verified.jti, verified.expMs);
+        return false; // Cross-replica replay blocked
+      }
+    } else if (this.requireDistributedRevocation) {
+      throw new IdentityServiceUnavailableError(
+        'Distributed step-up replay protection store (REDIS_URL with atomic consumeOnce) is required when GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION=true.',
+      );
+    }
+
+    this.consumedStepUpJtis.set(verified.jti, verified.expMs);
+    return true;
   }
 
   public createStepUpAssertion(uid: string, ttlSec = 900, actionScope = 'PRIVILEGED'): string {
     const secret = process.env.GOVSHIELD_MFA_STEPUP_SECRET?.trim();
-    if (!secret || secret.length < 16) {
-      throw new Error('GOVSHIELD_MFA_STEPUP_SECRET (16+ chars) must be configured to mint step-up assertions.');
+    const minSecretLen = process.env.NODE_ENV === 'production' ? 32 : 16;
+    if (!secret || secret.length < minSecretLen) {
+      throw new Error(`GOVSHIELD_MFA_STEPUP_SECRET (${minSecretLen}+ chars) must be configured to mint step-up assertions.`);
     }
     const safeScope = actionScope.trim().toUpperCase().replace(/[^A-Z0-9_:\-]/g, '_').slice(0, 64) || 'PRIVILEGED';
     const expMs = Date.now() + Math.min(Math.max(ttlSec, 60), 3600) * 1000;
@@ -917,19 +1114,371 @@ export class IdentityGovernanceService {
   }
 
   public recordSecurityDeny(params: {
-    eventType: 'MFA_STEP_UP_DENIED' | 'TENANT_ACCESS_DENIED';
+    eventType: 'MFA_STEP_UP_DENIED' | 'TENANT_ACCESS_DENIED' | 'PORTAL_ACCESS_DENIED';
     actorUid: string;
     tenantId: string;
     detail: string;
+    portalId?: string;
   }): void {
-    this.appendAudit({
+    const audit = this.appendAudit({
       eventType: params.eventType,
       actorUid: params.actorUid,
       targetUid: params.actorUid,
       tenantId: params.tenantId,
       detail: params.detail,
     });
+    if (params.eventType === 'PORTAL_ACCESS_DENIED') {
+      this.trackPortalDbWrite(() =>
+        this.portalRepo.recordAuditEvent({
+          id: audit.id,
+          eventType: 'PORTAL_ACCESS_DENIED',
+          actorUid: params.actorUid,
+          targetUid: params.actorUid,
+          tenantKey: params.tenantId || '*',
+          portalId: params.portalId || 'unassigned',
+          detail: params.detail,
+          occurredAtIso: audit.timestampIso,
+        }),
+      );
+    }
     this.persistStore();
+  }
+
+  private expireStalePortalAssignments(nowMs: number = Date.now()): void {
+    let changed = false;
+    for (const assignment of this.data.portalAssignments) {
+      if (
+        assignment.status === 'ACTIVE' &&
+        assignment.expiresAtIso &&
+        Date.parse(assignment.expiresAtIso) <= nowMs
+      ) {
+        assignment.status = 'EXPIRED';
+        this.appendAudit({
+          eventType: 'PORTAL_EXPIRED',
+          actorUid: 'system-ttl-enforcer',
+          targetUid: assignment.uid,
+          tenantId: assignment.tenantId,
+          detail: `Portal assignment ${assignment.id} (${assignment.portalId}) expired at ${assignment.expiresAtIso}`,
+        });
+        changed = true;
+      }
+    }
+    if (changed) {
+      this.trackPortalDbWrite(() =>
+        this.portalRepo.expireStaleAssignments(new Date(nowMs).toISOString()),
+      );
+      this.persistStore();
+    }
+  }
+
+  public assignPortalAccess(params: {
+    targetUid: string;
+    tenantId: string;
+    portalId: PortalId;
+    authorizedModules: string[];
+    scopeType?: PortalAssignmentScopeType;
+    grantedByUid: string;
+    approvedByUid?: string;
+    reason: string;
+    incidentTicketRef?: string;
+    ttlMinutes?: number;
+  }): PortalAssignmentRecord {
+    const uid = params.targetUid.trim();
+    const tenantId = params.tenantId.trim() || '*';
+    if (!uid || uid.length < 2) {
+      throw new Error('targetUid is required for portal assignment.');
+    }
+    if (!isValidPortalId(params.portalId)) {
+      throw new Error(`Invalid portal identifier '${String(params.portalId)}'.`);
+    }
+    const reason = params.reason.trim();
+    if (reason.length < 6) {
+      throw new Error('Portal assignment reason must be at least 6 characters.');
+    }
+
+    const scopeType: PortalAssignmentScopeType = params.scopeType ?? 'STANDARD';
+    if (scopeType === 'EMERGENCY') {
+      if (uid === params.grantedByUid) {
+        throw new Error(
+          'Separation-of-duties violation: administrator cannot issue emergency portal access to self.',
+        );
+      }
+      if (!params.incidentTicketRef || params.incidentTicketRef.trim().length < 3) {
+        throw new Error('Emergency portal access requires a valid incidentTicketRef.');
+      }
+    }
+
+    const filteredModules = filterModulesForPortal(params.portalId, params.authorizedModules);
+    if (filteredModules.length === 0) {
+      throw new Error(
+        `At least one valid module belonging to portal '${params.portalId}' must be authorized.`,
+      );
+    }
+
+    let expiresAtIso: string | undefined;
+    if (scopeType !== 'STANDARD' || (typeof params.ttlMinutes === 'number' && params.ttlMinutes > 0)) {
+      const clampedTtl = Math.min(Math.max(Math.round(params.ttlMinutes ?? 240), 15), 43200);
+      expiresAtIso = new Date(Date.now() + clampedTtl * 60_000).toISOString();
+    }
+
+    const nowIso = new Date().toISOString();
+    // Supersede any existing active assignment for the exact same (uid, tenantId, portalId)
+    for (const existing of this.data.portalAssignments) {
+      if (
+        existing.uid === uid &&
+        existing.tenantId === tenantId &&
+        existing.portalId === params.portalId &&
+        existing.status === 'ACTIVE'
+      ) {
+        existing.status = 'REVOKED';
+        existing.revokedByUid = params.grantedByUid;
+        existing.revokedAtIso = nowIso;
+        existing.revokeReason = 'Superseded by updated portal assignment';
+      }
+    }
+
+    const record: PortalAssignmentRecord = {
+      id: `pa-${crypto.randomUUID().slice(0, 12)}`,
+      uid,
+      tenantId,
+      portalId: params.portalId,
+      authorizedModules: filteredModules,
+      scopeType,
+      status: 'ACTIVE',
+      grantedByUid: params.grantedByUid,
+      approvedByUid: params.approvedByUid?.trim() || params.grantedByUid,
+      reason,
+      incidentTicketRef: params.incidentTicketRef?.trim() || undefined,
+      grantedAtIso: nowIso,
+      expiresAtIso,
+    };
+
+    this.data.portalAssignments.push(record);
+    const audit = this.appendAudit({
+      eventType: scopeType === 'EMERGENCY' ? 'PORTAL_EMERGENCY_ASSIGNED' : 'PORTAL_ASSIGNED',
+      actorUid: params.grantedByUid,
+      targetUid: uid,
+      tenantId,
+      detail: `Assigned portal '${params.portalId}' (${scopeType}, modules=[${filteredModules.join(', ')}]): ${reason}`,
+    });
+    this.persistStore(this.data, params.grantedByUid);
+    this.trackPortalDbWrite(() =>
+      this.portalRepo.createAndSupersedeAssignment(record, audit.id, 'platform_superadmin'),
+    );
+    return record;
+  }
+
+  public renewPortalAccess(params: {
+    assignmentId: string;
+    renewedByUid: string;
+    ttlMinutes: number;
+    reason: string;
+    nowMs?: number;
+  }): PortalAssignmentRecord {
+    const nowMs = params.nowMs ?? Date.now();
+    this.expireStalePortalAssignments(nowMs);
+    const assignment = this.data.portalAssignments.find((a) => a.id === params.assignmentId);
+    if (!assignment) {
+      throw new Error(`Portal assignment '${params.assignmentId}' not found.`);
+    }
+    if (assignment.status === 'REVOKED') {
+      throw new Error(
+        `Revoked portal assignment '${params.assignmentId}' cannot be renewed; issue a new assignment instead.`,
+      );
+    }
+    const cleanReason = params.reason.trim();
+    if (cleanReason.length < 6) {
+      throw new Error('Portal assignment renewal reason must be at least 6 characters.');
+    }
+    if (assignment.scopeType === 'EMERGENCY' && assignment.uid === params.renewedByUid) {
+      throw new Error(
+        'Separation-of-duties violation: administrator cannot renew emergency portal access for self.',
+      );
+    }
+    const clampedTtl = Math.min(Math.max(Math.round(params.ttlMinutes), 15), 43200);
+    const baseMs =
+      assignment.expiresAtIso && Date.parse(assignment.expiresAtIso) > nowMs
+        ? Date.parse(assignment.expiresAtIso)
+        : nowMs;
+    const nextExpiresAtIso = new Date(baseMs + clampedTtl * 60_000).toISOString();
+    const renewedAtIso = new Date(nowMs).toISOString();
+
+    assignment.status = 'ACTIVE';
+    assignment.expiresAtIso = nextExpiresAtIso;
+    assignment.approvedByUid = params.renewedByUid;
+    assignment.reason = cleanReason;
+
+    const audit = this.appendAudit({
+      eventType: 'PORTAL_ASSIGNED',
+      actorUid: params.renewedByUid,
+      targetUid: assignment.uid,
+      tenantId: assignment.tenantId,
+      detail: `Renewed portal '${assignment.portalId}' assignment ${assignment.id} until ${nextExpiresAtIso}: ${cleanReason}`,
+    });
+    this.persistStore(this.data, params.renewedByUid);
+    this.trackPortalDbWrite(() =>
+      this.portalRepo.renewAssignment({
+        assignmentId: assignment.id,
+        tenantKey: assignment.tenantId,
+        renewedByUid: params.renewedByUid,
+        renewedAtIso,
+        nextExpiresAtIso,
+        reason: cleanReason,
+        auditId: audit.id,
+        roleContext: 'platform_superadmin',
+      }),
+    );
+    return assignment;
+  }
+
+  public revokePortalAccess(params: {
+    assignmentId: string;
+    revokedByUid: string;
+    reason: string;
+  }): PortalAssignmentRecord {
+    const assignment = this.data.portalAssignments.find((a) => a.id === params.assignmentId);
+    if (!assignment) {
+      throw new Error(`Portal assignment '${params.assignmentId}' not found.`);
+    }
+    if (assignment.status === 'REVOKED') {
+      return assignment;
+    }
+    const revokedAtIso = new Date().toISOString();
+    const revokeReason = params.reason.trim() || 'Administrative revocation';
+    assignment.status = 'REVOKED';
+    assignment.revokedByUid = params.revokedByUid;
+    assignment.revokedAtIso = revokedAtIso;
+    assignment.revokeReason = revokeReason;
+
+    const audit = this.appendAudit({
+      eventType: 'PORTAL_REVOKED',
+      actorUid: params.revokedByUid,
+      targetUid: assignment.uid,
+      tenantId: assignment.tenantId,
+      detail: `Revoked portal '${assignment.portalId}' assignment ${assignment.id}: ${revokeReason}`,
+    });
+    this.persistStore(this.data, params.revokedByUid);
+    this.trackPortalDbWrite(() =>
+      this.portalRepo.revokeAssignment({
+        assignmentId: assignment.id,
+        tenantKey: assignment.tenantId,
+        revokedByUid: params.revokedByUid,
+        revokedAtIso,
+        revokeReason,
+        auditId: audit.id,
+        roleContext: 'platform_superadmin',
+      }),
+    );
+    return assignment;
+  }
+
+  public listPortalAssignments(filters?: {
+    uid?: string;
+    tenantId?: string;
+    portalId?: PortalId;
+  }): PortalAssignmentRecord[] {
+    this.expireStalePortalAssignments();
+    return [...this.data.portalAssignments]
+      .reverse()
+      .filter((item) => {
+        if (filters?.uid && item.uid !== filters.uid) return false;
+        if (filters?.tenantId && item.tenantId !== filters.tenantId && item.tenantId !== '*') return false;
+        if (filters?.portalId && item.portalId !== filters.portalId) return false;
+        return true;
+      });
+  }
+
+  public resolvePortalAccess(params: {
+    uid: string;
+    roles: readonly GovShieldRole[];
+    isPlatformAdmin: boolean;
+    tenantRoles?: Record<string, GovShieldRole[]>;
+    activeTenantId?: string;
+    nowMs?: number;
+  }): PortalAccessResolution {
+    const nowMs = params.nowMs ?? Date.now();
+    this.expireStalePortalAssignments(nowMs);
+
+    const userHistory = this.data.portalAssignments.filter((a) => a.uid === params.uid);
+    const activeExplicit = userHistory.filter((a) => {
+      if (!isAssignmentCurrentlyActive(a, nowMs)) return false;
+      if (params.activeTenantId && a.tenantId !== '*' && a.tenantId !== params.activeTenantId) {
+        return false;
+      }
+      return true;
+    });
+
+    const strictExplicitOnly = process.env.GOVSHIELD_STRICT_EXPLICIT_PORTAL_ASSIGNMENTS === 'true';
+    const hasExplicitPolicyForUser = userHistory.length > 0 || strictExplicitOnly;
+
+    if (hasExplicitPolicyForUser) {
+      const moduleSets: Partial<Record<PortalId, Set<string>>> = {};
+      const moduleGrants: ModuleGrant[] = [];
+      for (const assignment of activeExplicit) {
+        const grants = resolveModuleGrantsForAssignment(assignment, {
+          isPlatformAdmin: params.isPlatformAdmin,
+        });
+        if (grants.length === 0) continue;
+        if (!moduleSets[assignment.portalId]) {
+          moduleSets[assignment.portalId] = new Set<string>();
+        }
+        for (const grant of grants) {
+          moduleSets[assignment.portalId]!.add(grant.moduleId);
+          moduleGrants.push(grant);
+        }
+      }
+
+      const authorizedModules: Partial<Record<PortalId, string[]>> = {};
+      const assignedPortals: PortalId[] = [];
+      for (const portal of ALL_PORTAL_IDS) {
+        const mods = moduleSets[portal];
+        if (mods && mods.size > 0) {
+          assignedPortals.push(portal);
+          authorizedModules[portal] = Array.from(mods);
+        }
+      }
+
+      return {
+        assignedPortals,
+        defaultPortal: assignedPortals[0] ?? null,
+        authorizedModules,
+        moduleGrants,
+        activeAssignments: activeExplicit,
+        assignmentSource: assignedPortals.length > 0 ? 'EXPLICIT' : 'NONE',
+      };
+    }
+
+    // Deterministic role-bootstrap for verified operators with active role bindings/claims
+    // when no explicit portal assignment records have overridden the user yet.
+    const bootstrapMap = resolveBootstrapPortalModulesForRoles(params.roles, params.isPlatformAdmin);
+    const assignedPortals = ALL_PORTAL_IDS.filter(
+      (portal) => Array.isArray(bootstrapMap[portal]) && bootstrapMap[portal]!.length > 0,
+    );
+    const nowIso = new Date(nowMs).toISOString();
+    const bootstrapGrants: ModuleGrant[] = [];
+    for (const portal of assignedPortals) {
+      for (const mod of bootstrapMap[portal] ?? []) {
+        bootstrapGrants.push({
+          assignmentId: `bootstrap-${portal}`,
+          uid: params.uid,
+          tenantId: params.activeTenantId || '*',
+          portalId: portal,
+          moduleId: mod,
+          scopeType: 'STANDARD',
+          status: 'ACTIVE',
+          grantedAtIso: nowIso,
+        });
+      }
+    }
+
+    return {
+      assignedPortals,
+      defaultPortal: assignedPortals[0] ?? null,
+      authorizedModules: bootstrapMap,
+      moduleGrants: bootstrapGrants,
+      activeAssignments: [],
+      assignmentSource: assignedPortals.length > 0 ? 'ROLE_BOOTSTRAP' : 'NONE',
+    };
   }
 
   public revokeUserSessions(params: {
@@ -1032,14 +1581,17 @@ export class IdentityGovernanceService {
     roleBindings: RoleBindingRecord[];
     roleRequests: RoleRequestRecord[];
     breakGlassGrants: BreakGlassGrantRecord[];
+    portalAssignments: PortalAssignmentRecord[];
     recentAuditEvents: IdentityAuditRecord[];
     sessionRevocations: SessionRevocationRecord[];
   } {
     this.expireStaleBreakGlass();
+    this.expireStalePortalAssignments();
     return {
       roleBindings: [...this.data.roleBindings].reverse(),
       roleRequests: [...this.data.roleRequests].reverse(),
       breakGlassGrants: [...this.data.breakGlassGrants].reverse(),
+      portalAssignments: [...this.data.portalAssignments].reverse(),
       recentAuditEvents: this.data.auditLog.slice(-50).reverse(),
       sessionRevocations: Object.values(this.data.sessionRevocations),
     };

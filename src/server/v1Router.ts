@@ -5,8 +5,10 @@ import {
   attachCorrelationId,
   type AuthenticatedRequest,
   authorizeTenantAccess,
+  requireAnyPortalAccess,
   requireAnyRole,
   requirePlatformAdmin,
+  requirePortalAccess,
   requirePrivilegedMfa,
   requireVerifiedAuth,
 } from './authMiddleware.ts';
@@ -14,7 +16,17 @@ import { sendProblem } from './problemDetails.ts';
 import {
   type GovShieldRole,
   identityGovernance,
+  IdentityServiceUnavailableError,
+  type PortalAssignmentScopeType,
 } from './identityGovernanceService.ts';
+import { portalAuthorizationService } from './portalAuthorizationService.ts';
+import {
+  ALL_PORTAL_IDS,
+  COMMAND_DOMAIN_SPECS,
+  PORTAL_OWNED_MODULES,
+  isValidPortalId,
+  type PortalId,
+} from '../shared/portalAccess.ts';
 import { adminAuth } from './firebaseAdmin.ts';
 import {
   aiKillSwitchService,
@@ -47,6 +59,25 @@ import {
   createBulletinRequestSchema,
   operationsVault,
 } from './operationsService.ts';
+import {
+  AssuranceError,
+  enterpriseAssuranceService,
+  type AssuranceFramework,
+} from './assuranceService.ts';
+import {
+  FederatedBenchmarkError,
+  federatedBenchmarkService,
+  type SectorCategory,
+  type SectorScope,
+} from './federatedBenchmarkService.ts';
+import {
+  multiSiemTranspilationService,
+  PIPELINE_PRESET_KEYS,
+  SIEM_TARGET_KEYS,
+  TranspilationDomainError,
+  type PipelinePresetKey,
+  type SiemTargetKey,
+} from './transpilationService.ts';
 import {
   getRestrictedRunbooksForRoles,
   listPublicMasterDocsCatalog,
@@ -1224,20 +1255,247 @@ v1Router.get('/openapi.json', requireVerifiedAuth, (_req: AuthenticatedRequest, 
           security: [{ bearerAuth: [] }],
         },
       },
+      '/navigation': {
+        get: {
+          summary: 'Return server-authoritative assigned portals and authorized modules for the verified operator',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/command/overview': {
+        get: {
+          summary: 'Return real aggregated national command oversight summary (Command Portal assigned users only)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/admin/portal-assignments': {
+        get: {
+          summary: 'List explicit user portal & module assignments and portal access denial audit logs (Platform Admin)',
+          security: [{ bearerAuth: [] }],
+        },
+        post: {
+          summary: 'Create or update a standard, temporary TTL, or emergency portal/module assignment (Platform Admin + MFA)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/admin/portal-assignments/{id}/revoke': {
+        post: {
+          summary: 'Immediately revoke an active portal assignment with audit trail and optional session termination',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/admin/portal-assignments/{id}/renew': {
+        post: {
+          summary: 'Renew a temporary or emergency portal assignment TTL with MFA step-up and SoD checks',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/overview': {
+        get: {
+          summary: 'Load ISO/IEC 27001:2022, SOC 2 Type II, or VAPT control ledger, observation windows, evidence, and export history (tenant-scoped; read-only assessor compatible)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/windows': {
+        post: {
+          summary: 'Open an ISO 27001, SOC 2 Type II observation window, or VAPT assessment period (read-only assessors blocked 403)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/controls/{controlCode}': {
+        post: {
+          summary: 'Update control ownership, readiness status, or exception/remediation notes',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/evidence/upload': {
+        post: {
+          summary: 'Upload an original evidence artifact into WORM storage with server-computed SHA-256 hash',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/evidence/collect': {
+        post: {
+          summary: 'Collect timestamped continuous evidence snapshots from live platform stores into WORM storage',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/evidence/{evidenceId}/review': {
+        post: {
+          summary: 'Independent peer review approval or rejection of evidence (four-eyes SoD enforced)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/evidence/{evidenceId}/download': {
+        get: {
+          summary: 'Download verified original evidence artifact with SHA-256 integrity check and audit log',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/vapt-findings': {
+        post: {
+          summary: 'Record an external VAPT finding for remediation and independent retest tracking',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/vapt-findings/{findingId}': {
+        patch: {
+          summary: 'Update VAPT finding status/remediation (VERIFIED_CLOSED requires linked remediation evidence)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/assessor-grants': {
+        post: {
+          summary: 'Create a time-limited, strictly read-only external assessor grant (Platform/Org Admin + MFA)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/assessor-grants/{grantId}/revoke': {
+        post: {
+          summary: 'Immediately revoke an external assessor grant with audit log (Platform/Org Admin + MFA)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/exports': {
+        post: {
+          summary: 'Generate signed multi-format evidence pack (PDF, ZIP, JSON, CSV, original files + HMAC manifest)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/assurance/exports/{exportId}/download': {
+        get: {
+          summary: 'Download an archived signed export pack from WORM storage (audit logged)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/benchmarks/tenant/overview': {
+        get: {
+          summary: 'Preview local tenant scalar risk vector, agency consent, DP budget, and anonymized peer percentiles when cohort >= k',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/benchmarks/tenant/consent': {
+        post: {
+          summary: 'Opt in or revoke agency federated risk benchmarking participation (MFA step-up required)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/benchmarks/tenant/submit': {
+        post: {
+          summary: 'Submit strictly validated tenant-local scalar readiness ratios (0..100) after opt-in consent',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/benchmarks/national/aggregate': {
+        get: {
+          summary: 'National Command non-punitive aggregate risk percentiles gated by k-anonymity floor, anti-differencing guard, and DP budget ledger',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/benchmarks/audit': {
+        get: {
+          summary: 'Read hash-chained WORM federated benchmark privacy audit log (Command Portal)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/transpiler/targets': {
+        get: {
+          summary: 'List supported P1/P2 pySigma SIEM backends, field-mapping pipelines, and live Python runtime probe',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/transpiler/artifacts': {
+        get: {
+          summary: 'List tenant transpiled SIEM query artifacts with parent Sigma digest/version drift detection',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/transpiler/soc-coverage': {
+        get: {
+          summary: 'Read-only SOC hybrid SIEM coverage matrix showing deployed targets, semantic gaps, and version drift',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/transpiler/transpile': {
+        post: {
+          summary: 'Run sandboxed pySigma transpilation against selected P1/P2 SIEM targets (no auto-deployment)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/transpiler/artifacts/{artifactId}/submit': {
+        post: {
+          summary: 'Submit validated transpiled artifact for four-eyes peer approval after verifying linked test run',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/transpiler/artifacts/{artifactId}/review': {
+        post: {
+          summary: 'Peer-review transpiled SIEM artifact enforcing four-eyes separation of duties (reviewer != author)',
+          security: [{ bearerAuth: [] }],
+        },
+      },
+      '/transpiler/artifacts/{artifactId}/deploy': {
+        post: {
+          summary: 'Authorized MFA-gated deployment of peer-approved, non-drifted multi-SIEM detection artifact',
+          security: [{ bearerAuth: [] }],
+        },
+      },
     },
   });
 });
 
 // ==========================================
-// 2. VERIFIED SESSION & IDENTITY (/me, /session)
+// 2. VERIFIED SESSION & IDENTITY (/me, /session, /navigation)
 // ==========================================
+const PORTAL_PUBLIC_META: Record<PortalId, { titleEn: string; titleBn: string; route: string }> = {
+  soc: {
+    titleEn: 'SOC Analyst Console',
+    titleBn: 'এসওসি অ্যানালিস্ট কনসোল',
+    route: '/console/soc_siem',
+  },
+  forensics: {
+    titleEn: 'AI Forensic Studio',
+    titleBn: 'এআই ফরেনসিক স্টুডিও',
+    route: '/console/forensic_custody',
+  },
+  rules: {
+    titleEn: 'AI Rule Builder & Detection',
+    titleBn: 'এআই রুল বিল্ডার ও ডিটেকশন',
+    route: '/console/detection_workbench',
+  },
+  executive: {
+    titleEn: 'Executive CISO & Governance',
+    titleBn: 'এক্সিকিউটিভ সিআইএসও ও গভর্নেন্স',
+    route: '/console/ciso_hub',
+  },
+  command: {
+    titleEn: 'Command Portal',
+    titleBn: 'কমান্ড পোর্টাল',
+    route: '/command',
+  },
+};
+
 function handleSessionIdentity(req: AuthenticatedRequest, res: Response): void {
   const identity = req.authIdentity!;
+  const requestedTenant =
+    typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
+      ? req.query.tenantId.trim()
+      : undefined;
+  const navigation = portalAuthorizationService.buildNavigationPayload(identity, requestedTenant);
+  const assignedPortalMetadata = navigation.assignedPortals.map((pid) => ({
+    id: pid,
+    ...PORTAL_PUBLIC_META[pid],
+  }));
+
+  res.setHeader('Cache-Control', 'no-store');
   res.json({
     provenance: 'REAL',
     phase: 'PHASE_8_SECTOR_MODULES_ACTIVE',
     trustZone: 'Z2-SOC-Operations',
     correlationId: req.correlationId,
+    navigation: {
+      ...navigation,
+      portalLabels: assignedPortalMetadata,
+    },
     identity: {
       uid: identity.uid,
       email: identity.email,
@@ -1252,17 +1510,143 @@ function handleSessionIdentity(req: AuthenticatedRequest, res: Response): void {
       mfaMethod: identity.mfaMethod,
       issuedAtIso: new Date(identity.issuedAt * 1000).toISOString(),
       expiresAtIso: new Date(identity.expiresAt * 1000).toISOString(),
+      assignedPortals: navigation.assignedPortals,
+      defaultPortal: navigation.defaultPortal,
+      authorizedModules: navigation.authorizedModules,
+      moduleGrants: navigation.moduleGrants,
+      assignments: navigation.assignments,
+      assignmentSource: navigation.assignmentSource,
     },
   });
 }
 
 v1Router.get('/me', requireVerifiedAuth, handleSessionIdentity);
 v1Router.get('/session', requireVerifiedAuth, handleSessionIdentity);
+v1Router.get('/navigation', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const identity = req.authIdentity!;
+  const requestedTenant =
+    typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
+      ? req.query.tenantId.trim()
+      : undefined;
+  const navigation = portalAuthorizationService.buildNavigationPayload(identity, requestedTenant);
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    provenance: 'REAL',
+    correlationId: req.correlationId,
+    ...navigation,
+    portalLabels: navigation.assignedPortals.map((pid) => ({
+      id: pid,
+      ...PORTAL_PUBLIC_META[pid],
+    })),
+  });
+});
+
+// ==========================================
+// 2B. COMMAND PORTAL AGGREGATED OVERSIGHT OVERVIEW (ASSIGNED COMMAND ONLY)
+// ==========================================
+v1Router.get(
+  '/command/overview',
+  requireVerifiedAuth,
+  requirePortalAccess('command'),
+  async (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const identity = req.authIdentity!;
+    const requestedTenant =
+      typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
+        ? req.query.tenantId.trim()
+        : Object.keys(identity.tenantRoles)[0] ||
+          (identity.isPlatformAdmin ? 'tenant-bd-sovereign-pilot' : '');
+
+    if (!requestedTenant) {
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'tenant-membership-required',
+        title: 'Forbidden',
+        detail: 'Caller has no verified tenant scope for Command Portal overview.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
+    if (requestedTenant !== '*' && !authorizeTenantAccess(req, res, requestedTenant)) {
+      return;
+    }
+
+    const effectiveTenant = requestedTenant === '*' ? 'tenant-bd-sovereign-pilot' : requestedTenant;
+    const [rateLimiterHealth] = await Promise.all([distributedRateLimiter.getHealthStatus()]);
+    const killSwitch = aiKillSwitchService.getPublicSnapshot();
+    const backups = operationsVault.listBackups(effectiveTenant);
+    const bulletins = operationsVault.listBulletins(effectiveTenant);
+    const proposals = identity.isPlatformAdmin
+      ? criticalActionAuthService.listProposals(requestedTenant === '*' ? undefined : effectiveTenant)
+      : criticalActionAuthService.listProposals(effectiveTenant);
+    const pendingProposals = proposals.filter((p) => p.status === 'PENDING_APPROVAL');
+    const policies = governancePolicyService.listPolicies();
+    const risks = governancePolicyService.listRisks(requestedTenant === '*' ? '*' : effectiveTenant);
+    const activeAlerts = socStoreService.listAlerts({ tenantId: effectiveTenant });
+    const activeIncidents = socStoreService.listIncidents(effectiveTenant);
+    const forensicCases = forensicStoreService.listCases(effectiveTenant);
+    const detectionRules = detectionStoreService.listRules(effectiveTenant);
+    const complianceProfiles = governanceStoreService.listComplianceProfiles(effectiveTenant);
+    const pqcAssets = governanceStoreService.listPqcAssets(effectiveTenant);
+    const recentPortalDenials = identityGovernance
+      .getGovernanceSnapshot()
+      .recentAuditEvents.filter((e) => e.eventType === 'PORTAL_ACCESS_DENIED')
+      .slice(0, 10);
+
+    res.status(200).json({
+      provenance: 'REAL',
+      trustZone: 'Z4-Privileged-Management',
+      correlationId,
+      tenantId: requestedTenant,
+      domains: COMMAND_DOMAIN_SPECS,
+      metrics: {
+        openAlerts: activeAlerts.filter((a) => a.status === 'OPEN' || a.status === 'TRIAGED').length,
+        activeIncidents: activeIncidents.filter((i) => i.status !== 'CLOSED').length,
+        openForensicCases: forensicCases.filter((c) => c.status !== 'SEALED').length,
+        deployedDetections: detectionRules.filter((r) => r.status === 'DEPLOYED').length,
+        pendingApprovals: pendingProposals.length,
+        activePolicies: policies.policies.filter((p) => p.status === 'ACTIVE').length,
+        openHighRisks: risks.filter((r) => r.status !== 'CLOSED' && r.residualScore >= 15).length,
+        verifiedComplianceProfiles: complianceProfiles.filter((p) => p.status === 'VERIFIED').length,
+        pqcAssetsTracked: pqcAssets.length,
+        backupsVerified: backups.filter(
+          (b) => b.status === 'CHECKSUM_VERIFIED' || b.status === 'RESTORE_TESTED',
+        ).length,
+        totalBackups: backups.length,
+        bulletinsCount: bulletins.length,
+        recentPortalDenials: recentPortalDenials.length,
+      },
+      killSwitchSummary: {
+        globalDisabled: killSwitch.global.disabled,
+        externalEgressDisabled: killSwitch.externalEgress.disabled,
+        configVersion: killSwitch.configVersion,
+      },
+      rateLimiterReady: rateLimiterHealth.distributedReady,
+      telemetryStatus:
+        activeAlerts.length === 0 && activeIncidents.length === 0
+          ? 'CONNECTED_EMPTY_TENANT'
+          : 'ACTIVE',
+      fetchedAtIso: new Date().toISOString(),
+    });
+  },
+);
 
 // ==========================================
 // 3. HONEST PHASE 1–8 PLATFORM READINESS
 // ==========================================
-v1Router.get('/platform/readiness', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.get(
+  '/platform/readiness',
+  requireVerifiedAuth,
+  requireAnyPortalAccess([
+    { portalId: 'soc' },
+    { portalId: 'forensics' },
+    { portalId: 'rules' },
+    { portalId: 'executive' },
+    { portalId: 'command' },
+  ]),
+  async (req: AuthenticatedRequest, res: Response) => {
   const aiCfg = getSovereignAiRuntimeConfig();
   const rateLimiterHealth = await distributedRateLimiter.getHealthStatus();
   res.json({
@@ -1307,7 +1691,17 @@ v1Router.get('/platform/readiness', requireVerifiedAuth, async (req: Authenticat
 // ==========================================
 // 4. AUDIT HASH COMPUTATION & CHAIN VERIFIER
 // ==========================================
-v1Router.post('/audit/hash-entry', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/audit/hash-entry',
+  requireVerifiedAuth,
+  requireAnyPortalAccess([
+    { portalId: 'forensics', moduleId: 'audit' },
+    { portalId: 'soc' },
+    { portalId: 'rules' },
+    { portalId: 'executive' },
+    { portalId: 'command' },
+  ]),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = hashEntryRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -1541,7 +1935,15 @@ function runStrictAuditChainVerification(tenantId: string, events: AuditVerifyEv
   };
 }
 
-v1Router.post('/audit/verify-jobs', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/audit/verify-jobs',
+  requireVerifiedAuth,
+  requireAnyPortalAccess([
+    { portalId: 'forensics', moduleId: 'audit' },
+    { portalId: 'executive', moduleId: 'compliance' },
+    { portalId: 'command' },
+  ]),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = verifyAuditJobSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -1579,7 +1981,14 @@ v1Router.post('/audit/verify-jobs', requireVerifiedAuth, (req: AuthenticatedRequ
   });
 });
 
-v1Router.post('/audit/reconcile-chain', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post(
+  '/audit/reconcile-chain',
+  requireVerifiedAuth,
+  requireAnyPortalAccess([
+    { portalId: 'forensics', moduleId: 'audit' },
+    { portalId: 'command' },
+  ]),
+  (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = verifyAuditJobSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -1639,6 +2048,12 @@ v1Router.post(
   '/ai/analysis-requests',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requireAnyPortalAccess([
+    { portalId: 'soc' },
+    { portalId: 'forensics' },
+    { portalId: 'rules' },
+    { portalId: 'command' },
+  ]),
   async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const uid = req.authIdentity!.uid;
@@ -1757,7 +2172,15 @@ v1Router.post(
 // ==========================================
 // 6. PHASE 2: NATIONAL ASSET REGISTRY & AUTHORIZATION GATE
 // ==========================================
-v1Router.get('/registry/taxonomy', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get(
+  '/registry/taxonomy',
+  requireVerifiedAuth,
+  requireAnyPortalAccess([
+    { portalId: 'executive' },
+    { portalId: 'soc' },
+    { portalId: 'command' },
+  ]),
+  (req: AuthenticatedRequest, res: Response) => {
   res.status(200).json({
     provenance: 'REAL',
     phase: 'PHASE_2_REGISTRY_ACTIVE',
@@ -1775,6 +2198,11 @@ v1Router.post(
   '/registry/stage-import',
   requireVerifiedAuth,
   requireAnyRole(SOC_APPROVER_ROLES),
+  requireAnyPortalAccess([
+    { portalId: 'soc', moduleId: 'asset_registry' },
+    { portalId: 'executive', moduleId: 'foundation' },
+    { portalId: 'command' },
+  ]),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = stageImportRequestSchema.safeParse(req.body);
@@ -1817,6 +2245,12 @@ v1Router.post(
   '/authorizations/evaluate',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requireAnyPortalAccess([
+    { portalId: 'soc' },
+    { portalId: 'executive' },
+    { portalId: 'forensics' },
+    { portalId: 'command' },
+  ]),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = authorizationEvaluateRequestSchema.safeParse(req.body);
@@ -1868,7 +2302,7 @@ function handleSocDomainError(res: Response, req: AuthenticatedRequest, err: unk
   });
 }
 
-v1Router.get('/siem/pipeline-spec', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/siem/pipeline-spec', requireVerifiedAuth, requirePortalAccess('soc'), (req: AuthenticatedRequest, res: Response) => {
   res.status(200).json({
     provenance: 'REAL',
     phase: 'PHASE_3_SIEM_ACTIVE',
@@ -1881,7 +2315,7 @@ v1Router.get('/siem/pipeline-spec', requireVerifiedAuth, (req: AuthenticatedRequ
   });
 });
 
-v1Router.get('/siem/connectors', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/siem/connectors', requireVerifiedAuth, requirePortalAccess('soc'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -1902,7 +2336,7 @@ v1Router.get('/siem/connectors', requireVerifiedAuth, (req: AuthenticatedRequest
   }
 });
 
-v1Router.post('/siem/connectors', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/siem/connectors', requireVerifiedAuth, requirePortalAccess('soc'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = registerConnectorRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -1954,7 +2388,7 @@ v1Router.post('/siem/connectors', requireVerifiedAuth, async (req: Authenticated
   }
 });
 
-v1Router.patch('/siem/connectors/:connectorId/status', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.patch('/siem/connectors/:connectorId/status', requireVerifiedAuth, requirePortalAccess('soc'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = updateConnectorStatusRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -1999,7 +2433,7 @@ v1Router.patch('/siem/connectors/:connectorId/status', requireVerifiedAuth, asyn
   }
 });
 
-v1Router.get('/siem/events', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/siem/events', requireVerifiedAuth, requirePortalAccess('soc'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -2028,7 +2462,7 @@ v1Router.get('/siem/events', requireVerifiedAuth, (req: AuthenticatedRequest, re
   }
 });
 
-v1Router.post('/siem/ingest', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/siem/ingest', requireVerifiedAuth, requirePortalAccess('soc'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const uid = req.authIdentity!.uid;
 
@@ -2099,7 +2533,7 @@ v1Router.post('/siem/ingest', requireVerifiedAuth, async (req: AuthenticatedRequ
   }
 });
 
-v1Router.get('/siem/alerts', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/siem/alerts', requireVerifiedAuth, requirePortalAccess('soc'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -2124,7 +2558,7 @@ v1Router.get('/siem/alerts', requireVerifiedAuth, (req: AuthenticatedRequest, re
   }
 });
 
-v1Router.post('/siem/correlate', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/siem/correlate', requireVerifiedAuth, requirePortalAccess('soc'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = correlateAlertsRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2172,7 +2606,7 @@ v1Router.post('/siem/correlate', requireVerifiedAuth, (req: AuthenticatedRequest
   }
 });
 
-v1Router.post('/siem/alerts/:alertId/triage', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/siem/alerts/:alertId/triage', requireVerifiedAuth, requirePortalAccess('soc'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = triageAlertRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2220,7 +2654,7 @@ v1Router.post('/siem/alerts/:alertId/triage', requireVerifiedAuth, async (req: A
   }
 });
 
-v1Router.post('/siem/alerts/:alertId/promote', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/siem/alerts/:alertId/promote', requireVerifiedAuth, requirePortalAccess('soc'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = promoteAlertRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2267,7 +2701,7 @@ v1Router.post('/siem/alerts/:alertId/promote', requireVerifiedAuth, async (req: 
   }
 });
 
-v1Router.get('/siem/incidents', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/siem/incidents', requireVerifiedAuth, requirePortalAccess('soc'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -2288,7 +2722,7 @@ v1Router.get('/siem/incidents', requireVerifiedAuth, (req: AuthenticatedRequest,
   }
 });
 
-v1Router.post('/siem/incidents', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/siem/incidents', requireVerifiedAuth, requirePortalAccess('soc'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = createIncidentRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2340,7 +2774,7 @@ v1Router.post('/siem/incidents', requireVerifiedAuth, async (req: AuthenticatedR
   }
 });
 
-v1Router.post('/siem/incidents/:incidentId/transition', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/siem/incidents/:incidentId/transition', requireVerifiedAuth, requirePortalAccess('soc'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = transitionIncidentRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2390,7 +2824,7 @@ v1Router.post('/siem/incidents/:incidentId/transition', requireVerifiedAuth, asy
   }
 });
 
-v1Router.get('/siem/mitre-coverage', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/siem/mitre-coverage', requireVerifiedAuth, requirePortalAccess('soc'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -2410,7 +2844,7 @@ v1Router.get('/siem/mitre-coverage', requireVerifiedAuth, (req: AuthenticatedReq
   }
 });
 
-v1Router.get('/siem/audit-logs', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/siem/audit-logs', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'soc' }, { portalId: 'command' }, { portalId: 'executive' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -2468,7 +2902,7 @@ function handleDetectionDomainError(res: Response, req: AuthenticatedRequest, er
   });
 }
 
-v1Router.get('/detections/rules', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/detections/rules', requireVerifiedAuth, requirePortalAccess('rules'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -2484,7 +2918,7 @@ v1Router.get('/detections/rules', requireVerifiedAuth, (req: AuthenticatedReques
   }
 });
 
-v1Router.post('/detections/rules', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/detections/rules', requireVerifiedAuth, requirePortalAccess('rules'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = createDetectionRuleRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2523,7 +2957,7 @@ v1Router.post('/detections/rules', requireVerifiedAuth, (req: AuthenticatedReque
   }
 });
 
-v1Router.post('/detections/rules/:ruleId/validate', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/detections/rules/:ruleId/validate', requireVerifiedAuth, requirePortalAccess('rules'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = validateRuleDraftRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2563,7 +2997,7 @@ v1Router.post('/detections/rules/:ruleId/validate', requireVerifiedAuth, (req: A
   }
 });
 
-v1Router.post('/detections/rules/:ruleId/test-run', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/detections/rules/:ruleId/test-run', requireVerifiedAuth, requirePortalAccess('rules'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = runRuleTestsAndPersistRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2604,7 +3038,7 @@ v1Router.post('/detections/rules/:ruleId/test-run', requireVerifiedAuth, async (
   }
 });
 
-v1Router.post('/detections/rules/:ruleId/submit-approval', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/detections/rules/:ruleId/submit-approval', requireVerifiedAuth, requirePortalAccess('rules'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = ruleTenantActionRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2643,7 +3077,7 @@ v1Router.post('/detections/rules/:ruleId/submit-approval', requireVerifiedAuth, 
   }
 });
 
-v1Router.post('/detections/rules/:ruleId/approve', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/detections/rules/:ruleId/approve', requireVerifiedAuth, requirePortalAccess('rules'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = ruleTenantActionRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2684,7 +3118,7 @@ v1Router.post('/detections/rules/:ruleId/approve', requireVerifiedAuth, (req: Au
   }
 });
 
-v1Router.post('/detections/rules/:ruleId/deploy', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/detections/rules/:ruleId/deploy', requireVerifiedAuth, requirePortalAccess('rules'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = ruleTenantActionRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2725,7 +3159,7 @@ v1Router.post('/detections/rules/:ruleId/deploy', requireVerifiedAuth, async (re
   }
 });
 
-v1Router.post('/detections/rules/:ruleId/rollback', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/detections/rules/:ruleId/rollback', requireVerifiedAuth, requirePortalAccess('rules'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = rollbackRuleRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2766,7 +3200,7 @@ v1Router.post('/detections/rules/:ruleId/rollback', requireVerifiedAuth, (req: A
   }
 });
 
-v1Router.post('/detections/rules/:ruleId/versions', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/detections/rules/:ruleId/versions', requireVerifiedAuth, requirePortalAccess('rules'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = bumpRuleVersionRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -2805,7 +3239,7 @@ v1Router.post('/detections/rules/:ruleId/versions', requireVerifiedAuth, (req: A
   }
 });
 
-v1Router.get('/detections/test-runs', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/detections/test-runs', requireVerifiedAuth, requirePortalAccess('rules'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -2826,6 +3260,7 @@ v1Router.post(
   '/detections/validate',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('rules'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = validateRuleRequestSchema.safeParse(req.body);
@@ -2850,6 +3285,7 @@ v1Router.post(
   '/detections/test-run',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('rules'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = testRuleRequestSchema.safeParse(req.body);
@@ -2886,6 +3322,7 @@ v1Router.post(
   '/detections/ai-draft',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('rules'),
   async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const uid = req.authIdentity!.uid;
@@ -2972,6 +3409,7 @@ v1Router.post(
   requireVerifiedAuth,
   requireAnyRole(SOC_APPROVER_ROLES),
   requirePrivilegedMfa,
+  requirePortalAccess('rules'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = signReleaseRequestSchema.safeParse(req.body);
@@ -3043,7 +3481,7 @@ function handleForensicDomainError(res: Response, req: AuthenticatedRequest, err
   });
 }
 
-v1Router.get('/forensics/cases', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/forensics/cases', requireVerifiedAuth, requirePortalAccess('forensics'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -3059,7 +3497,7 @@ v1Router.get('/forensics/cases', requireVerifiedAuth, (req: AuthenticatedRequest
   }
 });
 
-v1Router.post('/forensics/cases', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/forensics/cases', requireVerifiedAuth, requirePortalAccess('forensics'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = createForensicCaseRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3098,7 +3536,7 @@ v1Router.post('/forensics/cases', requireVerifiedAuth, async (req: Authenticated
   }
 });
 
-v1Router.get('/forensics/cases/:caseId/evidence', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/forensics/cases/:caseId/evidence', requireVerifiedAuth, requirePortalAccess('forensics'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -3114,7 +3552,7 @@ v1Router.get('/forensics/cases/:caseId/evidence', requireVerifiedAuth, (req: Aut
   }
 });
 
-v1Router.post('/forensics/cases/:caseId/evidence', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/forensics/cases/:caseId/evidence', requireVerifiedAuth, requirePortalAccess('forensics'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = acquireEvidenceArtifactRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3155,7 +3593,7 @@ v1Router.post('/forensics/cases/:caseId/evidence', requireVerifiedAuth, async (r
   }
 });
 
-v1Router.get('/forensics/cases/:caseId/custody', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/forensics/cases/:caseId/custody', requireVerifiedAuth, requirePortalAccess('forensics'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -3171,7 +3609,7 @@ v1Router.get('/forensics/cases/:caseId/custody', requireVerifiedAuth, (req: Auth
   }
 });
 
-v1Router.post('/forensics/cases/:caseId/custody', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/forensics/cases/:caseId/custody', requireVerifiedAuth, requirePortalAccess('forensics'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = appendCustodyEventRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3212,7 +3650,7 @@ v1Router.post('/forensics/cases/:caseId/custody', requireVerifiedAuth, async (re
   }
 });
 
-v1Router.post('/forensics/cases/:caseId/verify-custody', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/forensics/cases/:caseId/verify-custody', requireVerifiedAuth, requirePortalAccess('forensics'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.body?.tenantId === 'string' && req.body.tenantId.trim()
@@ -3230,7 +3668,7 @@ v1Router.post('/forensics/cases/:caseId/verify-custody', requireVerifiedAuth, (r
   }
 });
 
-v1Router.get('/forensics/cases/:caseId/timeline', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/forensics/cases/:caseId/timeline', requireVerifiedAuth, requirePortalAccess('forensics'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -3246,7 +3684,7 @@ v1Router.get('/forensics/cases/:caseId/timeline', requireVerifiedAuth, (req: Aut
   }
 });
 
-v1Router.post('/forensics/cases/:caseId/timeline', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/forensics/cases/:caseId/timeline', requireVerifiedAuth, requirePortalAccess('forensics'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = createTimelineEntryRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3286,7 +3724,7 @@ v1Router.post('/forensics/cases/:caseId/timeline', requireVerifiedAuth, async (r
   }
 });
 
-v1Router.get('/forensics/cases/:caseId/syntheses', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/forensics/cases/:caseId/syntheses', requireVerifiedAuth, requirePortalAccess('forensics'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -3302,7 +3740,7 @@ v1Router.get('/forensics/cases/:caseId/syntheses', requireVerifiedAuth, (req: Au
   }
 });
 
-v1Router.post('/forensics/syntheses/:synthesisId/review', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/forensics/syntheses/:synthesisId/review', requireVerifiedAuth, requirePortalAccess('forensics'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = reviewSynthesisRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3345,7 +3783,7 @@ v1Router.post('/forensics/syntheses/:synthesisId/review', requireVerifiedAuth, a
   }
 });
 
-v1Router.post('/forensics/cases/:caseId/submit-signoff', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/forensics/cases/:caseId/submit-signoff', requireVerifiedAuth, requirePortalAccess('forensics'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = submitCaseSignOffRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3385,7 +3823,7 @@ v1Router.post('/forensics/cases/:caseId/submit-signoff', requireVerifiedAuth, as
   }
 });
 
-v1Router.post('/forensics/cases/:caseId/signoff', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/forensics/cases/:caseId/signoff', requireVerifiedAuth, requirePortalAccess('forensics'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = signOffCaseRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -3428,7 +3866,7 @@ v1Router.post('/forensics/cases/:caseId/signoff', requireVerifiedAuth, async (re
   }
 });
 
-v1Router.post('/forensics/cases/:caseId/seal-export', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/forensics/cases/:caseId/seal-export', requireVerifiedAuth, requirePortalAccess('forensics'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.body?.tenantId === 'string' && req.body.tenantId.trim()
@@ -3464,7 +3902,7 @@ v1Router.post('/forensics/cases/:caseId/seal-export', requireVerifiedAuth, async
   }
 });
 
-v1Router.get('/forensics/cases/:caseId/dossiers', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/forensics/cases/:caseId/dossiers', requireVerifiedAuth, requirePortalAccess('forensics'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -3480,7 +3918,7 @@ v1Router.get('/forensics/cases/:caseId/dossiers', requireVerifiedAuth, (req: Aut
   }
 });
 
-v1Router.get('/forensics/dossiers/:dossierId/verify', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/forensics/dossiers/:dossierId/verify', requireVerifiedAuth, requirePortalAccess('forensics'), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -3503,6 +3941,7 @@ v1Router.post(
   '/forensics/seal-manifest',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('forensics'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = sealEvidenceRequestSchema.safeParse(req.body);
@@ -3527,6 +3966,7 @@ v1Router.post(
   '/forensics/custody-hash',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('forensics'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = custodyHashRequestSchema.safeParse(req.body);
@@ -3551,6 +3991,7 @@ v1Router.post(
   '/forensics/verify-custody',
   requireVerifiedAuth,
   requireAnyRole(AUDIT_ROLES),
+  requirePortalAccess('forensics'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = verifyCustodyChainRequestSchema.safeParse(req.body);
@@ -3575,6 +4016,7 @@ v1Router.post(
   '/forensics/ai-synthesize',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('forensics'),
   async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const uid = req.authIdentity!.uid;
@@ -3668,6 +4110,7 @@ v1Router.post(
   '/forensics/export-package',
   requireVerifiedAuth,
   requireAnyRole(SOC_APPROVER_ROLES),
+  requirePortalAccess('forensics'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = buildExportPackageRequestSchema.safeParse(req.body);
@@ -3712,6 +4155,7 @@ v1Router.post(
   '/intel/parse-stix',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('soc'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = parseStixBundleRequestSchema.safeParse(req.body);
@@ -3748,6 +4192,7 @@ v1Router.post(
   '/intel/correlate',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('soc'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = correlateIocsRequestSchema.safeParse(req.body);
@@ -3772,6 +4217,7 @@ v1Router.post(
   '/intel/export-stix',
   requireVerifiedAuth,
   requireAnyRole(SOC_APPROVER_ROLES),
+  requirePortalAccess('soc'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = exportStixBundleRequestSchema.safeParse(req.body);
@@ -3808,6 +4254,7 @@ v1Router.post(
   '/vulnerabilities/score-risk',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('soc'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = scoreVulnerabilityRequestSchema.safeParse(req.body);
@@ -3847,6 +4294,7 @@ v1Router.post(
   '/soar/validate-playbook',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('soc'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = validatePlaybookRequestSchema.safeParse(req.body);
@@ -3883,6 +4331,7 @@ v1Router.post(
   '/soar/dry-run',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('soc'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = simulateDryRunRequestSchema.safeParse(req.body);
@@ -3920,6 +4369,7 @@ v1Router.post(
   requireVerifiedAuth,
   requireAnyRole(SOC_APPROVER_ROLES),
   requirePrivilegedMfa,
+  requirePortalAccess('soc'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = evaluateExecutionGateRequestSchema.safeParse(req.body);
@@ -3960,6 +4410,7 @@ v1Router.post(
   '/soar/rollback-plan',
   requireVerifiedAuth,
   requireAnyRole(SOC_APPROVER_ROLES),
+  requirePortalAccess('soc'),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = buildRollbackPlanRequestSchema.safeParse(req.body);
@@ -4021,7 +4472,7 @@ function handleGovernanceDomainError(res: Response, req: AuthenticatedRequest, e
   });
 }
 
-v1Router.get('/governance/executive-summary', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/governance/executive-summary', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -4037,7 +4488,7 @@ v1Router.get('/governance/executive-summary', requireVerifiedAuth, (req: Authent
   }
 });
 
-v1Router.get('/governance/attestations', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/governance/attestations', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -4053,7 +4504,7 @@ v1Router.get('/governance/attestations', requireVerifiedAuth, (req: Authenticate
   }
 });
 
-v1Router.post('/governance/attestations', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/governance/attestations', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = createGovernanceAttestationRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -4092,7 +4543,7 @@ v1Router.post('/governance/attestations', requireVerifiedAuth, async (req: Authe
   }
 });
 
-v1Router.get('/governance/attestations/:attestationId/verify', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/governance/attestations/:attestationId/verify', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -4111,7 +4562,7 @@ v1Router.get('/governance/attestations/:attestationId/verify', requireVerifiedAu
   }
 });
 
-v1Router.get('/sector/profiles', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/sector/profiles', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -4127,7 +4578,7 @@ v1Router.get('/sector/profiles', requireVerifiedAuth, (req: AuthenticatedRequest
   }
 });
 
-v1Router.post('/sector/profiles', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/sector/profiles', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = evaluateSectorComplianceRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -4166,7 +4617,7 @@ v1Router.post('/sector/profiles', requireVerifiedAuth, (req: AuthenticatedReques
   }
 });
 
-v1Router.post('/sector/profiles/:profileId/sign-off', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/sector/profiles/:profileId/sign-off', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = signOffSectorProfileRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -4206,7 +4657,7 @@ v1Router.post('/sector/profiles/:profileId/sign-off', requireVerifiedAuth, (req:
   }
 });
 
-v1Router.get('/sector/ot-observations', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/sector/ot-observations', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -4222,7 +4673,7 @@ v1Router.get('/sector/ot-observations', requireVerifiedAuth, (req: Authenticated
   }
 });
 
-v1Router.post('/sector/ot-observations', requireVerifiedAuth, async (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/sector/ot-observations', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = ingestOtPassiveTelemetryRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -4261,7 +4712,7 @@ v1Router.post('/sector/ot-observations', requireVerifiedAuth, async (req: Authen
   }
 });
 
-v1Router.get('/sector/pqc-assets', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/sector/pqc-assets', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -4277,7 +4728,7 @@ v1Router.get('/sector/pqc-assets', requireVerifiedAuth, (req: AuthenticatedReque
   }
 });
 
-v1Router.post('/sector/pqc-assets', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/sector/pqc-assets', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = assessPqcReadinessRequestSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -4320,6 +4771,7 @@ v1Router.post(
   '/sector/evaluate-compliance',
   requireVerifiedAuth,
   requireAnyRole(AUDIT_ROLES),
+  requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = evaluateSectorComplianceRequestSchema.safeParse(req.body);
@@ -4356,6 +4808,7 @@ v1Router.post(
   '/sector/ot-passive-evaluate',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }, { portalId: 'soc' }]),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = ingestOtPassiveTelemetryRequestSchema.safeParse(req.body);
@@ -4392,6 +4845,7 @@ v1Router.post(
   '/sector/assess-pqc',
   requireVerifiedAuth,
   requireAnyRole(AUDIT_ROLES),
+  requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]),
   (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = assessPqcReadinessRequestSchema.safeParse(req.body);
@@ -4419,6 +4873,7 @@ v1Router.post(
   '/live/inspect-surface',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requireAnyPortalAccess([{ portalId: 'soc' }, { portalId: 'command' }]),
   async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const uid = req.authIdentity!.uid;
@@ -4478,6 +4933,7 @@ v1Router.post(
   '/live/inspect-asn',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requireAnyPortalAccess([{ portalId: 'soc' }, { portalId: 'command' }]),
   async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = inspectAsnRequestSchema.safeParse(req.body);
@@ -4514,6 +4970,7 @@ v1Router.post(
   '/live/scan-sbom',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requireAnyPortalAccess([{ portalId: 'soc' }, { portalId: 'command' }]),
   async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = scanSbomRequestSchema.safeParse(req.body);
@@ -4550,6 +5007,7 @@ v1Router.post(
   '/live/check-hibp-pwned',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requireAnyPortalAccess([{ portalId: 'soc' }, { portalId: 'command' }]),
   async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = hibpCheckRequestSchema.safeParse(req.body);
@@ -4586,6 +5044,7 @@ v1Router.post(
   '/live/analyze-media',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requireAnyPortalAccess([{ portalId: 'forensics' }, { portalId: 'soc' }, { portalId: 'command' }]),
   async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const uid = req.authIdentity!.uid;
@@ -4659,6 +5118,7 @@ v1Router.post(
   '/live/compliance-attestation',
   requireVerifiedAuth,
   requireAnyRole(SOC_APPROVER_ROLES),
+  requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }, { portalId: 'soc' }]),
   async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const parsed = liveAttestationRequestSchema.safeParse(req.body);
@@ -4731,6 +5191,7 @@ v1Router.get(
   '/live/runtime-stack',
   requireVerifiedAuth,
   requireAnyRole(AUDIT_ROLES),
+  requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }, { portalId: 'soc' }]),
   async (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const stack = await inspectRuntimeArchitectureStack();
@@ -4836,6 +5297,7 @@ v1Router.post(
   requireVerifiedAuth,
   requirePlatformAdmin,
   requirePrivilegedMfa,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const requestId = safeIdSchema.safeParse(String(req.params.id || ''));
@@ -4890,7 +5352,7 @@ v1Router.post(
   },
 );
 
-v1Router.get('/admin/roles', requireVerifiedAuth, requirePlatformAdmin, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/admin/roles', requireVerifiedAuth, requirePlatformAdmin, requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]), (req: AuthenticatedRequest, res: Response) => {
   res.status(200).json({
     provenance: 'REAL',
     correlationId: req.correlationId,
@@ -4903,6 +5365,7 @@ v1Router.post(
   requireVerifiedAuth,
   requirePlatformAdmin,
   requirePrivilegedMfa,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const parsed = grantRoleSchema.safeParse(req.body);
@@ -4946,6 +5409,7 @@ v1Router.post(
   requireVerifiedAuth,
   requirePlatformAdmin,
   requirePrivilegedMfa,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const parsed = revokeRoleSchema.safeParse(req.body);
@@ -4986,6 +5450,7 @@ v1Router.post(
   requireVerifiedAuth,
   requirePlatformAdmin,
   requirePrivilegedMfa,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const parsed = issueBreakGlassSchema.safeParse(req.body);
@@ -5030,6 +5495,7 @@ v1Router.post(
   requireVerifiedAuth,
   requirePlatformAdmin,
   requirePrivilegedMfa,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const reason = typeof req.body?.reason === 'string' && req.body.reason.trim().length >= 4
@@ -5060,6 +5526,7 @@ v1Router.post(
   requireVerifiedAuth,
   requirePlatformAdmin,
   requirePrivilegedMfa,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const parsed = reviewBreakGlassSchema.safeParse(req.body);
@@ -5105,6 +5572,7 @@ v1Router.post(
   requireVerifiedAuth,
   requirePlatformAdmin,
   requirePrivilegedMfa,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
   async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const parsed = revokeSessionSchema.safeParse(req.body);
@@ -5145,10 +5613,261 @@ v1Router.post(
   },
 );
 
+const assignPortalAccessSchema = z.object({
+  targetUid: safeIdSchema,
+  tenantId: z.string().min(1).max(128).regex(/^(\*|[a-zA-Z0-9_\-]+)$/),
+  portalId: z.enum(ALL_PORTAL_IDS as [PortalId, ...PortalId[]]),
+  authorizedModules: z.array(z.string().min(2).max(64)).min(1).max(32),
+  scopeType: z.enum(['STANDARD', 'TEMPORARY', 'EMERGENCY']).default('STANDARD'),
+  reason: z.string().min(6).max(400),
+  incidentTicketRef: z.string().min(3).max(80).optional(),
+  ttlMinutes: z.number().int().min(15).max(43200).optional(),
+});
+
+const revokePortalAccessSchema = z.object({
+  reason: z.string().min(6).max(300),
+  revokeActiveSessions: z.boolean().optional(),
+});
+
+const renewPortalAccessSchema = z.object({
+  ttlMinutes: z.number().int().min(15).max(43200),
+  reason: z.string().min(6).max(300),
+});
+
+v1Router.get(
+  '/admin/portal-assignments',
+  requireVerifiedAuth,
+  requirePlatformAdmin,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const uid = typeof req.query.uid === 'string' && req.query.uid.trim() ? req.query.uid.trim() : undefined;
+    const tenantId =
+      typeof req.query.tenantId === 'string' && req.query.tenantId.trim() ? req.query.tenantId.trim() : undefined;
+    const rawPortal = typeof req.query.portalId === 'string' ? req.query.portalId.trim() : '';
+    const portalId = isValidPortalId(rawPortal) ? rawPortal : undefined;
+    const rawStatus = typeof req.query.status === 'string' ? req.query.status.trim().toUpperCase() : '';
+    const statusFilter =
+      rawStatus === 'ACTIVE' || rawStatus === 'EXPIRED' || rawStatus === 'REVOKED'
+        ? rawStatus
+        : undefined;
+    const rawScope = typeof req.query.scopeType === 'string' ? req.query.scopeType.trim().toUpperCase() : '';
+    const scopeFilter =
+      rawScope === 'STANDARD' || rawScope === 'TEMPORARY' || rawScope === 'EMERGENCY'
+        ? rawScope
+        : undefined;
+
+    const allScopedAssignments = identityGovernance.listPortalAssignments({ uid, tenantId, portalId });
+    const nowMs = Date.now();
+    const dayAheadMs = nowMs + 24 * 60 * 60 * 1000;
+    const snapshot = identityGovernance.getGovernanceSnapshot();
+    const portalAuditEvents = snapshot.recentAuditEvents.filter(
+      (entry) => entry.eventType.startsWith('PORTAL_') || entry.eventType === 'TENANT_ACCESS_DENIED',
+    );
+    const denialEvents = portalAuditEvents.filter(
+      (entry) => entry.eventType === 'PORTAL_ACCESS_DENIED' || entry.eventType === 'TENANT_ACCESS_DENIED',
+    ).length;
+
+    const summary = {
+      total: allScopedAssignments.length,
+      active: allScopedAssignments.filter((a) => a.status === 'ACTIVE').length,
+      expiringSoon24h: allScopedAssignments.filter((a) => {
+        if (a.status !== 'ACTIVE' || !a.expiresAtIso) return false;
+        const expMs = Date.parse(a.expiresAtIso);
+        return Number.isFinite(expMs) && expMs > nowMs && expMs <= dayAheadMs;
+      }).length,
+      expired: allScopedAssignments.filter((a) => a.status === 'EXPIRED').length,
+      revoked: allScopedAssignments.filter((a) => a.status === 'REVOKED').length,
+      emergency: allScopedAssignments.filter((a) => a.scopeType === 'EMERGENCY').length,
+      denialEvents,
+    };
+
+    const assignments = allScopedAssignments.filter((a) => {
+      if (statusFilter && a.status !== statusFilter) return false;
+      if (scopeFilter && a.scopeType !== scopeFilter) return false;
+      return true;
+    });
+
+    res.status(200).json({
+      provenance: 'REAL',
+      correlationId,
+      portalCatalog: PORTAL_OWNED_MODULES,
+      commandDomains: COMMAND_DOMAIN_SPECS,
+      summary,
+      assignments,
+      portalAuditEvents,
+    });
+  },
+);
+
+v1Router.post(
+  '/admin/portal-assignments',
+  requireVerifiedAuth,
+  requirePlatformAdmin,
+  requirePrivilegedMfa,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const parsed = assignPortalAccessSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Portal assignment payload failed schema validation.',
+        instance: req.originalUrl,
+        correlationId,
+        fieldErrors: formatZodErrors(parsed.error),
+      });
+      return;
+    }
+
+    try {
+      const assignment = identityGovernance.assignPortalAccess({
+        targetUid: parsed.data.targetUid,
+        tenantId: parsed.data.tenantId,
+        portalId: parsed.data.portalId,
+        authorizedModules: parsed.data.authorizedModules,
+        scopeType: parsed.data.scopeType as PortalAssignmentScopeType,
+        grantedByUid: req.authIdentity!.uid,
+        reason: parsed.data.reason,
+        incidentTicketRef: parsed.data.incidentTicketRef,
+        ttlMinutes: parsed.data.ttlMinutes,
+      });
+      res.status(201).json({ provenance: 'REAL', correlationId, assignment });
+    } catch (err) {
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'portal-assignment-rejected',
+        title: 'Portal Assignment Rejected',
+        detail: err instanceof Error ? err.message : 'Unable to assign portal access.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+v1Router.post(
+  '/admin/portal-assignments/:id/revoke',
+  requireVerifiedAuth,
+  requirePlatformAdmin,
+  requirePrivilegedMfa,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
+  async (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const parsed = revokePortalAccessSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Portal revocation reason (6+ chars) is required.',
+        instance: req.originalUrl,
+        correlationId,
+        fieldErrors: formatZodErrors(parsed.error),
+      });
+      return;
+    }
+
+    try {
+      const assignment = identityGovernance.revokePortalAccess({
+        assignmentId: String(req.params.id),
+        revokedByUid: req.authIdentity!.uid,
+        reason: parsed.data.reason,
+      });
+      let sessionRevocation = null;
+      if (parsed.data.revokeActiveSessions) {
+        sessionRevocation = await identityGovernance.revokeUserSessionsAsync({
+          targetUid: assignment.uid,
+          revokedByUid: req.authIdentity!.uid,
+          reason: `Portal '${assignment.portalId}' access revoked: ${parsed.data.reason}`,
+        });
+      }
+      res.status(200).json({ provenance: 'REAL', correlationId, assignment, sessionRevocation });
+    } catch (err) {
+      const isUnavailable =
+        typeof err === 'object' &&
+        err !== null &&
+        'code' in err &&
+        (err as { code?: string }).code === 'identity/revocation-store-unavailable';
+      const msg = err instanceof Error ? err.message : 'Unable to revoke portal assignment.';
+      const status = isUnavailable ? 503 : msg.includes('not found') ? 404 : 400;
+      sendProblem(res, {
+        status,
+        typeSlug: status === 404 ? 'portal-assignment-not-found' : 'portal-revocation-failed',
+        title: status === 404 ? 'Not Found' : 'Portal Revocation Failed',
+        detail: msg,
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
+v1Router.post(
+  '/admin/portal-assignments/:id/renew',
+  requireVerifiedAuth,
+  requirePlatformAdmin,
+  requirePrivilegedMfa,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const parsed = renewPortalAccessSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Portal renewal requires ttlMinutes (15..43200) and reason (6+ chars).',
+        instance: req.originalUrl,
+        correlationId,
+        fieldErrors: formatZodErrors(parsed.error),
+      });
+      return;
+    }
+
+    try {
+      const assignment = identityGovernance.renewPortalAccess({
+        assignmentId: String(req.params.id),
+        renewedByUid: req.authIdentity!.uid,
+        ttlMinutes: parsed.data.ttlMinutes,
+        reason: parsed.data.reason,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId, assignment });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to renew portal assignment.';
+      const status = msg.includes('not found')
+        ? 404
+        : msg.includes('Separation-of-duties')
+          ? 403
+          : 400;
+      sendProblem(res, {
+        status,
+        typeSlug:
+          status === 404
+            ? 'portal-assignment-not-found'
+            : status === 403
+              ? 'portal-renewal-forbidden'
+              : 'portal-renewal-failed',
+        title:
+          status === 404
+            ? 'Not Found'
+            : status === 403
+              ? 'Forbidden'
+              : 'Portal Renewal Failed',
+        detail: msg,
+        instance: req.originalUrl,
+        correlationId,
+      });
+    }
+  },
+);
+
 // ==========================================
 // 13C. AUTHORITATIVE OPERATIONS VAULT & BULLETINS (F-02, F-03, F-05, F-10)
 // ==========================================
-v1Router.get('/operations/backups', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/operations/backups', requireVerifiedAuth, requirePortalAccess('command'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -5177,6 +5896,7 @@ v1Router.post(
   '/operations/backups',
   requireVerifiedAuth,
   requirePrivilegedMfa,
+  requirePortalAccess('command'),
   async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const parsed = createBackupRequestSchema.safeParse(req.body);
@@ -5241,6 +5961,7 @@ v1Router.post(
   '/operations/backups/:id/drill',
   requireVerifiedAuth,
   requirePrivilegedMfa,
+  requirePortalAccess('command'),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const tenantId =
@@ -5282,7 +6003,7 @@ v1Router.post(
   },
 );
 
-v1Router.get('/operations/bulletins', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/operations/bulletins', requireVerifiedAuth, requirePortalAccess('command'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
@@ -5310,6 +6031,7 @@ v1Router.post(
   requireVerifiedAuth,
   requireAnyRole(SOC_APPROVER_ROLES),
   requirePrivilegedMfa,
+  requirePortalAccess('command'),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const parsed = createBulletinRequestSchema.safeParse(req.body);
@@ -5348,7 +6070,7 @@ v1Router.post(
   },
 );
 
-v1Router.post('/operations/bulletins/:id/ack', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/operations/bulletins/:id/ack', requireVerifiedAuth, requirePortalAccess('command'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const tenantId =
     typeof req.body?.tenantId === 'string' && req.body.tenantId.trim()
@@ -5438,6 +6160,13 @@ v1Router.get(
   '/docs/restricted',
   requireVerifiedAuth,
   requireAnyRole(AUDIT_ROLES),
+  requireAnyPortalAccess([
+    { portalId: 'soc' },
+    { portalId: 'forensics' },
+    { portalId: 'rules' },
+    { portalId: 'executive' },
+    { portalId: 'command' },
+  ]),
   (req: AuthenticatedRequest, res: Response) => {
   const identity = req.authIdentity!;
   const runbooks = getRestrictedRunbooksForRoles(identity.roles);
@@ -5464,6 +6193,13 @@ v1Router.get(
   '/docs/restricted-document',
   requireVerifiedAuth,
   requireAnyRole(AUDIT_ROLES),
+  requireAnyPortalAccess([
+    { portalId: 'soc' },
+    { portalId: 'forensics' },
+    { portalId: 'rules' },
+    { portalId: 'executive' },
+    { portalId: 'command' },
+  ]),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const docId = typeof req.query.docId === 'string' ? req.query.docId.trim() : '';
@@ -5510,6 +6246,7 @@ v1Router.post(
   '/cases/create',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('soc'),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
     const parsed = createCaseRequestSchema.safeParse(req.body);
@@ -5536,7 +6273,7 @@ v1Router.post(
   },
 );
 
-v1Router.get('/cases/list', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/cases/list', requireVerifiedAuth, requirePortalAccess('soc'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
   const tenantId = String(req.query.tenantId || '').trim();
   if (!authorizeTenantAccess(req, res, tenantId)) return;
@@ -5555,6 +6292,7 @@ v1Router.post(
   '/cases/transition',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('soc'),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
     const parsed = transitionCaseRequestSchema.safeParse(req.body);
@@ -5598,6 +6336,7 @@ v1Router.post(
   requireVerifiedAuth,
   requireAnyRole(SOC_APPROVER_ROLES),
   requirePrivilegedMfa,
+  requirePortalAccess('soc'),
   async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
     const parsed = sealCaseDossierRequestSchema.safeParse(req.body);
@@ -5643,6 +6382,7 @@ v1Router.post(
   '/asm/scan-surface',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requirePortalAccess('soc'),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
     const parsed = scanSurfaceRequestSchema.safeParse(req.body);
@@ -5681,7 +6421,7 @@ v1Router.post(
   },
 );
 
-v1Router.get('/asm/findings', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/asm/findings', requireVerifiedAuth, requirePortalAccess('soc'), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
   const tenantId = String(req.query.tenantId || '').trim();
   if (!authorizeTenantAccess(req, res, tenantId)) return;
@@ -5703,6 +6443,12 @@ v1Router.post(
   '/ai/governance/audit-inference',
   requireVerifiedAuth,
   requireAnyRole(SOC_ANALYST_ROLES),
+  requireAnyPortalAccess([
+    { portalId: 'soc' },
+    { portalId: 'forensics' },
+    { portalId: 'rules' },
+    { portalId: 'command' },
+  ]),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
     const parsed = auditAiInferenceRequestSchema.safeParse(req.body);
@@ -5741,7 +6487,7 @@ v1Router.post(
   },
 );
 
-v1Router.get('/ai/governance/list-logs', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/ai/governance/list-logs', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'soc' }, { portalId: 'forensics' }, { portalId: 'rules' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
   const tenantId = String(req.query.tenantId || '').trim();
   if (!authorizeTenantAccess(req, res, tenantId)) return;
@@ -5764,15 +6510,69 @@ const sseConnectionsByTenant = new Map<string, number>();
 const MAX_SSE_PER_USER = 4;
 const MAX_SSE_PER_TENANT = 20;
 
+const SSE_PORTAL_REQUIREMENTS = [
+  { portalId: 'soc' as const, moduleId: 'alerts' },
+  { portalId: 'soc' as const, moduleId: 'soc_siem' },
+  { portalId: 'command' as const },
+] as const;
+
 export function handleEventsStream(req: AuthenticatedRequest, res: Response): void {
   const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+  const identity = req.authIdentity;
+  if (!identity) {
+    sendProblem(res, {
+      status: 401,
+      typeSlug: 'unauthorized',
+      title: 'Unauthorized',
+      detail: 'Verified authentication context is missing.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
+
   const tenantId =
-    typeof req.query?.tenantId === 'string' && req.query.tenantId.trim()
-      ? req.query.tenantId.trim()
-      : 'tenant-bd-sovereign-pilot';
+    (typeof req.query?.tenantId === 'string' && req.query.tenantId.trim()) ||
+    Object.keys(identity.tenantRoles)[0] ||
+    (identity.isPlatformAdmin ? 'tenant-bd-sovereign-pilot' : '');
+
+  if (!tenantId) {
+    sendProblem(res, {
+      status: 403,
+      typeSlug: 'tenant-membership-required',
+      title: 'Forbidden',
+      detail: 'Caller has no verified tenant scope for real-time telemetry streams.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
   if (!authorizeTenantAccess(req, res, tenantId)) return;
 
-  const identity = req.authIdentity!;
+  if (
+    !portalAuthorizationService.isAnyPortalRequirementSatisfied(
+      identity,
+      SSE_PORTAL_REQUIREMENTS,
+      tenantId,
+    )
+  ) {
+    identityGovernance.recordSecurityDeny({
+      eventType: 'PORTAL_ACCESS_DENIED',
+      actorUid: identity.uid,
+      tenantId,
+      portalId: 'soc:alerts|soc:soc_siem|command',
+      detail: 'SSE telemetry stream denied: operator lacks assigned SOC (alerts/soc_siem) or Command portal access.',
+    });
+    sendProblem(res, {
+      status: 403,
+      typeSlug: 'forbidden-portal-not-assigned',
+      title: 'Forbidden',
+      detail: 'Assigned SOC Analyst Console (alerts/soc_siem) or Command Portal access is required for real-time telemetry streams.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
   const once = String(req.query?.once || '').trim().toLowerCase() === 'true';
 
   if (!once) {
@@ -5838,9 +6638,19 @@ export function handleEventsStream(req: AuthenticatedRequest, res: Response): vo
           identity.uid,
           identity.issuedAt,
         );
-        if (expired || revoked) {
+        const portalStillAuthorized = portalAuthorizationService.isAnyPortalRequirementSatisfied(
+          identity,
+          SSE_PORTAL_REQUIREMENTS,
+          tenantId,
+        );
+        if (expired || revoked || !portalStillAuthorized) {
+          const termReason = revoked
+            ? 'session_revoked'
+            : expired
+              ? 'token_expired'
+              : 'portal_assignment_revoked_or_expired';
           res.write(
-            `event: session_terminated\ndata: ${JSON.stringify({ reason: revoked ? 'session_revoked' : 'token_expired', timestamp: new Date().toISOString() })}\n\n`,
+            `event: ${portalStillAuthorized ? 'session_terminated' : 'authorization_revoked'}\ndata: ${JSON.stringify({ reason: termReason, timestamp: new Date().toISOString() })}\n\n`,
           );
           clearInterval(heartbeatTimer);
           releaseConnectionSlot();
@@ -5870,7 +6680,24 @@ v1Router.get('/events/stream', requireVerifiedAuth, handleEventsStream);
 // 16B. TRACK 1 SECURITY HARDENING: AI KILL SWITCH, CRITICAL ACTION GATE & SECURE LOGOUT
 // ==========================================
 
-function isFreshStepUpVerified(req: AuthenticatedRequest, requiredAction?: string): boolean {
+const STEP_UP_MAX_AUTH_AGE_SEC = 300;
+
+function hasFreshIdpMfaSession(identity: NonNullable<AuthenticatedRequest['authIdentity']>, nowSec: number): boolean {
+  const idpMfa =
+    identity.tokenMfaVerified === true ||
+    (identity.mfaVerified === true && identity.mfaMethod !== 'STEP_UP_HMAC_ASSERTION');
+  if (!idpMfa) return false;
+  if (typeof identity.authTime !== 'number' || !Number.isFinite(identity.authTime)) {
+    return false;
+  }
+  const ageSec = nowSec - identity.authTime;
+  return ageSec >= -60 && ageSec <= STEP_UP_MAX_AUTH_AGE_SEC;
+}
+
+async function isFreshStepUpVerified(
+  req: AuthenticatedRequest,
+  requiredAction?: string,
+): Promise<boolean> {
   const identity = req.authIdentity;
   if (!identity) return false;
   const headerVal =
@@ -5879,19 +6706,29 @@ function isFreshStepUpVerified(req: AuthenticatedRequest, requiredAction?: strin
       : undefined;
   if (
     headerVal &&
-    identityGovernance.verifyStepUpAssertion(identity.uid, headerVal, Date.now(), {
+    (await identityGovernance.verifyStepUpAssertionAsync(identity.uid, headerVal, Date.now(), {
       requiredAction,
       consumeSingleUse: true,
-    })
+    }))
   ) {
     return true;
   }
   const nowSec = Math.floor(Date.now() / 1000);
-  const freshTokenAuth = typeof identity.issuedAt === 'number' && nowSec - identity.issuedAt <= 300;
-  return Boolean(identity.mfaVerified && freshTokenAuth);
+  return hasFreshIdpMfaSession(identity, nowSec);
 }
 
-// Step-up verification assertion minting (requires active verified session + recent auth or MFA)
+function sendStepUpUnavailableProblem(req: AuthenticatedRequest, res: Response, err: IdentityServiceUnavailableError): void {
+  sendProblem(res, {
+    status: 503,
+    typeSlug: 'identity-revocation-service-unavailable',
+    title: 'Identity Service Unavailable',
+    detail: err.message,
+    instance: req.originalUrl,
+    correlationId: req.correlationId ?? `GS-${crypto.randomUUID()}`,
+  });
+}
+
+// Step-up verification assertion minting (requires IdP-verified MFA + fresh auth_time <= 300s + operator confirmation)
 const stepUpMintSchema = z.object({
   actionScope: z.string().min(2).max(64).default('PRIVILEGED'),
   reauthConfirmationPhrase: z.string().min(4).max(80),
@@ -5912,9 +6749,67 @@ v1Router.post('/auth/step-up/verify', requireVerifiedAuth, (req: AuthenticatedRe
     });
     return;
   }
+
+  // AUTH-P0-01: Step-up assertion minting MUST verify a real cryptographic IdP second factor
+  // (never an existing HMAC assertion, and never a static confirmation phrase alone).
+  const hasIdpMfa =
+    identity.tokenMfaVerified === true ||
+    (identity.mfaVerified === true && identity.mfaMethod !== 'STEP_UP_HMAC_ASSERTION');
+  if (!hasIdpMfa) {
+    identityGovernance.recordSecurityDeny({
+      eventType: 'MFA_STEP_UP_DENIED',
+      actorUid: identity.uid,
+      tenantId: '*',
+      detail: 'Step-up assertion minting rejected: verified IdP multi-factor claim is absent.',
+    });
+    sendProblem(res, {
+      status: 403,
+      typeSlug: 'mfa-factor-required',
+      title: 'Multi-Factor Authentication Required',
+      detail:
+        'Step-up assertion minting requires a cryptographically verified second authentication factor from the Identity Provider.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
+
+  // AUTH-P0-01: Require fresh interactive IdP authentication (auth_time within <= 300s, not silently refreshed iat).
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (
+    typeof identity.authTime !== 'number' ||
+    !Number.isFinite(identity.authTime) ||
+    nowSec - identity.authTime > STEP_UP_MAX_AUTH_AGE_SEC ||
+    nowSec - identity.authTime < -60
+  ) {
+    identityGovernance.recordSecurityDeny({
+      eventType: 'MFA_STEP_UP_DENIED',
+      actorUid: identity.uid,
+      tenantId: '*',
+      detail: 'Step-up assertion minting rejected: IdP auth_time is missing or older than 300 seconds.',
+    });
+    sendProblem(res, {
+      status: 403,
+      typeSlug: 'fresh-reauthentication-required',
+      title: 'Fresh Re-Authentication Required',
+      detail:
+        'Your Identity Provider authentication is older than 5 minutes. Re-authenticate with MFA at your Identity Provider before requesting a step-up assertion.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
+
+  // Secondary operator-intent confirmation (strict verified email match only; static bypass phrase removed).
   const expectedPhrase = identity.email.toLowerCase();
   const providedPhrase = parsed.data.reauthConfirmationPhrase.trim().toLowerCase();
-  if (providedPhrase !== expectedPhrase && providedPhrase !== 'confirm-step-up') {
+  if (!expectedPhrase || providedPhrase !== expectedPhrase) {
+    identityGovernance.recordSecurityDeny({
+      eventType: 'MFA_STEP_UP_DENIED',
+      actorUid: identity.uid,
+      tenantId: '*',
+      detail: 'Step-up confirmation phrase did not match verified operator email.',
+    });
     sendProblem(res, {
       status: 403,
       typeSlug: 'step-up-verification-failed',
@@ -5925,21 +6820,25 @@ v1Router.post('/auth/step-up/verify', requireVerifiedAuth, (req: AuthenticatedRe
     });
     return;
   }
-  // Ensure step-up signing secret exists (uses env secret or ephemeral runtime key in non-prod)
-  if (!process.env.GOVSHIELD_MFA_STEPUP_SECRET?.trim()) {
-    if (process.env.NODE_ENV === 'production') {
+
+  // Fail closed in production if GOVSHIELD_MFA_STEPUP_SECRET is unset or shorter than 32 chars.
+  const configuredSecret = process.env.GOVSHIELD_MFA_STEPUP_SECRET?.trim() ?? '';
+  if (process.env.NODE_ENV === 'production') {
+    if (configuredSecret.length < 32) {
       sendProblem(res, {
         status: 503,
         typeSlug: 'step-up-secret-unconfigured',
         title: 'Step-Up Unavailable',
-        detail: 'GOVSHIELD_MFA_STEPUP_SECRET must be configured in production.',
+        detail: 'GOVSHIELD_MFA_STEPUP_SECRET (minimum 32 characters) must be configured in production.',
         instance: req.originalUrl,
         correlationId,
       });
       return;
     }
+  } else if (configuredSecret.length < 16) {
     process.env.GOVSHIELD_MFA_STEPUP_SECRET = crypto.randomBytes(32).toString('hex');
   }
+
   const assertion = identityGovernance.createStepUpAssertion(
     identity.uid,
     300,
@@ -6057,23 +6956,97 @@ const decideCriticalProposalSchema = z.object({
   decisionNotes: z.string().min(8).max(600),
 });
 
-v1Router.get('/critical-actions', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
-  const tenantId = typeof req.query.tenantId === 'string' ? req.query.tenantId.trim() : undefined;
-  res.status(200).json({
-    provenance: 'REAL',
-    correlationId: req.correlationId,
-    proposals: criticalActionAuthService.listProposals(tenantId),
-    auditChain: criticalActionAuthService.verifyAuditChain(),
-    recentAudit: criticalActionAuthService.listAuditEntries(50),
-  });
-});
+v1Router.get(
+  '/critical-actions',
+  requireVerifiedAuth,
+  requireAnyRole([
+    'PLATFORM_SUPER_ADMIN',
+    'ORG_ADMIN',
+    'SOC_MANAGER',
+    'DETECTION_ENGINEER',
+    'AUDITOR',
+    'CISO_VIEWER',
+  ]),
+  requireAnyPortalAccess([
+    { portalId: 'soc' },
+    { portalId: 'rules' },
+    { portalId: 'executive' },
+    { portalId: 'command' },
+  ]),
+  (req: AuthenticatedRequest, res: Response) => {
+    const correlationId = req.correlationId!;
+    const identity = req.authIdentity!;
+    const requestedTenant =
+      typeof req.query.tenantId === 'string' && req.query.tenantId.trim()
+        ? req.query.tenantId.trim()
+        : undefined;
+
+    if (requestedTenant === '*' && !identity.isPlatformAdmin) {
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'forbidden-cross-tenant',
+        title: 'Forbidden',
+        detail: 'Platform Administrator authority is required to query platform-wide critical actions.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    if (
+      requestedTenant &&
+      requestedTenant !== '*' &&
+      !authorizeTenantAccess(req, res, requestedTenant, [
+        'PLATFORM_SUPER_ADMIN',
+        'ORG_ADMIN',
+        'SOC_MANAGER',
+        'DETECTION_ENGINEER',
+        'AUDITOR',
+        'CISO_VIEWER',
+      ])
+    ) {
+      return;
+    }
+
+    const authorizedTenants = new Set(Object.keys(identity.tenantRoles));
+    const proposals = identity.isPlatformAdmin
+      ? criticalActionAuthService.listProposals(requestedTenant)
+      : criticalActionAuthService
+          .listProposals(requestedTenant)
+          .filter((p) => p.tenantId !== '*' && authorizedTenants.has(p.tenantId));
+
+    const recentAudit = identity.isPlatformAdmin
+      ? criticalActionAuthService.listAuditEntries(50)
+      : (() => {
+          const allowedIds = new Set(proposals.map((p) => p.id));
+          return criticalActionAuthService
+            .listAuditEntries(250)
+            .filter((entry) => allowedIds.has(entry.approvalId))
+            .slice(0, 50);
+        })();
+
+    res.status(200).json({
+      provenance: 'REAL',
+      correlationId,
+      proposals,
+      auditChain: criticalActionAuthService.verifyAuditChain(),
+      recentAudit,
+    });
+  },
+);
 
 v1Router.post(
   '/critical-actions/proposals',
   requireVerifiedAuth,
   requireAnyRole(['PLATFORM_SUPER_ADMIN', 'SOC_MANAGER', 'DETECTION_ENGINEER', 'ORG_ADMIN']),
-  (req: AuthenticatedRequest, res: Response) => {
+  requireAnyPortalAccess([
+    { portalId: 'soc' },
+    { portalId: 'rules' },
+    { portalId: 'executive' },
+    { portalId: 'command' },
+  ]),
+  async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
+    const identity = req.authIdentity!;
     const parsed = createCriticalProposalSchema.safeParse(req.body);
     if (!parsed.success) {
       sendProblem(res, {
@@ -6088,7 +7061,39 @@ v1Router.post(
       return;
     }
 
-    const stepUpOk = isFreshStepUpVerified(req, parsed.data.actionType);
+    if (parsed.data.tenantId === '*') {
+      if (!identity.isPlatformAdmin) {
+        sendProblem(res, {
+          status: 403,
+          typeSlug: 'forbidden-admin-required',
+          title: 'Forbidden',
+          detail: 'Platform Administrator authority is required to propose platform-wide critical actions.',
+          instance: req.originalUrl,
+          correlationId,
+        });
+        return;
+      }
+    } else if (
+      !authorizeTenantAccess(req, res, parsed.data.tenantId, [
+        'PLATFORM_SUPER_ADMIN',
+        'SOC_MANAGER',
+        'DETECTION_ENGINEER',
+        'ORG_ADMIN',
+      ])
+    ) {
+      return;
+    }
+
+    let stepUpOk = false;
+    try {
+      stepUpOk = await isFreshStepUpVerified(req, parsed.data.actionType);
+    } catch (err: unknown) {
+      if (err instanceof IdentityServiceUnavailableError) {
+        sendStepUpUnavailableProblem(req, res, err);
+        return;
+      }
+      throw err;
+    }
     const currentKillSwitchVersion = aiKillSwitchService.getPublicSnapshot().configVersion;
     try {
       const proposal = criticalActionAuthService.createProposal({
@@ -6099,7 +7104,7 @@ v1Router.post(
         configVersion: parsed.data.configVersion ?? currentKillSwitchVersion,
         payload: parsed.data.payload,
         justification: parsed.data.justification,
-        requesterUid: req.authIdentity!.uid,
+        requesterUid: identity.uid,
         stepUpVerified: stepUpOk,
         ttlMinutes: parsed.data.ttlMinutes,
       });
@@ -6132,8 +7137,15 @@ v1Router.post(
   '/critical-actions/proposals/:id/decide',
   requireVerifiedAuth,
   requireAnyRole(['PLATFORM_SUPER_ADMIN', 'SOC_MANAGER']),
-  (req: AuthenticatedRequest, res: Response) => {
+  requireAnyPortalAccess([
+    { portalId: 'soc' },
+    { portalId: 'rules' },
+    { portalId: 'executive' },
+    { portalId: 'command' },
+  ]),
+  async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
+    const identity = req.authIdentity!;
     const parsed = decideCriticalProposalSchema.safeParse(req.body);
     if (!parsed.success) {
       sendProblem(res, {
@@ -6146,11 +7158,55 @@ v1Router.post(
       });
       return;
     }
-    const stepUpOk = isFreshStepUpVerified(req, 'CRITICAL_ACTION_DECIDE');
+
+    const approvalId = String(req.params.id || '');
+    const existingProposal = criticalActionAuthService.getProposal(approvalId);
+    if (!existingProposal) {
+      sendProblem(res, {
+        status: 404,
+        typeSlug: 'approval-not-found',
+        title: 'Not Found',
+        detail: `Critical action proposal '${approvalId}' not found.`,
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    if (existingProposal.tenantId === '*') {
+      if (!identity.isPlatformAdmin) {
+        sendProblem(res, {
+          status: 403,
+          typeSlug: 'forbidden-admin-required',
+          title: 'Forbidden',
+          detail: 'Platform Administrator authority is required to decide platform-wide critical actions.',
+          instance: req.originalUrl,
+          correlationId,
+        });
+        return;
+      }
+    } else if (
+      !authorizeTenantAccess(req, res, existingProposal.tenantId, [
+        'PLATFORM_SUPER_ADMIN',
+        'SOC_MANAGER',
+      ])
+    ) {
+      return;
+    }
+
+    let stepUpOk = false;
+    try {
+      stepUpOk = await isFreshStepUpVerified(req, 'CRITICAL_ACTION_DECIDE');
+    } catch (err: unknown) {
+      if (err instanceof IdentityServiceUnavailableError) {
+        sendStepUpUnavailableProblem(req, res, err);
+        return;
+      }
+      throw err;
+    }
     try {
       const proposal = criticalActionAuthService.decideProposal({
-        approvalId: String(req.params.id || ''),
-        approverUid: req.authIdentity!.uid,
+        approvalId,
+        approverUid: identity.uid,
         decision: parsed.data.decision,
         decisionNotes: parsed.data.decisionNotes,
         stepUpVerified: stepUpOk,
@@ -6181,14 +7237,51 @@ v1Router.post(
 );
 
 // Runtime AI Emergency Kill Switch Endpoints
-v1Router.get('/ai/kill-switch/status', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get(
+  '/ai/kill-switch/status',
+  requireVerifiedAuth,
+  requireAnyPortalAccess([
+    { portalId: 'soc' },
+    { portalId: 'forensics' },
+    { portalId: 'rules' },
+    { portalId: 'executive' },
+    { portalId: 'command' },
+  ]),
+  (req: AuthenticatedRequest, res: Response) => {
+  const identity = req.authIdentity!;
   const snapshot = aiKillSwitchService.getPublicSnapshot();
+  const canInspectFullAudit = portalAuthorizationService.isAnyPortalRequirementSatisfied(
+    identity,
+    [
+      { portalId: 'command' },
+      { portalId: 'executive', moduleId: 'platform_admin' },
+    ],
+  );
+  const redactEntryMap = (
+    entries: Record<string, (typeof snapshot.models)[string]>,
+  ) =>
+    Object.fromEntries(
+      Object.entries(entries).map(([k, v]) => [k, { ...v, updatedByUid: 'REDACTED' }]),
+    );
+  const sanitizedState = canInspectFullAudit
+    ? snapshot
+    : {
+        ...snapshot,
+        global: { ...snapshot.global, updatedByUid: 'REDACTED' },
+        externalEgress: { ...snapshot.externalEgress, updatedByUid: 'REDACTED' },
+        notifications: [],
+        auditLog: [],
+        models: redactEntryMap(snapshot.models),
+        features: redactEntryMap(snapshot.features),
+        agencies: redactEntryMap(snapshot.agencies),
+      };
   res.status(200).json({
     provenance: 'REAL',
     correlationId: req.correlationId,
     activeJobsCount: aiKillSwitchService.getActiveJobCount(),
     auditChain: aiKillSwitchService.verifyAuditChain(),
-    state: snapshot,
+    state: sanitizedState,
+    redactedAuditDetails: !canInspectFullAudit,
   });
 });
 
@@ -6203,6 +7296,7 @@ v1Router.post(
   '/ai/kill-switch/global',
   requireVerifiedAuth,
   requirePlatformAdmin,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
   async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const identity = req.authIdentity!;
@@ -6222,7 +7316,16 @@ v1Router.post(
     const actionType: CriticalActionType = parsed.data.disabled
       ? 'GLOBAL_AI_SHUTDOWN'
       : 'GLOBAL_AI_REACTIVATION';
-    const stepUpOk = isFreshStepUpVerified(req, actionType);
+    let stepUpOk = false;
+    try {
+      stepUpOk = await isFreshStepUpVerified(req, actionType);
+    } catch (err: unknown) {
+      if (err instanceof IdentityServiceUnavailableError) {
+        sendStepUpUnavailableProblem(req, res, err);
+        return;
+      }
+      throw err;
+    }
     if (!stepUpOk) {
       sendProblem(res, {
         status: 403,
@@ -6315,6 +7418,7 @@ v1Router.post(
   '/ai/kill-switch/external-egress',
   requireVerifiedAuth,
   requirePlatformAdmin,
+  requireAnyPortalAccess([{ portalId: 'command' }, { portalId: 'executive', moduleId: 'platform_admin' }]),
   async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const identity = req.authIdentity!;
@@ -6330,7 +7434,17 @@ v1Router.post(
       });
       return;
     }
-    if (!isFreshStepUpVerified(req, 'EXTERNAL_AI_EGRESS_SHUTDOWN')) {
+    let egressStepUpOk = false;
+    try {
+      egressStepUpOk = await isFreshStepUpVerified(req, 'EXTERNAL_AI_EGRESS_SHUTDOWN');
+    } catch (err: unknown) {
+      if (err instanceof IdentityServiceUnavailableError) {
+        sendStepUpUnavailableProblem(req, res, err);
+        return;
+      }
+      throw err;
+    }
+    if (!egressStepUpOk) {
       sendProblem(res, {
         status: 403,
         typeSlug: 'step-up-auth-required',
@@ -6396,6 +7510,11 @@ v1Router.post(
   '/ai/kill-switch/model',
   requireVerifiedAuth,
   requireAnyRole(['PLATFORM_SUPER_ADMIN', 'SOC_MANAGER']),
+  requireAnyPortalAccess([
+    { portalId: 'command' },
+    { portalId: 'executive', moduleId: 'platform_admin' },
+    { portalId: 'soc' },
+  ]),
   async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const parsed = modelKillSwitchSchema.safeParse(req.body);
@@ -6442,6 +7561,11 @@ v1Router.post(
   '/ai/kill-switch/feature',
   requireVerifiedAuth,
   requireAnyRole(['PLATFORM_SUPER_ADMIN', 'SOC_MANAGER']),
+  requireAnyPortalAccess([
+    { portalId: 'command' },
+    { portalId: 'executive', moduleId: 'platform_admin' },
+    { portalId: 'soc' },
+  ]),
   async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const parsed = featureKillSwitchSchema.safeParse(req.body);
@@ -6486,6 +7610,10 @@ const agencyKillSwitchSchema = z.object({
 v1Router.post(
   '/ai/kill-switch/agency',
   requireVerifiedAuth,
+  requireAnyPortalAccess([
+    { portalId: 'command' },
+    { portalId: 'executive' },
+  ]),
   async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const identity = req.authIdentity!;
@@ -6532,6 +7660,10 @@ v1Router.post(
   '/ai/kill-switch/break-glass/review',
   requireVerifiedAuth,
   requireAnyRole(['PLATFORM_SUPER_ADMIN', 'AUDITOR']),
+  requireAnyPortalAccess([
+    { portalId: 'command' },
+    { portalId: 'executive' },
+  ]),
   async (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const reviewNotes = typeof req.body?.reviewNotes === 'string' ? req.body.reviewNotes : '';
@@ -6605,7 +7737,7 @@ const registerDeviceSchema = z.object({
   oidcClientId: z.string().min(2).max(80).optional(),
 });
 
-v1Router.get('/governance/policies', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/governance/policies', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const result = governancePolicyService.listPolicies();
   res.status(200).json({
@@ -6622,6 +7754,7 @@ v1Router.post(
   requireVerifiedAuth,
   requirePlatformAdmin,
   requirePrivilegedMfa,
+  requireAnyPortalAccess([{ portalId: 'executive', moduleId: 'platform_admin' }, { portalId: 'command' }]),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const parsed = upsertPolicySchema.safeParse(req.body);
@@ -6659,6 +7792,7 @@ v1Router.post(
 v1Router.get(
   '/governance/data-classification',
   requireVerifiedAuth,
+  requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]),
   (req: AuthenticatedRequest, res: Response) => {
     res.status(200).json({
       provenance: 'REAL',
@@ -6668,7 +7802,7 @@ v1Router.get(
   },
 );
 
-v1Router.get('/governance/risks', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/governance/risks', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const identity = req.authIdentity!;
   const requestedTenant =
@@ -6699,6 +7833,7 @@ v1Router.post(
   '/governance/risks',
   requireVerifiedAuth,
   requireAnyRole(['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'CISO_VIEWER']),
+  requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const parsed = createRiskSchema.safeParse(req.body);
@@ -6744,6 +7879,7 @@ v1Router.post(
   requireVerifiedAuth,
   requireAnyRole(['PLATFORM_SUPER_ADMIN', 'CISO_VIEWER', 'ORG_ADMIN']),
   requirePrivilegedMfa,
+  requireAnyPortalAccess([{ portalId: 'executive' }, { portalId: 'command' }]),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const identity = req.authIdentity!;
@@ -6752,6 +7888,27 @@ v1Router.post(
       typeof req.body?.tenantId === 'string' && req.body.tenantId.trim()
         ? req.body.tenantId.trim()
         : Object.keys(identity.tenantRoles)[0] ?? '';
+    if (!tenantId || (tenantId === '*' && !identity.isPlatformAdmin)) {
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'forbidden-cross-tenant',
+        title: 'Forbidden',
+        detail: 'Explicit tenant authorization is required to accept a cybersecurity risk.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+    if (
+      tenantId !== '*' &&
+      !authorizeTenantAccess(req, res, tenantId, [
+        'PLATFORM_SUPER_ADMIN',
+        'CISO_VIEWER',
+        'ORG_ADMIN',
+      ])
+    ) {
+      return;
+    }
     try {
       const risk = governancePolicyService.acceptRisk({
         riskId: String(req.params.riskId),
@@ -6776,7 +7933,7 @@ v1Router.post(
   },
 );
 
-v1Router.get('/devices', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.get('/devices', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'soc' }, { portalId: 'forensics' }, { portalId: 'rules' }, { portalId: 'executive' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const identity = req.authIdentity!;
   const requestedTenant =
@@ -6784,7 +7941,19 @@ v1Router.get('/devices', requireVerifiedAuth, (req: AuthenticatedRequest, res: R
       ? req.query.tenantId.trim()
       : Object.keys(identity.tenantRoles)[0] ?? 'tenant-bd-sovereign-pilot';
 
-  if (requestedTenant !== '*' && !authorizeTenantAccess(req, res, requestedTenant)) {
+  if (requestedTenant === '*') {
+    if (!identity.isPlatformAdmin) {
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'forbidden-cross-tenant',
+        title: 'Forbidden',
+        detail: 'Platform Administrator authority is required to list devices across all agencies.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+  } else if (!authorizeTenantAccess(req, res, requestedTenant)) {
     return;
   }
 
@@ -6801,7 +7970,7 @@ v1Router.get('/devices', requireVerifiedAuth, (req: AuthenticatedRequest, res: R
   });
 });
 
-v1Router.post('/devices/register', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/devices/register', requireVerifiedAuth, requireAnyPortalAccess([{ portalId: 'soc' }, { portalId: 'forensics' }, { portalId: 'rules' }, { portalId: 'executive' }, { portalId: 'command' }]), (req: AuthenticatedRequest, res: Response) => {
   const correlationId = req.correlationId!;
   const identity = req.authIdentity!;
   const parsed = registerDeviceSchema.safeParse(req.body);
@@ -6844,6 +8013,7 @@ v1Router.post('/devices/register', requireVerifiedAuth, (req: AuthenticatedReque
 v1Router.post(
   '/devices/:deviceId/revoke',
   requireVerifiedAuth,
+  requireAnyPortalAccess([{ portalId: 'soc' }, { portalId: 'forensics' }, { portalId: 'rules' }, { portalId: 'executive' }, { portalId: 'command' }]),
   (req: AuthenticatedRequest, res: Response) => {
     const correlationId = req.correlationId!;
     const identity = req.authIdentity!;
@@ -6855,6 +8025,7 @@ v1Router.post(
         deviceId: String(req.params.deviceId),
         actorUid: identity.uid,
         actorTenantId: tenantId,
+        actorTenantRoles: identity.tenantRoles,
         isPlatformAdmin: identity.isPlatformAdmin,
         isTenantAdmin,
         reason,
@@ -6871,6 +8042,1202 @@ v1Router.post(
         instance: req.originalUrl,
         correlationId,
       });
+    }
+  },
+);
+
+// ==========================================
+// 16B. PHASE 9 — ENTERPRISE ASSURANCE & EVIDENCE SERVICE
+// ==========================================
+const assuranceFrameworkSchema = z.enum(['ISO27001_2022', 'SOC2_TYPE_II', 'VAPT']);
+const assuranceControlStatusSchema = z.enum([
+  'NOT_ASSESSED',
+  'IN_PROGRESS',
+  'EVIDENCE_READY',
+  'EXCEPTION_LOGGED',
+  'NOT_APPLICABLE',
+]);
+const vaptSeveritySchema = z.enum(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFORMATIONAL']);
+const vaptStatusSchema = z.enum([
+  'OPEN',
+  'IN_REMEDIATION',
+  'READY_FOR_RETEST',
+  'VERIFIED_CLOSED',
+  'RISK_ACCEPTED',
+]);
+const exportFormatSchema = z.enum(['json', 'csv', 'pdf', 'zip']);
+
+function handleAssuranceError(req: AuthenticatedRequest, res: Response, err: unknown): void {
+  const correlationId = req.correlationId!;
+  if (err instanceof AssuranceError) {
+    sendProblem(res, {
+      status: err.statusCode,
+      typeSlug: err.typeSlug,
+      title: 'Assurance Operation Denied',
+      detail: err.message,
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
+  sendProblem(res, {
+    status: 500,
+    typeSlug: 'assurance-internal-error',
+    title: 'Assurance Error',
+    detail: err instanceof Error ? err.message : 'Unable to process assurance request.',
+    instance: req.originalUrl,
+    correlationId,
+  });
+}
+
+function authorizeAssuranceReadAccess(
+  req: AuthenticatedRequest,
+  res: Response,
+  tenantId: string,
+  framework?: AssuranceFramework,
+): { allowed: boolean; isReadOnlyAssessor: boolean } {
+  const identity = req.authIdentity!;
+  const correlationId = req.correlationId!;
+
+  // 1. Check active time-limited read-only external assessor grant first
+  const assessorGrant = enterpriseAssuranceService.getActiveAssessorGrant({
+    uid: identity.uid,
+    tenantId,
+    framework,
+  });
+  if (assessorGrant) {
+    return { allowed: true, isReadOnlyAssessor: true };
+  }
+
+  // 2. Otherwise require normal tenant membership + executive:compliance (or command oversight)
+  if (!authorizeTenantAccess(req, res, tenantId)) {
+    return { allowed: false, isReadOnlyAssessor: false };
+  }
+  const canReadExecutive = portalAuthorizationService.canAccessModule(
+    identity,
+    'executive',
+    'compliance',
+    { activeTenantId: tenantId },
+  );
+  const canReadCommand = portalAuthorizationService.canAccessPortal(identity, 'command', {
+    activeTenantId: tenantId,
+  });
+  if (!canReadExecutive && !canReadCommand) {
+    sendProblem(res, {
+      status: 403,
+      typeSlug: 'assurance-access-denied',
+      title: 'Forbidden',
+      detail: 'Requires executive:compliance assignment, command oversight, or an active read-only external assessor grant.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return { allowed: false, isReadOnlyAssessor: false };
+  }
+  return { allowed: true, isReadOnlyAssessor: false };
+}
+
+function assertAssuranceWriteAuthorized(
+  req: AuthenticatedRequest,
+  res: Response,
+  tenantId: string,
+): boolean {
+  const identity = req.authIdentity!;
+  const correlationId = req.correlationId!;
+
+  // Hard block: external read-only assessors can never mutate evidence, controls, findings, or grants
+  if (
+    enterpriseAssuranceService.hasAnyAssessorGrantForUser(identity.uid, tenantId) &&
+    !identity.isPlatformAdmin &&
+    !identity.roles.includes('ORG_ADMIN') &&
+    !identity.roles.includes('SOC_MANAGER')
+  ) {
+    sendProblem(res, {
+      status: 403,
+      typeSlug: 'read-only-assessor-policy',
+      title: 'Read-Only External Assessor',
+      detail: 'External assessor grants are strictly read-only and cannot modify assurance controls, evidence, or findings.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return false;
+  }
+  if (!authorizeTenantAccess(req, res, tenantId)) return false;
+  const canWrite = portalAuthorizationService.canAccessModule(identity, 'executive', 'compliance', {
+    activeTenantId: tenantId,
+  });
+  if (!canWrite && !identity.isPlatformAdmin) {
+    sendProblem(res, {
+      status: 403,
+      typeSlug: 'assurance-write-denied',
+      title: 'Forbidden',
+      detail: 'Modifying assurance records requires executive:compliance portal authorization.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return false;
+  }
+  return true;
+}
+
+v1Router.get('/assurance/overview', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const correlationId = req.correlationId!;
+  const tenantId = typeof req.query.tenantId === 'string' ? req.query.tenantId.trim() : '';
+  const parsedFw = assuranceFrameworkSchema.safeParse(
+    typeof req.query.framework === 'string' ? req.query.framework.trim() : 'ISO27001_2022',
+  );
+  if (!tenantId || !parsedFw.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Invalid Query',
+      detail: 'Provide a valid tenantId and framework (ISO27001_2022, SOC2_TYPE_II, or VAPT).',
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
+  const access = authorizeAssuranceReadAccess(req, res, tenantId, parsedFw.data);
+  if (!access.allowed) return;
+  try {
+    const overview = enterpriseAssuranceService.getOverview({ tenantId, framework: parsedFw.data });
+    res.status(200).json({
+      ...overview,
+      correlationId,
+      readOnlyAssessorMode: access.isReadOnlyAssessor,
+    });
+  } catch (err) {
+    handleAssuranceError(req, res, err);
+  }
+});
+
+v1Router.post('/assurance/windows', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const schema = z.object({
+    tenantId: z.string().min(3).max(128),
+    framework: assuranceFrameworkSchema,
+    title: z.string().min(3).max(200),
+    scopeDescription: z.string().min(6).max(600),
+    periodStartIso: z.string().min(8),
+    periodEndIso: z.string().min(8),
+    externalAssessorOrg: z.string().max(160).optional(),
+    externalAttestationRef: z.string().max(160).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Validation Failed',
+      detail: 'Invalid observation window payload.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+      fieldErrors: formatZodErrors(parsed.error),
+    });
+    return;
+  }
+  if (!assertAssuranceWriteAuthorized(req, res, parsed.data.tenantId)) return;
+  try {
+    const win = enterpriseAssuranceService.createObservationWindow({
+      ...parsed.data,
+      actorUid: req.authIdentity!.uid,
+    });
+    res.status(201).json({ provenance: 'REAL', correlationId: req.correlationId!, window: win });
+  } catch (err) {
+    handleAssuranceError(req, res, err);
+  }
+});
+
+v1Router.post('/assurance/controls/:controlCode', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const schema = z.object({
+    tenantId: z.string().min(3).max(128),
+    framework: assuranceFrameworkSchema,
+    ownerUid: z.string().max(128).optional(),
+    status: assuranceControlStatusSchema.optional(),
+    applicabilityNotes: z.string().max(600).optional(),
+    exceptionNotes: z.string().max(600).optional(),
+    remediationDueIso: z.string().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Validation Failed',
+      detail: 'Invalid control update payload.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+      fieldErrors: formatZodErrors(parsed.error),
+    });
+    return;
+  }
+  if (!assertAssuranceWriteAuthorized(req, res, parsed.data.tenantId)) return;
+  try {
+    const control = enterpriseAssuranceService.updateControl({
+      ...parsed.data,
+      controlCode: String(req.params.controlCode),
+      actorUid: req.authIdentity!.uid,
+    });
+    res.status(200).json({ provenance: 'REAL', correlationId: req.correlationId!, control });
+  } catch (err) {
+    handleAssuranceError(req, res, err);
+  }
+});
+
+v1Router.post('/assurance/evidence/upload', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const schema = z.object({
+    tenantId: z.string().min(3).max(128),
+    framework: assuranceFrameworkSchema,
+    controlCode: z.string().min(2).max(40),
+    windowId: z.string().max(128).optional(),
+    sourceSystem: z.enum(['MANUAL_UPLOAD', 'VAPT_REPORT_UPLOAD']).optional(),
+    originalFilename: z.string().min(1).max(160),
+    mimeType: z.string().min(3).max(100),
+    contentBase64: z.string().min(1),
+    provenanceDetail: z.string().min(6).max(500),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Validation Failed',
+      detail: 'Invalid evidence upload payload.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+      fieldErrors: formatZodErrors(parsed.error),
+    });
+    return;
+  }
+  if (!assertAssuranceWriteAuthorized(req, res, parsed.data.tenantId)) return;
+  try {
+    const evidence = enterpriseAssuranceService.uploadEvidence({
+      ...parsed.data,
+      actorUid: req.authIdentity!.uid,
+    });
+    res.status(201).json({ provenance: 'REAL', correlationId: req.correlationId!, evidence });
+  } catch (err) {
+    handleAssuranceError(req, res, err);
+  }
+});
+
+v1Router.post('/assurance/evidence/collect', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const schema = z.object({
+    tenantId: z.string().min(3).max(128),
+    framework: assuranceFrameworkSchema,
+    windowId: z.string().max(128).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Validation Failed',
+      detail: 'Invalid continuous collection payload.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+    });
+    return;
+  }
+  if (!assertAssuranceWriteAuthorized(req, res, parsed.data.tenantId)) return;
+  try {
+    const result = enterpriseAssuranceService.collectLivePlatformEvidence({
+      ...parsed.data,
+      actorUid: req.authIdentity!.uid,
+    });
+    res.status(201).json({ provenance: 'REAL', correlationId: req.correlationId!, ...result });
+  } catch (err) {
+    handleAssuranceError(req, res, err);
+  }
+});
+
+v1Router.post('/assurance/evidence/:evidenceId/review', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const schema = z.object({
+    tenantId: z.string().min(3).max(128),
+    decision: z.enum(['APPROVED', 'REJECTED']),
+    reviewNotes: z.string().min(4).max(500),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Validation Failed',
+      detail: 'Provide tenantId, decision (APPROVED|REJECTED), and reviewNotes.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+    });
+    return;
+  }
+  if (!assertAssuranceWriteAuthorized(req, res, parsed.data.tenantId)) return;
+  try {
+    const evidence = enterpriseAssuranceService.reviewEvidence({
+      tenantId: parsed.data.tenantId,
+      evidenceId: String(req.params.evidenceId),
+      decision: parsed.data.decision,
+      reviewNotes: parsed.data.reviewNotes,
+      reviewerUid: req.authIdentity!.uid,
+    });
+    res.status(200).json({ provenance: 'REAL', correlationId: req.correlationId!, evidence });
+  } catch (err) {
+    handleAssuranceError(req, res, err);
+  }
+});
+
+v1Router.get('/assurance/evidence/:evidenceId/download', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const tenantId = typeof req.query.tenantId === 'string' ? req.query.tenantId.trim() : '';
+  if (!tenantId) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Missing Tenant',
+      detail: 'Query parameter tenantId is required.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+    });
+    return;
+  }
+  const access = authorizeAssuranceReadAccess(req, res, tenantId);
+  if (!access.allowed) return;
+  try {
+    const { record, content } = enterpriseAssuranceService.readEvidenceContent({
+      tenantId,
+      evidenceId: String(req.params.evidenceId),
+      actorUid: req.authIdentity!.uid,
+    });
+    if (
+      access.isReadOnlyAssessor &&
+      !enterpriseAssuranceService.getActiveAssessorGrant({
+        uid: req.authIdentity!.uid,
+        tenantId,
+        framework: record.framework,
+      })
+    ) {
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'assessor-framework-denied',
+        title: 'Forbidden',
+        detail: `External assessor grant does not authorize downloading '${record.framework}' evidence.`,
+        instance: req.originalUrl,
+        correlationId: req.correlationId!,
+      });
+      return;
+    }
+    res.setHeader('Content-Type', record.mimeType);
+    res.setHeader('Content-Disposition', `attachment; filename="${record.originalFilename}"`);
+    res.setHeader('X-GovShield-Evidence-SHA256', record.sha256Digest);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.status(200).send(content);
+  } catch (err) {
+    handleAssuranceError(req, res, err);
+  }
+});
+
+v1Router.post('/assurance/vapt-findings', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const schema = z.object({
+    tenantId: z.string().min(3).max(128),
+    assessorReference: z.string().min(2).max(120),
+    title: z.string().min(4).max(220),
+    severity: vaptSeveritySchema,
+    affectedScope: z.string().min(2).max(220),
+    slaDueIso: z.string().optional(),
+    remediationNotes: z.string().max(1000).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Validation Failed',
+      detail: 'Invalid VAPT finding payload.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+      fieldErrors: formatZodErrors(parsed.error),
+    });
+    return;
+  }
+  if (!assertAssuranceWriteAuthorized(req, res, parsed.data.tenantId)) return;
+  try {
+    const finding = enterpriseAssuranceService.createVaptFinding({
+      ...parsed.data,
+      actorUid: req.authIdentity!.uid,
+    });
+    res.status(201).json({ provenance: 'REAL', correlationId: req.correlationId!, finding });
+  } catch (err) {
+    handleAssuranceError(req, res, err);
+  }
+});
+
+v1Router.patch('/assurance/vapt-findings/:findingId', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const schema = z.object({
+    tenantId: z.string().min(3).max(128),
+    status: vaptStatusSchema.optional(),
+    remediationNotes: z.string().max(1000).optional(),
+    remediationEvidenceId: z.string().max(128).optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Validation Failed',
+      detail: 'Invalid VAPT finding update payload.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+    });
+    return;
+  }
+  if (!assertAssuranceWriteAuthorized(req, res, parsed.data.tenantId)) return;
+  try {
+    const finding = enterpriseAssuranceService.updateVaptFinding({
+      ...parsed.data,
+      findingId: String(req.params.findingId),
+      actorUid: req.authIdentity!.uid,
+    });
+    res.status(200).json({ provenance: 'REAL', correlationId: req.correlationId!, finding });
+  } catch (err) {
+    handleAssuranceError(req, res, err);
+  }
+});
+
+v1Router.post(
+  '/assurance/assessor-grants',
+  requireVerifiedAuth,
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN']),
+  requirePrivilegedMfa,
+  (req: AuthenticatedRequest, res: Response) => {
+    const schema = z.object({
+      tenantId: z.string().min(3).max(128),
+      assessorUid: z.string().min(2).max(128),
+      assessorEmail: z.string().email().max(180),
+      assessorOrg: z.string().min(2).max(180),
+      allowedFrameworks: z.array(assuranceFrameworkSchema).min(1),
+      ttlHours: z.number().int().min(1).max(24 * 90),
+      reason: z.string().min(6).max(300),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Invalid external assessor grant payload.',
+        instance: req.originalUrl,
+        correlationId: req.correlationId!,
+        fieldErrors: formatZodErrors(parsed.error),
+      });
+      return;
+    }
+    if (!assertAssuranceWriteAuthorized(req, res, parsed.data.tenantId)) return;
+    try {
+      const grant = enterpriseAssuranceService.createAssessorGrant({
+        ...parsed.data,
+        grantedByUid: req.authIdentity!.uid,
+      });
+      res.status(201).json({ provenance: 'REAL', correlationId: req.correlationId!, grant });
+    } catch (err) {
+      handleAssuranceError(req, res, err);
+    }
+  },
+);
+
+v1Router.post(
+  '/assurance/assessor-grants/:grantId/revoke',
+  requireVerifiedAuth,
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN']),
+  requirePrivilegedMfa,
+  (req: AuthenticatedRequest, res: Response) => {
+    const schema = z.object({
+      tenantId: z.string().min(3).max(128),
+      reason: z.string().min(6).max(300),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Provide tenantId and reason (min 6 chars).',
+        instance: req.originalUrl,
+        correlationId: req.correlationId!,
+      });
+      return;
+    }
+    if (!assertAssuranceWriteAuthorized(req, res, parsed.data.tenantId)) return;
+    try {
+      const grant = enterpriseAssuranceService.revokeAssessorGrant({
+        tenantId: parsed.data.tenantId,
+        grantId: String(req.params.grantId),
+        reason: parsed.data.reason,
+        revokedByUid: req.authIdentity!.uid,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId: req.correlationId!, grant });
+    } catch (err) {
+      handleAssuranceError(req, res, err);
+    }
+  },
+);
+
+v1Router.post('/assurance/exports', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const schema = z.object({
+    tenantId: z.string().min(3).max(128),
+    framework: assuranceFrameworkSchema,
+    windowId: z.string().max(128).optional(),
+    assessmentScope: z.string().max(400).optional(),
+    formats: z.array(exportFormatSchema).min(1),
+    includeOriginalFiles: z.boolean().optional(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Validation Failed',
+      detail: 'Provide tenantId, framework, and one or more formats (json, csv, pdf, zip).',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+    });
+    return;
+  }
+  const access = authorizeAssuranceReadAccess(req, res, parsed.data.tenantId, parsed.data.framework);
+  if (!access.allowed) return;
+  try {
+    const result = enterpriseAssuranceService.generateExportPack({
+      ...parsed.data,
+      requestedByUid: req.authIdentity!.uid,
+    });
+    res.setHeader('X-GovShield-Manifest-SHA256', result.manifest.manifestSha256);
+    res.setHeader('X-GovShield-Manifest-HMAC', result.manifest.hmacSignature);
+    res.status(201).json({
+      provenance: 'REAL',
+      correlationId: req.correlationId!,
+      manifest: result.manifest,
+      filename: result.primaryFilename,
+      mimeType: result.primaryMimeType,
+      contentBase64: result.primaryBuffer.toString('base64'),
+    });
+  } catch (err) {
+    handleAssuranceError(req, res, err);
+  }
+});
+
+v1Router.get('/assurance/exports/:exportId/download', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const tenantId = typeof req.query.tenantId === 'string' ? req.query.tenantId.trim() : '';
+  if (!tenantId) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Missing Tenant',
+      detail: 'Query parameter tenantId is required.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+    });
+    return;
+  }
+  const access = authorizeAssuranceReadAccess(req, res, tenantId);
+  if (!access.allowed) return;
+  try {
+    const pack = enterpriseAssuranceService.readExportPack({
+      tenantId,
+      exportId: String(req.params.exportId),
+      actorUid: req.authIdentity!.uid,
+    });
+    if (
+      access.isReadOnlyAssessor &&
+      !enterpriseAssuranceService.getActiveAssessorGrant({
+        uid: req.authIdentity!.uid,
+        tenantId,
+        framework: pack.manifest.framework,
+      })
+    ) {
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'assessor-framework-denied',
+        title: 'Forbidden',
+        detail: `External assessor grant does not authorize downloading '${pack.manifest.framework}' export packs.`,
+        instance: req.originalUrl,
+        correlationId: req.correlationId!,
+      });
+      return;
+    }
+    res.setHeader('Content-Type', pack.mimeType);
+    res.setHeader('Content-Disposition', `attachment; filename="${pack.filename}"`);
+    res.setHeader('X-GovShield-Manifest-SHA256', pack.manifest.manifestSha256);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.status(200).send(pack.content);
+  } catch (err) {
+    handleAssuranceError(req, res, err);
+  }
+});
+
+// ==========================================
+// 16C. PHASE 10 — PRIVACY-PRESERVING FEDERATED RISK BENCHMARKING
+// ==========================================
+const sectorCategorySchema = z.enum([
+  'BANKING_FINANCE',
+  'ENERGY_POWER',
+  'TELECOM_DIGITAL',
+  'HEALTHCARE',
+  'PUBLIC_ADMIN',
+  'CRITICAL_INFRA',
+]);
+
+const sectorScopeSchema = z.enum([
+  'ALL_SECTORS',
+  'BANKING_FINANCE',
+  'ENERGY_POWER',
+  'TELECOM_DIGITAL',
+  'HEALTHCARE',
+  'PUBLIC_ADMIN',
+  'CRITICAL_INFRA',
+]);
+
+function handleFederatedBenchmarkError(req: AuthenticatedRequest, res: Response, err: unknown): void {
+  const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+  if (err instanceof FederatedBenchmarkError) {
+    sendProblem(res, {
+      status: err.statusCode,
+      typeSlug: err.typeSlug,
+      title: err.statusCode === 429 ? 'Privacy Budget Exhausted' : err.statusCode === 403 ? 'Forbidden' : 'Benchmark Error',
+      detail: err.message,
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
+  sendProblem(res, {
+    status: 500,
+    typeSlug: 'federated-benchmark-error',
+    title: 'Benchmark Error',
+    detail: err instanceof Error ? err.message : 'Unable to process federated benchmark request.',
+    instance: req.originalUrl,
+    correlationId,
+  });
+}
+
+function assertTenantExecutiveBenchmarkAccess(
+  req: AuthenticatedRequest,
+  res: Response,
+  tenantId: string,
+): boolean {
+  if (!authorizeTenantAccess(req, res, tenantId)) return false;
+  const identity = req.authIdentity!;
+  const hasCiso = portalAuthorizationService.canAccessModule(identity, 'executive', 'ciso_hub', {
+    activeTenantId: tenantId,
+  });
+  const hasCompliance = portalAuthorizationService.canAccessModule(identity, 'executive', 'compliance', {
+    activeTenantId: tenantId,
+  });
+  if (!hasCiso && !hasCompliance && !identity.isPlatformAdmin) {
+    sendProblem(res, {
+      status: 403,
+      typeSlug: 'executive-benchmark-denied',
+      title: 'Forbidden',
+      detail: 'Tenant federated risk benchmarking requires Executive Portal (ciso_hub or compliance) authorization.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+    });
+    return false;
+  }
+  return true;
+}
+
+v1Router.get('/benchmarks/tenant/overview', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const tenantId = typeof req.query.tenantId === 'string' ? req.query.tenantId.trim() : '';
+  const epochQuarter = typeof req.query.epochQuarter === 'string' ? req.query.epochQuarter.trim() : undefined;
+  const sectorRaw = typeof req.query.sectorScope === 'string' ? req.query.sectorScope.trim() : undefined;
+  const kRaw = typeof req.query.minCohortThreshold === 'string' ? Number(req.query.minCohortThreshold) : undefined;
+  if (!tenantId) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Missing Tenant',
+      detail: 'Query parameter tenantId is required.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+    });
+    return;
+  }
+  if (sectorRaw && !sectorScopeSchema.safeParse(sectorRaw).success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Invalid Sector Scope',
+      detail: 'Invalid sectorScope filter.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+    });
+    return;
+  }
+  if (!assertTenantExecutiveBenchmarkAccess(req, res, tenantId)) return;
+  try {
+    const overview = federatedBenchmarkService.getTenantOverview({
+      tenantId,
+      epochQuarter,
+      sectorScope: sectorRaw as SectorScope | undefined,
+      minCohortThreshold: kRaw && Number.isFinite(kRaw) ? kRaw : undefined,
+      actorUid: req.authIdentity!.uid,
+    });
+    res.json({ correlationId: req.correlationId!, ...overview });
+  } catch (err) {
+    handleFederatedBenchmarkError(req, res, err);
+  }
+});
+
+v1Router.post(
+  '/benchmarks/tenant/consent',
+  requireVerifiedAuth,
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'CISO_VIEWER']),
+  requirePrivilegedMfa,
+  (req: AuthenticatedRequest, res: Response) => {
+    const schema = z.object({
+      tenantId: z.string().min(3).max(128),
+      sectorCategory: sectorCategorySchema,
+      optInStatus: z.enum(['OPTED_IN', 'OPTED_OUT']),
+      purposeScope: z.string().min(12).max(400),
+      allowDifferentialPrivacy: z.boolean().optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Provide tenantId, sectorCategory, optInStatus, and purposeScope (min 12 chars).',
+        instance: req.originalUrl,
+        correlationId: req.correlationId!,
+      });
+      return;
+    }
+    if (!assertTenantExecutiveBenchmarkAccess(req, res, parsed.data.tenantId)) return;
+    try {
+      const consent = federatedBenchmarkService.updateConsent({
+        tenantId: parsed.data.tenantId,
+        sectorCategory: parsed.data.sectorCategory as SectorCategory,
+        optInStatus: parsed.data.optInStatus,
+        purposeScope: parsed.data.purposeScope,
+        allowDifferentialPrivacy: parsed.data.allowDifferentialPrivacy,
+        actorUid: req.authIdentity!.uid,
+      });
+      res.status(200).json({ provenance: 'REAL', correlationId: req.correlationId!, consent });
+    } catch (err) {
+      handleFederatedBenchmarkError(req, res, err);
+    }
+  },
+);
+
+v1Router.post('/benchmarks/tenant/submit', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+  const schema = z.object({
+    tenantId: z.string().min(3).max(128),
+    epochQuarter: z.string().max(16).optional(),
+    metrics: z.unknown(),
+  });
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) {
+    sendProblem(res, {
+      status: 400,
+      typeSlug: 'validation-error',
+      title: 'Validation Failed',
+      detail: 'Provide tenantId and normalized scalar metrics object.',
+      instance: req.originalUrl,
+      correlationId: req.correlationId!,
+    });
+    return;
+  }
+  if (!assertTenantExecutiveBenchmarkAccess(req, res, parsed.data.tenantId)) return;
+  try {
+    const snapshot = federatedBenchmarkService.submitLocalMetrics({
+      tenantId: parsed.data.tenantId,
+      epochQuarter: parsed.data.epochQuarter,
+      metrics: parsed.data.metrics,
+      actorUid: req.authIdentity!.uid,
+    });
+    res.status(201).json({ provenance: 'REAL', correlationId: req.correlationId!, snapshot });
+  } catch (err) {
+    handleFederatedBenchmarkError(req, res, err);
+  }
+});
+
+v1Router.get(
+  '/benchmarks/national/aggregate',
+  requireVerifiedAuth,
+  requirePortalAccess('command'),
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'AUDITOR']),
+  (req: AuthenticatedRequest, res: Response) => {
+    const epochQuarter = typeof req.query.epochQuarter === 'string' ? req.query.epochQuarter.trim() : undefined;
+    const sectorRaw = typeof req.query.sectorScope === 'string' ? req.query.sectorScope.trim() : 'ALL_SECTORS';
+    const sectorParsed = sectorScopeSchema.safeParse(sectorRaw);
+    if (!sectorParsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Invalid Sector Scope',
+        detail: 'Specify ALL_SECTORS or a valid sector category.',
+        instance: req.originalUrl,
+        correlationId: req.correlationId!,
+      });
+      return;
+    }
+    const kRaw = typeof req.query.minCohortThreshold === 'string' ? Number(req.query.minCohortThreshold) : undefined;
+    const useDp = req.query.applyDifferentialPrivacy === 'false' ? false : true;
+    try {
+      const aggregate = federatedBenchmarkService.queryAggregateBenchmark({
+        epochQuarter,
+        sectorScope: sectorParsed.data as SectorScope,
+        minCohortThreshold: kRaw && Number.isFinite(kRaw) ? kRaw : undefined,
+        applyDifferentialPrivacy: useDp,
+        actorUid: req.authIdentity!.uid,
+        budgetScopeKey: `command:${sectorParsed.data}`,
+      });
+      res.json({
+        correlationId: req.correlationId!,
+        ...aggregate,
+        auditChain: federatedBenchmarkService.verifyAuditChain(),
+      });
+    } catch (err) {
+      handleFederatedBenchmarkError(req, res, err);
+    }
+  },
+);
+
+v1Router.get(
+  '/benchmarks/audit',
+  requireVerifiedAuth,
+  requirePortalAccess('command'),
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'AUDITOR']),
+  (req: AuthenticatedRequest, res: Response) => {
+    const limit = typeof req.query.limit === 'string' ? Number(req.query.limit) : 50;
+    const result = federatedBenchmarkService.listAuditEvents(Number.isFinite(limit) ? limit : 50);
+    res.json({ provenance: 'REAL', correlationId: req.correlationId!, ...result });
+  },
+);
+
+// ==========================================
+// 16D. PHASE 11 — MULTI-SIEM SIGMA TRANSPILATION (PYSIGMA)
+// ==========================================
+const siemTargetKeySchema = z.enum(SIEM_TARGET_KEYS);
+const pipelinePresetKeySchema = z.enum(PIPELINE_PRESET_KEYS);
+
+function handleTranspilationError(req: AuthenticatedRequest, res: Response, err: unknown): void {
+  const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+  if (err instanceof TranspilationDomainError) {
+    sendProblem(res, {
+      status: err.statusCode,
+      typeSlug: err.typeSlug,
+      title:
+        err.statusCode === 503
+          ? 'pySigma Runtime Unavailable'
+          : err.statusCode === 403
+            ? 'Forbidden'
+            : err.statusCode === 409
+              ? 'Governance State Conflict'
+              : 'Transpilation Error',
+      detail: err.message,
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
+  sendProblem(res, {
+    status: 500,
+    typeSlug: 'transpilation-error',
+    title: 'Multi-SIEM Transpilation Error',
+    detail: err instanceof Error ? err.message : 'Unable to execute multi-SIEM transpilation request.',
+    instance: req.originalUrl,
+    correlationId,
+  });
+}
+
+v1Router.get(
+  '/transpiler/targets',
+  requireVerifiedAuth,
+  requireAnyPortalAccess([{ portalId: 'rules' }, { portalId: 'soc' }]),
+  requireAnyRole([
+    'PLATFORM_SUPER_ADMIN',
+    'ORG_ADMIN',
+    'SOC_MANAGER',
+    'SOC_ANALYST',
+    'DETECTION_ENGINEER',
+    'AUDITOR',
+  ]),
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const catalog = multiSiemTranspilationService.listTargetCatalog();
+      const runtimeProbe = await multiSiemTranspilationService.probeRuntime();
+      res.json({
+        provenance: 'REAL',
+        correlationId: req.correlationId!,
+        ...catalog,
+        runtimeProbe,
+      });
+    } catch (err) {
+      handleTranspilationError(req, res, err);
+    }
+  },
+);
+
+v1Router.get(
+  '/transpiler/artifacts',
+  requireVerifiedAuth,
+  requireAnyPortalAccess([{ portalId: 'rules' }, { portalId: 'soc' }]),
+  requireAnyRole([
+    'PLATFORM_SUPER_ADMIN',
+    'ORG_ADMIN',
+    'SOC_MANAGER',
+    'SOC_ANALYST',
+    'DETECTION_ENGINEER',
+    'AUDITOR',
+  ]),
+  (req: AuthenticatedRequest, res: Response) => {
+    const tenantId = typeof req.query.tenantId === 'string' ? req.query.tenantId.trim() : '';
+    const ruleId = typeof req.query.ruleId === 'string' ? req.query.ruleId.trim() : undefined;
+    if (!tenantId) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Missing Tenant',
+        detail: 'Query parameter tenantId is required.',
+        instance: req.originalUrl,
+        correlationId: req.correlationId!,
+      });
+      return;
+    }
+    if (!authorizeTenantAccess(req, res, tenantId)) return;
+    const artifacts = multiSiemTranspilationService.listArtifacts(tenantId, ruleId);
+    const audit = multiSiemTranspilationService.listAuditEvents(tenantId, 50);
+    res.json({
+      provenance: 'REAL',
+      correlationId: req.correlationId!,
+      tenantId,
+      artifacts,
+      auditEvents: audit.events,
+      auditChain: audit.auditChain,
+    });
+  },
+);
+
+v1Router.get(
+  '/transpiler/soc-coverage',
+  requireVerifiedAuth,
+  requireAnyPortalAccess([{ portalId: 'soc' }, { portalId: 'rules' }]),
+  requireAnyRole([
+    'PLATFORM_SUPER_ADMIN',
+    'ORG_ADMIN',
+    'SOC_MANAGER',
+    'SOC_ANALYST',
+    'DETECTION_ENGINEER',
+    'AUDITOR',
+  ]),
+  (req: AuthenticatedRequest, res: Response) => {
+    const tenantId = typeof req.query.tenantId === 'string' ? req.query.tenantId.trim() : '';
+    if (!tenantId) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Missing Tenant',
+        detail: 'Query parameter tenantId is required.',
+        instance: req.originalUrl,
+        correlationId: req.correlationId!,
+      });
+      return;
+    }
+    if (!authorizeTenantAccess(req, res, tenantId)) return;
+    const coverage = multiSiemTranspilationService.getSocCoverageOverview(tenantId);
+    res.json({
+      provenance: 'REAL',
+      correlationId: req.correlationId!,
+      ...coverage,
+    });
+  },
+);
+
+v1Router.post(
+  '/transpiler/transpile',
+  requireVerifiedAuth,
+  requirePortalAccess('rules'),
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'DETECTION_ENGINEER']),
+  async (req: AuthenticatedRequest, res: Response) => {
+    const schema = z.object({
+      tenantId: z.string().trim().min(3).max(128).regex(/^[a-zA-Z0-9_-]+$/),
+      ruleId: z.string().trim().min(3).max(128),
+      targets: z.array(siemTargetKeySchema).min(1).max(7),
+      pipelineKey: pipelinePresetKeySchema.optional(),
+      fieldMappingOverrides: z.record(z.string().min(1).max(64), z.string().min(1).max(128)).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Provide tenantId, ruleId, and at least one valid SIEM target.',
+        instance: req.originalUrl,
+        correlationId: req.correlationId!,
+        fieldErrors: formatZodErrors(parsed.error),
+      });
+      return;
+    }
+    if (
+      !authorizeTenantAccess(req, res, parsed.data.tenantId, [
+        'PLATFORM_SUPER_ADMIN',
+        'ORG_ADMIN',
+        'SOC_MANAGER',
+        'DETECTION_ENGINEER',
+      ])
+    ) {
+      return;
+    }
+    try {
+      const outcome = await multiSiemTranspilationService.transpileRule({
+        tenantId: parsed.data.tenantId,
+        ruleId: parsed.data.ruleId,
+        targets: parsed.data.targets as SiemTargetKey[],
+        pipelineKey: parsed.data.pipelineKey as PipelinePresetKey | undefined,
+        fieldMappingOverrides: parsed.data.fieldMappingOverrides,
+        actorUid: req.authIdentity!.uid,
+      });
+      res.status(201).json({
+        provenance: 'REAL',
+        correlationId: req.correlationId!,
+        ...outcome,
+      });
+    } catch (err) {
+      handleTranspilationError(req, res, err);
+    }
+  },
+);
+
+v1Router.post(
+  '/transpiler/artifacts/:artifactId/submit',
+  requireVerifiedAuth,
+  requirePortalAccess('rules'),
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'DETECTION_ENGINEER']),
+  (req: AuthenticatedRequest, res: Response) => {
+    const schema = z.object({
+      tenantId: z.string().trim().min(3).max(128).regex(/^[a-zA-Z0-9_-]+$/),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'tenantId is required.',
+        instance: req.originalUrl,
+        correlationId: req.correlationId!,
+      });
+      return;
+    }
+    if (
+      !authorizeTenantAccess(req, res, parsed.data.tenantId, [
+        'PLATFORM_SUPER_ADMIN',
+        'ORG_ADMIN',
+        'SOC_MANAGER',
+        'DETECTION_ENGINEER',
+      ])
+    ) {
+      return;
+    }
+    try {
+      const artifact = multiSiemTranspilationService.submitForApproval({
+        tenantId: parsed.data.tenantId,
+        artifactId: String(req.params.artifactId),
+        actorUid: req.authIdentity!.uid,
+      });
+      res.json({ provenance: 'REAL', correlationId: req.correlationId!, artifact });
+    } catch (err) {
+      handleTranspilationError(req, res, err);
+    }
+  },
+);
+
+v1Router.post(
+  '/transpiler/artifacts/:artifactId/review',
+  requireVerifiedAuth,
+  requirePortalAccess('rules'),
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER', 'DETECTION_ENGINEER']),
+  (req: AuthenticatedRequest, res: Response) => {
+    const schema = z.object({
+      tenantId: z.string().trim().min(3).max(128).regex(/^[a-zA-Z0-9_-]+$/),
+      decision: z.enum(['APPROVED', 'REJECTED']),
+      reviewNotes: z.string().trim().min(6).max(400),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'Provide tenantId, decision (APPROVED|REJECTED), and reviewNotes (min 6 chars).',
+        instance: req.originalUrl,
+        correlationId: req.correlationId!,
+      });
+      return;
+    }
+    if (
+      !authorizeTenantAccess(req, res, parsed.data.tenantId, [
+        'PLATFORM_SUPER_ADMIN',
+        'ORG_ADMIN',
+        'SOC_MANAGER',
+        'DETECTION_ENGINEER',
+      ])
+    ) {
+      return;
+    }
+    try {
+      const artifact = multiSiemTranspilationService.reviewArtifact({
+        tenantId: parsed.data.tenantId,
+        artifactId: String(req.params.artifactId),
+        decision: parsed.data.decision,
+        reviewNotes: parsed.data.reviewNotes,
+        reviewerUid: req.authIdentity!.uid,
+      });
+      res.json({ provenance: 'REAL', correlationId: req.correlationId!, artifact });
+    } catch (err) {
+      handleTranspilationError(req, res, err);
+    }
+  },
+);
+
+v1Router.post(
+  '/transpiler/artifacts/:artifactId/deploy',
+  requireVerifiedAuth,
+  requirePortalAccess('rules'),
+  requireAnyRole(['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN', 'SOC_MANAGER']),
+  requirePrivilegedMfa,
+  (req: AuthenticatedRequest, res: Response) => {
+    const schema = z.object({
+      tenantId: z.string().trim().min(3).max(128).regex(/^[a-zA-Z0-9_-]+$/),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Validation Failed',
+        detail: 'tenantId is required.',
+        instance: req.originalUrl,
+        correlationId: req.correlationId!,
+      });
+      return;
+    }
+    if (
+      !authorizeTenantAccess(req, res, parsed.data.tenantId, [
+        'PLATFORM_SUPER_ADMIN',
+        'ORG_ADMIN',
+        'SOC_MANAGER',
+      ])
+    ) {
+      return;
+    }
+    try {
+      const artifact = multiSiemTranspilationService.authorizeDeploy({
+        tenantId: parsed.data.tenantId,
+        artifactId: String(req.params.artifactId),
+        actorUid: req.authIdentity!.uid,
+        mfaVerified: Boolean(req.authIdentity!.mfaVerified),
+      });
+      res.json({ provenance: 'REAL', correlationId: req.correlationId!, artifact });
+    } catch (err) {
+      handleTranspilationError(req, res, err);
     }
   },
 );

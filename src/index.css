@@ -43,14 +43,17 @@
   --nav-active-text: #f8fafc;
 
   --status-success: #34d399;
+  --status-success-fg: #04120c;
   --status-success-bg: rgba(16, 185, 129, 0.12);
   --status-success-border: rgba(16, 185, 129, 0.32);
 
   --status-warning: #fbbf24;
+  --status-warning-fg: #1a1002;
   --status-warning-bg: rgba(245, 158, 11, 0.12);
   --status-warning-border: rgba(245, 158, 11, 0.32);
 
   --status-danger: #f87171;
+  --status-danger-fg: #1a0404;
   --status-danger-bg: rgba(239, 68, 68, 0.12);
   --status-danger-border: rgba(239, 68, 68, 0.32);
 
@@ -124,14 +127,17 @@
   --nav-active-text: #0f172a;
 
   --status-success: #047857;
+  --status-success-fg: #ffffff;
   --status-success-bg: #ecfdf5;
   --status-success-border: #a7f3d0;
 
   --status-warning: #b45309;
+  --status-warning-fg: #ffffff;
   --status-warning-bg: #fffbeb;
   --status-warning-border: #fde68a;
 
   --status-danger: #b91c1c;
+  --status-danger-fg: #ffffff;
   --status-danger-bg: #fef2f2;
   --status-danger-border: #fecaca;
 

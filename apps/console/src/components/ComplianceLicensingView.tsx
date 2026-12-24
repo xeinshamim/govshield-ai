@@ -188,7 +188,7 @@ export function ComplianceLicensingView({
           <div
             role="tablist"
             aria-label="Select compliance region"
-            className="inline-flex rounded-md border border-slate-800 bg-[#111827] p-1"
+            className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] p-1"
           >
             {(
               [
@@ -275,24 +275,24 @@ export function ComplianceLicensingView({
           </div>
 
           <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="rounded-lg border border-slate-800 bg-[#111827] p-4">
-              <div className="text-xs text-slate-400">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
+              <div className="text-xs text-[var(--text-secondary)]">
                 {dict.compliance.summaryLabels.readinessScore}
               </div>
               <div className="font-mono-tabular mt-2 text-2xl font-semibold text-emerald-400">
                 {pack.summary.readiness_score_pct}%
               </div>
             </div>
-            <div className="rounded-lg border border-slate-800 bg-[#111827] p-4">
-              <div className="text-xs text-slate-400">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
+              <div className="text-xs text-[var(--text-secondary)]">
                 {dict.compliance.summaryLabels.triageSla}
               </div>
-              <div className="font-mono-tabular mt-2 text-2xl font-semibold text-slate-100">
+              <div className="font-mono-tabular mt-2 text-2xl font-semibold text-[var(--text-primary)]">
                 {pack.summary.triage_sla_compliance_pct}%
               </div>
             </div>
-            <div className="rounded-lg border border-slate-800 bg-[#111827] p-4">
-              <div className="text-xs text-slate-400">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
+              <div className="text-xs text-[var(--text-secondary)]">
                 {dict.compliance.summaryLabels.wormStatus}
               </div>
               <div
@@ -303,8 +303,8 @@ export function ComplianceLicensingView({
                 {pack.summary.worm_chain_valid ? "VERIFIED" : "ALERT"} ({pack.summary.worm_audit_entries})
               </div>
             </div>
-            <div className="rounded-lg border border-slate-800 bg-[#111827] p-4">
-              <div className="text-xs text-slate-400">
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
+              <div className="text-xs text-[var(--text-secondary)]">
                 {dict.compliance.summaryLabels.licenseStatus}
               </div>
               <div
@@ -320,16 +320,16 @@ export function ComplianceLicensingView({
           </section>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <section className="lg:col-span-7 rounded-lg border border-slate-800 bg-[#111827] p-5">
-              <h2 className="flex items-center gap-2 border-b border-slate-800 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <section className="lg:col-span-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5">
+              <h2 className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 <FileCheck2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                 <span>{dict.compliance.controlsHeading}</span>
               </h2>
-              <ul className="mt-3 divide-y divide-slate-800/70 text-xs">
+              <ul className="mt-3 divide-y divide-[var(--border-subtle)] text-xs">
                 {pack.controls.map((ctrl) => (
                   <li key={ctrl.control_id} className="py-3 space-y-1">
                     <div className="flex items-center justify-between gap-3">
-                      <span className="font-semibold text-slate-100">
+                      <span className="font-semibold text-[var(--text-primary)]">
                         <span className="font-mono-tabular text-emerald-400 mr-2">
                           {ctrl.control_id}
                         </span>
@@ -345,25 +345,26 @@ export function ComplianceLicensingView({
                         {ctrl.status}
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-400">{ctrl.evidence}</p>
+                    <p className="text-[11px] text-[var(--text-muted)]">{ctrl.evidence}</p>
                   </li>
                 ))}
               </ul>
             </section>
 
-            <section className="lg:col-span-5 rounded-lg border border-slate-800 bg-[#111827] p-5 space-y-4">
-              <h2 className="flex items-center gap-2 border-b border-slate-800 pb-3 text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <section className="lg:col-span-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
+              <h2 className="flex items-center gap-2 border-b border-[var(--border-subtle)] pb-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 <KeyRound className="h-4 w-4 text-emerald-400" aria-hidden="true" />
                 <span>{dict.compliance.licenseHeading}</span>
               </h2>
 
               <form onSubmit={handleVerifyLicense} className="space-y-3">
                 <textarea
+                  aria-label={dict.compliance.licenseHeading}
                   value={licenseInput}
                   onChange={(e) => setLicenseInput(e.target.value)}
                   rows={3}
                   placeholder={dict.compliance.licensePlaceholder}
-                  className="font-mono-tabular w-full rounded-md border border-slate-700 bg-[#0A0F1E] px-3 py-2 text-xs text-slate-100 placeholder:text-slate-600 focus:border-[var(--accent-primary)] focus:outline-none"
+                  className="font-mono-tabular w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
                 <button
                   type="submit"

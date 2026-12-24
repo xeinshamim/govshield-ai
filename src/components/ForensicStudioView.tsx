@@ -385,7 +385,7 @@ export const ForensicStudioView: React.FC = () => {
             type="button"
             disabled={loading}
             onClick={() => void handleGenerate()}
-            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
+            className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
           >
             <Sparkles className="w-4 h-4" />
             {loading
@@ -439,7 +439,7 @@ export const ForensicStudioView: React.FC = () => {
                     type="button"
                     disabled={saving}
                     onClick={() => void handleSaveArchive()}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded bg-[var(--status-success)] text-white hover:opacity-90 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                    className="min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded bg-[var(--status-success)] text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer whitespace-nowrap"
                   >
                     <Save className="w-3.5 h-3.5" />
                     {saving ? (bn ? 'সেভ হচ্ছে...' : 'Saving...') : bn ? 'আর্কাইভে সেভ' : 'Save to Archive'}

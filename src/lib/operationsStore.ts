@@ -232,122 +232,12 @@ export async function acknowledgeServerBulletin(
   return res.json();
 }
 
-// Explicit DEMO-only reference data; automatically withheld in production builds when live telemetry is absent.
-export const DEMO_ON_CALL: OnCallMember[] = IS_PRODUCTION_BUILD
-  ? []
-  : [
-      {
-        id: 'roc-demo-01',
-        provenance: 'DEMO',
-        roleTitleEn: 'Incident Commander (Demo Fixture)',
-        roleTitleBn: 'ইনসিডেন্ট কমান্ডার (ডেমো নমুনা)',
-        officerName: 'Duty Commander Alpha',
-        agencyOrUnit: 'National Cyber Command Center (Demo)',
-        contactSecure: 'DEMO-VOIP: #9901',
-        shiftHours: '08:00 – 20:00 BST',
-        status: 'ON_DUTY',
-      },
-      {
-        id: 'roc-demo-02',
-        provenance: 'DEMO',
-        roleTitleEn: 'Lead SOC Supervisor (Demo Fixture)',
-        roleTitleBn: 'এসওসি সুপারভাইজার (ডেমো নমুনা)',
-        officerName: 'SOC Duty Lead Beta',
-        agencyOrUnit: 'GovShield Tier-3 SOC Core (Demo)',
-        contactSecure: 'DEMO-VOIP: #9924',
-        shiftHours: '08:00 – 20:00 BST',
-        status: 'ON_DUTY',
-      },
-    ];
+// Demo fixtures are permanently withheld across all environments so Command Portal
+// only displays verified live backend integrations or explicit unavailable states.
+export const DEMO_ON_CALL: OnCallMember[] = [];
 
-export const DEMO_DISPATCHES: IncidentDispatch[] = IS_PRODUCTION_BUILD
-  ? []
-  : [
-      {
-        id: 'dsp-demo-01',
-        provenance: 'DEMO',
-        code: 'DEMO-INC-094',
-        titleEn: 'Sample Water SCADA Valve Protocol Anomaly (Demo Scenario)',
-        titleBn: 'নমুনা পানি শোধনাগার SCADA অসঙ্গতি (ডেমো পরিস্থিতি)',
-        severity: 'CRITICAL',
-        status: 'ACTIVE_WAR_ROOM',
-        leadCommander: 'Duty Commander Alpha (Demo)',
-        affectedSector: 'Critical Utility & Water Treatment (Demo)',
-        participantsCount: 8,
-        openedAtMs: Date.now() - 1000 * 60 * 35,
-      },
-    ];
+export const DEMO_DISPATCHES: IncidentDispatch[] = [];
 
-export const DEMO_FINOPS: FinOpsState | null = IS_PRODUCTION_BUILD
-  ? null
-  : {
-      provenance: 'DEMO',
-      source: 'demo-cost-model-baseline',
-      monthName: 'December 2026 (Demo Baseline)',
-      totalBudgetDefaultLakh: 24.5,
-      totalSpentLakh: 16.8,
-      categories: [
-        {
-          id: 'cat-dc',
-          nameEn: 'Tier-4 Sovereign Data Center (Demo Estimate)',
-          nameBn: 'টিয়ার-৪ সভরেইন ডেটা সেন্টার (ডেমো হিসাব)',
-          allocatedLakh: 8.5,
-          consumedLakh: 7.2,
-          projectedLakh: 8.1,
-          trend: 'STABLE',
-        },
-        {
-          id: 'cat-gpu',
-          nameEn: 'Sovereign GPU Compute Cluster (Demo Estimate)',
-          nameBn: 'সভরেইন জিপিইউ ক্লাস্টার (ডেমো হিসাব)',
-          allocatedLakh: 6.0,
-          consumedLakh: 4.8,
-          projectedLakh: 5.7,
-          trend: 'STABLE',
-        },
-        {
-          id: 'cat-storage',
-          nameEn: 'Immutable WORM Forensic Storage (Demo Estimate)',
-          nameBn: 'অপরিবর্তনযোগ্য WORM ফরেনসিক স্টোরেজ (ডেমো হিসাব)',
-          allocatedLakh: 4.0,
-          consumedLakh: 2.1,
-          projectedLakh: 3.2,
-          trend: 'STABLE',
-        },
-      ],
-      gpuComputeHours: 1248,
-      aiInferenceTokensTotal: 3420000,
-      avgCostPerAlertBdt: 4.25,
-      storageGbTotal: 8420,
-    };
+export const DEMO_FINOPS: FinOpsState | null = null;
 
-export const DEMO_ROADMAP: RoadmapMilestone[] = IS_PRODUCTION_BUILD
-  ? []
-  : [
-      {
-        id: 'rdm-01',
-        provenance: 'DEMO',
-        version: 'v1.0 Sovereign Pilot',
-        titleEn: 'National Security Operations Baseline & Phase 1–8 Core',
-        titleBn: 'জাতীয় সাইবার ডিফেন্স বেসলাইন ও কোর ফেজ ১–৮',
-        targetQuarter: 'Q4 2026',
-        status: 'ACTIVE_DEPLOYMENT',
-        progressPercent: 92,
-        deliverablesCount: 42,
-        completedDeliverables: 39,
-        keyExitGate: 'Gate G6 Pilot Readiness Cleared',
-      },
-      {
-        id: 'rdm-02',
-        provenance: 'DEMO',
-        version: 'v1.1 Inter-Agency Fed',
-        titleEn: 'CII Sector Gateway Federation (Banking & Power Grid)',
-        titleBn: 'ক্রিটিক্যাল ইনফ্রাস্ট্রাকচার ইন্টার-এজেন্সি ফেডারেশন',
-        targetQuarter: 'Q1 2027',
-        status: 'SCHEDULED',
-        progressPercent: 35,
-        deliverablesCount: 28,
-        completedDeliverables: 10,
-        keyExitGate: '4-Eyes SOAR Dual Control Certification',
-      },
-    ];
+export const DEMO_ROADMAP: RoadmapMilestone[] = [];

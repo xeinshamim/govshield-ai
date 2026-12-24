@@ -60,6 +60,14 @@ spec:
           port: 8080
         - protocol: TCP
           port: 8443
+    # Distributed revocation / PKCE replay store (required when GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION=true)
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: govshield-redis
+      ports:
+        - protocol: TCP
+          port: 6379
     # Cluster-internal DNS resolution only
     - to:
         - namespaceSelector:

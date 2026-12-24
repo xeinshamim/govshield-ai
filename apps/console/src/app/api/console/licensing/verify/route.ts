@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 import { VerifyLicenseRequestSchema } from "@/lib/contracts";
 import {
-  extractBearerHeader,
   fetchControlPlane,
   jsonNoStore,
+  requireConsoleBearer,
   verifyConsoleMutationOrigin,
 } from "@/lib/upstream";
 
@@ -13,10 +13,11 @@ export async function POST(request: Request) {
     return jsonNoStore({ detail: csrfError }, 403);
   }
 
-  const authorization = extractBearerHeader(request);
-  if (!authorization) {
-    return jsonNoStore({ detail: "Missing or invalid Bearer authentication token." }, 401);
+  const auth = await requireConsoleBearer(request);
+  if ("errorResponse" in auth) {
+    return auth.errorResponse;
   }
+  const { authorization } = auth;
 
   let rawBody: unknown;
   try {

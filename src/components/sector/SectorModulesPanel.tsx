@@ -489,7 +489,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
             type="button"
             disabled={busyAction === 'provision_tenant'}
             onClick={() => void handleProvisionDefaultTenant()}
-            className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
             <span>
@@ -876,7 +876,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
             <button
               type="submit"
               disabled={!selectedCompAsset || busyAction === 'eval_compliance'}
-              className="w-full rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
+              className="w-full rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
             >
               {busyAction === 'eval_compliance'
                 ? bn
@@ -951,7 +951,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                           type="button"
                           disabled={busyAction === `signoff_${p.id}`}
                           onClick={() => void handleVerifyComplianceProfile(p.id)}
-                          className="inline-flex items-center gap-1 rounded bg-[var(--status-success)] px-3 py-1 text-[11px] font-bold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded bg-[var(--status-success)] px-3 py-1 text-[11px] font-bold text-[var(--status-success-fg)] hover:opacity-90 cursor-pointer disabled:opacity-50"
                         >
                           <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{bn ? 'ভেরিফাই করুন' : 'Admin Sign-Off'}</span>
@@ -1132,7 +1132,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
               <button
                 type="submit"
                 disabled={!selectedOtAsset || busyAction === 'ot_passive_submit'}
-                className="flex-1 rounded-md bg-[var(--status-success)] px-4 py-2 text-xs font-bold text-white hover:opacity-90 cursor-pointer disabled:opacity-50"
+                className="flex-1 rounded-md bg-[var(--status-success)] px-4 py-2 text-xs font-bold text-[var(--status-success-fg)] hover:opacity-90 cursor-pointer disabled:opacity-50"
               >
                 {busyAction === 'ot_passive_submit'
                   ? bn
@@ -1328,7 +1328,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
             <button
               type="submit"
               disabled={!selectedPqcAsset || busyAction === 'assess_pqc'}
-              className="w-full rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold text-white hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
+              className="w-full rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-bold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
             >
               {busyAction === 'assess_pqc'
                 ? bn

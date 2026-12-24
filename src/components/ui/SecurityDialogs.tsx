@@ -149,8 +149,8 @@ export const ReauthenticationDialog: React.FC<ReauthenticationDialogProps> = ({
         <form onSubmit={(e) => void handleSubmit(e)} className="p-5 space-y-4 text-xs">
           <p className="text-[var(--text-secondary)] leading-relaxed">
             {bn
-              ? `উচ্চ-প্রভাবশালী কার্য "${actionLabel}" সম্পাদনের জন্য নতুন স্টেপ-আপ অনুমোদন প্রয়োজন।`
-              : `A fresh step-up verification assertion is required before executing "${actionLabel}".`}
+              ? `উচ্চ-প্রভাবশালী কার্য "${actionLabel}" সম্পাদনের জন্য গত ৫ মিনিটের মধ্যে MFA-যাচাইকৃত আইডিপি সেশন এবং অপারেটর নিশ্চিতকরণ প্রয়োজন।`
+              : `Executing "${actionLabel}" requires a fresh MFA-verified Identity Provider session (authenticated within 5 minutes) plus operator confirmation.`}
           </p>
 
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2.5 space-y-1">

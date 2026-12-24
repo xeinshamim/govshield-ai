@@ -13,9 +13,25 @@ export async function GET() {
         502
       );
     }
+    const upstream =
+      result.data && typeof result.data === "object"
+        ? (result.data as Record<string, unknown>)
+        : {};
     return jsonNoStore({
       reachable: true,
-      upstream: result.data,
+      upstream: {
+        status: typeof upstream.status === "string" ? upstream.status : "ok",
+        deployment_profile:
+          typeof upstream.deployment_profile === "string"
+            ? upstream.deployment_profile
+            : "unknown",
+        rules_loaded:
+          typeof upstream.rules_loaded === "number" ? upstream.rules_loaded : 0,
+        timestamp:
+          typeof upstream.timestamp === "string"
+            ? upstream.timestamp
+            : new Date().toISOString(),
+      },
     });
   } catch {
     return jsonNoStore(

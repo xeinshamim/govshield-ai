@@ -7,7 +7,7 @@ import {
   Activity,
   Layers,
 } from 'lucide-react';
-import { DEMO_ROADMAP, IS_PRODUCTION_BUILD, RoadmapMilestone } from '../../lib/operationsStore';
+import { DEMO_ROADMAP, RoadmapMilestone } from '../../lib/operationsStore';
 
 interface RoadmapGovernanceViewProps {
   locale?: 'bn' | 'en';
@@ -30,7 +30,7 @@ export const RoadmapGovernanceView: React.FC<RoadmapGovernanceViewProps> = ({
             <LayoutDashboard className="w-4 h-4" />
             <span>Z4-GOVERNANCE · CONTINUOUS ROADMAP & DEPLOYMENT</span>
             <span className="px-2 py-0.5 rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning)] text-[10px]">
-              {IS_PRODUCTION_BUILD ? 'PROVENANCE: UNCONNECTED' : 'PROVENANCE: DEMO BASELINE'}
+              PROVENANCE: UNCONNECTED
             </span>
           </div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)]">
@@ -38,8 +38,8 @@ export const RoadmapGovernanceView: React.FC<RoadmapGovernanceViewProps> = ({
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-3xl leading-relaxed">
             {bn
-              ? 'জাতীয় সাইবার ডিফেন্স প্ল্যাটফর্মের সংস্করণ রিলিজ পরিকল্পনা ও গেট লক্ষ্যমাত্রা (নমুনা বেসলাইন)।'
-              : 'Release milestones and SLA target baselines (explicitly marked DEMO until wired to live Prometheus/CMDB telemetry).'}
+              ? 'জাতীয় সাইবার ডিফেন্স প্ল্যাটফর্মের SLA লক্ষ্যমাত্রা ও রিলিজ মাইলস্টোন (লাইভ CMDB/Prometheus ফিড সংযুক্ত হলে প্রকৃত অগ্রগতি প্রদর্শিত হবে)।'
+              : 'Governance SLA targets and release milestones. No fabricated completion metrics are displayed while live CMDB/Prometheus telemetry is unconnected.'}
           </p>
         </div>
 
@@ -79,7 +79,7 @@ export const RoadmapGovernanceView: React.FC<RoadmapGovernanceViewProps> = ({
             &lt; 5 {bn ? 'মিনিট' : 'min'}
           </div>
           <p className="text-[11px] text-[var(--status-warning)] font-mono">
-            {bn ? 'ডেমো বেসলাইন (SOC ফিড সংযুক্ত নয়)' : 'Target SLA (awaiting live SOC metric feed)'}
+            {bn ? 'লক্ষ্যমাত্রা (লাইভ SOC মেট্রিক ফিড সংযুক্ত নয়)' : 'Target SLA (live SOC metric feed unconnected)'}
           </p>
         </div>
 
@@ -116,6 +116,18 @@ export const RoadmapGovernanceView: React.FC<RoadmapGovernanceViewProps> = ({
           {bn ? 'কন্টিনিউয়াস রিলিজ ও ডিপ্লয়মেন্ট মাইলস্টোন' : 'Continuous Release & Deployment Milestones'}
         </div>
 
+        {milestones.length === 0 ? (
+          <div className="p-6 rounded-lg bg-[var(--surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] space-y-1.5">
+            <div className="font-mono text-[var(--status-warning)]">
+              ROADMAP · {bn ? 'লাইভ CMDB ফিড সংযুক্ত নয়' : 'LIVE CMDB FEED UNCONNECTED'}
+            </div>
+            <p>
+              {bn
+                ? 'কমান্ড পোর্টালে কোনো অনুমানকৃত বা ডেমো মাইলস্টোন অগ্রগতি দেখানো হচ্ছে না। রিলিজ ট্র্যাকিং দেখতে লাইভ CMDB বা CI/CD গেট ইন্টিগ্রেশন সংযুক্ত করুন।'
+                : 'No fabricated or demo milestone percentages are shown. Connect live CMDB or release-gate telemetry to track continuous deployment milestones.'}
+            </p>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {milestones.map((m) => {
             const isLive = m.status === 'ACTIVE_DEPLOYMENT';
@@ -172,6 +184,7 @@ export const RoadmapGovernanceView: React.FC<RoadmapGovernanceViewProps> = ({
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );

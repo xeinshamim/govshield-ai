@@ -43,6 +43,8 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3099/metrics)" = "401"
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer ci-smoke-metrics-token-minimum-32-chars-ok' http://127.0.0.1:3099/metrics)" = "200"
           test "$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:3099/api/v1/docs/document?docId=security')" = "404"
+      - name: Live Production HTTP & Headless Browser Gate (Cycle 2 UI Security)
+        run: node infrastructure/scripts/verify-live-production-browser.mjs
 
   postgres-migrations-and-rls:
     name: PostgreSQL / TimescaleDB Migrations & RLS Verification (CRIT-01)

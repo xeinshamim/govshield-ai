@@ -157,7 +157,7 @@ export const UnifiedPlatformLogsPanel: React.FC<UnifiedPlatformLogsPanelProps> =
           <button
             type="button"
             onClick={exportLogs}
-            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-md bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
+            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
           >
             <Download className="w-3.5 h-3.5" />
             {bn ? 'লগ এক্সপোর্ট (JSON)' : 'Export Logs'}

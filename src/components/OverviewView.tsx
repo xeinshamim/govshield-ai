@@ -81,7 +81,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onSelectPhase, onNav
           <button
             type="button"
             onClick={() => onNavigate('forensics')}
-            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-white hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
+            className="min-h-[44px] inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
           >
             {bn ? 'AI ফরেনসিক স্টুডিও' : 'AI Forensic Studio'}
             <ArrowRight className="w-4 h-4" />

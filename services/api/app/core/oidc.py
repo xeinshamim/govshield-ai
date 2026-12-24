@@ -8,6 +8,7 @@ import os
 import threading
 import time
 from typing import Any, Callable
+from urllib.parse import urlparse
 
 from app.core.security import ActorPrincipal
 
@@ -25,10 +26,71 @@ _JWKS_CLIENTS: dict[str, Any] = {}
 _REVOKED_JTIS_LOCK = threading.Lock()
 _REVOKED_JTIS: dict[str, float] = {}  # jti -> expires_at_epoch (bounded TTL pruning)
 _REVOKED_SIDS: dict[str, float] = {}  # sid -> expires_at_epoch (OIDC Back-Channel Logout)
+_REVOKED_SUB_CUTOFFS: dict[str, tuple[float, float]] = {}  # sub -> (revoked_before_epoch, expires_at_epoch)
 _REVOCATION_REDIS_CLIENT: Any = None
 _REVOCATION_KEY_PREFIX = "govshield:revoked_jti:"
 _REVOCATION_SID_KEY_PREFIX = "govshield:revoked_sid:"
+_REVOCATION_SUB_KEY_PREFIX = "govshield:revoked_sub_before:"
 _BACKCHANNEL_LOGOUT_EVENT = "http://schemas.openid.net/event/backchannel-logout"
+
+
+class RevocationStoreUnavailableError(RuntimeError):
+    """Raised when distributed revocation storage fails in production/runtime mode."""
+
+
+def _is_testing_env() -> bool:
+    return os.environ.get("GOVSHIELD_TESTING", "").strip().lower() in {"1", "true", "yes"}
+
+
+def is_distributed_revocation_required() -> bool:
+    return (
+        not _is_testing_env()
+        and os.environ.get("GOVSHIELD_REQUIRE_DISTRIBUTED_REVOCATION", "").strip().lower()
+        == "true"
+    )
+
+
+def is_hs256_allowed() -> bool:
+    """Symmetric HS256 JWT verification is strictly restricted to offline testing (GOVSHIELD_TESTING=1)."""
+    return _is_testing_env()
+
+
+def _validate_jwks_url(jwks_url: str) -> None:
+    """
+    Validate JWKS endpoint URL transport and structure (Phase 1 AUTH-P1-05 / AUTH-P2-03).
+    Enforces https:// outside GOVSHIELD_TESTING=1 unless GOVSHIELD_ALLOW_INSECURE_INTERNAL_OIDC=true.
+    """
+    parsed = urlparse(jwks_url.strip())
+    if parsed.scheme not in ("https", "http") or not parsed.netloc:
+        raise TokenVerificationError("OIDC JWKS URL must be a valid http(s) URL.")
+    if parsed.username or parsed.password:
+        raise TokenVerificationError("OIDC JWKS URL must not contain embedded credentials.")
+    allow_insecure = (
+        os.environ.get("GOVSHIELD_ALLOW_INSECURE_INTERNAL_OIDC", "").strip().lower() == "true"
+    )
+    if not _is_testing_env() and not allow_insecure and parsed.scheme != "https":
+        raise TokenVerificationError(
+            "OIDC JWKS URL must use https:// in production (TLS required for key discovery)."
+        )
+
+
+def validate_oidc_issuer_url(issuer_url: str) -> None:
+    """
+    Validate OIDC issuer URL transport and structure (Phase 4).
+    Enforces https:// outside GOVSHIELD_TESTING=1 unless GOVSHIELD_ALLOW_INSECURE_INTERNAL_OIDC=true.
+    """
+    parsed = urlparse(issuer_url.strip())
+    if parsed.scheme not in ("https", "http") or not parsed.netloc:
+        raise TokenVerificationError("OIDC issuer URL must be a valid http(s) URL.")
+    if parsed.username or parsed.password:
+        raise TokenVerificationError("OIDC issuer URL must not contain embedded credentials.")
+    allow_insecure = (
+        os.environ.get("GOVSHIELD_ALLOW_INSECURE_INTERNAL_OIDC", "").strip().lower() == "true"
+    )
+    if not _is_testing_env() and not allow_insecure and parsed.scheme != "https":
+        raise TokenVerificationError(
+            "OIDC issuer URL must use https:// in production (TLS required for sovereign IAM)."
+        )
 
 
 def configure_jti_revocation_redis(redis_url: str | None) -> bool:
@@ -100,13 +162,69 @@ def revoke_jti(jti: str, ttl_seconds: int = 3600) -> None:
     now = time.time()
     with _REVOKED_JTIS_LOCK:
         _prune_revocation_map_locked(_REVOKED_JTIS, now)
-        _REVOKED_JTIS[clean] = now + bounded_ttl
         redis_client = _REVOCATION_REDIS_CLIENT
+        if redis_client is None and is_distributed_revocation_required():
+            raise RevocationStoreUnavailableError(
+                "Distributed Redis revocation store is required but unconfigured."
+            )
+        _REVOKED_JTIS[clean] = now + bounded_ttl
     if redis_client is not None:
         try:
             redis_client.setex(f"{_REVOCATION_KEY_PREFIX}{clean}", bounded_ttl, "1")
-        except Exception:
-            pass
+        except Exception as exc:
+            if not _is_testing_env():
+                raise RevocationStoreUnavailableError(
+                    "Distributed JTI revocation write failed in production mode."
+                ) from exc
+
+
+def consume_jti_once(jti: str, ttl_seconds: int = 86400) -> bool:
+    """
+    Atomically claim a single-use JTI (e.g., OIDC Back-Channel logout_token jti)
+    across all API replicas using Redis SET EX NX.
+    Returns True if claimed for the first time, False if already consumed (replay).
+    Raises RevocationStoreUnavailableError when Redis fails outside GOVSHIELD_TESTING=1.
+    """
+    clean = (jti or "").strip()
+    if not clean:
+        return False
+    bounded_ttl = max(60, min(int(ttl_seconds), 86400 * 7))
+    now = time.time()
+    with _REVOKED_JTIS_LOCK:
+        _prune_revocation_map_locked(_REVOKED_JTIS, now)
+        redis_client = _REVOCATION_REDIS_CLIENT
+        if redis_client is None:
+            if is_distributed_revocation_required():
+                raise RevocationStoreUnavailableError(
+                    "Distributed Redis revocation store is required but unconfigured."
+                )
+            existing_exp = _REVOKED_JTIS.get(clean)
+            if existing_exp is not None and existing_exp > now:
+                return False
+            _REVOKED_JTIS[clean] = now + bounded_ttl
+            return True
+
+    try:
+        claimed = redis_client.set(
+            f"{_REVOCATION_KEY_PREFIX}{clean}", "1", ex=bounded_ttl, nx=True
+        )
+    except Exception as exc:
+        if not _is_testing_env():
+            raise RevocationStoreUnavailableError(
+                "Distributed JTI atomic claim failed in production mode."
+            ) from exc
+        with _REVOKED_JTIS_LOCK:
+            existing_exp = _REVOKED_JTIS.get(clean)
+            if existing_exp is not None and existing_exp > now:
+                return False
+            _REVOKED_JTIS[clean] = now + bounded_ttl
+            return True
+
+    if claimed:
+        with _REVOKED_JTIS_LOCK:
+            _REVOKED_JTIS[clean] = now + bounded_ttl
+        return True
+    return False
 
 
 def is_jti_revoked(jti: str | None) -> bool:
@@ -123,14 +241,20 @@ def is_jti_revoked(jti: str | None) -> bool:
                 return True
             _REVOKED_JTIS.pop(clean, None)
         redis_client = _REVOCATION_REDIS_CLIENT
-    if redis_client is not None:
-        try:
-            if redis_client.exists(f"{_REVOCATION_KEY_PREFIX}{clean}"):
-                return True
-        except Exception:
-            # Fail closed in production/runtime when distributed revocation store is unreachable
-            if os.environ.get("GOVSHIELD_TESTING") != "1":
-                return True
+    if redis_client is None:
+        if is_distributed_revocation_required():
+            raise RevocationStoreUnavailableError(
+                "Distributed Redis revocation store is required but unconfigured."
+            )
+        return False
+    try:
+        if redis_client.exists(f"{_REVOCATION_KEY_PREFIX}{clean}"):
+            return True
+    except Exception as exc:
+        if not _is_testing_env():
+            raise RevocationStoreUnavailableError(
+                "Distributed JTI revocation lookup failed in production mode."
+            ) from exc
     return False
 
 
@@ -143,13 +267,20 @@ def revoke_sid(sid: str, ttl_seconds: int = 3600) -> None:
     now = time.time()
     with _REVOKED_JTIS_LOCK:
         _prune_revocation_map_locked(_REVOKED_SIDS, now)
-        _REVOKED_SIDS[clean] = now + bounded_ttl
         redis_client = _REVOCATION_REDIS_CLIENT
+        if redis_client is None and is_distributed_revocation_required():
+            raise RevocationStoreUnavailableError(
+                "Distributed Redis revocation store is required but unconfigured."
+            )
+        _REVOKED_SIDS[clean] = now + bounded_ttl
     if redis_client is not None:
         try:
             redis_client.setex(f"{_REVOCATION_SID_KEY_PREFIX}{clean}", bounded_ttl, "1")
-        except Exception:
-            pass
+        except Exception as exc:
+            if not _is_testing_env():
+                raise RevocationStoreUnavailableError(
+                    "Distributed SID revocation write failed in production mode."
+                ) from exc
 
 
 def is_sid_revoked(sid: str | None) -> bool:
@@ -166,14 +297,90 @@ def is_sid_revoked(sid: str | None) -> bool:
                 return True
             _REVOKED_SIDS.pop(clean, None)
         redis_client = _REVOCATION_REDIS_CLIENT
+    if redis_client is None:
+        if is_distributed_revocation_required():
+            raise RevocationStoreUnavailableError(
+                "Distributed Redis revocation store is required but unconfigured."
+            )
+        return False
+    try:
+        if redis_client.exists(f"{_REVOCATION_SID_KEY_PREFIX}{clean}"):
+            return True
+    except Exception as exc:
+        if not _is_testing_env():
+            raise RevocationStoreUnavailableError(
+                "Distributed SID revocation lookup failed in production mode."
+            ) from exc
+    return False
+
+
+def revoke_sub_before(sub: str, revoked_before_epoch: float | None = None, ttl_seconds: int = 86400) -> None:
+    """Revoke all tokens for a subject (sub) issued at or before revoked_before_epoch (OIDC BCL §2.4)."""
+    clean = (sub or "").strip()
+    if not clean:
+        return
+    bounded_ttl = max(60, min(int(ttl_seconds), 86400 * 7))
+    now = time.time()
+    cutoff = float(revoked_before_epoch) if revoked_before_epoch is not None else now
+    with _REVOKED_JTIS_LOCK:
+        expired = [k for k, (_, exp) in _REVOKED_SUB_CUTOFFS.items() if exp <= now]
+        for k in expired:
+            _REVOKED_SUB_CUTOFFS.pop(k, None)
+        redis_client = _REVOCATION_REDIS_CLIENT
+        if redis_client is None and is_distributed_revocation_required():
+            raise RevocationStoreUnavailableError(
+                "Distributed Redis revocation store is required but unconfigured."
+            )
+        prev = _REVOKED_SUB_CUTOFFS.get(clean)
+        effective_cutoff = max(cutoff, prev[0]) if prev else cutoff
+        _REVOKED_SUB_CUTOFFS[clean] = (effective_cutoff, now + bounded_ttl)
     if redis_client is not None:
         try:
-            if redis_client.exists(f"{_REVOCATION_SID_KEY_PREFIX}{clean}"):
-                return True
-        except Exception:
-            # Fail closed in production/runtime when distributed session revocation store is unreachable
-            if os.environ.get("GOVSHIELD_TESTING") != "1":
-                return True
+            redis_client.setex(
+                f"{_REVOCATION_SUB_KEY_PREFIX}{clean}",
+                bounded_ttl,
+                str(int(effective_cutoff)),
+            )
+        except Exception as exc:
+            if not _is_testing_env():
+                raise RevocationStoreUnavailableError(
+                    "Distributed subject revocation write failed in production mode."
+                ) from exc
+
+
+def is_sub_revoked(sub: str | None, issued_at_epoch: float | None) -> bool:
+    if not sub:
+        return False
+    clean = sub.strip()
+    if not clean:
+        return False
+    now = time.time()
+    token_iat = float(issued_at_epoch) if isinstance(issued_at_epoch, (int, float)) else 0.0
+    with _REVOKED_JTIS_LOCK:
+        entry = _REVOKED_SUB_CUTOFFS.get(clean)
+        if entry is not None:
+            cutoff, exp = entry
+            if exp > now:
+                if token_iat <= cutoff:
+                    return True
+            else:
+                _REVOKED_SUB_CUTOFFS.pop(clean, None)
+        redis_client = _REVOCATION_REDIS_CLIENT
+    if redis_client is None:
+        if is_distributed_revocation_required():
+            raise RevocationStoreUnavailableError(
+                "Distributed Redis revocation store is required but unconfigured."
+            )
+        return False
+    try:
+        raw = redis_client.get(f"{_REVOCATION_SUB_KEY_PREFIX}{clean}")
+        if raw is not None and token_iat <= float(raw):
+            return True
+    except Exception as exc:
+        if not _is_testing_env():
+            raise RevocationStoreUnavailableError(
+                "Distributed subject revocation lookup failed in production mode."
+            ) from exc
     return False
 
 
@@ -181,6 +388,7 @@ def clear_revoked_jtis() -> None:
     with _REVOKED_JTIS_LOCK:
         _REVOKED_JTIS.clear()
         _REVOKED_SIDS.clear()
+        _REVOKED_SUB_CUTOFFS.clear()
 
 
 class TokenVerificationError(ValueError):
@@ -250,13 +458,18 @@ def verify_oidc_jwt(
     now_epoch: float | None = None,
     revocation_checker: Callable[[str], bool] | None = None,
     leeway_seconds: int | None = None,
+    allow_hs256: bool | None = None,
+    require_jti: bool | None = None,
 ) -> ActorPrincipal:
     """
     Verify an OIDC Bearer JWT and extract a typed ActorPrincipal.
     - Rejects alg=none and malformed tokens unconditionally.
-    - Enforces iss, aud, exp, nbf, JTI revocation, and recognized GovShield RBAC role claims.
-    - Uses cached PyJWT RS256/ES256 JWKS verification in production when jwks_url is configured,
-      or constant-time HS256 verification when an explicit test/shared secret is supplied.
+    - Enforces strict access-token type separation (rejects ID, Refresh, Logout/logout+jwt tokens,
+      and rejects nonce/events claims to prevent cross-token confusion).
+    - Enforces iss, aud, exp, nbf, mandatory jti in production, JTI/SID/sub revocation,
+      and recognized GovShield RBAC role claims.
+    - Uses cached PyJWT RS256/ES256/PS256 JWKS verification over HTTPS in production;
+      symmetric HS256 is strictly forbidden outside GOVSHIELD_TESTING=1.
     """
     parts = token.split(".")
     if len(parts) != 3:
@@ -268,13 +481,26 @@ def verify_oidc_jwt(
     except Exception as exc:
         raise TokenVerificationError("Unable to decode JWT header or claims.") from exc
 
+    if not isinstance(header, dict) or not isinstance(claims, dict):
+        raise TokenVerificationError("JWT header and payload must be JSON objects.")
+
+    header_typ = str(header.get("typ", "")).strip().lower()
+    if header_typ == "logout+jwt":
+        raise TokenVerificationError("OIDC logout_token cannot be used as an API access token.")
+
     alg = str(header.get("alg", "")).upper()
     if alg in ("", "NONE"):
         raise TokenVerificationError("Unsigned JWTs (alg=none) are forbidden.")
 
     leeway = _resolve_jwt_leeway_seconds(leeway_seconds)
+    hs256_permitted = is_hs256_allowed() if allow_hs256 is None else bool(allow_hs256)
+    jti_required = (not _is_testing_env()) if require_jti is None else bool(require_jti)
 
     if alg == "HS256":
+        if not hs256_permitted:
+            raise TokenVerificationError(
+                "HS256 symmetric JWT verification is forbidden outside GOVSHIELD_TESTING=1."
+            )
         if not hs256_secret:
             raise TokenVerificationError("HS256 verification secret is not configured.")
         if len(hs256_secret) < 32:
@@ -285,14 +511,18 @@ def verify_oidc_jwt(
         )
         if not hmac.compare_digest(expected_sig, parts[2]):
             raise TokenVerificationError("Invalid JWT signature.")
-    elif alg in ("RS256", "ES256"):
+    elif alg in ("RS256", "ES256", "PS256"):
         if not jwks_url:
             raise TokenVerificationError("Asymmetric OIDC token requires configured JWKS endpoint.")
+        _validate_jwks_url(jwks_url)
         try:
             import jwt  # type: ignore
 
             jwk_client = get_cached_jwks_client(jwks_url)
             signing_key = jwk_client.get_signing_key_from_jwt(token)
+            required_claims = ["exp", "iss", "aud", "sub"]
+            if jti_required:
+                required_claims.append("jti")
             claims = jwt.decode(
                 token,
                 signing_key.key,
@@ -300,12 +530,28 @@ def verify_oidc_jwt(
                 audience=expected_audience,
                 issuer=expected_issuer,
                 leeway=leeway,
-                options={"require": ["exp", "iss", "aud", "sub"]},
+                options={"require": required_claims},
             )
         except Exception as exc:
             raise TokenVerificationError(f"OIDC JWKS verification failed: {exc}") from exc
     else:
         raise TokenVerificationError(f"Unsupported JWT algorithm: {alg}")
+
+    # Phase 1 (AUTH-P1-05): Enforce strict access-token type separation
+    if "typ" in claims:
+        payload_typ = str(claims.get("typ", "")).strip().lower()
+        if payload_typ != "bearer":
+            raise TokenVerificationError(
+                f"Disallowed token type '{claims.get('typ')}' presented as API access token."
+            )
+    if "nonce" in claims:
+        raise TokenVerificationError(
+            "OIDC ID token (containing nonce claim) cannot be used as an API access token."
+        )
+    if "events" in claims:
+        raise TokenVerificationError(
+            "Security event / logout token (containing events claim) cannot be used as an API access token."
+        )
 
     current = now_epoch if now_epoch is not None else time.time()
     if claims.get("iss") != expected_issuer:
@@ -326,21 +572,34 @@ def verify_oidc_jwt(
     if isinstance(nbf, (int, float)) and current + leeway < float(nbf):
         raise TokenVerificationError("JWT is not yet valid.")
 
+    verified_jti: str | None = None
     jti = claims.get("jti")
     if isinstance(jti, str) and jti.strip():
         clean_jti = jti.strip()
         checker = revocation_checker or is_jti_revoked
         if checker(clean_jti):
             raise TokenVerificationError("JWT has been revoked.")
+        verified_jti = clean_jti
+    elif jti_required:
+        raise TokenVerificationError("JWT missing required jti claim.")
 
+    verified_sid: str | None = None
     sid = claims.get("sid")
     if isinstance(sid, str) and sid.strip():
-        if is_sid_revoked(sid.strip()):
+        clean_sid = sid.strip()
+        if is_sid_revoked(clean_sid):
             raise TokenVerificationError("OIDC session has been revoked.")
+        verified_sid = clean_sid
 
     sub = claims.get("sub")
     if not isinstance(sub, str) or not sub.strip():
         raise TokenVerificationError("JWT missing subject claim.")
+
+    clean_sub = sub.strip()
+    raw_iat = claims.get("iat")
+    verified_iat = float(raw_iat) if isinstance(raw_iat, (int, float)) else None
+    if is_sub_revoked(clean_sub, raw_iat):
+        raise TokenVerificationError("OIDC subject session has been revoked.")
 
     role = _extract_primary_role(claims)
     tenant_id = claims.get("tenant_id")
@@ -348,28 +607,46 @@ def verify_oidc_jwt(
         raise TokenVerificationError("Invalid tenant_id claim type.")
 
     return ActorPrincipal(
-        sub=sub.strip(),
+        sub=clean_sub,
         role=role,
         tenant_id=tenant_id,
         mfa_verified=_extract_mfa_verified(claims),
+        jti=verified_jti,
+        sid=verified_sid,
+        iat=verified_iat,
     )
+
+
+def _normalize_audiences(
+    expected_audience: str | set[str] | frozenset[str] | tuple[str, ...] | list[str],
+) -> frozenset[str]:
+    if isinstance(expected_audience, str):
+        clean = expected_audience.strip()
+        return frozenset({clean}) if clean else frozenset()
+    return frozenset(str(a).strip() for a in expected_audience if str(a).strip())
 
 
 def verify_oidc_logout_token(
     logout_token: str,
     expected_issuer: str,
-    expected_audience: str,
+    expected_audience: str | set[str] | frozenset[str] | tuple[str, ...] | list[str],
     hs256_secret: str | None = None,
     jwks_url: str | None = None,
     now_epoch: float | None = None,
+    allow_hs256: bool | None = None,
 ) -> dict[str, str | None]:
     """
-    Verify an OpenID Connect Back-Channel Logout 1.0 `logout_token` JWT (MED-01):
-    - Enforces cryptographic signature (RS256/ES256 via JWKS or HS256 secret) and rejects alg=none.
-    - Enforces `iss`, `aud`, `iat` freshness, `jti`, and `events` backchannel-logout claim.
+    Verify an OpenID Connect Back-Channel Logout 1.0 `logout_token` JWT (AUTH-P0-02):
+    - Enforces cryptographic signature (RS256/ES256/PS256 via JWKS; HS256 strictly forbidden outside tests).
+    - Enforces `iss`, allowed `aud` set (e.g., govshield-console / govshield-api), `iat` freshness, `jti` anti-replay,
+      and `events` backchannel-logout claim.
     - Rejects any token containing `nonce` (prevents ID Token replay per OIDC BCL 1.0 §2.4).
     - Requires at least one of `sid` or `sub`.
     """
+    allowed_audiences = _normalize_audiences(expected_audience)
+    if not allowed_audiences:
+        raise TokenVerificationError("No expected audience configured for logout_token verification.")
+
     parts = logout_token.split(".")
     if len(parts) != 3:
         raise TokenVerificationError("Malformed logout_token structure.")
@@ -384,7 +661,13 @@ def verify_oidc_logout_token(
     if alg in ("", "NONE"):
         raise TokenVerificationError("Unsigned logout_token (alg=none) is forbidden.")
 
+    hs256_permitted = is_hs256_allowed() if allow_hs256 is None else bool(allow_hs256)
+
     if alg == "HS256":
+        if not hs256_permitted:
+            raise TokenVerificationError(
+                "HS256 logout_token verification is forbidden outside GOVSHIELD_TESTING=1."
+            )
         if not hs256_secret or len(hs256_secret) < 32:
             raise TokenVerificationError("HS256 verification secret is not configured.")
         signing_input = f"{parts[0]}.{parts[1]}".encode("ascii")
@@ -393,9 +676,10 @@ def verify_oidc_logout_token(
         )
         if not hmac.compare_digest(expected_sig, parts[2]):
             raise TokenVerificationError("Invalid logout_token signature.")
-    elif alg in ("RS256", "ES256"):
+    elif alg in ("RS256", "ES256", "PS256"):
         if not jwks_url:
             raise TokenVerificationError("Asymmetric logout_token requires configured JWKS endpoint.")
+        _validate_jwks_url(jwks_url)
         try:
             import jwt  # type: ignore
 
@@ -405,7 +689,7 @@ def verify_oidc_logout_token(
                 logout_token,
                 signing_key.key,
                 algorithms=[alg],
-                audience=expected_audience,
+                audience=list(allowed_audiences),
                 issuer=expected_issuer,
                 options={"require": ["iat", "iss", "aud", "jti"]},
             )
@@ -418,9 +702,12 @@ def verify_oidc_logout_token(
         raise TokenVerificationError("logout_token issuer mismatch.")
 
     aud = claims.get("aud")
-    aud_ok = (aud == expected_audience) or (
-        isinstance(aud, list) and expected_audience in aud
-    )
+    if isinstance(aud, str):
+        aud_ok = aud in allowed_audiences
+    elif isinstance(aud, list):
+        aud_ok = any(isinstance(item, str) and item in allowed_audiences for item in aud)
+    else:
+        aud_ok = False
     if not aud_ok:
         raise TokenVerificationError("logout_token audience mismatch.")
 
@@ -445,6 +732,9 @@ def verify_oidc_logout_token(
     jti = claims.get("jti")
     if not isinstance(jti, str) or not jti.strip():
         raise TokenVerificationError("logout_token missing jti claim.")
+    clean_jti = jti.strip()
+    if is_jti_revoked(clean_jti):
+        raise TokenVerificationError("logout_token jti has already been consumed (replay rejected).")
 
     sid_raw = claims.get("sid")
     sub_raw = claims.get("sub")
@@ -454,7 +744,7 @@ def verify_oidc_logout_token(
         raise TokenVerificationError("logout_token must contain at least one of sid or sub.")
 
     return {
-        "jti": jti.strip(),
+        "jti": clean_jti,
         "sid": sid,
         "sub": sub,
     }

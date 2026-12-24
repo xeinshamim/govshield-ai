@@ -18,6 +18,9 @@ class PlatformSettings:
     nats_url: str
     oidc_issuer: str
     oidc_audience: str
+    oidc_jwks_url: str | None = None
+    oidc_hs256_secret: str | None = None
+    oidc_backchannel_audiences: frozenset[str] = frozenset({"govshield-api", "govshield-console"})
     ai_provider: str = "deterministic"
     ai_base_url: str = "http://ollama:11434"
     ai_model: str = "llama3.1:8b-instruct-q4_K_M"
@@ -78,6 +81,11 @@ def load_settings(env: dict[str, str] | None = None) -> PlatformSettings:
     raw_hosts = source.get("GOVSHIELD_AI_ALLOWED_HOSTS", DEFAULT_AI_ALLOWED_HOSTS)
     allowed_hosts = frozenset(h.strip().lower() for h in raw_hosts.split(",") if h.strip())
 
+    oidc_audience = source.get("GOVSHIELD_OIDC_AUDIENCE", "govshield-api").strip() or "govshield-api"
+    backchannel_auds = _parse_csv_set(source.get("GOVSHIELD_OIDC_BACKCHANNEL_AUDIENCES"))
+    if not backchannel_auds:
+        backchannel_auds = frozenset({oidc_audience, "govshield-console"})
+
     return PlatformSettings(
         service_name="govshield-api",
         version="0.2.0",
@@ -85,7 +93,10 @@ def load_settings(env: dict[str, str] | None = None) -> PlatformSettings:
         database_url=source.get("GOVSHIELD_DATABASE_URL", ""),
         nats_url=source.get("GOVSHIELD_NATS_URL", "nats://127.0.0.1:4222"),
         oidc_issuer=source.get("GOVSHIELD_OIDC_ISSUER", "http://keycloak:8080/realms/govshield"),
-        oidc_audience=source.get("GOVSHIELD_OIDC_AUDIENCE", "govshield-api"),
+        oidc_audience=oidc_audience,
+        oidc_jwks_url=source.get("GOVSHIELD_OIDC_JWKS_URL", "").strip() or None,
+        oidc_hs256_secret=source.get("GOVSHIELD_OIDC_HS256_SECRET", "").strip() or None,
+        oidc_backchannel_audiences=backchannel_auds,
         ai_provider=ai_provider,
         ai_base_url=source.get("GOVSHIELD_AI_BASE_URL", "http://ollama:11434").strip(),
         ai_model=source.get("GOVSHIELD_AI_MODEL", "llama3.1:8b-instruct-q4_K_M").strip(),

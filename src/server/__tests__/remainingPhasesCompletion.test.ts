@@ -215,7 +215,7 @@ test('Phase 7 — Track A Next.js Console exposes multi-view dynamic section rou
     'utf8',
   );
   assert.ok(ksRoute.includes('verifyConsoleMutationOrigin'));
-  assert.ok(ksRoute.includes('extractBearerHeader'));
+  assert.ok(ksRoute.includes('requireConsoleBearer'));
   assert.ok(ksRoute.includes('/api/v1/ai/kill-switch/activate'));
 
   assert.ok(fs.existsSync(path.join(ROOT, 'apps/console/src/components/AgencyWorkspaceView.tsx')));
