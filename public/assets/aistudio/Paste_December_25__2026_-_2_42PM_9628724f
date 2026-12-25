@@ -1,0 +1,530 @@
+Run set -euo pipefail
+Downloading Chrome for Testing 161.0.8219.4 (playwright chromium v1260) from https://cdn.playwright.dev/builds/cft/161.0.8219.4/linux64/chrome-linux64.zip
+|                                                                                |   0% of 207.9 MiB
+|■■■■■■■■                                                                        |  10% of 207.9 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 207.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 207.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 207.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 207.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 207.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 207.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 207.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 207.9 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 207.9 MiB
+Chrome for Testing 161.0.8219.4 (playwright chromium v1260) downloaded to /home/runner/.cache/ms-playwright/chromium-1260
+Downloading FFmpeg (playwright ffmpeg v1013) from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1013/ffmpeg-linux.zip
+|                                                                                |   0% of 2.2 MiB
+|■■■■■■■■                                                                        |  10% of 2.2 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 2.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 2.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 2.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 2.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 2.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 2.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 2.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 2.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 2.2 MiB
+FFmpeg (playwright ffmpeg v1013) downloaded to /home/runner/.cache/ms-playwright/ffmpeg-1013
+Downloading Chrome Headless Shell 161.0.8219.4 (playwright chromium-headless-shell v1260) from https://cdn.playwright.dev/builds/cft/161.0.8219.4/linux64/chrome-headless-shell-linux64.zip
+|                                                                                |   0% of 131.6 MiB
+|■■■■■■■■                                                                        |  10% of 131.6 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 131.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 131.6 MiB
+Chrome Headless Shell 161.0.8219.4 (playwright chromium-headless-shell v1260) downloaded to /home/runner/.cache/ms-playwright/chromium_headless_shell-1260
+
+Running 14 tests using 1 worker
+
+  ✓   1 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders / with zero Critical/Serious WCAG 2.2 AA violations (1.8s)
+  ✓   2 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /en with zero Critical/Serious WCAG 2.2 AA violations (1.6s)
+  ✓   3 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /bn with zero Critical/Serious WCAG 2.2 AA violations (1.8s)
+  ✘   4 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /docs with zero Critical/Serious WCAG 2.2 AA violations (30.1s)
+  ✘   5 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /docs with zero Critical/Serious WCAG 2.2 AA violations (retry #1) (30.1s)
+  ✘   6 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /command with zero Critical/Serious WCAG 2.2 AA violations (30.1s)
+  ✘   7 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /command with zero Critical/Serious WCAG 2.2 AA violations (retry #1) (30.1s)
+  ✘   8 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /console with zero Critical/Serious WCAG 2.2 AA violations (30.1s)
+  ✘   9 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /console with zero Critical/Serious WCAG 2.2 AA violations (retry #1) (30.1s)
+  ✓  10 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:33:3 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › fails closed with 401 RFC 9457 Problem Details on unauthenticated privileged APIs (84ms)
+  ✘  11 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at small-phone-320 (320x568) (30.2s)
+  ✘  12 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at small-phone-320 (320x568) (retry #1) (30.2s)
+  ✘  13 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at mobile-375 (375x812) (30.2s)
+  ✘  14 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at mobile-375 (375x812) (retry #1) (30.2s)
+  ✘  15 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at tablet-portrait-768 (768x1024) (30.2s)
+  ✘  16 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at tablet-portrait-768 (768x1024) (retry #1) (30.2s)
+  ✘  17 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at tablet-landscape-1024 (1024x1366) (30.2s)
+  ✘  18 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at tablet-landscape-1024 (1024x1366) (retry #1) (30.2s)
+  ✘  19 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at desktop-1440 (1440x900) (30.2s)
+  ✘  20 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at desktop-1440 (1440x900) (retry #1) (30.2s)
+  ✓  21 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:86:3 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › mobile drawer opens as aria-modal dialog and closes via Escape key at 375px (1.0s)
+  ✓  22 tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:101:3 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › light and dark theme parity passes WCAG 2.2 AA on /en without console errors (3.0s)
+
+
+  1) tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /docs with zero Critical/Serious WCAG 2.2 AA violations 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/docs", waiting until "networkidle"
+
+
+      11 |   for (const route of PUBLIC_ROUTES) {
+      12 |     test(`renders ${route} with zero Critical/Serious WCAG 2.2 AA violations`, async ({ page }) => {
+    > 13 |       const response = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                   ^
+      14 |       expect(response?.status()).toBeLessThan(400);
+      15 |
+      16 |       // Verify landmark accessibility structure
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:13:35
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-70baa-ious-WCAG-2-2-AA-violations/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-70baa-ious-WCAG-2-2-AA-violations/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-70baa-ious-WCAG-2-2-AA-violations/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/docs", waiting until "networkidle"
+
+
+      11 |   for (const route of PUBLIC_ROUTES) {
+      12 |     test(`renders ${route} with zero Critical/Serious WCAG 2.2 AA violations`, async ({ page }) => {
+    > 13 |       const response = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                   ^
+      14 |       expect(response?.status()).toBeLessThan(400);
+      15 |
+      16 |       // Verify landmark accessibility structure
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:13:35
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-70baa-ious-WCAG-2-2-AA-violations-retry1/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-70baa-ious-WCAG-2-2-AA-violations-retry1/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-70baa-ious-WCAG-2-2-AA-violations-retry1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /command with zero Critical/Serious WCAG 2.2 AA violations 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/command", waiting until "networkidle"
+
+
+      11 |   for (const route of PUBLIC_ROUTES) {
+      12 |     test(`renders ${route} with zero Critical/Serious WCAG 2.2 AA violations`, async ({ page }) => {
+    > 13 |       const response = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                   ^
+      14 |       expect(response?.status()).toBeLessThan(400);
+      15 |
+      16 |       // Verify landmark accessibility structure
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:13:35
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-5d686-ious-WCAG-2-2-AA-violations/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-5d686-ious-WCAG-2-2-AA-violations/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-5d686-ious-WCAG-2-2-AA-violations/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/command", waiting until "networkidle"
+
+
+      11 |   for (const route of PUBLIC_ROUTES) {
+      12 |     test(`renders ${route} with zero Critical/Serious WCAG 2.2 AA violations`, async ({ page }) => {
+    > 13 |       const response = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                   ^
+      14 |       expect(response?.status()).toBeLessThan(400);
+      15 |
+      16 |       // Verify landmark accessibility structure
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:13:35
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-5d686-ious-WCAG-2-2-AA-violations-retry1/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-5d686-ious-WCAG-2-2-AA-violations-retry1/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-5d686-ious-WCAG-2-2-AA-violations-retry1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  3) tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /console with zero Critical/Serious WCAG 2.2 AA violations 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/console", waiting until "networkidle"
+
+
+      11 |   for (const route of PUBLIC_ROUTES) {
+      12 |     test(`renders ${route} with zero Critical/Serious WCAG 2.2 AA violations`, async ({ page }) => {
+    > 13 |       const response = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                   ^
+      14 |       expect(response?.status()).toBeLessThan(400);
+      15 |
+      16 |       // Verify landmark accessibility structure
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:13:35
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-e8855-ious-WCAG-2-2-AA-violations/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-e8855-ious-WCAG-2-2-AA-violations/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-e8855-ious-WCAG-2-2-AA-violations/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/console", waiting until "networkidle"
+
+
+      11 |   for (const route of PUBLIC_ROUTES) {
+      12 |     test(`renders ${route} with zero Critical/Serious WCAG 2.2 AA violations`, async ({ page }) => {
+    > 13 |       const response = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                   ^
+      14 |       expect(response?.status()).toBeLessThan(400);
+      15 |
+      16 |       // Verify landmark accessibility structure
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:13:35
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-e8855-ious-WCAG-2-2-AA-violations-retry1/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-e8855-ious-WCAG-2-2-AA-violations-retry1/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-e8855-ious-WCAG-2-2-AA-violations-retry1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  4) tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at small-phone-320 (320x568) 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/docs", waiting until "networkidle"
+
+
+      69 |
+      70 |       for (const route of ['/en', '/bn', '/docs']) {
+    > 71 |         const res = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                ^
+      72 |         expect(res?.status()).toBeLessThan(400);
+      73 |
+      74 |         const metrics = await page.evaluate(() => ({
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:71:32
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-cc33b-at-small-phone-320-320x568-/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-cc33b-at-small-phone-320-320x568-/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-cc33b-at-small-phone-320-320x568-/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/docs", waiting until "networkidle"
+
+
+      69 |
+      70 |       for (const route of ['/en', '/bn', '/docs']) {
+    > 71 |         const res = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                ^
+      72 |         expect(res?.status()).toBeLessThan(400);
+      73 |
+      74 |         const metrics = await page.evaluate(() => ({
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:71:32
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-cc33b-at-small-phone-320-320x568--retry1/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-cc33b-at-small-phone-320-320x568--retry1/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-cc33b-at-small-phone-320-320x568--retry1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  5) tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at mobile-375 (375x812) 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/docs", waiting until "networkidle"
+
+
+      69 |
+      70 |       for (const route of ['/en', '/bn', '/docs']) {
+    > 71 |         const res = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                ^
+      72 |         expect(res?.status()).toBeLessThan(400);
+      73 |
+      74 |         const metrics = await page.evaluate(() => ({
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:71:32
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-ffbd6-docs-at-mobile-375-375x812-/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-ffbd6-docs-at-mobile-375-375x812-/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-ffbd6-docs-at-mobile-375-375x812-/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/docs", waiting until "networkidle"
+
+
+      69 |
+      70 |       for (const route of ['/en', '/bn', '/docs']) {
+    > 71 |         const res = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                ^
+      72 |         expect(res?.status()).toBeLessThan(400);
+      73 |
+      74 |         const metrics = await page.evaluate(() => ({
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:71:32
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-ffbd6-docs-at-mobile-375-375x812--retry1/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-ffbd6-docs-at-mobile-375-375x812--retry1/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-ffbd6-docs-at-mobile-375-375x812--retry1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  6) tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at tablet-portrait-768 (768x1024) 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/docs", waiting until "networkidle"
+
+
+      69 |
+      70 |       for (const route of ['/en', '/bn', '/docs']) {
+    > 71 |         const res = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                ^
+      72 |         expect(res?.status()).toBeLessThan(400);
+      73 |
+      74 |         const metrics = await page.evaluate(() => ({
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:71:32
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-79bd4-blet-portrait-768-768x1024-/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-79bd4-blet-portrait-768-768x1024-/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-79bd4-blet-portrait-768-768x1024-/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/docs", waiting until "networkidle"
+
+
+      69 |
+      70 |       for (const route of ['/en', '/bn', '/docs']) {
+    > 71 |         const res = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                ^
+      72 |         expect(res?.status()).toBeLessThan(400);
+      73 |
+      74 |         const metrics = await page.evaluate(() => ({
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:71:32
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-79bd4-blet-portrait-768-768x1024--retry1/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-79bd4-blet-portrait-768-768x1024--retry1/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-79bd4-blet-portrait-768-768x1024--retry1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  7) tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at tablet-landscape-1024 (1024x1366) 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/docs", waiting until "networkidle"
+
+
+      69 |
+      70 |       for (const route of ['/en', '/bn', '/docs']) {
+    > 71 |         const res = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                ^
+      72 |         expect(res?.status()).toBeLessThan(400);
+      73 |
+      74 |         const metrics = await page.evaluate(() => ({
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:71:32
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-c3803-t-landscape-1024-1024x1366-/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-c3803-t-landscape-1024-1024x1366-/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-c3803-t-landscape-1024-1024x1366-/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/docs", waiting until "networkidle"
+
+
+      69 |
+      70 |       for (const route of ['/en', '/bn', '/docs']) {
+    > 71 |         const res = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                ^
+      72 |         expect(res?.status()).toBeLessThan(400);
+      73 |
+      74 |         const metrics = await page.evaluate(() => ({
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:71:32
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-c3803-t-landscape-1024-1024x1366--retry1/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-c3803-t-landscape-1024-1024x1366--retry1/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-c3803-t-landscape-1024-1024x1366--retry1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8) tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at desktop-1440 (1440x900) 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/docs", waiting until "networkidle"
+
+
+      69 |
+      70 |       for (const route of ['/en', '/bn', '/docs']) {
+    > 71 |         const res = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                ^
+      72 |         expect(res?.status()).toBeLessThan(400);
+      73 |
+      74 |         const metrics = await page.evaluate(() => ({
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:71:32
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-ffe74-s-at-desktop-1440-1440x900-/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-ffe74-s-at-desktop-1440-1440x900-/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-ffe74-s-at-desktop-1440-1440x900-/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Retry #1 ───────────────────────────────────────────────────────────────────────────────────────
+
+    Test timeout of 30000ms exceeded.
+
+    Error: page.goto: Test timeout of 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:3099/docs", waiting until "networkidle"
+
+
+      69 |
+      70 |       for (const route of ['/en', '/bn', '/docs']) {
+    > 71 |         const res = await page.goto(route, { waitUntil: 'networkidle' });
+         |                                ^
+      72 |         expect(res?.status()).toBeLessThan(400);
+      73 |
+      74 |         const metrics = await page.evaluate(() => ({
+        at /home/runner/work/govshield-ai/govshield-ai/tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:71:32
+
+    Error Context: test-results/wcag-a11y-and-portal-smoke-ffe74-s-at-desktop-1440-1440x900--retry1/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/wcag-a11y-and-portal-smoke-ffe74-s-at-desktop-1440-1440x900--retry1/trace.zip
+    Usage:
+
+        npx playwright show-trace test-results/wcag-a11y-and-portal-smoke-ffe74-s-at-desktop-1440-1440x900--retry1/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  8 failed
+    tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /docs with zero Critical/Serious WCAG 2.2 AA violations 
+    tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /command with zero Critical/Serious WCAG 2.2 AA violations 
+    tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:12:5 › GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate › renders /console with zero Critical/Serious WCAG 2.2 AA violations 
+    tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at small-phone-320 (320x568) 
+    tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at mobile-375 (375x812) 
+    tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at tablet-portrait-768 (768x1024) 
+    tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at tablet-landscape-1024 (1024x1366) 
+    tests/e2e/wcag-a11y-and-portal-smoke.spec.ts:65:5 › GovShield AI — Multi-Viewport Responsive Layout, Overflow & Theme Parity Gate › zero unintended horizontal overflow on /en, /bn, /docs at desktop-1440 (1440x900) 
+  6 passed (8.4m)
+Error: Process completed with exit code 1.
+0s
+0s
+0s
+0s
