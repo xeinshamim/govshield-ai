@@ -417,7 +417,11 @@ async def security_headers_and_rate_limit_middleware(request: Request, call_next
                     "X-Content-Type-Options": "nosniff",
                     "X-Frame-Options": "DENY",
                     "Referrer-Policy": "no-referrer",
+                    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+                    "Cross-Origin-Resource-Policy": "same-origin",
+                    "X-Permitted-Cross-Domain-Policies": "none",
                     "Cache-Control": "no-store",
+                    **({} if IS_TESTING else {"Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload"}),
                 },
             )
     else:
@@ -440,7 +444,11 @@ async def security_headers_and_rate_limit_middleware(request: Request, call_next
                 "X-Content-Type-Options": "nosniff",
                 "X-Frame-Options": "DENY",
                 "Referrer-Policy": "no-referrer",
+                "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+                "Cross-Origin-Resource-Policy": "same-origin",
+                "X-Permitted-Cross-Domain-Policies": "none",
                 "Cache-Control": "no-store",
+                **({} if IS_TESTING else {"Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload"}),
             },
         )
     if response.status_code >= 500:
@@ -450,7 +458,12 @@ async def security_headers_and_rate_limit_middleware(request: Request, call_next
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
     response.headers["Cache-Control"] = "no-store"
+    if not IS_TESTING:
+        response.headers["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains; preload"
     if decision is not None:
         response.headers["X-RateLimit-Limit"] = str(decision.limit)
         response.headers["X-RateLimit-Remaining"] = str(decision.remaining)

@@ -12,6 +12,7 @@ import {
   ProductSlug,
 } from '../../localization/corporateCatalog';
 import { ArchitectureExplorer } from '../components/ArchitectureExplorer';
+import { LivePlatformStatusStrip } from '../components/LivePlatformStatusStrip';
 import { ProductPreviewFrame } from '../components/ProductPreviewFrame';
 import { SiteLink } from '../components/SiteLink';
 
@@ -116,6 +117,10 @@ export const HomePage: React.FC<HomePageProps> = ({ locale, onNavigate }) => {
             <span>{bn ? '৪-আইস ডুয়াল-কন্ট্রোল SOAR' : 'Four-Eyes Dual-Control SOAR'}</span>
             <span aria-hidden="true" className="text-slate-600 hidden sm:inline">·</span>
             <span>{bn ? 'লোকাল AI (vLLM / Ollama)' : 'Local AI (vLLM / Ollama)'}</span>
+          </div>
+
+          <div className="mt-8">
+            <LivePlatformStatusStrip locale={locale} variant="dark" />
           </div>
         </div>
       </section>

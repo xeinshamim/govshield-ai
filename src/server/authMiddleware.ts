@@ -79,6 +79,31 @@ export function shouldCheckFirebaseRevocation(
   return Boolean(env.GOOGLE_APPLICATION_CREDENTIALS?.trim());
 }
 
+export function assessProductionRevocationPosture(
+  env: NodeJS.ProcessEnv = process.env,
+): {
+  isProduction: boolean;
+  firebaseRevocationEnabled: boolean;
+  distributedRedisRevocationEnabled: boolean;
+  compliant: boolean;
+  warning: string | null;
+} {
+  const isProduction = env.NODE_ENV === 'production';
+  const firebaseRevocationEnabled = shouldCheckFirebaseRevocation(env);
+  const distributedRedisRevocationEnabled = Boolean(env.REDIS_URL?.trim());
+  const compliant = !isProduction || firebaseRevocationEnabled || distributedRedisRevocationEnabled;
+  const warning = compliant
+    ? null
+    : 'SECURITY WARNING (AUD-P2-04): Running in NODE_ENV=production without REDIS_URL or Firebase checkRevoked (GOOGLE_APPLICATION_CREDENTIALS / GOVSHIELD_CHECK_TOKEN_REVOKED=true). Multi-replica token revocation is degraded to single-instance local state.';
+  return {
+    isProduction,
+    firebaseRevocationEnabled,
+    distributedRedisRevocationEnabled,
+    compliant,
+    warning,
+  };
+}
+
 export function classifyAuthVerifyError(err: unknown): {
   status: number;
   typeSlug: string;

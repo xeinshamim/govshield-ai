@@ -7,6 +7,7 @@ import {
   TRUST_PILLARS,
 } from '../../localization/siteContent';
 import { ContactForm } from '../components/ContactForm';
+import { LivePlatformStatusStrip } from '../components/LivePlatformStatusStrip';
 import { SiteLink } from '../components/SiteLink';
 
 interface PageLocaleProps {
@@ -132,6 +133,7 @@ export const SecurityPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) 
 
       {/* Verified Security Controls */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
+        <LivePlatformStatusStrip locale={locale} variant="surface" />
         <div className="space-y-2 max-w-2xl">
           <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
             {bn ? 'বাস্তবায়িত নিরাপত্তা আর্কিটেকচার' : 'Implemented Security Architecture'}

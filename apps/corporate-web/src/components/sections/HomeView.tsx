@@ -16,6 +16,7 @@ import type { SiteLocale } from '@/lib/i18n';
 import type { EngagementTrack } from '@/lib/contactSchema';
 import { ArchitectureExplorer } from './ArchitectureExplorer';
 import { ContactForm } from './ContactForm';
+import { LivePlatformStatusStrip } from './LivePlatformStatusStrip';
 import { Container } from '@/components/ui/Container';
 import { MetaStrip } from '@/components/ui/MetaStrip';
 import { SectionHeader } from '@/components/ui/SectionHeader';
@@ -125,12 +126,14 @@ export function HomeView({ locale }: HomeViewProps) {
           <MetaStrip
             className="pt-8 border-t border-[var(--border-subtle)]"
             items={[
-              bn ? '১০০% অন-প্রেমিস ডেটা রেসিডেন্সি' : '100% On-Premises Data Residency',
+              bn ? 'গ্রাহক-নিয়ন্ত্রিত অন-প্রেমিস ও এয়ার-গ্যাপড' : 'Customer-Controlled On-Premises & Air-Gapped',
               bn ? 'লোকাল AI ইনফারেন্স (vLLM / Ollama)' : 'Local AI Inference (vLLM / Ollama)',
               bn ? 'টার্গেট: <২% CPU / <১০০MB RAM' : 'Design Target: <2% CPU / <100MB RAM',
               bn ? 'বাংলা ও ইংরেজি ফরেনসিক রিপোর্ট' : 'Bilingual BN/EN Forensic Reporting',
             ]}
           />
+
+          <LivePlatformStatusStrip locale={locale} />
         </Container>
       </section>
 

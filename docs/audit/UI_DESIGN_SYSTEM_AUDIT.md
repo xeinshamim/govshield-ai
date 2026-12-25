@@ -25,7 +25,7 @@
 
 1. **`UI-DS-01` — Low-Contrast `text-white` on Bright Semantic/Emerald/Amber/Rose Fills (P1):**
    - **Root Cause:** Solid primary/success/warning/danger buttons across 48+ SPA and Console views paired `text-white` with `#10b981`, `#34d399`, `#fbbf24`, `#f87171`, or `bg-emerald-600`/`bg-rose-600`/`bg-amber-600`, failing WCAG AA contrast in Dark Mode (white on `#34d399` is `1.94:1`; white on `#fbbf24` is `1.67:1`).
-   - **Remediation:** Introduced `--status-success-fg`, `--status-warning-fg`, and `--status-danger-fg` in `src/index.css` for dark and light themes; replaced all offending `text-white` button fills across `src/` and `apps/console/src/` with `text-[var(--accent-primary-fg)]` / `text-[var(--status-*-fg)]` (and `bg-rose-700 text-white` at `6.47:1` in `apps/console/src/components/PlatformAdminView.tsx`).
+   - **Remediation:** Introduced `--status-success-fg`, `--status-warning-fg`, and `--status-danger-fg` in `src/index.css` for dark and light themes; replaced all offending `text-white` button fills across `src/` and `apps/console/src/` with `--accent-primary-fg`, `--status-success-fg`, `--status-warning-fg`, and `--status-danger-fg` (and `bg-rose-700 text-white` at `6.47:1` in `apps/console/src/components/PlatformAdminView.tsx`).
    - **Verification:** Automated repository-wide regex check in `uiSecurityComplianceAudit.test.ts` confirms **0 remaining violations**.
 2. **`UI-DS-02` — Undefined `--accent-secondary` CSS Variable References (P1):**
    - **Root Cause:** 14 usages of `var(--accent-secondary)` in `ServerRbacGovernanceTab.tsx`, `PlatformFoundationPanel.tsx`, `SocCoreSiemPanel.tsx`, and `NationalAssetRegistryPanel.tsx` resolved to transparent/unset backgrounds because `--accent-secondary` is not defined in `src/index.css`.

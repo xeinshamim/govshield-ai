@@ -476,7 +476,13 @@ export async function executeSovereignAiInference(params: {
           };
 
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 10_000);
+    const onKillSwitchAbort = () => ac.abort(new Error('ai-kill-switch-job-cancelled'));
+    if (activeJob.signal.aborted) {
+      onKillSwitchAbort();
+    } else {
+      activeJob.signal.addEventListener('abort', onKillSwitchAbort, { once: true });
+    }
+    const timer = setTimeout(() => ac.abort(new Error('ai-local-timeout')), 10_000);
     let localRawText = '';
     try {
       const resp = await fetch(endpoint, {
@@ -486,6 +492,15 @@ export async function executeSovereignAiInference(params: {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(bodyPayload),
       });
+      if (activeJob.signal.aborted) {
+        throw new SovereignPolicyError(
+          'AI execution job was cancelled mid-flight by an active Emergency Kill Switch.',
+          503,
+          'ai-kill-switch-job-cancelled',
+          dataTier,
+          { deterministicFallback: gateDecision.deterministicFallback },
+        );
+      }
       if (!resp.ok) {
         throw new SovereignPolicyError(
           `On-premises ${runtimeCfg.provider} endpoint returned HTTP ${resp.status}.`,
@@ -496,6 +511,15 @@ export async function executeSovereignAiInference(params: {
       }
       const MAX_LOCAL_AI_BYTES = 512 * 1024;
       const rawBuf = Buffer.from(await resp.arrayBuffer());
+      if (activeJob.signal.aborted) {
+        throw new SovereignPolicyError(
+          'AI execution job was cancelled mid-flight by an active Emergency Kill Switch.',
+          503,
+          'ai-kill-switch-job-cancelled',
+          dataTier,
+          { deterministicFallback: gateDecision.deterministicFallback },
+        );
+      }
       if (rawBuf.byteLength > MAX_LOCAL_AI_BYTES) {
         throw new SovereignPolicyError(
           `On-premises ${runtimeCfg.provider} response exceeded 512 KiB safety cap.`,
@@ -511,6 +535,15 @@ export async function executeSovereignAiInference(params: {
       localRawText = String(data?.message?.content || data?.choices?.[0]?.message?.content || '').trim();
     } catch (err) {
       if (err instanceof SovereignPolicyError) throw err;
+      if (activeJob.signal.aborted) {
+        throw new SovereignPolicyError(
+          'AI execution job was cancelled mid-flight by an active Emergency Kill Switch.',
+          503,
+          'ai-kill-switch-job-cancelled',
+          dataTier,
+          { deterministicFallback: gateDecision.deterministicFallback },
+        );
+      }
       throw new SovereignPolicyError(
         `On-premises ${runtimeCfg.provider} unreachable: ${err instanceof Error ? err.message : 'network error'}`,
         503,
@@ -519,6 +552,7 @@ export async function executeSovereignAiInference(params: {
       );
     } finally {
       clearTimeout(timer);
+      activeJob.signal.removeEventListener('abort', onKillSwitchAbort);
     }
 
     let parsedLocal: Record<string, unknown>;
@@ -648,15 +682,55 @@ MANDATORY RULES:
     ],
   };
 
-  const response = await ai.models.generateContent({
-    model: MODEL_ID,
-    contents: prompt,
-    config: {
-      systemInstruction,
-      responseMimeType: 'application/json',
-      responseSchema,
-    },
+  let onGeminiKillAbort: (() => void) | null = null;
+  const geminiAbortPromise = new Promise<never>((_resolve, reject) => {
+    const rejectAborted = () =>
+      reject(
+        new SovereignPolicyError(
+          'AI execution job was cancelled mid-flight by an active Emergency Kill Switch.',
+          503,
+          'ai-kill-switch-job-cancelled',
+          dataTier,
+          { deterministicFallback: gateDecision.deterministicFallback },
+        ),
+      );
+    if (activeJob.signal.aborted) {
+      rejectAborted();
+      return;
+    }
+    onGeminiKillAbort = rejectAborted;
+    activeJob.signal.addEventListener('abort', rejectAborted, { once: true });
   });
+
+  let response: Awaited<ReturnType<typeof ai.models.generateContent>>;
+  try {
+    response = await Promise.race([
+      ai.models.generateContent({
+        model: MODEL_ID,
+        contents: prompt,
+        config: {
+          systemInstruction,
+          responseMimeType: 'application/json',
+          responseSchema,
+        },
+      }),
+      geminiAbortPromise,
+    ]);
+  } finally {
+    if (onGeminiKillAbort) {
+      activeJob.signal.removeEventListener('abort', onGeminiKillAbort);
+    }
+  }
+
+  if (activeJob.signal.aborted) {
+    throw new SovereignPolicyError(
+      'AI execution job was cancelled mid-flight by an active Emergency Kill Switch.',
+      503,
+      'ai-kill-switch-job-cancelled',
+      dataTier,
+      { deterministicFallback: gateDecision.deterministicFallback },
+    );
+  }
 
   const rawText = (response.text ?? '').trim();
   if (!rawText) {

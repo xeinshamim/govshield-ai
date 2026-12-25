@@ -22,6 +22,7 @@ ENV HOSTNAME=0.0.0.0
 RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs -H -s /sbin/nologin nextjs
 
 # Root-owned read-only standalone bundle; Helm/Compose enforce readOnlyRootFilesystem: true + tmpfs /tmp
+COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 

@@ -12,6 +12,9 @@ govshield.ai/deployment-profile: {{ .Values.deploymentProfile | quote }}
 
 {{- define "govshield.image" -}}
 {{- $registry := .global.imageRegistry | default "" -}}
+{{- if and .global.requireImmutableDigests (not .image.digest) -}}
+{{- fail (printf "govshield.image: global.requireImmutableDigests=true requires an immutable sha256 digest for repository %s" .image.repository) -}}
+{{- end -}}
 {{- if .image.digest -}}
 {{- printf "%s%s@%s" $registry .image.repository .image.digest -}}
 {{- else if .global.imageTag -}}

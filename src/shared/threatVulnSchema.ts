@@ -97,7 +97,24 @@ export function canTransitionVulnerability(from: VulnStatus, to: VulnStatus): bo
 }
 
 const safeIdSchema = z.string().min(1).max(128).regex(/^[a-zA-Z0-9_\-]+$/);
-const cveIdSchema = z.string().regex(/^CVE-\d{4}-\d{4,7}$/, 'Must match CVE-YYYY-NNNN format');
+
+export const VULNERABILITY_ADVISORY_ID_REGEX =
+  /^(CVE-\d{4}-\d{4,7}|CWE-\d{1,5}|GHSA-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}|OSV-\d{4}-\d{1,7}|PYSEC-\d{4}-\d{1,7}|RUSTSEC-\d{4}-\d{1,6}|GO-\d{4}-\d{1,6})$/;
+export const SYNTHETIC_CVE_PLACEHOLDER_REGEX = /^CVE-(0000-\d{4,7}|\d{4}-0000)$/;
+
+const cveIdSchema = z
+  .string()
+  .trim()
+  .min(5)
+  .max(32)
+  .regex(
+    VULNERABILITY_ADVISORY_ID_REGEX,
+    'Must match an authentic CVE-YYYY-NNNN, CWE-NNN, GHSA-xxxx-xxxx-xxxx, OSV, PYSEC, RUSTSEC, or GO advisory identifier',
+  )
+  .refine(
+    (value) => !SYNTHETIC_CVE_PLACEHOLDER_REGEX.test(value),
+    'Synthetic placeholder CVE identifiers (e.g. CVE-YYYY-0000) are prohibited',
+  );
 
 export const parseStixBundleRequestSchema = z.object({
   tenantId: safeIdSchema,

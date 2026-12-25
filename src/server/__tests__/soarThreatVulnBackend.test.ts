@@ -15,6 +15,7 @@ import {
   correlateIocsDeterministic,
   parseAndNormalizeStixBundle,
 } from '../threatVulnService.ts';
+import { scoreVulnerabilityRequestSchema } from '../../shared/threatVulnSchema.ts';
 import { v1Router } from '../v1Router.ts';
 
 test('SOAR Playbook Engine: policy validation, OT safety, dry-run simulation, dual-control 4-eyes enforcement & reversible rollback', () => {
@@ -454,6 +455,102 @@ test('Threat Intelligence & Vulnerability Management: STIX 2.1 ingestion, IOC co
   if (!unauthScan.ok) {
     assert.equal(unauthScan.statusCode, 403);
     assert.ok(unauthScan.error.includes('Authorization Gate Policy'));
+  }
+
+  // 6. Authentic CWE and GHSA identifiers are accepted; synthetic CVE-YYYY-0000 placeholders are rejected (AUD-P0-01 / AUD-P1-01)
+  const cweFinding = assessVulnerabilityRisk({
+    tenantId,
+    cveId: 'CWE-693',
+    titleEn: 'Missing HSTS and CSP HTTP Security Headers',
+    affectedProduct: 'HTTPS Edge Gateway',
+    assetId: 'asset-web-01',
+    assetIdentifier: 'portal.gov.bd',
+    cvssTenths: 64,
+    epssPercentile: 20,
+    kevListed: false,
+    assetCriticality: 'HIGH',
+    internetExposed: true,
+    discoverySource: 'PASSIVE_ADVISORY',
+    authorizationGrantId: '',
+  });
+  assert.equal(cweFinding.ok, true);
+
+  const ghsaFinding = assessVulnerabilityRisk({
+    tenantId,
+    cveId: 'GHSA-abcd-efgh-1234',
+    titleEn: 'SBOM Dependency Advisory without CVE Alias',
+    affectedProduct: 'example-pkg 1.0.0 (npm)',
+    assetId: 'asset-sbom-01',
+    assetIdentifier: 'govshield-ai',
+    cvssTenths: 72,
+    epssPercentile: 40,
+    kevListed: false,
+    assetCriticality: 'HIGH',
+    internetExposed: true,
+    discoverySource: 'SBOM_CORRELATION',
+    authorizationGrantId: '',
+  });
+  assert.equal(ghsaFinding.ok, true);
+
+  const syntheticParse = scoreVulnerabilityRequestSchema.safeParse({
+    tenantId,
+    cveId: 'CVE-2026-0000',
+    titleEn: 'Fabricated placeholder CVE',
+    affectedProduct: 'test 1.0',
+    assetId: 'asset-01',
+    assetIdentifier: 'portal.gov.bd',
+    assetCriticality: 'HIGH',
+    cvssTenths: 50,
+    epssPercentile: 10,
+    kevListed: false,
+    internetExposed: false,
+    discoverySource: 'SBOM_CORRELATION',
+  });
+  assert.equal(syntheticParse.success, false);
+
+  // 7. Honest SOAR execution plan disclosure: approved live gate explicitly reports connectorExecutionVerified=false (AUD-P0-02)
+  const approvedLive = evaluateExecutionGate(
+    {
+      tenantId,
+      playbookId: 'pb-01',
+      playbookTitle: 'NBR Emergency Block',
+      riskTier: 'HIGH_CONTAINMENT',
+      executionMode: 'LIVE_EXECUTE',
+      triggerSource: 'SOC_ANALYST_TRIGGER',
+      targetAssetId: 'asset-01',
+      targetAssetIdentifier: 'app.nbr.gov.bd',
+      targetAssetCriticality: 'CRITICAL_CII',
+      targetAssetOtPassive: false,
+      incidentId: '',
+      authorizationGrantId: 'grant-nbr-2026',
+      dryRunDigestSha256: 'c'.repeat(64),
+      approvalRequest: {
+        approvalId: 'appr-02',
+        status: 'APPROVED',
+        requestedByUid: 'uid-analyst-1',
+        approverUid: 'uid-soc-lead-2',
+        expiresAtMs: Date.now() + 3600000,
+      },
+      steps: [
+        {
+          stepOrder: 1,
+          actionType: 'BLOCK_IP_EDGE',
+          title: 'Block IP',
+          targetScope: '198.51.100.44',
+          rollbackAction: 'UNBLOCK_FIREWALL_IP',
+          timeoutSec: 30,
+        },
+      ],
+    },
+    'uid-soc-lead-2',
+    false,
+  );
+  assert.equal(approvedLive.ok, true);
+  if (approvedLive.ok) {
+    assert.equal(approvedLive.result.connectorExecutionVerified, false);
+    assert.equal(approvedLive.result.connectorReceiptSha256, null);
+    assert.equal(approvedLive.result.executionChannel, 'GOVERNANCE_PLAN_RECORDED_NO_CONNECTOR');
+    assert.equal(approvedLive.result.stepOutcomes[0].outcome, 'PLAN_APPROVED_NO_CONNECTOR');
   }
 });
 

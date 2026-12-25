@@ -5,7 +5,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const PUBLIC_ROUTES = ['/', '/en', '/bn', '/docs', '/command'];
+const PUBLIC_ROUTES = ['/', '/en', '/bn', '/docs', '/command', '/console'];
 
 test.describe('GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate', () => {
   for (const route of PUBLIC_ROUTES) {
@@ -39,6 +39,9 @@ test.describe('GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate', 
       '/api/v1/governance/policies',
       '/api/v1/governance/risks',
       '/api/v1/devices',
+      '/api/v1/assurance/overview',
+      '/api/v1/benchmarks/tenant/overview',
+      '/api/v1/transpiler/targets',
       '/metrics',
     ];
 

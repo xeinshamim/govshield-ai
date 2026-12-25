@@ -18,7 +18,8 @@ test-results
 *.log
 .DS_Store
 apps
-services
+services/*
+!services/pysigma_worker
 agents
 database
 infrastructure

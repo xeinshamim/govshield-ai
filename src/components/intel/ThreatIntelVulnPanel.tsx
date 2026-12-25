@@ -175,43 +175,33 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
   // Correlation state
   const [correlationResult, setCorrelationResult] = useState<CorrelateIocsApiResponse | null>(null);
 
-  // Vulnerability registration form
+  // Vulnerability registration form (clean defaults — never pre-fill fictional CVE/asset data)
   const [showVulnForm, setShowVulnForm] = useState<boolean>(false);
-  const [vulnCveId, setVulnCveId] = useState<string>('CVE-2026-21409');
-  const [vulnTitle, setVulnTitle] = useState<string>(
-    'Remote Pre-Auth Command Injection in Edge Reverse Proxy',
-  );
-  const [vulnProduct, setVulnProduct] = useState<string>('NGINX / OpenSSL Gateway 1.26.x');
+  const [vulnCveId, setVulnCveId] = useState<string>('');
+  const [vulnTitle, setVulnTitle] = useState<string>('');
+  const [vulnProduct, setVulnProduct] = useState<string>('');
   const [vulnAssetId, setVulnAssetId] = useState<string>('');
-  const [vulnManualAsset, setVulnManualAsset] = useState<string>('gw-cbs-prd-01.bank.internal');
-  const [vulnCriticality, setVulnCriticality] = useState<VulnAssetCriticality>('CRITICAL_CII');
-  const [vulnCvss, setVulnCvss] = useState<number>(9.8);
-  const [vulnEpss, setVulnEpss] = useState<number>(89);
-  const [vulnKev, setVulnKev] = useState<boolean>(true);
-  const [vulnInternet, setVulnInternet] = useState<boolean>(true);
+  const [vulnManualAsset, setVulnManualAsset] = useState<string>('');
+  const [vulnCriticality, setVulnCriticality] = useState<VulnAssetCriticality>('HIGH');
+  const [vulnCvss, setVulnCvss] = useState<number>(0);
+  const [vulnEpss, setVulnEpss] = useState<number>(0);
+  const [vulnKev, setVulnKev] = useState<boolean>(false);
+  const [vulnInternet, setVulnInternet] = useState<boolean>(false);
   const [vulnSource, setVulnSource] = useState<VulnDiscoverySource>('PASSIVE_ADVISORY');
   const [vulnGrantId, setVulnGrantId] = useState<string>('');
-  const [vulnNotes, setVulnNotes] = useState<string>(
-    'Detected via passive version banner & vendor advisory cross-check; emergency patch window requested.',
-  );
+  const [vulnNotes, setVulnNotes] = useState<string>('');
   const [riskReasonMap, setRiskReasonMap] = useState<Record<string, string>>({});
 
-  // Remediation Campaign form
+  // Remediation Campaign form (clean defaults — require explicit analyst input)
   const [showCampForm, setShowCampForm] = useState<boolean>(false);
-  const [campTitleEn, setCampTitleEn] = useState<string>(
-    'P1 Emergency Edge Gateway & CII Webroot Patch Sprint',
-  );
-  const [campTitleBn, setCampTitleBn] = useState<string>(
-    'P1 জরুরি এজ গেটওয়ে ও সিআইআই প্যাচ স্প্রিন্ট',
-  );
-  const [campPriority, setCampPriority] = useState<VulnPriorityTier>('P1_EMERGENCY');
-  const [campCves, setCampCves] = useState<string>('CVE-2026-21409');
-  const [campAssets, setCampAssets] = useState<string>('gw-cbs-prd-01.bank.internal');
-  const [campOwner, setCampOwner] = useState<string>('CII Infrastructure Patch Team');
-  const [campSlaDays, setCampSlaDays] = useState<number>(2);
-  const [campNotes, setCampNotes] = useState<string>(
-    '48-hour emergency maintenance coordination with zero-downtime blue/green failover.',
-  );
+  const [campTitleEn, setCampTitleEn] = useState<string>('');
+  const [campTitleBn, setCampTitleBn] = useState<string>('');
+  const [campPriority, setCampPriority] = useState<VulnPriorityTier>('P2_URGENT');
+  const [campCves, setCampCves] = useState<string>('');
+  const [campAssets, setCampAssets] = useState<string>('');
+  const [campOwner, setCampOwner] = useState<string>('');
+  const [campSlaDays, setCampSlaDays] = useState<number>(7);
+  const [campNotes, setCampNotes] = useState<string>('');
 
   // Authoritative Patch Verification Modal state (UI-SEC-01)
   const [patchVerifyTarget, setPatchVerifyTarget] = useState<VulnerabilityFindingRecord | null>(null);
@@ -1367,11 +1357,14 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                 >
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">CVE ID</label>
+                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                        {bn ? 'অ্যাডভাইজরি / CVE / CWE আইডি' : 'Advisory / CVE / CWE ID'}
+                      </label>
                       <input
                         required
                         value={vulnCveId}
                         onChange={(e) => setVulnCveId(e.target.value)}
+                        placeholder="CVE-YYYY-NNNN, CWE-693, GHSA-..."
                         className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                       />
                     </div>
@@ -1383,6 +1376,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         required
                         value={vulnTitle}
                         onChange={(e) => setVulnTitle(e.target.value)}
+                        placeholder={bn ? 'প্রামাণিক অ্যাডভাইজরি শিরোনাম লিখুন' : 'Enter authoritative advisory title'}
                         className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                       />
                     </div>
@@ -1397,6 +1391,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         required
                         value={vulnProduct}
                         onChange={(e) => setVulnProduct(e.target.value)}
+                        placeholder="package@version or product name"
                         className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                       />
                     </div>
@@ -1421,6 +1416,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                           required
                           value={vulnManualAsset}
                           onChange={(e) => setVulnManualAsset(e.target.value)}
+                          placeholder="asset-hostname.agency.internal"
                           className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                         />
                       )}
@@ -1735,6 +1731,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         required
                         value={campTitleEn}
                         onChange={(e) => setCampTitleEn(e.target.value)}
+                        placeholder="Enter remediation campaign title"
                         className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                       />
                     </div>
@@ -1745,6 +1742,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       <input
                         value={campTitleBn}
                         onChange={(e) => setCampTitleBn(e.target.value)}
+                        placeholder="ক্যাম্পেইনের বাংলা শিরোনাম (ঐচ্ছিক)"
                         className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                       />
                     </div>
@@ -1770,6 +1768,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         required
                         value={campOwner}
                         onChange={(e) => setCampOwner(e.target.value)}
+                        placeholder="Responsible remediation team"
                         className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
                       />
                     </div>
@@ -1788,11 +1787,12 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
-                        Target CVEs (comma-separated)
+                        Target Advisories / CVEs (comma-separated)
                       </label>
                       <input
                         value={campCves}
                         onChange={(e) => setCampCves(e.target.value)}
+                        placeholder="CVE-YYYY-NNNN, CWE-693"
                         className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                       />
                     </div>
@@ -1803,6 +1803,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       <input
                         value={campAssets}
                         onChange={(e) => setCampAssets(e.target.value)}
+                        placeholder="asset-hostname.agency.internal"
                         className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs font-mono text-[var(--text-primary)]"
                       />
                     </div>

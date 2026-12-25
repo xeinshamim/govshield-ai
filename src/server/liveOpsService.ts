@@ -1034,6 +1034,7 @@ export async function scanSbomWithOsv(input: z.infer<typeof scanSbomRequestSchem
       cveId: string;
       severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
       cvssTenths: number;
+      cvssSource: 'ADVISORY_SEVERITY_BAND';
       affected: OsvAffectedEntry[];
     }
   >();
@@ -1054,7 +1055,12 @@ export async function scanSbomWithOsv(input: z.infer<typeof scanSbomRequestSchem
           database_specific?: { severity?: string };
           affected?: OsvAffectedEntry[];
         };
-        const cve = (vJson.aliases || []).find((a) => a.startsWith('CVE-')) || id;
+        const cve =
+          (vJson.aliases || []).find(
+            (a) =>
+              /^CVE-(19|20)\d{2}-\d{4,7}$/i.test(a) &&
+              !/^CVE-(?:(?:19|20)\d{2}-0{4,7}|0{4}-\d{4,7})$/i.test(a),
+          ) || id;
         const dbSev = String(vJson.database_specific?.severity || '').toUpperCase();
         const severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' =
           dbSev === 'CRITICAL'
@@ -1071,6 +1077,7 @@ export async function scanSbomWithOsv(input: z.infer<typeof scanSbomRequestSchem
           cveId: cve,
           severity,
           cvssTenths,
+          cvssSource: 'ADVISORY_SEVERITY_BAND',
           affected: Array.isArray(vJson.affected) ? vJson.affected : [],
         });
       } catch {
@@ -1094,6 +1101,7 @@ export async function scanSbomWithOsv(input: z.infer<typeof scanSbomRequestSchem
       ecosystem: m.component.ecosystem,
       severity: info?.severity || 'MEDIUM',
       cvssTenths: info?.cvssTenths ?? 55,
+      cvssSource: info?.cvssSource ?? 'UNSCORED_FALLBACK',
       summary: info?.summary || `Advisory ${m.vulnId} matched ${m.component.name}@${m.component.version}`,
       fixedVersion,
     };

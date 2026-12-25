@@ -260,11 +260,25 @@ if [[ "${POSTCSS_REGRESSION}" -eq 0 ]]; then
   pass "Next.js sub-app lockfiles resolve clean postcss override without nested 8.4.x"
 fi
 
-# 8d. Root Dockerfile runtime asset & Sovereign Harbor release automation checks (F-AUD-002 / F-AUD-004)
-if grep -q 'firebase-applet-config.json' "${ROOT_DIR}/Dockerfile" && grep -q '/app/docs' "${ROOT_DIR}/Dockerfile"; then
-  pass "Root Dockerfile includes firebase-applet-config.json and allowlisted docs in runner stage"
+# 8d. Root & Console Dockerfile runtime asset & Sovereign Harbor release automation checks (F-AUD-002 / F-AUD-004 / AUD-P1-02 / AUD-P1-06)
+if grep -q 'firebase-applet-config.json' "${ROOT_DIR}/Dockerfile" \
+  && grep -q '/app/docs' "${ROOT_DIR}/Dockerfile" \
+  && grep -q 'services/pysigma_worker' "${ROOT_DIR}/Dockerfile"; then
+  pass "Root Dockerfile includes firebase-applet-config.json, allowlisted docs, and services/pysigma_worker in runner stage"
 else
-  fail "Root Dockerfile missing firebase-applet-config.json or /app/docs in runner stage"
+  fail "Root Dockerfile missing firebase-applet-config.json, /app/docs, or services/pysigma_worker in runner stage"
+fi
+
+if grep -q 'COPY --from=builder /app/public ./public' "${ROOT_DIR}/apps/console/Dockerfile"; then
+  pass "apps/console/Dockerfile copies /app/public ./public into standalone runner (serves /theme-init.js)"
+else
+  fail "apps/console/Dockerfile missing COPY --from=builder /app/public ./public in runner stage"
+fi
+
+if bash "${ROOT_DIR}/database/verify_migration_checksums.sh" >/dev/null 2>&1; then
+  pass "All protected (001–016) and additive (017+) PostgreSQL migrations verified against pinned SHA-256 manifests"
+else
+  fail "database/verify_migration_checksums.sh failed (missing or mismatched migration checksum)"
 fi
 
 if [[ -f "${ROOT_DIR}/infrastructure/harbor/harbor-build-sign-push.sh" ]] \

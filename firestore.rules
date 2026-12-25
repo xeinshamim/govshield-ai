@@ -1658,7 +1658,7 @@ service cloud.firestore {
         ]) &&
         isValidId(data.tenantId) &&
         data.tenantId == tenantId &&
-        data.cveId is string && data.cveId.size() >= 9 && data.cveId.size() <= 24 && data.cveId.matches('^CVE-[0-9]{4}-[0-9]{4,7}$') &&
+        data.cveId is string && data.cveId.size() >= 5 && data.cveId.size() <= 32 && data.cveId.matches('^(CVE-[0-9]{4}-[0-9]{4,7}|CWE-[0-9]{1,5}|GHSA-[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}|OSV-[0-9]{4}-[0-9]{1,7}|PYSEC-[0-9]{4}-[0-9]{1,7}|RUSTSEC-[0-9]{4}-[0-9]{1,6}|GO-[0-9]{4}-[0-9]{1,6})$') && !data.cveId.matches('^CVE-(0000-[0-9]{4,7}|[0-9]{4}-0000)$') &&
         data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 200 &&
         data.affectedProduct is string && data.affectedProduct.size() >= 2 && data.affectedProduct.size() <= 160 &&
         isValidId(data.assetId) &&
@@ -1789,7 +1789,7 @@ service cloud.firestore {
         arr[0].stepOrder is int &&
         arr[0].actionType is string && arr[0].actionType.size() <= 32 &&
         arr[0].title is string && arr[0].title.size() >= 3 && arr[0].title.size() <= 140 &&
-        arr[0].outcome is string && arr[0].outcome in ['DRY_RUN_SIMULATED', 'EXECUTED_CONTROLLED'] &&
+        arr[0].outcome is string && arr[0].outcome in ['DRY_RUN_SIMULATED', 'EXECUTED_CONTROLLED', 'PLAN_APPROVED_NO_CONNECTOR'] &&
         arr[0].rollbackAction is string && arr[0].rollbackAction.size() >= 3 && arr[0].rollbackAction.size() <= 160;
     }
 

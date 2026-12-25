@@ -15,6 +15,7 @@ import {
   SovereignPolicyError,
 } from './src/server/sovereignAiGateway.ts';
 import {
+  assessProductionRevocationPosture,
   attachCorrelationId,
   authorizeTenantAccess,
   type AuthenticatedRequest,
@@ -30,6 +31,7 @@ import { distributedRateLimiter } from './src/server/rateLimiter.ts';
 import { pgClientManager } from './src/server/db/pgClient.ts';
 import { wormObjectStore } from './src/server/storage/wormObjectStore.ts';
 import { metricsService } from './src/server/metricsService.ts';
+import { buildPublicLiveStatusSnapshot } from './src/server/publicLiveStatus.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -167,6 +169,9 @@ async function startServer() {
 
     if (req.path === '/sw.js' || req.path === '/manifest.webmanifest') {
       res.setHeader('Cache-Control', 'no-cache');
+    } else if (req.path.startsWith('/api/')) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Pragma', 'no-cache');
     }
 
     const reqPath = req.path;
@@ -222,6 +227,20 @@ async function startServer() {
   app.get('/api/health', handlePublicReadinessHealth);
   app.get('/api/health/ready', handlePublicReadinessHealth);
 
+  // Public real-time platform & repository snapshot (strictly sanitized, zero secrets/hostnames)
+  app.get('/api/public/live-status', async (_req: Request, res: Response) => {
+    const { healthy, rateLimiter, database, wormStorage } = await computeReadinessSnapshot();
+    const revocationPosture = assessProductionRevocationPosture();
+    const snapshot = buildPublicLiveStatusSnapshot({
+      healthy,
+      rateLimiterHealthy: rateLimiter.healthy,
+      databaseMode: database.mode,
+      wormStorageHealthy: wormStorage.healthy,
+      revocationCompliant: revocationPosture.compliant,
+    });
+    res.status(healthy ? 200 : 503).json(snapshot);
+  });
+
   // Detailed storage, rate-limiter & database readiness diagnostics (Platform Admin only)
   app.get(
     '/api/health/details',
@@ -229,6 +248,7 @@ async function startServer() {
     requirePlatformAdmin,
     async (_req: AuthenticatedRequest, res: Response) => {
       const { healthy, rateLimiter, database, wormStorage } = await computeReadinessSnapshot();
+      const revocationPosture = assessProductionRevocationPosture();
       res.status(healthy ? 200 : 503).json({
         status: healthy ? 'ok' : 'degraded',
         service: 'govshield-platform-web',
@@ -236,6 +256,7 @@ async function startServer() {
         rateLimiter,
         database,
         wormStorage,
+        revocationPosture,
       });
     },
   );
@@ -773,6 +794,17 @@ async function startServer() {
       const status = isKnownSpaRoute(req.path) ? 200 : 404;
       res.status(status).sendFile(path.join(distPath, 'index.html'));
     });
+  }
+
+  const revocationPosture = assessProductionRevocationPosture();
+  if (!revocationPosture.compliant && revocationPosture.warning) {
+    console.warn(
+      JSON.stringify({
+        event: 'auth_revocation_posture_warning',
+        finding: 'AUD-P2-04',
+        warning: revocationPosture.warning,
+      }),
+    );
   }
 
   const server = app.listen(PORT, HOST, () => {

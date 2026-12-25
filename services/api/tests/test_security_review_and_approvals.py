@@ -307,6 +307,10 @@ class SecurityReviewAndApprovalsTests(unittest.TestCase):
             expected_category="incident_response",
         )
         self.assertTrue(executed["executed"])
+        self.assertEqual(executed["execution_scope"], "governance_approval_ledger_only")
+        self.assertFalse(executed["connector_executed"])
+        self.assertFalse(executed["target_state_verified"])
+        self.assertIn("No external firewall", executed["verification_notice"])
         self.assertIsNotNone(executed["approval"]["executed_at"])
 
         # Replay attempt is blocked

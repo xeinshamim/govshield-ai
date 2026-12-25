@@ -79,7 +79,7 @@ export interface StepExecutionOutcomeRecord {
   stepOrder: number;
   actionType: SoarActionType;
   title: string;
-  outcome: 'DRY_RUN_SIMULATED' | 'EXECUTED_CONTROLLED';
+  outcome: 'DRY_RUN_SIMULATED' | 'EXECUTED_CONTROLLED' | 'PLAN_APPROVED_NO_CONNECTOR';
   rollbackAction: string;
 }
 
@@ -568,7 +568,12 @@ export async function runSoarDryRunSimulation(input: {
         stepOrder: Math.trunc(s.stepOrder),
         actionType: String(s.actionType || 'PASSIVE_NOTIFY_CERT').trim().slice(0, 32),
         title: cleanTitle.length >= 3 ? cleanTitle : 'Playbook Step',
-        outcome: s.outcome === 'EXECUTED_CONTROLLED' ? 'EXECUTED_CONTROLLED' : 'DRY_RUN_SIMULATED',
+        outcome:
+          s.outcome === 'PLAN_APPROVED_NO_CONNECTOR'
+            ? 'PLAN_APPROVED_NO_CONNECTOR'
+            : s.outcome === 'EXECUTED_CONTROLLED'
+              ? 'EXECUTED_CONTROLLED'
+              : 'DRY_RUN_SIMULATED',
         rollbackAction: cleanRollback.length >= 3 ? cleanRollback : 'Revert step',
       };
     });
@@ -735,7 +740,12 @@ export async function executeSoarPlaybookLive(input: {
   dryRunDigestSha256: string;
   approvalRequest: ApprovalRequestRecord | null;
   existingExecutions: PlaybookExecutionRecord[];
-}): Promise<{ executionId: string; idempotencyKeySha256: string }> {
+}): Promise<{
+  executionId: string;
+  idempotencyKeySha256: string;
+  connectorExecutionVerified: boolean;
+  verificationNotice: string;
+}> {
   const uid = await requireVerifiedAuthUid();
   if (!uid) throw new Error('Verified authentication session required.');
   if (input.playbook.status !== 'ACTIVE') {
@@ -783,6 +793,9 @@ export async function executeSoarPlaybookLive(input: {
     dryRunDigestSha256: string;
     executionPlanDigestSha256: string;
     idempotencyKeySha256: string;
+    executionChannel?: 'DRY_RUN_SIMULATION' | 'GOVERNANCE_PLAN_RECORDED_NO_CONNECTOR';
+    connectorExecutionVerified?: boolean;
+    verificationNotice?: string;
     stepOutcomes: StepExecutionOutcomeRecord[];
   };
 
@@ -795,7 +808,7 @@ export async function executeSoarPlaybookLive(input: {
   );
   if (duplicate) {
     throw new Error(
-      `Idempotency Guard: Identical live execution (${duplicate.id}) has already run for this dry-run digest and approval ticket.`,
+      `Idempotency Guard: Identical governance execution plan (${duplicate.id}) has already been recorded for this dry-run digest and approval ticket.`,
     );
   }
 
@@ -803,7 +816,12 @@ export async function executeSoarPlaybookLive(input: {
     stepOrder: Math.trunc(s.stepOrder),
     actionType: String(s.actionType).trim().slice(0, 32),
     title: String(s.title).trim().slice(0, 140),
-    outcome: s.outcome === 'DRY_RUN_SIMULATED' ? 'DRY_RUN_SIMULATED' : 'EXECUTED_CONTROLLED',
+    outcome:
+      s.outcome === 'DRY_RUN_SIMULATED'
+        ? 'DRY_RUN_SIMULATED'
+        : s.outcome === 'EXECUTED_CONTROLLED'
+          ? 'EXECUTED_CONTROLLED'
+          : 'PLAN_APPROVED_NO_CONNECTOR',
     rollbackAction: String(s.rollbackAction).trim().slice(0, 160),
   }));
 
@@ -845,10 +863,17 @@ export async function executeSoarPlaybookLive(input: {
     targetType: 'PlaybookExecution',
     targetId: executionId,
     decision: 'ALLOW',
-    summary: `Executed SOAR playbook "${input.playbook.titleEn}" (${input.playbook.riskTier}) on ${input.targetAssetIdentifier} under approval=${evaluated.approvalRequestId || 'LOW_PASSIVE'}.`,
+    summary: `Recorded governance-approved SOAR execution plan "${input.playbook.titleEn}" (${input.playbook.riskTier}) for ${input.targetAssetIdentifier} under approval=${evaluated.approvalRequestId || 'LOW_PASSIVE'} (external connector actuation unverified).`,
   });
 
-  return { executionId, idempotencyKeySha256: evaluated.idempotencyKeySha256 };
+  return {
+    executionId,
+    idempotencyKeySha256: evaluated.idempotencyKeySha256,
+    connectorExecutionVerified: Boolean(evaluated.connectorExecutionVerified),
+    verificationNotice:
+      evaluated.verificationNotice ||
+      'Governance execution plan recorded. No external firewall, EDR, or IAM connector actuation was verified.',
+  };
 }
 
 export async function executeSoarRollback(input: {

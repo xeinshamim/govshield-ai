@@ -741,6 +741,20 @@ class SovereignDefensePipeline:
                 "action_name": record["action_name"],
                 "target_resource": record["target_resource"],
                 "approved_by_sub": record["decided_by_sub"],
+                "execution_scope": "governance_approval_ledger_only",
+                "connector_executed": False,
+                "target_state_verified": False,
             },
         )
-        return {"executed": True, "approval": record, "audit_entry": audit_entry}
+        return {
+            "executed": True,
+            "execution_scope": "governance_approval_ledger_only",
+            "connector_executed": False,
+            "target_state_verified": False,
+            "verification_notice": (
+                "Single-use 4-eyes approval ticket consumed and recorded in WORM audit ledger. "
+                "No external firewall, EDR, or IAM connector actuation was executed or verified."
+            ),
+            "approval": record,
+            "audit_entry": audit_entry,
+        }

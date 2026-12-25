@@ -32,6 +32,7 @@ RUN npm ci --omit=dev --legacy-peer-deps --no-audit --no-fund && npm cache clean
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/server.ts ./
 COPY --from=builder /app/src ./src
+COPY --from=builder /app/services/pysigma_worker ./services/pysigma_worker
 COPY --from=builder /app/firebase-applet-config.json ./firebase-applet-config.json
 COPY --from=builder /app/docs ./docs
 COPY --from=builder /app/README.md /app/ARCHITECTURE.md /app/SECURITY.md /app/DEPLOYMENT.md /app/PROJECT_STATUS.md /app/walkthrough.md ./

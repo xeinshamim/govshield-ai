@@ -42,8 +42,10 @@
 18. **`infrastructure/scripts/verify-production-release.sh`** — Added Cycle 2 `uiSecurityComplianceAudit.test.ts` and `useIdleSessionMonitor.ts` existence checks to Section `8i`.
 19. **`.github/workflows/ci-platform.yml`** — Added `Live Production HTTP & Headless Browser Gate (Cycle 2 UI Security)` step (`node infrastructure/scripts/verify-live-production-browser.mjs`) to `root-workspace`.
 20. **`services/api/tests/test_portal_access_control.py`** — Fixed `load_settings()` import from `app.core.config`, aligned `FakeDbCursor` revoke SQL matching with `updated_at = NOW()`, and guarded optional `fastapi.testclient` tests (`@unittest.skipUnless(_HAS_FASTAPI, ...)`) matching `test_phase0_auth_containment.py`, unblocking `g02_python_tests` in the Phase 12 Local Acceptance Pack.
+21. **`src/components/docs/HelpCenterPortal.tsx`** — Fixed WCAG 2.2 AA `target-size` (2.5.8) violation on all footer navigation buttons/links (`inline-flex items-center min-h-[24px] py-1`) and `scrollable-region-focusable` (2.1.1) on scrollable `<pre>` code snippet blocks (`tabIndex={0}` + `aria-label` + focus-visible ring) uncovered by live `axe-core` Chromium auditing.
+22. **`src/components/docs/MasterDocsReader.tsx`** & **`src/components/foundation/PlatformFoundationPanel.tsx`** — Added `tabIndex={0}`, `aria-label`, and focus-visible rings to scrollable `<pre>` code/payload blocks for WCAG 2.1.1 keyboard accessibility.
 
-### D. Audit Documentation Updated (10 files)
+### D. Audit Documentation Updated (10+ files)
 - `docs/audit/UI_SECURITY_AUDIT.md`, `UI_DESIGN_SYSTEM_AUDIT.md`, `UI_ACCESSIBILITY_AUDIT.md`, `UI_ROUTE_INVENTORY.md`, `UI_COMPONENT_INVENTORY.md`, `UI_REMEDIATION_PLAN.md`, `UI_SECURITY_TEST_REPORT.md`, `UI_DESIGN_VALIDATION_REPORT.md`, `UI_CHANGELOG.md`, `UI_RELEASE_ACCEPTANCE_REPORT.md`.
 
 ---

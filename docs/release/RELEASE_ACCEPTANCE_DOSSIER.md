@@ -1,13 +1,14 @@
 # GovShield AI — Phase 12 Sovereign Release Acceptance Dossier
 
 - **Document ID:** `GS-REL-PHASE12-DOSSIER-v2.0`
-- **Last Updated:** 2026-12-21
-- **Platform Release Baseline:** GovShield AI Platform `v2.0.0` (Track A Sovereign Control Plane + Track B Operational Command/SOC/Forensic/Governance Suite)
+- **Last Updated:** 2026-12-24
+- **Platform Release Baseline:** GovShield AI Platform `v2.0.0` (Track A Sovereign Control Plane + Track B Operational Command/SOC/Forensic/Governance Suite + Cycle 2 Enterprise UI Security & UX Compliance)
 - **Associated Audit & Readiness Artifacts:**
   - `docs/audit/PRODUCTION_ACCEPTANCE_CHECKLIST.md`
   - `docs/audit/PHASE_0_TO_12_MASTER_EXECUTION_LEDGER.md`
   - `docs/audit/STAGING_VALIDATION_PLAN.md`
   - `docs/audit/VAPT_READINESS_PACKAGE.md`
+  - `docs/audit/UI_RELEASE_ACCEPTANCE_REPORT.md`
   - `docs/governance/GOVERNMENT_PILOT_READINESS_PACKAGE.md`
   - `docs/runbooks/PRODUCTION_LAUNCH_GATES_AND_DR_DRILL.md`
   - `infrastructure/scripts/run-staging-acceptance-pack.sh`
@@ -16,7 +17,7 @@
 
 ## 1. Honest Current Release Verdict & Authority Boundary
 
-> **Current Verified Status (Local / Repository Sandbox):** **`READY FOR INTERNAL LAB`**  
+> **Current Verified Status (Local / Repository Sandbox):** **`READY FOR INTERNAL LAB`** (`LOCAL_BASELINE_PASSED_STAGING_PENDING` — `10/10` Local Pack Gates PASS)  
 > **Controlled Pilot / National Production Status:** **`BLOCKED PENDING LIVE STAGING EXECUTION, INDEPENDENT VAPT, AND FORMAL AUTHORITY SIGN-OFF`**
 
 No live PostgreSQL 16 cluster, Keycloak IdP, Kubernetes/Helm cluster, Harbor/Cosign signing runner, MinIO WORM cluster, 60-minute endurance soak, or independent third-party VAPT engagement has been executed inside the sandboxed development container. This dossier defines the exact evidence bundle, acceptance thresholds, fail-closed staging runner, rollback triggers, and multi-authority sign-off procedure required to promote GovShield AI from **`READY FOR INTERNAL LAB`** to **`READY FOR CONTROLLED PILOT`** and subsequently **`READY FOR NATIONAL PRODUCTION`**.
@@ -29,13 +30,13 @@ The following engineering controls and test suites are implemented and verified 
 
 | Domain | Verified Artifact / Control | Verification Evidence |
 | :--- | :--- | :--- |
-| **Application & API Suites** | Express Track B Backend + Track A Next.js Console BFF + Corporate Web + FastAPI Telemetry/AI Core + Responsive WCAG AA & Production-Readiness Contract Suites | `npm test` (`123/123` Node/TS tests: `101` Track B + `9` Corporate Web + `13` Console BFF) + `services/api/tests` (`78/78` Python tests) = **`201/201`** deduplicated automated tests passing |
-| **Build, Type Safety & Live Browser Smoke** | Strict TypeScript check + Firestore rules lint + Vite & Next.js 15 production bundles + live `node server.ts` + real Headless Chromium 5-viewport/Dark+Light verification | `npm run lint` (`tsc --noEmit`, 0 errors) + `npx eslint firestore.rules` (0 errors) + `npm run build` + `apps/console` (`21/21` routes) + `apps/corporate-web` (`26/26` routes) + `verify-live-production-browser.mjs --require-browser` (`33` real Chromium renders, `0` overflow, `0` JS errors, `0` `<16px` mobile inputs) |
-| **Database Schema & Immutability** | Protected numbered PostgreSQL migrations `001–016` (including Migration `013` RLS `WITH CHECK`, `014` WORM immutability, `015` Governance/Kill-Switch/Devices `FORCE RLS`, `016` `security_invoker` views & `soc.domain_state_snapshots`), `pg_advisory_lock` serialization, and `public` + `soc` schema RLS/`WITH CHECK` audits | `bash database/verify_migration_checksums.sh` (`16/16` SHA-256 locked via `database/migrations/CHECKSUMS.sha256` + automated negative tamper detection) |
+| **Application & API Suites** | Express Track B Backend + Track A Next.js Console BFF + Corporate Web + FastAPI Telemetry/AI Core + Cycle 1 & Cycle 2 UI Security/WCAG Compliance Suites | `npm test` (`156/156` root Node/TS tests) + `apps/console` (`32/32`) + `apps/corporate-web` (`9/9`) + `services/api/tests` (`117/121` Python passing; `4` optional-`fastapi` skipped in lightweight sandbox) · `0` runtime CVEs (`npm audit --omit=dev` across root, `apps/console`, and `apps/corporate-web`) |
+| **Build, Type Safety & Live Browser Smoke** | Strict TypeScript checks across all 3 apps + Firestore rules lint + Vite 8 & Next.js 15.5.29 production bundles + live `node server.ts` + live `apps/console` dynamic CSP nonce SSR + real Headless Chromium 5-viewport/Dark+Light verification | `npm run lint` (`0` errors) + `apps/console` `typecheck`/`next build` (`23/23` routes, live per-request CSP nonce rotation verified) + `apps/corporate-web` `typecheck`/`next build` (`26/26` routes) + `npx eslint firestore.rules` (`0` errors) + `npm run build` + `verify-live-production-browser.mjs --require-browser` (`33` real Chromium renders + `5` live WCAG 2.2 AA / Bengali / `<th scope>` / semantic token / secret-hygiene DOM audits, `0` overflow, `0` JS errors) |
+| **Database Schema & Immutability** | Protected numbered PostgreSQL migrations `001–016` + additive `017–021` (including Migration `013` RLS `WITH CHECK`, `014` WORM immutability, `015` Governance/Kill-Switch/Devices `FORCE RLS`, `016` `security_invoker` views & `soc.domain_state_snapshots`), `pg_advisory_lock` serialization, and `public` + `soc` schema RLS/`WITH CHECK` audits | `bash database/verify_migration_checksums.sh` (`16/16` SHA-256 locked via `database/migrations/CHECKSUMS.sha256`) + `sha256sum -c database/migrations/CHECKSUMS_ADDITIVE.sha256` (`017–018` OK) |
 | **Track B PostgreSQL Convergence (`GAP-01`)** | `WriteThroughPersistenceAdapter` + `DomainStateRepository` across all 5 governance/security services (`GovernancePolicyService`, `DeviceRegistryService`, `AiKillSwitchService`, `CriticalActionAuthService`, `IdentityGovernanceService`) | `postgresWriteThroughConvergence.test.ts` (cross-replica rehydration, parameterized `set_config`, cold-start safety, fail-closed startup enforcement) |
 | **AI Governance & Kill Switch** | 5-level fail-closed AI Kill Switch (Global, External Egress, Model, Feature, Agency), hard env override, active job abort, dual-control reactivation, tamper-evident audit chain | `track1SecurityHardening.test.ts` + Python AI kill-switch tests |
-| **Identity, MFA & Session Security** | OIDC PKCE `S256` (web + native desktop/Android/iOS clients), refresh token single-use rotation (`refreshTokenMaxReuse=0`), Back-Channel Logout 1.0, multi-instance revocation, fail-closed `401`/`503` | `authPhase2.test.ts`, `backchannelLogout.test.ts`, `test_phase5_keycloak_mfa.py` |
-| **API Contract & Sovereign Pre-Flight** | Canonical OpenAPI 3.1.0 (`docs/api/openapi.yaml` — `45` paths incl. `24/24` FastAPI routes), RFC 9457 Problem Details, `11` Helm overlays (`dev/integration/sectest/staging/pilot/production/dr/gcc/south-asia/airgapped/multidc`), Sovereign Terraform IaC, pinned `@sha256:` Dockerfiles, Phase 11 operational runbooks, Responsive UI/UX Architecture (`RESPONSIVE_UI_UX_AUDIT_AND_REMEDIATION.md`) | `bash infrastructure/scripts/verify-production-release.sh` (`37/37` checks, 0 issues) |
+| **Identity, MFA & Session Security** | OIDC PKCE `S256` (web + native desktop/Android/iOS clients), refresh token single-use rotation (`refreshTokenMaxReuse=0`), Back-Channel Logout 1.0, multi-instance revocation, fail-closed `401`/`503`, Cycle 2 idle timeout (25m/30m), cross-tab `BroadcastChannel` revocation sync, Multi-SIEM deploy MFA step-up (`X-GovShield-MFA-Assertion`) | `authPhase2.test.ts`, `backchannelLogout.test.ts`, `uiSecurityComplianceAudit.test.ts`, `test_phase5_keycloak_mfa.py` |
+| **API Contract & Sovereign Pre-Flight** | Canonical OpenAPI 3.1.0 (`docs/api/openapi.yaml` — `45` paths incl. `24/24` FastAPI routes), RFC 9457 Problem Details, `11` Helm overlays (`dev/integration/sectest/staging/pilot/production/dr/gcc/south-asia/airgapped/multidc`), Sovereign Terraform IaC, pinned `@sha256:` Dockerfiles, Phase 11 operational runbooks, Cycle 1 & Cycle 2 UI Audit Package (`docs/audit/UI_*.md`) | `bash infrastructure/scripts/verify-production-release.sh` (`39/39` checks, `0` issues) + `run-staging-acceptance-pack.sh --mode local` (`10/10` local gates PASS) |
 
 ---
 

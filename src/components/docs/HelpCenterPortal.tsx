@@ -40,6 +40,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { ThemeModeSegmentedControl } from '../ui/PlatformPrimitives';
 import { GovShieldMark } from '../ui/GovShieldMark';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { LivePlatformStatusStrip } from '../../site/components/LivePlatformStatusStrip';
 
 const PUBLIC_DOC_CATEGORIES = new Set<GuideCategory>(['windows', 'docker', 'websites_50k', 'system_docs']);
 const VALID_DOC_CATEGORIES = new Set<GuideCategory>([
@@ -952,13 +953,13 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <strong className="text-[var(--accent-primary)]">১. থ্রেট রাডার ইন্টারফেস:</strong> টেন্যান্ট-ভিত্তিক
                 নথিভুক্ত অ্যাসেট ও সক্রিয় অ্যালার্টগুলোর সিভিয়ারিটি ও MITRE ATT&amp;CK ট্যাকটিক
-                ভিজ্যুয়ালাইজ করে (ল্যাব ডেমো ডেটা স্পষ্টভাবে DEMO ট্যাগে চিহ্নিত থাকে)।
+                ভিজ্যুয়ালাইজ করে। শুধুমাত্র অথেনটিকেটেড লাইভ API রেকর্ড দেখানো হয় (কোনো ডেমো বা সিমুলেটেড
+                ডেটা ইনজেক্ট করা হয় না; রেকর্ড না থাকলে খালি অবস্থা দেখানো হয়)।
               </div>
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
-                <strong className="text-[var(--accent-primary)]">২. FIM রিকভারি ড্রিল স্যান্ডবক্স:</strong> স্যান্ডবক্স
-                পরিবেশে অননুমোদিত ফাইল পরিবর্তন সিমুলেট করে কীভাবে SHA-256 হ্যাশ অমিল শনাক্ত হয় এবং
-                মানব অনুমোদনের মাধ্যমে WORM ব্যাকআপ থেকে রিস্টোর প্রক্রিয়া পরিচালিত হয় তা অনুশীলন
-                করা যায়।
+                <strong className="text-[var(--accent-primary)]">২. FIM রিকভারি ড্রিল স্যান্ডবক্স:</strong> অনুমোদিত
+                স্যান্ডবক্স পরিবেশে অননুমোদিত ফাইল পরিবর্তনের SHA-256 হ্যাশ অমিল শনাক্তকরণ এবং
+                মানব অনুমোদনের মাধ্যমে WORM ব্যাকআপ থেকে রিস্টোর প্রক্রিয়া অনুশীলন করা যায়।
               </div>
             </div>
           </div>
@@ -974,7 +975,8 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <strong className="text-[var(--accent-primary)]">1. Threat Radar Interface:</strong> Visualizes
                 tenant-scoped alerts, severity tiers, and MITRE ATT&amp;CK tactics across registered
-                assets with explicit provenance tagging (REAL vs. DEMO).
+                assets strictly from authenticated live backend APIs (empty state is shown when no
+                records exist; no demo or simulated data is injected).
               </div>
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <strong className="text-[var(--accent-primary)]">2. FIM Recovery Sandbox:</strong> Enables analysts to
@@ -1085,7 +1087,7 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
             code: `curl -X POST "http://127.0.0.1:3000/api/v1/soar/dry-run" \\
   -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>" \\
   -H "Content-Type: application/json" \\
-  -d '{"playbookId":"pb-host-containment","targetAssetId":"asset-demo-01","tenantId":"<TENANT_ID>"}'`,
+  -d '{"playbookId":"pb-host-containment","targetAssetId":"<TARGET_ASSET_ID>","tenantId":"<TENANT_ID>"}'`,
           },
           {
             language: 'bash',
@@ -1103,19 +1105,21 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
           <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
               GovShield প্ল্যাটফর্মে <strong>SOAR Playbooks</strong> সর্বদা{' '}
-              <strong>ড্রাই-রান সিমুলেশন এবং ৪-আইস মানব অনুমোদনের</strong> মাধ্যমে নিয়ন্ত্রিত হয়—কোনো
-              একক বাটন বা AI স্বয়ংক্রিয়ভাবে প্রোডাকশন সিস্টেম বিচ্ছিন্ন করে না।
+              <strong>ড্রাই-রান মূল্যায়ন এবং ৪-আইস মানব অনুমোদনের</strong> মাধ্যমে নিয়ন্ত্রিত হয়—কোনো
+              একক বাটন বা AI স্বয়ংক্রিয়ভাবে প্রোডাকশন সিস্টেম বিচ্ছিন্ন করে না। বাহ্যিক ফায়ারওয়াল/EDR
+              কানেক্টর সংযুক্ত না থাকলে অনুমোদিত সিদ্ধান্ত <code>PLAN_APPROVED_NO_CONNECTOR</code> হিসেবে
+              অডিটেবল গভর্ন্যান্স লেজারে রেকর্ড হয়।
             </p>
             <div className="space-y-2 text-xs">
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <strong className="text-[var(--accent-primary)]">১. মানব-অনুমোদিত এসওএআর রানবুক:</strong> প্রতিটি
                 কনটেইনমেন্ট প্লেবুক প্রথমে ব্লাস্ট-রেডিয়াস ড্রাই-রানে যাচাই হয়, প্যাসিভ OT ইন্টারলক
-                পরীক্ষা করে, এবং দ্বিতীয় অনুমোদনকারীর (Separation of Duties) সাইন-অফের পরই রোলব্যাক
-                পরিকল্পনাসহ কার্যকর হয়।
+                পরীক্ষা করে, এবং দ্বিতীয় অনুমোদনকারীর (Separation of Duties) সাইন-অফের পর রোলব্যাক
+                পরিকল্পনাসহ অডিট লেজারে অনুমোদিত প্ল্যান হিসেবে সংরক্ষিত হয়।
               </div>
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <strong className="text-[var(--accent-primary)]">২. সাইবার রেঞ্জ মহড়া:</strong> অনুমোদিত নন-প্রোডাকশন
-                পরিবেশে সিন্থেটিক অ্যাটাক সিনারিও চালিয়ে SOC টিমের MTTD এবং MTTR পরিমাপ ও উন্নত করা
+                পরিবেশে নিয়ন্ত্রিত অ্যাটাক সিনারিও চালিয়ে SOC টিমের MTTD এবং MTTR পরিমাপ ও উন্নত করা
                 হয়।
               </div>
             </div>
@@ -1124,15 +1128,19 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
         contentEn: (
           <div className="space-y-4 text-sm text-[var(--text-secondary)] leading-relaxed">
             <p>
-              <strong>SOAR Playbooks</strong> enforce mandatory dry-run simulation and{' '}
+              <strong>SOAR Playbooks</strong> enforce mandatory dry-run evaluation and{' '}
               <strong>four-eyes human approval</strong>—neither AI nor a single operator can
-              unilaterally execute disruptive containment actions.
+              unilaterally execute disruptive containment actions. When no external firewall/EDR
+              connector is provisioned, approved executions are recorded truthfully in the audit
+              ledger as <code>PLAN_APPROVED_NO_CONNECTOR</code> rather than claiming live device
+              isolation.
             </p>
             <div className="space-y-2 text-xs">
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <strong className="text-[var(--accent-primary)]">1. Human-Governed SOAR Runbooks:</strong> Validates
                 policy guardrails, blocks active OT writes, evaluates blast radius in dry-run mode,
-                and records reversible rollback steps after independent peer approval.
+                and logs reversible rollback steps and governance decisions after independent peer
+                approval (<code>PLAN_APPROVED_NO_CONNECTOR</code> when connectors are not attached).
               </div>
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <strong className="text-[var(--accent-primary)]">2. Cyber Range Drills:</strong> Structured tabletop
@@ -1676,7 +1684,7 @@ tags:
             code: `curl -X POST "http://127.0.0.1:3000/api/v1/live/check-hibp-pwned" \\
   -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>" \\
   -H "Content-Type: application/json" \\
-  -d '{"candidateSecret": "<SAMPLE_CANDIDATE>"}'`,
+  -d '{"candidateSecret": "<CANDIDATE_SECRET>"}'`,
           },
           {
             language: 'bash',
@@ -2254,7 +2262,7 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
             titleEn: 'Compute SHA-256 Hash & Custody Record for Media Files',
             description: 'সন্দেহজনক মিডিয়া ফাইলের অখণ্ডতা যাচাইয়ে স্থানীয় SHA-256 ডাইজেস্ট গণনা:',
             descriptionEn: 'Compute a local SHA-256 digest to preserve forensic integrity for media files:',
-            code: `sha256sum ./evidence_media_sample.mp4`,
+            code: `sha256sum <PATH_TO_EVIDENCE_FILE>`,
           },
         ],
         contentBn: (
@@ -2722,6 +2730,9 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
 
       {/* Main Content Layout */}
       <div className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-6">
+          <LivePlatformStatusStrip locale={locale} variant="surface" />
+        </div>
         {/* Mobile Fast-Switch Category Dropdown */}
         <div className="lg:hidden mb-6 p-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] gs-card-elevated space-y-2">
           <label htmlFor="mobile-category-select" className="flex items-center justify-between text-xs font-mono text-[var(--text-secondary)]">
@@ -3054,7 +3065,11 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                                   </div>
                                 )}
 
-                                <pre className="gs-terminal-code p-3.5 text-xs font-mono overflow-x-auto leading-relaxed">
+                                <pre
+                                  tabIndex={0}
+                                  aria-label={bn ? 'কোড স্নিপেট' : 'Code snippet'}
+                                  className="gs-terminal-code p-3.5 text-xs font-mono overflow-x-auto leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+                                >
                                   <code>{snip.code}</code>
                                 </pre>
                               </div>
@@ -3131,18 +3146,18 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
               <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                 {bn ? 'প্ল্যাটফর্ম সিস্টেম' : 'Platform Systems'}
               </div>
-              <ul className="space-y-1.5 text-xs text-[var(--text-secondary)]">
+              <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
                 <li>
                   {onOpenConsole ? (
                     <button
                       type="button"
                       onClick={onOpenConsole}
-                      className="hover:text-[var(--accent-primary)] transition-colors cursor-pointer text-left"
+                      className="inline-flex items-center min-h-[24px] py-1 hover:text-[var(--accent-primary)] transition-colors cursor-pointer text-left"
                     >
                       {bn ? 'Enterprise SOC Console (লাইভ)' : 'Enterprise SOC Console (Live)'}
                     </button>
                   ) : (
-                    <a href="/console" className="hover:text-[var(--accent-primary)] transition-colors">
+                    <a href="/console" className="inline-flex items-center min-h-[24px] py-1 hover:text-[var(--accent-primary)] transition-colors">
                       {bn ? 'Enterprise SOC Console (লাইভ)' : 'Enterprise SOC Console (Live)'}
                     </a>
                   )}
@@ -3152,12 +3167,12 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                     <button
                       type="button"
                       onClick={onOpenCommand}
-                      className="hover:text-[var(--status-success)] transition-colors cursor-pointer text-left"
+                      className="inline-flex items-center min-h-[24px] py-1 hover:text-[var(--status-success)] transition-colors cursor-pointer text-left"
                     >
                       {bn ? 'National Command Portal (কমান্ড)' : 'National Command Portal (Command)'}
                     </button>
                   ) : (
-                    <a href="/command" className="hover:text-[var(--status-success)] transition-colors">
+                    <a href="/command" className="inline-flex items-center min-h-[24px] py-1 hover:text-[var(--status-success)] transition-colors">
                       {bn ? 'National Command Portal (কমান্ড)' : 'National Command Portal (Command)'}
                     </a>
                   )}
@@ -3166,7 +3181,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                   <button
                     type="button"
                     onClick={() => onReturnToWebsite(locale)}
-                    className="hover:text-[var(--text-primary)] transition-colors cursor-pointer text-left"
+                    className="inline-flex items-center min-h-[24px] py-1 hover:text-[var(--text-primary)] transition-colors cursor-pointer text-left"
                   >
                     {bn ? 'কর্পোরেট হোম ও সলিউশন' : 'Corporate Home & Solutions'}
                   </button>
@@ -3179,12 +3194,12 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
               <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                 {bn ? 'প্রযুক্তিগত ডিরেক্টরি (ক্লিক করে পড়ুন)' : 'Technical Directory (Click to Read)'}
               </div>
-              <ul className="space-y-1.5 text-xs text-[var(--text-secondary)]">
+              <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
                 <li>
                   <button
                     type="button"
                     onClick={() => openMasterDocument('readme')}
-                    className="text-left hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+                    className="inline-flex items-center min-h-[24px] py-1 text-left hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
                   >
                     {bn ? 'অ্যাপ্লিকেশন ম্যাট্রিক্স ও কুইক স্টার্ট' : 'Application Matrix & Quick Start'}
                   </button>
@@ -3193,7 +3208,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                   <button
                     type="button"
                     onClick={() => openMasterDocument('architecture')}
-                    className="text-left hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+                    className="inline-flex items-center min-h-[24px] py-1 text-left hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
                   >
                     {bn ? 'Z1–Z4 ট্রাস্ট জোনিং ও সীমানা' : 'Z1–Z4 Trust Zoning & Boundaries'}
                   </button>
@@ -3202,7 +3217,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                   <button
                     type="button"
                     onClick={() => openMasterDocument('deployment')}
-                    className="text-left hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+                    className="inline-flex items-center min-h-[24px] py-1 text-left hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
                   >
                     {bn ? 'ডকার ও এয়ার-গ্যাপড গাইড' : 'Docker & Air-Gapped Guide'}
                   </button>
@@ -3211,7 +3226,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                   <button
                     type="button"
                     onClick={() => openMasterDocument('security')}
-                    className="text-left hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+                    className="inline-flex items-center min-h-[24px] py-1 text-left hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
                   >
                     {bn ? 'জিরো-ট্রাস্ট আইএএম ও MFA পলিসি' : 'Zero-Trust IAM & MFA Policy'}
                   </button>
@@ -3220,7 +3235,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                   <button
                     type="button"
                     onClick={() => openMasterDocument('project-status')}
-                    className="text-left hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+                    className="inline-flex items-center min-h-[24px] py-1 text-left hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
                   >
                     {bn ? 'প্রমাণ-ভিত্তিক গেট লেজার' : 'Evidence-Linked Gate Ledger'}
                   </button>
@@ -3229,7 +3244,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                   <button
                     type="button"
                     onClick={() => openMasterDocument('adr-001')}
-                    className="text-left hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
+                    className="inline-flex items-center min-h-[24px] py-1 text-left hover:text-[var(--accent-primary)] transition-colors cursor-pointer"
                   >
                     {bn ? 'আর্কিটেকচার ডিসিশন রেকর্ডস' : 'Architecture Decision Records'}
                   </button>
@@ -3242,14 +3257,14 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
               <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-primary)]">
                 {bn ? 'যোগাযোগ ও নিরাপত্তা' : 'Security & Inquiries'}
               </div>
-              <div className="space-y-1.5 text-xs text-[var(--text-secondary)]">
+              <div className="space-y-1 text-xs text-[var(--text-secondary)]">
                 <div>
-                  <a href="mailto:security@govshield.ai" className="hover:text-[var(--accent-primary)] transition-colors">
+                  <a href="mailto:security@govshield.ai" className="inline-flex items-center min-h-[24px] py-1 hover:text-[var(--accent-primary)] transition-colors">
                     security@govshield.ai
                   </a>
                 </div>
                 <div>
-                  <a href="mailto:info@govshield.ai" className="hover:text-[var(--accent-primary)] transition-colors">
+                  <a href="mailto:info@govshield.ai" className="inline-flex items-center min-h-[24px] py-1 hover:text-[var(--accent-primary)] transition-colors">
                     info@govshield.ai
                   </a>
                 </div>
@@ -3264,7 +3279,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
           <div className="pt-6 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--text-secondary)]">
             <div className="flex items-center gap-2">
               <Shield className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
-              <span>100% On-Premises Data Residency · Zero Cloud Egress · Bangladesh Sovereign Core</span>
+              <span>Customer-Controlled On-Premises / Air-Gapped Architecture · Profile-Dependent Egress Policy</span>
             </div>
             <div>
               &copy; {new Date().getFullYear()} GovShield AI Technologies. {bn ? 'সর্বস্বত্ব সংরক্ষিত।' : 'All rights reserved.'}

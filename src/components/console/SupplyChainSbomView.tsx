@@ -11,6 +11,10 @@ import { appendAuditEvent } from '../../lib/foundationStore';
 import { sanitizeFirestoreId } from '../../lib/registryStore';
 import { createScoredVulnerability } from '../../lib/threatVulnStore';
 import {
+  SYNTHETIC_CVE_PLACEHOLDER_REGEX,
+  VULNERABILITY_ADVISORY_ID_REGEX,
+} from '../../shared/threatVulnSchema';
+import {
   LiveConsoleModuleProps,
   SbomScanFinding,
   SbomScanResult,
@@ -105,10 +109,21 @@ export const SupplyChainSbomView: React.FC<LiveConsoleModuleProps> = ({
     setSavingId(finding.osvId);
     setErrorMsg(null);
     try {
-      const normalizedCve = finding.cveId.trim().toUpperCase();
+      const candidateIds = [finding.cveId, finding.osvId]
+        .map((id) => (id || '').trim().toUpperCase())
+        .filter(Boolean);
+      const validAdvisoryId = candidateIds.find(
+        (id) => VULNERABILITY_ADVISORY_ID_REGEX.test(id) && !SYNTHETIC_CVE_PLACEHOLDER_REGEX.test(id),
+      );
+      if (!validAdvisoryId) {
+        setErrorMsg(
+          `Cannot persist finding for ${finding.packageName}: no valid CVE/GHSA/OSV/PYSEC/RUSTSEC/GO/CWE identifier found (got CVE="${finding.cveId || 'none'}", OSV="${finding.osvId || 'none'}"). Synthetic CVE placeholders are prohibited.`,
+        );
+        return;
+      }
       await createScoredVulnerability({
         tenantId,
-        cveId: /^CVE-\d{4}-\d{4,7}$/.test(normalizedCve) ? normalizedCve : 'CVE-2026-0000',
+        cveId: validAdvisoryId,
         titleEn: `[${finding.packageName}@${finding.installedVersion}] ${finding.summary}`,
         affectedProduct: `${finding.packageName} ${finding.installedVersion} (${finding.ecosystem})`,
         assetId: sanitizeFirestoreId(result?.projectName || 'runtime', 'sbom'),
@@ -123,7 +138,7 @@ export const SupplyChainSbomView: React.FC<LiveConsoleModuleProps> = ({
         remediationNotes: `OSV ID ${finding.osvId} — Upgrade ${finding.packageName} to fixed version: ${finding.fixedVersion}`,
         actorRole,
       });
-      setActionMsg(`Persisted ${finding.osvId} (${finding.cveId}) into Phase 6 vulnerabilities SLA queue.`);
+      setActionMsg(`Persisted ${validAdvisoryId} (OSV ${finding.osvId}) into Phase 6 vulnerabilities SLA queue.`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to save vulnerability.');
     } finally {
@@ -280,7 +295,7 @@ export const SupplyChainSbomView: React.FC<LiveConsoleModuleProps> = ({
               label={bn ? 'OSV আপস্ট্রিম অবস্থা' : 'OSV Upstream Status'}
               value={result.osvStatus}
               sourceLabel="Live HTTP Check"
-              tone="nominal"
+              tone={result.osvStatus === 'CONNECTED' ? 'nominal' : 'warning'}
             />
             <MetricTile
               label="SBOM SHA-256"

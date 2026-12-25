@@ -2002,11 +2002,11 @@
     },
     "VulnerabilityFinding": {
       "title": "VulnerabilityFinding",
-      "description": "Prioritized CVE vulnerability finding mapped to a verified Digital Asset with CVSS/EPSS/KEV/CII risk score, SLA deadline, and dual-control risk acceptance.",
+      "description": "Prioritized CVE/CWE/GHSA/OSV vulnerability finding mapped to a verified Digital Asset with CVSS/EPSS/KEV/CII risk score, SLA deadline, and dual-control risk acceptance.",
       "type": "object",
       "properties": {
         "tenantId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "cveId": { "type": "string", "minLength": 9, "maxLength": 24, "pattern": "^CVE-[0-9]{4}-[0-9]{4,7}$" },
+        "cveId": { "type": "string", "minLength": 5, "maxLength": 32, "pattern": "^(CVE-[0-9]{4}-[0-9]{4,7}|CWE-[0-9]{1,5}|GHSA-[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}|OSV-[0-9]{4}-[0-9]{1,7}|PYSEC-[0-9]{4}-[0-9]{1,7}|RUSTSEC-[0-9]{4}-[0-9]{1,6}|GO-[0-9]{4}-[0-9]{1,6})$" },
         "titleEn": { "type": "string", "minLength": 3, "maxLength": 200 },
         "affectedProduct": { "type": "string", "minLength": 2, "maxLength": 160 },
         "assetId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },

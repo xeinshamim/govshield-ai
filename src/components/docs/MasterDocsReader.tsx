@@ -185,7 +185,11 @@ const MarkdownCodeBlock: React.FC<{ lang: string; code: string; bn?: boolean }> 
           )}
         </button>
       </div>
-      <pre className="gs-terminal-code-neutral p-3.5 text-xs font-mono overflow-x-auto leading-relaxed">
+      <pre
+        tabIndex={0}
+        aria-label={bn ? 'কোড ব্লক' : 'Code block'}
+        className="gs-terminal-code-neutral p-3.5 text-xs font-mono overflow-x-auto leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+      >
         <code>{code}</code>
       </pre>
     </div>
@@ -390,6 +394,8 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
   const [docError, setDocError] = useState<string | null>(null);
   const [lockedEntry, setLockedEntry] = useState<DocCatalogEntryDto | null>(null);
   const [copiedDoc, setCopiedDoc] = useState(false);
+  const [autoSync, setAutoSync] = useState(false);
+  const [syncingDoc, setSyncingDoc] = useState(false);
 
   const loadCatalog = useCallback(async () => {
     setCatalogStatus('LOADING');
@@ -459,6 +465,44 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
       void openDocument(externalSelectedDocId);
     }
   }, [externalSelectedDocId, catalogStatus, openDocument]);
+
+  const refreshActiveDocument = useCallback(async () => {
+    if (!activeDoc) return;
+    setSyncingDoc(true);
+    try {
+      const useRestricted = Boolean(activeDoc.entry.restricted && isRestrictedVerified);
+      const res = useRestricted
+        ? await authFetch(`/api/v1/docs/restricted-document?docId=${encodeURIComponent(activeDoc.docId)}`)
+        : await fetch(`/api/v1/docs/document?docId=${encodeURIComponent(activeDoc.docId)}`, {
+            cache: 'no-store',
+          });
+      if (!res.ok) return;
+      const data = await res.json();
+      setActiveDoc({
+        docId: activeDoc.docId,
+        entry: data.entry,
+        content: String(data.content ?? ''),
+        byteLength: Number(data.byteLength ?? 0),
+        lineCount: Number(data.lineCount ?? 0),
+        lastModifiedIso: String(data.lastModifiedIso ?? ''),
+        source: String(data.source ?? 'govshield-server-docs-reader'),
+      });
+    } catch {
+      // Keep last verified snapshot intact; user sees unchanged timestamp
+    } finally {
+      setSyncingDoc(false);
+    }
+  }, [activeDoc, isRestrictedVerified]);
+
+  useEffect(() => {
+    if (!autoSync || !activeDoc) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshActiveDocument();
+      }
+    }, 15000);
+    return () => window.clearInterval(id);
+  }, [autoSync, activeDoc, refreshActiveDocument]);
 
   const closeModal = useCallback(() => {
     setActiveDoc(null);
@@ -623,31 +667,64 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
                 </div>
                 {activeDoc && (
                   <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
-                    PROVENANCE: REAL · {activeDoc.lineCount} lines · {activeDoc.byteLength} bytes ·{' '}
+                    LIVE DISK · {activeDoc.lineCount} lines · {activeDoc.byteLength} bytes ·{' '}
                     {activeDoc.entry.trustZone}
+                    {activeDoc.lastModifiedIso
+                      ? ` · Updated ${new Date(activeDoc.lastModifiedIso).toLocaleString()}`
+                      : ''}
                   </div>
                 )}
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
                 {activeDoc && (
-                  <button
-                    type="button"
-                    onClick={() => void copyMarkdown()}
-                    className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
-                  >
-                    {copiedDoc ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
-                        <span>{bn ? 'কপি হয়েছে' : 'Copied'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                        <span>{bn ? 'কপি করুন' : 'Copy'}</span>
-                      </>
-                    )}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setAutoSync((prev) => !prev)}
+                      aria-pressed={autoSync}
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-1.5 text-xs font-mono cursor-pointer transition-colors ${
+                        autoSync
+                          ? 'border-[var(--accent-primary)] bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
+                          : 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <RefreshCw
+                        className={`h-3 w-3 ${autoSync && syncingDoc ? 'animate-spin' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span>{bn ? (autoSync ? 'অটো-সিঙ্ক চালু' : 'অটো-সিঙ্ক') : autoSync ? 'Live Sync ON' : 'Live Sync'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void refreshActiveDocument()}
+                      disabled={syncingDoc}
+                      aria-label={bn ? 'ডিস্ক থেকে রিফ্রেশ করুন' : 'Refresh document from server'}
+                      className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1.5 text-xs text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${syncingDoc ? 'animate-spin' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void copyMarkdown()}
+                      className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
+                    >
+                      {copiedDoc ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[var(--status-success)]" />
+                          <span>{bn ? 'কপি হয়েছে' : 'Copied'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                          <span>{bn ? 'কপি করুন' : 'Copy'}</span>
+                        </>
+                      )}
+                    </button>
+                  </>
                 )}
                 <button
                   type="button"

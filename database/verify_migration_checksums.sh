@@ -65,12 +65,43 @@ if [[ "${ERRORS}" -gt 0 ]]; then
 fi
 
 ADDITIVE_CHECKSUM_FILE="${MIG_DIR}/CHECKSUMS_ADDITIVE.sha256"
-if [[ -s "${ADDITIVE_CHECKSUM_FILE}" ]]; then
-  echo "=== GovShield AI Additive Migration Integrity Check ==="
+ADDITIVE_FILES=()
+while IFS= read -r f; do
+  [[ -z "${f}" ]] && continue
+  base="$(basename "${f}")"
+  prefix="${base%%_*}"
+  if [[ "${prefix}" =~ ^[0-9]{3}$ ]] && (( 10#${prefix} >= 17 )); then
+    ADDITIVE_FILES+=("${base}")
+  fi
+done < <(ls -1 "${MIG_DIR}/"[0-9][0-9][0-9]_*.sql 2>/dev/null || true)
+
+if [[ "${#ADDITIVE_FILES[@]}" -gt 0 ]]; then
+  echo "=== GovShield AI Additive Migration Integrity Check (017+) ==="
+  if [[ ! -s "${ADDITIVE_CHECKSUM_FILE}" ]]; then
+    echo "[FAIL] Found ${#ADDITIVE_FILES[@]} additive migration(s) >= 017 but ${ADDITIVE_CHECKSUM_FILE} is missing or empty" >&2
+    exit 1
+  fi
+  ADDITIVE_ERRORS=0
+  for base in "${ADDITIVE_FILES[@]}"; do
+    if [[ ! -s "${MIG_DIR}/${base}" ]]; then
+      echo "[FAIL] Empty additive migration file: ${base}" >&2
+      ADDITIVE_ERRORS=$((ADDITIVE_ERRORS + 1))
+      continue
+    fi
+    if ! grep -Eq "^[0-9a-f]{64}  ${base}$" "${ADDITIVE_CHECKSUM_FILE}"; then
+      echo "[FAIL] Additive migration ${base} is NOT pinned in ${ADDITIVE_CHECKSUM_FILE}" >&2
+      ADDITIVE_ERRORS=$((ADDITIVE_ERRORS + 1))
+    fi
+  done
+  if [[ "${ADDITIVE_ERRORS}" -gt 0 ]]; then
+    echo "=== ADDITIVE MIGRATION INTEGRITY FAILED (${ADDITIVE_ERRORS} unpinned/invalid file(s)) ===" >&2
+    exit 1
+  fi
   if ! (cd "${MIG_DIR}" && sha256sum -c CHECKSUMS_ADDITIVE.sha256); then
     echo "[FAIL] Cryptographic SHA-256 mismatch detected in additive migrations (${ADDITIVE_CHECKSUM_FILE})" >&2
     exit 1
   fi
 fi
 
+echo "=== ALL ${#ADDITIVE_FILES[@]} ADDITIVE MIGRATIONS (017+) CRYPTOGRAPHICALLY VERIFIED ==="
 echo "=== ALL 16 PROTECTED MIGRATIONS CRYPTOGRAPHICALLY VERIFIED ==="

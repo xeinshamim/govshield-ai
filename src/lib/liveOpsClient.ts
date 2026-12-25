@@ -91,6 +91,7 @@ export interface SbomScanFinding {
   ecosystem: string;
   severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
   cvssTenths: number;
+  cvssSource?: 'ADVISORY_SEVERITY_BAND' | 'UNSCORED_FALLBACK';
   summary: string;
   fixedVersion: string;
 }

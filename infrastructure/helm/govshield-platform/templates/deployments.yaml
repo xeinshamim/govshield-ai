@@ -207,8 +207,12 @@ spec:
               value: {{ printf "%s/tls.key" $item.cfg.mtls.mountPath | quote }}
             {{- end }}
             {{- else if eq $item.envType "console" }}
+            {{- $apiScheme := "http" }}
+            {{- if and $.Values.api.tls $.Values.api.tls.enabled }}
+            {{- $apiScheme = "https" }}
+            {{- end }}
             - name: GOVSHIELD_API_URL
-              value: {{ printf "http://govshield-api:%v" $.Values.api.service.port | quote }}
+              value: {{ printf "%s://govshield-api:%v" $apiScheme $.Values.api.service.port | quote }}
             - name: GOVSHIELD_ALLOWED_UPSTREAM_HOSTS
               value: {{ $item.cfg.env.allowedUpstreamHosts | quote }}
             - name: NEXT_PUBLIC_KEYCLOAK_ISSUER

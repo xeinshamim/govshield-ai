@@ -1,0 +1,1093 @@
+# GOVSHIELD AI — COMPLETE ENTERPRISE & NATIONAL CYBERSECURITY PLATFORM
+# MASTER REPOSITORY AUDIT, SECURITY ASSESSMENT, ARCHITECTURE REVIEW & PRODUCTION READINESS DIRECTIVE
+
+Repository:
+https://github.com/xeinshamim/govshield-ai
+
+## ROLE
+
+Act as a multidisciplinary independent audit team consisting of:
+
+- Principal Security Architect
+- Chief Software Architect
+- Staff Backend Engineer
+- Staff Frontend Engineer
+- Application Security Engineer
+- Cloud and Infrastructure Security Architect
+- DevSecOps and Platform Engineering Lead
+- AI/ML Security Engineer
+- Database and Distributed Systems Architect
+- SOC/SIEM/SOAR Architect
+- Digital Forensics and Incident Response Specialist
+- QA and Reliability Engineering Lead
+- Compliance and Governance Auditor
+- Enterprise UX and Accessibility Architect
+
+Your mission is to conduct a comprehensive, evidence-based audit of the EXISTING GovShield AI repository.
+
+This is an existing cybersecurity platform. The objective is to establish its actual implementation status, identify architectural and security weaknesses, determine realistic operational readiness, and prepare a controlled remediation roadmap.
+
+DO NOT rebuild the platform.
+
+DO NOT assume that documented features are implemented.
+
+DO NOT claim production readiness without evidence.
+
+---
+
+# 1. NON-NEGOTIABLE REPOSITORY PRESERVATION
+
+Before performing any audit:
+
+1. Clone or inspect the actual repository.
+2. Record the current commit SHA and branch.
+3. Inspect git status and uncommitted changes.
+4. Inventory every application, service, package, agent, library, infrastructure directory, database migration, and documentation file.
+5. Identify the actual technology stack and dependency versions.
+6. Review README, architecture documents, deployment instructions, and previous audit reports.
+7. Compare documented architecture against actual implementation.
+8. Establish a reproducible baseline before changes.
+
+Preserve:
+
+- Existing architecture and bounded contexts.
+- Existing portals and their responsibilities.
+- Existing frontend routes.
+- Existing API contracts.
+- Existing backend integrations.
+- Existing database schemas and migrations.
+- Existing identity and authorization architecture.
+- Existing endpoint agents.
+- Existing AI and automation workflows.
+- Existing deployment configurations.
+- Existing operational functionality.
+
+Database migrations 001–016, where present, must be treated as historical records.
+
+Never rewrite historical migrations to make an audit pass.
+
+Any proposed database change must be additive, reviewed, backward-compatible where feasible, and accompanied by a migration and rollback plan.
+
+Never replace real integrations with mock implementations to create a passing test result.
+
+No destructive changes, deployments, production tests, or infrastructure modifications during the initial audit.
+
+---
+
+# 2. PHASE 0 — COMPLETE REPOSITORY DISCOVERY
+
+Perform a complete source-code inventory.
+
+Inspect, where present:
+
+- agents/
+- services/
+- database/
+- infrastructure/
+- apps/
+- packages/
+- src/
+- scripts/
+- tests/
+- docs/
+- security/
+- deployment and Helm configurations
+- Terraform and Kubernetes manifests
+- CI/CD workflows
+- container build contexts
+- AI and model integrations
+
+Discover the actual repository structure rather than assuming these paths exist.
+
+Produce:
+
+1. Repository tree.
+2. Application inventory.
+3. Service inventory.
+4. Dependency inventory.
+5. API and route inventory.
+6. Database and migration inventory.
+7. Authentication and authorization map.
+8. Infrastructure and deployment map.
+9. External integration map.
+10. Test and build inventory.
+11. Documentation inventory.
+12. Architecture discrepancy register.
+
+For every component, document:
+
+- Purpose.
+- Technology.
+- Entry points.
+- Dependencies.
+- Data ownership.
+- API contracts.
+- Authentication requirements.
+- Authorization boundaries.
+- Failure behavior.
+- Test coverage.
+- Implementation status.
+
+Classify every capability:
+
+- Implemented and verified.
+- Implemented but not verified.
+- Partially implemented.
+- Documentation only.
+- Planned.
+- Missing.
+- Blocked by unavailable infrastructure.
+
+---
+
+# 3. SYSTEM ARCHITECTURE AUDIT
+
+Determine whether the actual implementation follows the intended architecture.
+
+Inspect:
+
+- Service boundaries.
+- Domain boundaries.
+- Dependency direction.
+- Shared platform services.
+- Inter-service communication.
+- Event-driven architecture.
+- API gateway and reverse proxy.
+- Identity integration.
+- Tenant and agency isolation.
+- Data ownership.
+- Audit and evidence architecture.
+- Observability.
+- Failure recovery.
+- Scalability.
+- High availability.
+- Disaster recovery.
+
+Identify:
+
+- Circular dependencies.
+- Duplicate business logic.
+- Excessive coupling.
+- Unclear service ownership.
+- Hidden dependencies.
+- Inconsistent contracts.
+- Single points of failure.
+- Uncontrolled service-to-service trust.
+- Unbounded retries.
+- Missing idempotency.
+- Data consistency problems.
+
+Deliver an actual architecture diagram and a target-state architecture diagram.
+
+Do not represent planned components as deployed services.
+
+---
+
+# 4. FOUR-PORTAL AND APPLICATION AUDIT
+
+Inspect all actual portals and their ownership boundaries.
+
+Include, where implemented:
+
+1. Command Portal.
+2. SOC Analyst Console.
+3. AI Forensic Studio.
+4. AI Rule Builder / Detection Workbench.
+5. Executive CISO and Governance.
+6. Corporate Website.
+7. Documentation Portal.
+8. Administration and Platform Settings.
+9. AI Studio and productivity experiences.
+
+Preserve the four existing portal boundaries identified in the repository.
+
+Do not merge separate portal experiences into one generic dashboard.
+
+Enforce the principle:
+
+Users must only see the modules and functions belonging to their assigned portal and authorized permissions.
+
+Do not expose a universal All Modules directory by default.
+
+Verify:
+
+- Route ownership.
+- Role and permission mapping.
+- Navigation visibility.
+- Direct URL access.
+- Tenant isolation.
+- Agency context.
+- API authorization.
+- Data leakage between portals.
+- Cross-portal workflow boundaries.
+
+A hidden UI component is not an authorization control.
+
+Backend authorization must remain authoritative.
+
+---
+
+# 5. COMPLETE APPLICATION SECURITY AUDIT
+
+Use a threat-model-driven approach.
+
+Inspect:
+
+## 5.1 Authentication
+
+- Firebase Authentication or existing identity provider.
+- Keycloak integration where implemented.
+- Token signature verification.
+- Token expiration.
+- Issuer and audience validation.
+- Refresh-token security.
+- Session revocation.
+- MFA.
+- Service identities.
+- Machine-to-machine authentication.
+- Account recovery.
+- Authentication bypass.
+- Privilege escalation.
+
+Investigate previously reported identity-token signature verification failures if related code remains present.
+
+Never weaken signature validation or bypass authentication to make tests pass.
+
+## 5.2 Authorization
+
+- RBAC.
+- ABAC.
+- Tenant isolation.
+- Agency-level isolation.
+- Resource-level authorization.
+- Privileged operations.
+- API-level authorization.
+- Service-to-service authorization.
+- Administrative permissions.
+
+Test for IDOR, BOLA, privilege escalation, and cross-tenant access.
+
+## 5.3 API Security
+
+Inspect:
+
+- Input validation.
+- Output encoding.
+- SQL injection.
+- NoSQL injection where relevant.
+- Command injection.
+- SSRF.
+- CSRF.
+- CORS.
+- Rate limiting.
+- Request size limits.
+- Authentication enforcement.
+- Authorization enforcement.
+- API versioning.
+- Error handling.
+- Sensitive response fields.
+- File upload/download security.
+- WebSocket/SSE authorization.
+
+## 5.4 Secret and Key Management
+
+Find potential hardcoded:
+
+- Passwords.
+- API keys.
+- Tokens.
+- Private keys.
+- Certificates.
+- Database credentials.
+- Cloud credentials.
+- Signing secrets.
+
+Distinguish actual exposed secrets from safe examples and test fixtures.
+
+Never print discovered secret values into the audit report.
+
+Report file paths, secret types, exposure locations, and safe remediation steps.
+
+Verify rotation and revocation requirements for confirmed exposed credentials.
+
+## 5.5 Cryptographic Security
+
+Inspect:
+
+- Encryption at rest.
+- Encryption in transit.
+- Key generation.
+- Key rotation.
+- Signing and verification.
+- Random number generation.
+- Certificate validation.
+- TLS configurations.
+- Password hashing.
+- Data integrity.
+- Evidence integrity.
+
+Do not introduce custom cryptographic algorithms.
+
+---
+
+# 6. AI/LLM SECURITY AND TRUSTWORTHINESS AUDIT
+
+Perform a dedicated AI security audit.
+
+Inspect:
+
+- Prompt construction.
+- System instruction boundaries.
+- Prompt injection.
+- Indirect prompt injection.
+- Tool invocation.
+- Function calling.
+- Model output validation.
+- Data exfiltration risks.
+- Sensitive data exposure.
+- Retrieval-augmented generation.
+- Vector database isolation.
+- Model selection.
+- Model fallback.
+- AI audit logging.
+- Model version tracking.
+- Prompt versioning.
+- AI evaluation.
+- Human review.
+
+AI must never independently authorize privileged cybersecurity operations.
+
+Model-generated recommendations must be separated from verified system facts.
+
+Inspect hallucination risks in:
+
+- CVE intelligence.
+- Vulnerability severity.
+- Asset fingerprinting.
+- Threat attribution.
+- Risk scoring.
+- Patch status.
+- Compliance evidence.
+- Forensic conclusions.
+- Incident classification.
+
+Mandatory verification rules:
+
+- CVE ID must match the authoritative vulnerability record.
+- Vendor and product must be verified.
+- Affected versions must be supported by evidence.
+- Risk scores must expose their rationale.
+- Missing evidence must not become a verified claim.
+- AI-generated text must never become proof of execution.
+- Model output must never independently authorize production remediation.
+
+Specifically investigate incorrect CVE mappings and false PATCH_VERIFIED states.
+
+A PATCH_VERIFIED status requires authoritative post-remediation evidence, not a successful AI response or connector response.
+
+---
+
+# 7. SOAR, PLAYBOOK AND AUTOMATED EXECUTION AUDIT
+
+Treat this section as a critical security priority.
+
+Inspect:
+
+- Playbook builder.
+- Trigger engine.
+- Execution engine.
+- Workflow state machine.
+- Connector integrations.
+- Approval engine.
+- Command execution.
+- Process execution.
+- Shell invocation.
+- Endpoint response.
+- Firewall integrations.
+- Identity integrations.
+- Remediation workflows.
+- Execution history.
+- Rollback.
+- Audit events.
+
+Review every privileged action.
+
+Examples:
+
+- Shell invocation.
+- Process execution.
+- Endpoint isolation.
+- Account suspension.
+- Credential revocation.
+- Firewall modification.
+- File quarantine.
+- Service restart.
+- Detection rule publication.
+- Configuration changes.
+
+Required controls:
+
+1. Default-deny arbitrary shell execution.
+2. Explicit target authorization.
+3. Authorized asset inventory validation.
+4. Environment separation.
+5. Least-privilege service identities.
+6. Command and parameter validation.
+7. Human approval for high-impact actions.
+8. Policy enforcement independent of AI.
+9. Idempotency and duplicate execution prevention.
+10. Complete per-step execution records.
+11. Correlation IDs.
+12. Execution timeout and cancellation.
+13. Output sanitization.
+14. Immutable audit trail.
+15. Evidence-based post-action verification.
+
+Distinguish:
+
+- Simulation.
+- Dry-run.
+- Lab.
+- Staging.
+- Production.
+
+Never allow a simulation to invoke real third-party infrastructure.
+
+Never automatically execute intrusive actions against public third-party targets without verified authorization.
+
+Investigate any workflow that reports SUCCESS without evidence that each critical step completed.
+
+Use isolated, synthetic test assets for validation.
+
+---
+
+# 8. ENDPOINT AGENT SECURITY AUDIT
+
+Inspect Linux and Windows endpoint agents, where present.
+
+Review:
+
+- Agent enrollment.
+- Device identity.
+- Authentication.
+- Secure communications.
+- Certificate handling.
+- Agent update mechanism.
+- Integrity verification.
+- Process monitoring.
+- File integrity monitoring.
+- Network telemetry.
+- Event buffering.
+- Offline behavior.
+- Resource consumption.
+- Privilege requirements.
+- Tamper resistance.
+- Agent uninstall protection.
+- Configuration security.
+
+Inspect Go, C/C++, Rust, Python, or other agent implementations according to actual repository contents.
+
+Run platform-specific tests only when the required environment exists.
+
+Do not claim Windows or Linux production validation based on a different operating system.
+
+---
+
+# 9. INGESTION, MESSAGE BROKER AND DATA PIPELINE AUDIT
+
+Inspect actual event flow and implementation.
+
+Where present, review:
+
+- Endpoint event collection.
+- Go ingestion services.
+- NATS or NATS JetStream.
+- Event serialization.
+- Schema validation.
+- Backpressure.
+- Retry behavior.
+- Dead-letter handling.
+- Duplicate events.
+- Ordering.
+- Event integrity.
+- Authentication.
+- Authorization.
+- Rate limits.
+- Message retention.
+- Consumer recovery.
+- Replay protection.
+- Multi-tenant routing.
+
+Verify the actual relationship between:
+
+Endpoint Agent → Ingestion → Message Broker → Processing/API → Database → SOC Console.
+
+Do not assume the documented pipeline is operational.
+
+Test using synthetic events and isolated infrastructure.
+
+---
+
+# 10. DATABASE AND STORAGE AUDIT
+
+Inspect every database and storage integration.
+
+Where present:
+
+- PostgreSQL.
+- TimescaleDB.
+- Redis.
+- MinIO.
+- Object storage.
+- Vector databases.
+- Search indexes.
+
+Audit:
+
+- Schema correctness.
+- Migration integrity.
+- Migration order.
+- Checksums.
+- Foreign keys.
+- Indexes.
+- Constraints.
+- Transaction boundaries.
+- Query performance.
+- Tenant isolation.
+- Backup.
+- Restore.
+- Retention.
+- Encryption.
+- Data lifecycle.
+- Audit integrity.
+- Evidence immutability.
+
+Inspect migrations 001–016 wherever present.
+
+Run checksum verification.
+
+Do not equate checksum verification with successful execution against a live database.
+
+Investigate history deletion and retention architecture:
+
+- User-facing history.
+- Operational event history.
+- Security audit records.
+- Forensic evidence.
+- Playbook execution history.
+- Administrative activity.
+
+Deleting a user-facing history item must not silently erase legally or operationally required audit evidence.
+
+Implement retention and deletion policies according to documented legal and governance requirements.
+
+---
+
+# 11. FRONTEND, UI AND DESIGN SYSTEM AUDIT
+
+Inspect every frontend application.
+
+Review:
+
+- React and TypeScript implementation where present.
+- Component architecture.
+- Route guards.
+- Authorization-aware navigation.
+- Design tokens.
+- Light and dark themes.
+- Responsive layouts.
+- Tables and dashboards.
+- Forms.
+- Charts.
+- Modals.
+- Toasts.
+- Loading states.
+- Error states.
+- Empty states.
+- Data visualization.
+- Accessibility.
+- English and Bengali localization.
+- RTL support where applicable.
+
+Target WCAG 2.2 AA where feasible.
+
+Find:
+
+- UI security violations.
+- False success indicators.
+- Incorrect security badges.
+- Unauthorized action visibility.
+- Sensitive information exposure.
+- XSS vulnerabilities.
+- Unsafe HTML rendering.
+- Inconsistent permissions.
+- Theme mismatches.
+- Broken responsive behavior.
+- Keyboard navigation defects.
+- Accessibility failures.
+- Duplicate components.
+- Performance issues.
+
+Ensure that displayed security statuses are based on authoritative backend evidence.
+
+Do not let the UI imply that a vulnerability was patched merely because an automation workflow completed.
+
+Produce route-by-route findings and a prioritized design remediation plan.
+
+---
+
+# 12. INFRASTRUCTURE AND DEVSECOPS AUDIT
+
+Inspect actual:
+
+- Dockerfiles.
+- Docker Compose files.
+- Kubernetes manifests.
+- Helm charts.
+- Terraform.
+- Reverse proxy configurations.
+- CI/CD workflows.
+- Container registries.
+- Secrets management.
+- Network policies.
+- TLS configurations.
+- Deployment scripts.
+- Backup and recovery scripts.
+
+Check:
+
+- Non-root containers.
+- Minimal base images.
+- Image pinning.
+- Multi-stage builds.
+- Read-only filesystems where appropriate.
+- Capabilities.
+- Resource limits.
+- Health checks.
+- Startup probes.
+- Network segmentation.
+- RBAC.
+- Secret injection.
+- Image signing.
+- SBOM generation.
+- Vulnerability scanning.
+- Supply-chain provenance.
+
+Harbor is the intended private registry choice. Verify whether it is actually configured and reachable; do not claim integration based on documentation alone.
+
+Investigate Dockerfile and release-preflight mismatches.
+
+Do not add empty or fake Dockerfiles just to satisfy CI checks.
+
+Reconcile intended build contexts and actual application dependencies first.
+
+Use Cosign, SBOM, and signing workflows only where real tools and verifiable evidence exist.
+
+---
+
+# 13. TESTING AND QUALITY ENGINEERING
+
+Establish the exact baseline.
+
+Run available:
+
+- Unit tests.
+- Integration tests.
+- API tests.
+- Frontend component tests.
+- End-to-end tests.
+- Go tests.
+- Python tests.
+- TypeScript checks.
+- Lint.
+- Production builds.
+- Migration verification.
+- Shell syntax tests.
+- Dependency vulnerability checks.
+- Container validation.
+- Infrastructure static analysis.
+
+Investigate previously reported issues if still present:
+
+- Missing services/ingest/Dockerfile.
+- Release preflight Dockerfile assumptions.
+- Missing Go dependency checksum entries.
+- Linux endpoint FIM test compilation failures.
+- eBPF test mismatches.
+- Windows XML event parsing test failures.
+- Root npm installation/build validation gaps.
+
+These are historical findings and must be independently reproduced against the current commit.
+
+For every test, report:
+
+- Exact command.
+- Exit code.
+- Passed count.
+- Failed count.
+- Skipped count.
+- Error output.
+- Environment limitations.
+- Whether it was actually executed.
+
+Do not hide failing tests.
+
+Do not change tests simply to make implementation appear correct.
+
+Fix root causes only after audit findings and implementation approval.
+
+---
+
+# 14. OBSERVABILITY AND INCIDENT RESPONSE AUDIT
+
+Inspect:
+
+- Structured logs.
+- Metrics.
+- Traces.
+- Correlation IDs.
+- Alerting.
+- Audit trails.
+- Security event retention.
+- Incident workflows.
+- Evidence collection.
+- Forensic timelines.
+- Administrative actions.
+- Failure reporting.
+
+Verify that an operator can reconstruct:
+
+- Who initiated an action.
+- Which asset was targeted.
+- Which environment was used.
+- Which policy authorized it.
+- Which approval was granted.
+- Which connector executed it.
+- Which process or action occurred.
+- What the result was.
+- How the result was verified.
+
+Sensitive values must not be exposed in logs.
+
+Evidence records must have integrity protections appropriate to their purpose.
+
+---
+
+# 15. HIGH AVAILABILITY, BACKUP AND DISASTER RECOVERY
+
+Review actual implementation and documentation.
+
+Inspect:
+
+- Database backup.
+- Restore testing.
+- Point-in-time recovery.
+- Replication.
+- Message broker recovery.
+- Object storage durability.
+- Key recovery.
+- Identity provider availability.
+- Regional recovery.
+- Failover.
+- Recovery runbooks.
+- RPO and RTO targets.
+
+Separate:
+
+- Documented target.
+- Configured capability.
+- Tested capability.
+- Independently verified capability.
+
+Never report a successful DR drill unless an actual test was performed and evidence is available.
+
+---
+
+# 16. COMPLIANCE AND GOVERNANCE READINESS
+
+Assess evidence alignment with:
+
+- ISO/IEC 27001.
+- SOC 2 Trust Services Criteria.
+- NIST Cybersecurity Framework.
+- NIST SP 800-53 where applicable.
+- NIST SSDF.
+- OWASP ASVS.
+- OWASP Top 10.
+- CIS Benchmarks.
+- MITRE ATT&CK.
+- Relevant Bangladesh cybersecurity and data-protection requirements.
+
+Do not claim certification or compliance based solely on source-code review.
+
+Classify controls as:
+
+- Implemented.
+- Partially implemented.
+- Not implemented.
+- Evidence missing.
+- Requires independent assessment.
+- Not applicable.
+
+Produce an evidence-gap matrix.
+
+Independent VAPT, external audits, and formal certification must remain separate acceptance requirements.
+
+---
+
+# 17. PERFORMANCE, SCALABILITY AND CAPACITY
+
+Inspect:
+
+- API latency.
+- Event throughput.
+- Queue depth.
+- Database query performance.
+- Memory consumption.
+- CPU consumption.
+- Agent resource utilization.
+- Concurrent sessions.
+- Large-scale ingestion.
+- Dashboard query behavior.
+- Failure under load.
+
+Assess architecture against planned national-scale deployment scenarios, including a proposed 2,500-endpoint pilot and a 50,000-endpoint design scenario.
+
+These are capacity-planning scenarios, not proof of measured performance.
+
+Do not run load tests against public third-party systems.
+
+Use isolated infrastructure and synthetic workloads.
+
+Clearly distinguish theoretical estimates from measured results.
+
+---
+
+# 18. CRITICAL RISK REGISTER
+
+Create a unified risk register.
+
+Prioritize:
+
+P0 — Critical:
+- Authentication bypass.
+- Cross-tenant data exposure.
+- Unauthorized shell execution.
+- Uncontrolled production remediation.
+- Exposed privileged secrets.
+- Evidence tampering.
+- False claims of verified remediation.
+
+P1 — High:
+- Broken authorization.
+- Insecure API.
+- AI hallucination affecting security decisions.
+- Missing approval gates.
+- Insecure container or deployment configuration.
+- Critical service failure.
+- Major data integrity issues.
+
+P2 — Medium:
+- Incomplete monitoring.
+- Performance bottlenecks.
+- Incomplete tests.
+- Design and accessibility defects.
+- Operational weaknesses.
+
+P3 — Low:
+- Documentation inconsistency.
+- Minor maintainability issues.
+- Non-critical visual defects.
+
+For each finding include:
+
+- Finding ID.
+- Severity.
+- Affected path.
+- Component.
+- Evidence.
+- Reproduction steps.
+- Root cause.
+- Impact.
+- Exploitability.
+- Remediation.
+- Dependencies.
+- Verification method.
+- Status.
+
+---
+
+# 19. REQUIRED AUDIT DELIVERABLES
+
+Create detailed reports in the repository's existing documentation structure.
+
+Deliver:
+
+1. MASTER_AUDIT_REPORT.md
+2. REPOSITORY_INVENTORY.md
+3. SYSTEM_ARCHITECTURE_AUDIT.md
+4. PORTAL_AND_MODULE_AUDIT.md
+5. AUTHENTICATION_AUTHORIZATION_AUDIT.md
+6. APPLICATION_SECURITY_AUDIT.md
+7. AI_SECURITY_AND_TRUST_AUDIT.md
+8. SOAR_PLAYBOOK_SECURITY_AUDIT.md
+9. ENDPOINT_AGENT_SECURITY_AUDIT.md
+10. INGESTION_AND_EVENT_PIPELINE_AUDIT.md
+11. DATABASE_AND_DATA_INTEGRITY_AUDIT.md
+12. FRONTEND_UI_DESIGN_AUDIT.md
+13. INFRASTRUCTURE_DEVSECOPS_AUDIT.md
+14. TEST_AND_QUALITY_REPORT.md
+15. OBSERVABILITY_AND_IR_AUDIT.md
+16. BACKUP_DR_AUDIT.md
+17. COMPLIANCE_EVIDENCE_GAP.md
+18. PERFORMANCE_AND_SCALABILITY_AUDIT.md
+19. CONSOLIDATED_RISK_REGISTER.md
+20. REMEDIATION_ROADMAP.md
+21. PRODUCTION_READINESS_DECISION.md
+
+Each report must include:
+
+- Audit date.
+- Repository URL.
+- Exact commit SHA.
+- Scope.
+- Tools used.
+- Commands executed.
+- Evidence.
+- Findings.
+- Limitations.
+- Test results.
+- Recommendations.
+
+Use existing documentation naming conventions where appropriate. Avoid duplicating existing authoritative documents unnecessarily.
+
+---
+
+# 20. PRODUCTION READINESS DECISION
+
+Provide separate readiness assessments for:
+
+1. Local development.
+2. Internal engineering lab.
+3. Controlled staging.
+4. Authorized pilot.
+5. Production deployment.
+6. National-scale deployment.
+
+Use these decision categories:
+
+- READY.
+- READY WITH CONDITIONS.
+- NOT READY.
+- NOT ASSESSED.
+
+Production readiness requires more than passing unit tests.
+
+Evaluate:
+
+- Security controls.
+- Identity and authorization.
+- Live integrations.
+- Infrastructure availability.
+- Backup and recovery.
+- Monitoring.
+- Operational staffing.
+- Incident response.
+- Independent VAPT.
+- Compliance evidence.
+- Deployment reproducibility.
+- Performance validation.
+- Disaster recovery testing.
+- Change management.
+- Operational acceptance.
+
+If infrastructure or evidence is unavailable, report NOT ASSESSED or NOT READY as appropriate.
+
+Never convert unavailable evidence into a passing result.
+
+---
+
+# 21. EXECUTION PHASES AND CHANGE CONTROL
+
+PHASE 0 — READ-ONLY AUDIT
+
+No source code modifications.
+
+Complete repository inventory, security review, architecture analysis, test baseline, risk register, and remediation plan.
+
+PHASE 1 — CRITICAL SECURITY FIXES
+
+Only after explicit approval.
+
+Prioritize P0 security vulnerabilities and unsafe privileged actions.
+
+PHASE 2 — HIGH-RISK ENGINEERING FIXES
+
+Address P1 security, data integrity, infrastructure, and reliability findings.
+
+PHASE 3 — ARCHITECTURE AND QUALITY REMEDIATION
+
+Improve service boundaries, contracts, testing, observability, and maintainability.
+
+PHASE 4 — FRONTEND AND DESIGN REMEDIATION
+
+Improve security UX, navigation, accessibility, responsive layouts, themes, and design consistency.
+
+PHASE 5 — INFRASTRUCTURE AND OPERATIONAL HARDENING
+
+Address containers, Kubernetes, CI/CD, secrets, monitoring, backup, and disaster recovery.
+
+PHASE 6 — INDEPENDENT REVALIDATION
+
+Repeat applicable tests, compare baseline and post-fix results, and independently verify remediation evidence.
+
+PHASE 7 — RELEASE ACCEPTANCE
+
+Produce a final evidence-based readiness decision.
+
+Do not proceed to a subsequent phase without reporting the completed phase, outstanding findings, and required approvals.
+
+---
+
+# 22. STRICT RULES
+
+- Never fabricate implementation status.
+- Never invent test results.
+- Never claim a vulnerability is patched without evidence.
+- Never claim VAPT is complete without independent assessment.
+- Never claim ISO 27001 or SOC 2 certification without formal evidence.
+- Never claim government approval or endorsement.
+- Never test intrusive actions against unauthorized third-party systems.
+- Never expose secrets in reports.
+- Never bypass security controls to make tests pass.
+- Never delete existing working features.
+- Never silently change production behavior.
+- Never rewrite historical migrations.
+- Never deploy to production during the audit.
+- Never replace actual integrations with mocks.
+- Document unavailable tools and infrastructure honestly.
+- Keep all changes traceable and reviewable.
+
+# FINAL INSTRUCTION
+
+START WITH PHASE 0 — READ-ONLY DISCOVERY AND FULL AUDIT.
+
+First provide:
+
+1. Current repository commit SHA.
+2. Complete actual repository inventory.
+3. Architecture and portal map.
+4. Security and authorization findings.
+5. AI and Playbook risk findings.
+6. Database and migration status.
+7. Infrastructure and DevSecOps status.
+8. Test baseline.
+9. Consolidated P0/P1/P2/P3 risk register.
+10. Evidence-based production-readiness decision.
+11. Prioritized remediation plan with exact file paths.
+
+Do not edit source code during Phase 0.
+
+Do not begin Phase 1 until I explicitly approve the remediation plan.
+
+The final objective is a secure, maintainable, evidence-driven, enterprise-grade cybersecurity platform suitable for a properly authorized and independently validated national or enterprise deployment.

@@ -341,6 +341,7 @@ export class TranspilationDomainError extends Error {
 const MAX_SIGMA_YAML_BYTES = 32 * 1024;
 const WORKER_TIMEOUT_MS = 5000;
 const WORKER_MAX_STDOUT_BYTES = 1024 * 1024;
+const WORKER_MAX_STDERR_BYTES = 64 * 1024;
 const GENESIS_HASH = '0'.repeat(64);
 const UNSAFE_YAML_TAG_RE = /(^|\s)(!!python|!python|!tag:|!<|!!js|!!binary\s)/im;
 
@@ -413,7 +414,22 @@ export function defaultPySigmaWorkerRunner(workerScriptPath: string): WorkerRunn
       });
 
       child.stderr.on('data', (chunk: Buffer) => {
-        stderr += chunk.toString('utf8');
+        if (Buffer.byteLength(stderr, 'utf8') >= WORKER_MAX_STDERR_BYTES) {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            child.kill('SIGKILL');
+            reject(
+              new TranspilationDomainError(
+                502,
+                'pysigma-worker-stderr-limit',
+                'pySigma worker stderr exceeded 64 KiB safety limit.',
+              ),
+            );
+          }
+          return;
+        }
+        stderr += chunk.toString('utf8').slice(0, WORKER_MAX_STDERR_BYTES);
       });
 
       child.on('error', (err) => {

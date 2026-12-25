@@ -310,8 +310,8 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
       await loadSoar(tenantId);
       setActionMsg(
         approvedTicket
-          ? `[LIVE EXECUTED] Playbook run ${liveExec.executionId} completed under 4-eyes approval ${approvedTicket.id}.`
-          : `[LIVE EXECUTED] LOW-risk passive playbook run ${liveExec.executionId} completed after dry-run verification.`,
+          ? `[GOVERNANCE PLAN RECORDED — NO EXTERNAL CONNECTOR VERIFIED] Playbook run ${liveExec.executionId} passed 4-eyes approval ${approvedTicket.id}. ${liveExec.verificationNotice}`
+          : `[GOVERNANCE PLAN RECORDED — NO EXTERNAL CONNECTOR VERIFIED] LOW-risk passive playbook plan ${liveExec.executionId} recorded after dry-run verification. ${liveExec.verificationNotice}`,
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Live SOAR execution failed.');
@@ -623,11 +623,19 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
                         {ex.playbookTitle}
                       </span>
                       <StatusBadge
-                        label={isSimulation ? 'SIMULATION (DRY_RUN)' : 'LIVE EXECUTION'}
+                        label={
+                          isSimulation
+                            ? 'SIMULATION (DRY_RUN)'
+                            : 'GOVERNANCE PLAN (NO CONNECTOR)'
+                        }
                         tone={isSimulation ? 'info' : 'warning'}
                       />
                       <StatusBadge
-                        label={ex.status}
+                        label={
+                          ex.status === 'EXECUTED' && !isSimulation
+                            ? 'PLAN_RECORDED'
+                            : ex.status
+                        }
                         tone={
                           isFailedOrBlocked
                             ? 'critical'
@@ -639,6 +647,7 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
                     </div>
                     <div className="text-[11px] text-[var(--text-secondary)]">
                       Target: {ex.targetAssetIdentifier} · SHA256: {ex.executionPlanDigestSha256.slice(0, 14)}
+                      {!isSimulation ? ' · External firewall/EDR/IAM connector: NOT ATTACHED' : ''}
                     </div>
                   </div>
                   {ex.status === 'EXECUTED' && !isSimulation ? (
@@ -696,7 +705,7 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
             ? `Environment: LIVE TENANT (${tenantId}) | Playbook: "${pendingLiveConfirm.playbook.titleEn}" (${pendingLiveConfirm.playbook.riskTier}) | Target Asset: ${pendingLiveConfirm.dryRun.targetAssetIdentifier} (${pendingLiveConfirm.dryRun.targetAssetCriticality}) | Verified Blast Radius: ${pendingLiveConfirm.dryRun.simulation.blastRadiusLevel} (Dry-Run SHA-256: ${pendingLiveConfirm.dryRun.simulation.dryRunDigestSha256.slice(0, 16)}…). ${
                 pendingLiveConfirm.playbook.requiresDualControl && !pendingLiveConfirm.approvedTicket
                   ? 'No active 4-eyes approval exists yet: confirming will open a dual-control approval ticket rather than executing immediately.'
-                  : 'Confirming will dispatch an audited LIVE execution record through the authorized backend service.'
+                  : 'Confirming records an audited, SHA-256 signed governance execution plan in the ledger. Note: no external firewall, EDR, or IAM actuation connector is attached in this deployment; infrastructure changes must be executed and verified via an approved connector or operator handoff.'
               }`
             : ''
         }

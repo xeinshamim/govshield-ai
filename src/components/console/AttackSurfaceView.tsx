@@ -466,14 +466,14 @@ export const AttackSurfaceView: React.FC<LiveConsoleModuleProps> = ({
                       onClick={() =>
                         void handlePersistProbeFinding(
                           `Missing HTTP Security Headers (HSTS=${probeResult.http?.securityHeaders.hsts}, CSP=${probeResult.http?.securityHeaders.csp}) on ${probeResult.hostname}`,
-                          'CVE-2026-0693',
+                          'CWE-693',
                           64,
                         )
                       }
                       className="inline-flex min-h-[36px] items-center gap-1 rounded-md bg-[var(--status-warning)] hover:opacity-90 px-2.5 py-1 text-[11px] font-semibold text-[var(--status-warning-fg)] cursor-pointer transition-colors"
                     >
                       <Plus className="w-3 h-3" aria-hidden="true" />
-                      <span>Log Finding to Vulnerability SLA Ledger</span>
+                      <span>Log CWE-693 Finding to Vulnerability SLA Ledger</span>
                     </button>
                   )}
                 </div>

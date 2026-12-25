@@ -293,7 +293,7 @@ export interface StepExecutionOutcome {
   stepOrder: number;
   actionType: SoarActionType;
   title: string;
-  outcome: 'DRY_RUN_SIMULATED' | 'EXECUTED_CONTROLLED';
+  outcome: 'DRY_RUN_SIMULATED' | 'EXECUTED_CONTROLLED' | 'PLAN_APPROVED_NO_CONNECTOR';
   rollbackAction: string;
 }
 
@@ -303,6 +303,10 @@ export interface EvaluateExecutionGateResult {
   playbookId: string;
   executionMode: 'DRY_RUN' | 'LIVE_EXECUTE';
   status: 'DRY_RUN_PASSED' | 'EXECUTED';
+  executionChannel: 'DRY_RUN_SIMULATION' | 'GOVERNANCE_PLAN_RECORDED_NO_CONNECTOR';
+  connectorExecutionVerified: false;
+  connectorReceiptSha256: null;
+  verificationNotice: string;
   approvalRequestId: string;
   authorizationGrantId: string;
   dryRunDigestSha256: string;
@@ -401,7 +405,7 @@ export function evaluateExecutionGate(
     stepOrder: s.stepOrder,
     actionType: s.actionType,
     title: s.title,
-    outcome: input.executionMode === 'DRY_RUN' ? 'DRY_RUN_SIMULATED' : 'EXECUTED_CONTROLLED',
+    outcome: input.executionMode === 'DRY_RUN' ? 'DRY_RUN_SIMULATED' : 'PLAN_APPROVED_NO_CONNECTOR',
     rollbackAction: s.rollbackAction,
   }));
 
@@ -425,6 +429,16 @@ export function evaluateExecutionGate(
     `${input.tenantId}|${input.playbookId}|${input.targetAssetId}|${input.executionMode}|${input.dryRunDigestSha256}|${approvalId}`,
   );
 
+  const executionChannel =
+    input.executionMode === 'DRY_RUN'
+      ? 'DRY_RUN_SIMULATION'
+      : 'GOVERNANCE_PLAN_RECORDED_NO_CONNECTOR';
+
+  const verificationNotice =
+    input.executionMode === 'DRY_RUN'
+      ? 'Dry-run simulation only. No external firewall, EDR, or IAM infrastructure was modified.'
+      : 'Governance approval gate passed and SHA-256 execution plan was recorded. No external firewall, EDR, or IAM connector has executed or verified live infrastructure enforcement.';
+
   return {
     ok: true,
     result: {
@@ -433,6 +447,10 @@ export function evaluateExecutionGate(
       playbookId: input.playbookId,
       executionMode: input.executionMode,
       status: input.executionMode === 'DRY_RUN' ? 'DRY_RUN_PASSED' : 'EXECUTED',
+      executionChannel,
+      connectorExecutionVerified: false,
+      connectorReceiptSha256: null,
+      verificationNotice,
       approvalRequestId: approvalId,
       authorizationGrantId: input.authorizationGrantId.trim(),
       dryRunDigestSha256: input.dryRunDigestSha256,

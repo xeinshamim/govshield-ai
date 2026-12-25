@@ -607,8 +607,8 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
       });
       setStatusBanner(
         bn
-          ? `নিয়ন্ত্রিত SOAR এক্সিকিউশন সম্পন্ন হয়েছে (${res.executionId})। আইডেমপোটেন্সি কী: ${res.idempotencyKeySha256.slice(0, 12)}...`
-          : `Controlled SOAR execution completed (${res.executionId}). Idempotency key ${res.idempotencyKeySha256.slice(0, 12)}...`,
+          ? `গভর্নেন্স অনুমোদিত SOAR এক্সিকিউশন প্ল্যান সংরক্ষিত হয়েছে (${res.executionId})। আইডেমপোটেন্সি কী: ${res.idempotencyKeySha256.slice(0, 12)}... (নোট: কোনো বাহ্যিক ফায়ারওয়াল/EDR/IAM কানেক্টর সংযুক্ত বা যাচাইকৃত নয়)।`
+          : `Governance-approved SOAR execution plan recorded (${res.executionId}). Idempotency key ${res.idempotencyKeySha256.slice(0, 12)}... ${res.verificationNotice}`,
       );
       await loadWorkspaceData(selectedTenantId);
       setSubTab('executions_rollback');

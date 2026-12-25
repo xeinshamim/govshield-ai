@@ -1448,7 +1448,11 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                             <summary className="cursor-pointer text-[var(--accent-primary)]">
                               Inspect Canonical Hashed Payload (Snapshot SHA-256: {diff.forensicSnapshotSha256.slice(0, 16)}…)
                             </summary>
-                            <pre className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all rounded bg-[var(--surface-secondary)] p-2 text-[10px] text-[var(--text-secondary)]">
+                            <pre
+                              tabIndex={0}
+                              aria-label="Canonical hashed payload"
+                              className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all rounded bg-[var(--surface-secondary)] p-2 text-[10px] text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+                            >
                               {diff.canonicalPayload}
                             </pre>
                           </details>
