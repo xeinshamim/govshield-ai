@@ -6,6 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
+!infrastructure/docker/.env.platform.example
 *.bpf.o
 agents/linux-endpoint/govshield-agent
 agents/linux-endpoint/govshield-ebpf-bridge
