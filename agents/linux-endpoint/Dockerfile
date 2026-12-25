@@ -4,7 +4,7 @@
 #     (systemd unit granting least-privilege CAP_BPF, CAP_PERFMON, CAP_DAC_READ_SEARCH).
 #   - Containerized Kubernetes DaemonSet mode: runs as non-root UID 1001:1001; falls back cleanly
 #     to userspace /proc + FIM unless CAP_BPF/CAP_PERFMON and /sys/kernel/btf/vmlinux:ro are mounted.
-FROM golang:1.23-bookworm@sha256:167053a2bb901972bf2c1611f8f52c44d5fe7e762e5cab213708d82c421614db AS builder
+FROM golang:1.26-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0 AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     clang \

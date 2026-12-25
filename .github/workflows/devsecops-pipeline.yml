@@ -252,13 +252,25 @@ jobs:
           format: spdx-json
           output-file: sbom-spdx.json
 
-      - name: Trivy Filesystem & IaC Misconfiguration Scanner
+      - name: Trivy Filesystem Vulnerability & Secret Scan (SARIF Report)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln,secret'
           ignore-unfixed: true
           format: 'sarif'
           output: 'trivy-results.sarif'
+          exit-code: '0'
+
+      - name: Trivy Policy Gate (CRITICAL,HIGH - Visible Table)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln,secret'
+          ignore-unfixed: true
+          format: 'table'
           severity: 'CRITICAL,HIGH'
           exit-code: '1'
 

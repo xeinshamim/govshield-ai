@@ -1,0 +1,830 @@
+##[debug]Evaluating condition for step: 'Trivy Filesystem & IaC Misconfiguration Scanner'
+##[debug]Evaluating: success()
+##[debug]Evaluating success:
+##[debug]=> true
+##[debug]Result: true
+##[debug]Starting: Trivy Filesystem & IaC Misconfiguration Scanner
+##[debug]Register post job cleanup for action: aquasecurity/trivy-action@v0.36.0
+##[debug]Loading inputs
+##[debug]Evaluating: format('{0}/.cache/trivy', github.workspace)
+##[debug]Evaluating format:
+##[debug]..Evaluating String:
+##[debug]..=> '{0}/.cache/trivy'
+##[debug]..Evaluating Index:
+##[debug]....Evaluating github:
+##[debug]....=> Object
+##[debug]....Evaluating String:
+##[debug]....=> 'workspace'
+##[debug]..=> '/home/runner/work/govshield-ai/govshield-ai'
+##[debug]=> '/home/runner/work/govshield-ai/govshield-ai/.cache/trivy'
+##[debug]Result: '/home/runner/work/govshield-ai/govshield-ai/.cache/trivy'
+##[debug]Evaluating: github.token
+##[debug]Evaluating Index:
+##[debug]..Evaluating github:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'token'
+##[debug]=> '***'
+##[debug]Result: '***'
+##[debug]Loading env
+Run aquasecurity/trivy-action@v0.36.0
+##[debug]Set step '' display name to: 'Install Trivy'
+##[start-action display=Install Trivy;id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy]
+##[debug]Evaluating condition for step: 'Install Trivy'
+##[debug]Evaluating: (success() && (inputs.skip-setup-trivy == 'false'))
+##[debug]Evaluating And:
+##[debug]..Evaluating success:
+##[debug]..=> true
+##[debug]..Evaluating Equal:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating inputs:
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'skip-setup-trivy'
+##[debug]....=> 'false'
+##[debug]....Evaluating String:
+##[debug]....=> 'false'
+##[debug]..=> true
+##[debug]=> true
+##[debug]Expanded: (true && ('false' == 'false'))
+##[debug]Result: true
+##[debug]Starting: Install Trivy
+##[debug]Register post job cleanup for action: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514
+##[debug]Loading inputs
+##[debug]Evaluating: inputs.version
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'version'
+##[debug]=> 'v0.70.0'
+##[debug]Result: 'v0.70.0'
+##[debug]Evaluating: inputs.cache
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'cache'
+##[debug]=> 'true'
+##[debug]Result: 'true'
+##[debug]Evaluating: inputs.token-setup-trivy
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'token-setup-trivy'
+##[debug]=> '***'
+##[debug]Result: '***'
+##[debug]Loading env
+Run aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514
+##[debug]Set step '' display name to: 'Binary dir'
+##[start-action display=Binary dir;id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.binary-dir]
+##[debug]Evaluating condition for step: 'Binary dir'
+##[debug]Evaluating: success()
+##[debug]Evaluating success:
+##[debug]=> true
+##[debug]Result: true
+##[debug]Starting: Binary dir
+##[debug]Loading inputs
+##[debug]Evaluating: format('echo "dir={0}/trivy-bin" >> $GITHUB_OUTPUT', inputs.path)
+##[debug]Evaluating format:
+##[debug]..Evaluating String:
+##[debug]..=> 'echo "dir={0}/trivy-bin" >> $GITHUB_OUTPUT'
+##[debug]..Evaluating Index:
+##[debug]....Evaluating inputs:
+##[debug]....=> Object
+##[debug]....Evaluating String:
+##[debug]....=> 'path'
+##[debug]..=> '$HOME/.local/bin'
+##[debug]=> 'echo "dir=$HOME/.local/bin/trivy-bin" >> $GITHUB_OUTPUT'
+##[debug]Result: 'echo "dir=$HOME/.local/bin/trivy-bin" >> $GITHUB_OUTPUT'
+##[debug]Loading env
+Run echo "dir=$HOME/.local/bin/trivy-bin" >> $GITHUB_OUTPUT
+##[debug]/usr/bin/bash --noprofile --norc -e -o pipefail /home/runner/work/_temp/da8bcd46-fc07-4bd8-808f-fb9c31699157.sh
+##[debug]Set output dir = /home/runner/.local/bin/trivy-bin
+##[debug]Finished: Binary dir
+##[end-action id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.binary-dir;outcome=success;conclusion=success;duration_ms=19]
+##[debug]Set step '' display name to: 'Check the version for caching'
+##[start-action display=Check the version for caching;id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.__run]
+##[debug]Evaluating condition for step: 'Check the version for caching'
+##[debug]Evaluating: (success() && (inputs.cache == 'true') && (inputs.version == 'latest'))
+##[debug]Evaluating And:
+##[debug]..Evaluating success:
+##[debug]..=> true
+##[debug]..Evaluating Equal:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating inputs:
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'cache'
+##[debug]....=> 'true'
+##[debug]....Evaluating String:
+##[debug]....=> 'true'
+##[debug]..=> true
+##[debug]..Evaluating Equal:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating inputs:
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'version'
+##[debug]....=> 'v0.70.0'
+##[debug]....Evaluating String:
+##[debug]....=> 'latest'
+##[debug]..=> false
+##[debug]=> false
+##[debug]Expanded: (true && ('true' == 'true') && ('v0.70.0' == 'latest'))
+##[debug]Result: false
+##[end-action id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.__run;outcome=skipped;conclusion=skipped;duration_ms=0]
+##[debug]Set step '' display name to: 'Restore Trivy binary from cache'
+##[start-action display=Restore Trivy binary from cache;id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.cache]
+##[debug]Evaluating condition for step: 'Restore Trivy binary from cache'
+##[debug]Evaluating: (success() && (inputs.cache == 'true') && (inputs.version != 'latest'))
+##[debug]Evaluating And:
+##[debug]..Evaluating success:
+##[debug]..=> true
+##[debug]..Evaluating Equal:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating inputs:
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'cache'
+##[debug]....=> 'true'
+##[debug]....Evaluating String:
+##[debug]....=> 'true'
+##[debug]..=> true
+##[debug]..Evaluating NotEqual:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating inputs:
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'version'
+##[debug]....=> 'v0.70.0'
+##[debug]....Evaluating String:
+##[debug]....=> 'latest'
+##[debug]..=> true
+##[debug]=> true
+##[debug]Expanded: (true && ('true' == 'true') && ('v0.70.0' != 'latest'))
+##[debug]Result: true
+##[debug]Starting: Restore Trivy binary from cache
+##[debug]Loading inputs
+##[debug]Evaluating: steps.binary-dir.outputs.dir
+##[debug]Evaluating Index:
+##[debug]..Evaluating Index:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating steps:
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'binary-dir'
+##[debug]....=> Object
+##[debug]....Evaluating String:
+##[debug]....=> 'outputs'
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'dir'
+##[debug]=> '/home/runner/.local/bin/trivy-bin'
+##[debug]Result: '/home/runner/.local/bin/trivy-bin'
+##[debug]Evaluating: format('trivy-binary-{0}-{1}-{2}', inputs.version, runner.os, runner.arch)
+##[debug]Evaluating format:
+##[debug]..Evaluating String:
+##[debug]..=> 'trivy-binary-{0}-{1}-{2}'
+##[debug]..Evaluating Index:
+##[debug]....Evaluating inputs:
+##[debug]....=> Object
+##[debug]....Evaluating String:
+##[debug]....=> 'version'
+##[debug]..=> 'v0.70.0'
+##[debug]..Evaluating Index:
+##[debug]....Evaluating runner:
+##[debug]....=> Object
+##[debug]....Evaluating String:
+##[debug]....=> 'os'
+##[debug]..=> 'Linux'
+##[debug]..Evaluating Index:
+##[debug]....Evaluating runner:
+##[debug]....=> Object
+##[debug]....Evaluating String:
+##[debug]....=> 'arch'
+##[debug]..=> 'X64'
+##[debug]=> 'trivy-binary-v0.70.0-Linux-X64'
+##[debug]Result: 'trivy-binary-v0.70.0-Linux-X64'
+##[debug]Loading env
+Run actions/cache/restore@9255dc7a253b0ccc959486e2bca901246202afeb
+##[debug]Cache service version: v2
+##[debug]Resolved Keys:
+##[debug]["trivy-binary-v0.70.0-Linux-X64"]
+##[debug]Checking zstd --quiet --version
+##[debug]1.6.0
+##[debug]zstd version: 1.6.0
+##[debug][Request] GetCacheEntryDownloadURL https://results-receiver.actions.githubusercontent.com/twirp/github.actions.results.api.v1.CacheService/GetCacheEntryDownloadURL
+##[debug][Response] - 200
+##[debug]Headers: {
+##[debug]  "content-length": "471",
+##[debug]  "content-type": "application/json",
+##[debug]  "date": "Fri, 25 Dec 2026 06:03:08 GMT",
+##[debug]  "x-github-backend": "Kubernetes",
+##[debug]  "x-github-request-id": "0404:234303:C01B4B:D9E2F4:6B2E071C",
+##[debug]  "x-github-edge-region": "iad",
+##[debug]  "server": "github.com"
+##[debug]}
+::add-mask::***
+::add-mask::***
+##[debug]Body: {
+##[debug]  "ok": true,
+##[debug]  "signed_download_url": "https://productionresultssa1.blob.core.windows.net/actions-cache/810-12143168358?se=2026-12-25T06%3A13%3A08Z&sig=***&ske=2026-12-25T09%3A02%3A35Z&skoid=ca7593d4-ee42-46cd-af88-8b886a2f84eb&sks=b&skt=2026-12-25T05%3A02%3A35Z&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skv=2025-11-05&sp=r&spr=https&sr=b&st=2026-12-25T06%3A03%3A03Z&sv=2025-11-05",
+##[debug]  "matched_key": "trivy-binary-v0.70.0-Linux-X64"
+##[debug]}
+Cache hit for: trivy-binary-v0.70.0-Linux-X64
+##[debug]Archive path: /home/runner/work/_temp/c70a0526-2649-466f-8e75-64fb735b7017/cache.tzst
+##[debug]Starting download of archive to: /home/runner/work/_temp/c70a0526-2649-466f-8e75-64fb735b7017/cache.tzst
+##[debug]Use Azure SDK: true
+##[debug]Download concurrency: 8
+##[debug]Request timeout (ms): 30000
+##[debug]Cache segment download timeout mins env var: undefined
+##[debug]Segment download timeout (ms): 600000
+##[debug]Lookup only: false
+##[debug]Downloading segment at offset 0 with length 43744506...
+Received 43744506 of 43744506 (100.0%), 144.4 MBs/sec
+Cache Size: ~42 MB (43744506 B)
+/usr/bin/tar -tf /home/runner/work/_temp/c70a0526-2649-466f-8e75-64fb735b7017/cache.tzst -P --use-compress-program unzstd
+../../../.local/bin/trivy-bin/
+../../../.local/bin/trivy-bin/trivy
+../../../.local/bin/trivy-bin/contrib/
+../../../.local/bin/trivy-bin/contrib/gitlab-codequality.tpl
+../../../.local/bin/trivy-bin/contrib/gitlab.tpl
+../../../.local/bin/trivy-bin/contrib/install.sh
+../../../.local/bin/trivy-bin/contrib/Trivy.gitlab-ci.yml
+../../../.local/bin/trivy-bin/contrib/junit.tpl
+../../../.local/bin/trivy-bin/contrib/asff.tpl
+../../../.local/bin/trivy-bin/contrib/html.tpl
+/usr/bin/tar -xf /home/runner/work/_temp/c70a0526-2649-466f-8e75-64fb735b7017/cache.tzst -P -C /home/runner/work/govshield-ai/govshield-ai --use-compress-program unzstd
+Cache restored successfully
+Cache restored from key: trivy-binary-v0.70.0-Linux-X64
+##[debug]Node Action run completed with exit code 0
+##[debug]Set output cache-primary-key = trivy-binary-v0.70.0-Linux-X64
+##[debug]Set output cache-matched-key = trivy-binary-v0.70.0-Linux-X64
+##[debug]Set output cache-hit = true
+##[debug]Finished: Restore Trivy binary from cache
+##[end-action id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.cache;outcome=success;conclusion=success;duration_ms=991]
+##[debug]Set step '' display name to: 'Checkout install script'
+##[start-action display=Checkout install script;id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.__actions_checkout]
+##[debug]Evaluating condition for step: 'Checkout install script'
+##[debug]Evaluating: (success() && (steps.cache.outputs.cache-hit != 'true'))
+##[debug]Evaluating And:
+##[debug]..Evaluating success:
+##[debug]..=> true
+##[debug]..Evaluating NotEqual:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating Index:
+##[debug]........Evaluating Index:
+##[debug]..........Evaluating steps:
+##[debug]..........=> Object
+##[debug]..........Evaluating String:
+##[debug]..........=> 'cache'
+##[debug]........=> Object
+##[debug]........Evaluating String:
+##[debug]........=> 'outputs'
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'cache-hit'
+##[debug]....=> 'true'
+##[debug]....Evaluating String:
+##[debug]....=> 'true'
+##[debug]..=> false
+##[debug]=> false
+##[debug]Expanded: (true && ('true' != 'true'))
+##[debug]Result: false
+##[end-action id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.__actions_checkout;outcome=skipped;conclusion=skipped;duration_ms=0]
+##[debug]Set step '' display name to: 'Install Trivy'
+##[start-action display=Install Trivy;id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.__run_2]
+##[debug]Evaluating condition for step: 'Install Trivy'
+##[debug]Evaluating: (success() && (steps.cache.outputs.cache-hit != 'true'))
+##[debug]Evaluating And:
+##[debug]..Evaluating success:
+##[debug]..=> true
+##[debug]..Evaluating NotEqual:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating Index:
+##[debug]........Evaluating Index:
+##[debug]..........Evaluating steps:
+##[debug]..........=> Object
+##[debug]..........Evaluating String:
+##[debug]..........=> 'cache'
+##[debug]........=> Object
+##[debug]........Evaluating String:
+##[debug]........=> 'outputs'
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'cache-hit'
+##[debug]....=> 'true'
+##[debug]....Evaluating String:
+##[debug]....=> 'true'
+##[debug]..=> false
+##[debug]=> false
+##[debug]Expanded: (true && ('true' != 'true'))
+##[debug]Result: false
+##[end-action id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.__run_2;outcome=skipped;conclusion=skipped;duration_ms=0]
+##[debug]Set step '' display name to: 'Add Trivy binary to $GITHUB_PATH'
+##[start-action display=Add Trivy binary to $GITHUB_PATH;id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.__run_3]
+##[debug]Evaluating condition for step: 'Add Trivy binary to $GITHUB_PATH'
+##[debug]Evaluating: success()
+##[debug]Evaluating success:
+##[debug]=> true
+##[debug]Result: true
+##[debug]Starting: Add Trivy binary to $GITHUB_PATH
+##[debug]Loading inputs
+##[debug]Evaluating: format('echo {0} >> $GITHUB_PATH', steps.binary-dir.outputs.dir)
+##[debug]Evaluating format:
+##[debug]..Evaluating String:
+##[debug]..=> 'echo {0} >> $GITHUB_PATH'
+##[debug]..Evaluating Index:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating Index:
+##[debug]........Evaluating steps:
+##[debug]........=> Object
+##[debug]........Evaluating String:
+##[debug]........=> 'binary-dir'
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'outputs'
+##[debug]....=> Object
+##[debug]....Evaluating String:
+##[debug]....=> 'dir'
+##[debug]..=> '/home/runner/.local/bin/trivy-bin'
+##[debug]=> 'echo /home/runner/.local/bin/trivy-bin >> $GITHUB_PATH'
+##[debug]Result: 'echo /home/runner/.local/bin/trivy-bin >> $GITHUB_PATH'
+##[debug]Loading env
+Run echo /home/runner/.local/bin/trivy-bin >> $GITHUB_PATH
+##[debug]/usr/bin/bash --noprofile --norc -e -o pipefail /home/runner/work/_temp/7214fc7d-e39d-4071-8048-55242fcf6888.sh
+##[debug]Finished: Add Trivy binary to $GITHUB_PATH
+##[end-action id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.__run_3;outcome=success;conclusion=success;duration_ms=13]
+##[debug]Set step '' display name to: 'Save Trivy binary to cache'
+##[start-action display=Save Trivy binary to cache;id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.__actions_cache]
+##[debug]Evaluating condition for step: 'Save Trivy binary to cache'
+##[debug]Evaluating: (success() && (inputs.cache == 'true') && (inputs.version != 'latest') && (steps.cache.outputs.cache-hit != 'true'))
+##[debug]Evaluating And:
+##[debug]..Evaluating success:
+##[debug]..=> true
+##[debug]..Evaluating Equal:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating inputs:
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'cache'
+##[debug]....=> 'true'
+##[debug]....Evaluating String:
+##[debug]....=> 'true'
+##[debug]..=> true
+##[debug]..Evaluating NotEqual:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating inputs:
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'version'
+##[debug]....=> 'v0.70.0'
+##[debug]....Evaluating String:
+##[debug]....=> 'latest'
+##[debug]..=> true
+##[debug]..Evaluating NotEqual:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating Index:
+##[debug]........Evaluating Index:
+##[debug]..........Evaluating steps:
+##[debug]..........=> Object
+##[debug]..........Evaluating String:
+##[debug]..........=> 'cache'
+##[debug]........=> Object
+##[debug]........Evaluating String:
+##[debug]........=> 'outputs'
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'cache-hit'
+##[debug]....=> 'true'
+##[debug]....Evaluating String:
+##[debug]....=> 'true'
+##[debug]..=> false
+##[debug]=> false
+##[debug]Expanded: (true && ('true' == 'true') && ('v0.70.0' != 'latest') && ('true' != 'true'))
+##[debug]Result: false
+##[end-action id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy.__actions_cache;outcome=skipped;conclusion=skipped;duration_ms=0]
+##[debug]Finished: Install Trivy
+##[end-action id=__aquasecurity_trivy-action.__aquasecurity_setup-trivy;outcome=success;conclusion=success;duration_ms=1047]
+##[debug]Set step '' display name to: 'Get current date'
+##[start-action display=Get current date;id=__aquasecurity_trivy-action.date]
+##[debug]Evaluating condition for step: 'Get current date'
+##[debug]Evaluating: success()
+##[debug]Evaluating success:
+##[debug]=> true
+##[debug]Result: true
+##[debug]Starting: Get current date
+##[debug]Loading inputs
+##[debug]Loading env
+Run echo "date=$(date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
+##[debug]/usr/bin/bash --noprofile --norc -e -o pipefail /home/runner/work/_temp/3b54a4ec-cb14-4745-bd90-fd316f80801c.sh
+##[debug]Set output date = 2026-12-25
+##[debug]Finished: Get current date
+##[end-action id=__aquasecurity_trivy-action.date;outcome=success;conclusion=success;duration_ms=15]
+##[debug]Set step '' display name to: 'Restore DB from cache'
+##[start-action display=Restore DB from cache;id=__aquasecurity_trivy-action.__actions_cache]
+##[debug]Evaluating condition for step: 'Restore DB from cache'
+##[debug]Evaluating: (success() && (inputs.cache == 'true'))
+##[debug]Evaluating And:
+##[debug]..Evaluating success:
+##[debug]..=> true
+##[debug]..Evaluating Equal:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating inputs:
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'cache'
+##[debug]....=> 'true'
+##[debug]....Evaluating String:
+##[debug]....=> 'true'
+##[debug]..=> true
+##[debug]=> true
+##[debug]Expanded: (true && ('true' == 'true'))
+##[debug]Result: true
+##[debug]Starting: Restore DB from cache
+##[debug]Register post job cleanup for action: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae
+##[debug]Loading inputs
+##[debug]Evaluating: inputs.cache-dir
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'cache-dir'
+##[debug]=> '/home/runner/work/govshield-ai/govshield-ai/.cache/trivy'
+##[debug]Result: '/home/runner/work/govshield-ai/govshield-ai/.cache/trivy'
+##[debug]Evaluating: format('cache-trivy-{0}', steps.date.outputs.date)
+##[debug]Evaluating format:
+##[debug]..Evaluating String:
+##[debug]..=> 'cache-trivy-{0}'
+##[debug]..Evaluating Index:
+##[debug]....Evaluating Index:
+##[debug]......Evaluating Index:
+##[debug]........Evaluating steps:
+##[debug]........=> Object
+##[debug]........Evaluating String:
+##[debug]........=> 'date'
+##[debug]......=> Object
+##[debug]......Evaluating String:
+##[debug]......=> 'outputs'
+##[debug]....=> Object
+##[debug]....Evaluating String:
+##[debug]....=> 'date'
+##[debug]..=> '2026-12-25'
+##[debug]=> 'cache-trivy-2026-12-25'
+##[debug]Result: 'cache-trivy-2026-12-25'
+##[debug]Loading env
+Run actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae
+##[debug]Cache service version: v2
+##[debug]Resolved Keys:
+##[debug]["cache-trivy-2026-12-25","cache-trivy-"]
+##[debug]Checking zstd --quiet --version
+##[debug]1.6.0
+##[debug]zstd version: 1.6.0
+##[debug][Request] GetCacheEntryDownloadURL https://results-receiver.actions.githubusercontent.com/twirp/github.actions.results.api.v1.CacheService/GetCacheEntryDownloadURL
+##[debug][Response] - 200
+##[debug]Headers: {
+##[debug]  "content-length": "465",
+##[debug]  "content-type": "application/json",
+##[debug]  "date": "Fri, 25 Dec 2026 06:03:09 GMT",
+##[debug]  "x-github-backend": "Kubernetes",
+##[debug]  "x-github-request-id": "0405:179715:C21BEB:DBDBB2:6B2E071D",
+##[debug]  "x-github-edge-region": "iad",
+##[debug]  "server": "github.com"
+##[debug]}
+::add-mask::***
+::add-mask::***
+##[debug]Body: {
+##[debug]  "ok": true,
+##[debug]  "signed_download_url": "https://productionresultssa9.blob.core.windows.net/actions-cache/7a2-12727671895?se=2026-12-25T06%3A13%3A09Z&sig=***&ske=2026-12-25T09%3A08%3A04Z&skoid=ca7593d4-ee42-46cd-af88-8b886a2f84eb&sks=b&skt=2026-12-25T05%3A08%3A04Z&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skv=2025-11-05&sp=r&spr=https&sr=b&st=2026-12-25T06%3A03%3A04Z&sv=2025-11-05",
+##[debug]  "matched_key": "cache-trivy-2026-12-25"
+##[debug]}
+Cache hit for: cache-trivy-2026-12-25
+##[debug]Archive path: /home/runner/work/_temp/58316d41-8797-4e65-8515-4c6d1194b858/cache.tzst
+##[debug]Starting download of archive to: /home/runner/work/_temp/58316d41-8797-4e65-8515-4c6d1194b858/cache.tzst
+##[debug]Use Azure SDK: true
+##[debug]Download concurrency: 8
+##[debug]Request timeout (ms): 30000
+##[debug]Cache segment download timeout mins env var: undefined
+##[debug]Segment download timeout (ms): 600000
+##[debug]Lookup only: false
+##[debug]Downloading segment at offset 0 with length 111988587...
+Received 111988587 of 111988587 (100.0%), 209.0 MBs/sec
+Cache Size: ~107 MB (111988587 B)
+/usr/bin/tar -tf /home/runner/work/_temp/58316d41-8797-4e65-8515-4c6d1194b858/cache.tzst -P --use-compress-program unzstd
+.cache/trivy/
+.cache/trivy/db/
+.cache/trivy/db/metadata.json
+.cache/trivy/db/trivy.db
+/usr/bin/tar -xf /home/runner/work/_temp/58316d41-8797-4e65-8515-4c6d1194b858/cache.tzst -P -C /home/runner/work/govshield-ai/govshield-ai --use-compress-program unzstd
+Cache restored successfully
+Cache restored from key: cache-trivy-2026-12-25
+##[debug]Node Action run completed with exit code 0
+##[debug]Save intra-action state CACHE_KEY = cache-trivy-2026-12-25
+##[debug]Save intra-action state CACHE_RESULT = cache-trivy-2026-12-25
+##[debug]Set output cache-hit = true
+##[debug]Finished: Restore DB from cache
+##[end-action id=__aquasecurity_trivy-action.__actions_cache;outcome=success;conclusion=success;duration_ms=4642]
+##[debug]Evaluating: github.action_path
+##[debug]Evaluating Index:
+##[debug]..Evaluating github:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'action_path'
+##[debug]=> '/home/runner/work/_actions/aquasecurity/trivy-action/v0.36.0'
+##[debug]Result: '/home/runner/work/_actions/aquasecurity/trivy-action/v0.36.0'
+##[debug]Set step '' display name to: 'Set GitHub Path'
+##[start-action display=Set GitHub Path;id=__aquasecurity_trivy-action.__run]
+##[debug]Evaluating condition for step: 'Set GitHub Path'
+##[debug]Evaluating: success()
+##[debug]Evaluating success:
+##[debug]=> true
+##[debug]Result: true
+##[debug]Starting: Set GitHub Path
+##[debug]Loading inputs
+##[debug]Loading env
+Run echo "$GITHUB_ACTION_PATH" >> $GITHUB_PATH
+##[debug]/usr/bin/bash --noprofile --norc -e -o pipefail /home/runner/work/_temp/90cd8c7f-90f4-423f-a39c-efe48c261b48.sh
+##[debug]Finished: Set GitHub Path
+##[end-action id=__aquasecurity_trivy-action.__run;outcome=success;conclusion=success;duration_ms=203]
+##[debug]Set step '' display name to: 'Clear Trivy Envs file'
+##[start-action display=Clear Trivy Envs file;id=__aquasecurity_trivy-action.__run_2]
+##[debug]Evaluating condition for step: 'Clear Trivy Envs file'
+##[debug]Evaluating: success()
+##[debug]Evaluating success:
+##[debug]=> true
+##[debug]Result: true
+##[debug]Starting: Clear Trivy Envs file
+##[debug]Loading inputs
+##[debug]Loading env
+Run rm -f trivy_envs.txt
+##[debug]/usr/bin/bash --noprofile --norc -e -o pipefail /home/runner/work/_temp/04d57907-ce22-4013-aad3-7c484a092c38.sh
+##[debug]Finished: Clear Trivy Envs file
+##[end-action id=__aquasecurity_trivy-action.__run_2;outcome=success;conclusion=success;duration_ms=79]
+##[debug]Evaluating: inputs.input
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'input'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.exit-code
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'exit-code'
+##[debug]=> '1'
+##[debug]Result: '1'
+##[debug]Evaluating: inputs.ignore-unfixed
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'ignore-unfixed'
+##[debug]=> 'true'
+##[debug]Result: 'true'
+##[debug]Evaluating: inputs.vuln-type
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'vuln-type'
+##[debug]=> 'os,library'
+##[debug]Result: 'os,library'
+##[debug]Evaluating: inputs.severity
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'severity'
+##[debug]=> 'CRITICAL,HIGH'
+##[debug]Result: 'CRITICAL,HIGH'
+##[debug]Evaluating: inputs.format
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'format'
+##[debug]=> 'sarif'
+##[debug]Result: 'sarif'
+##[debug]Evaluating: inputs.template
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'template'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.output
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'output'
+##[debug]=> 'trivy-results.sarif'
+##[debug]Result: 'trivy-results.sarif'
+##[debug]Evaluating: inputs.skip-dirs
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'skip-dirs'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.skip-files
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'skip-files'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.timeout
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'timeout'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.ignore-policy
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'ignore-policy'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.hide-progress
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'hide-progress'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.list-all-pkgs
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'list-all-pkgs'
+##[debug]=> 'false'
+##[debug]Result: 'false'
+##[debug]Evaluating: inputs.scanners
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'scanners'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.trivy-config
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'trivy-config'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.tf-vars
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'tf-vars'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.docker-host
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'docker-host'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Set step '' display name to: 'Set Trivy environment variables'
+##[start-action display=Set Trivy environment variables;id=__aquasecurity_trivy-action.__run_3]
+##[debug]Evaluating condition for step: 'Set Trivy environment variables'
+##[debug]Evaluating: success()
+##[debug]Evaluating success:
+##[debug]=> true
+##[debug]Result: true
+##[debug]Starting: Set Trivy environment variables
+##[debug]Loading inputs
+##[debug]Loading env
+Run # Note: There is currently no way to distinguish between undefined variables and empty strings in GitHub Actions.
+##[debug]/usr/bin/bash --noprofile --norc -e -o pipefail /home/runner/work/_temp/49ea16f9-1ff7-4572-8ce1-d8180e9f3593.sh
+##[debug]Finished: Set Trivy environment variables
+##[end-action id=__aquasecurity_trivy-action.__run_3;outcome=success;conclusion=success;duration_ms=72]
+##[debug]Evaluating: inputs.scan-type
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'scan-type'
+##[debug]=> 'fs'
+##[debug]Result: 'fs'
+##[debug]Evaluating: inputs.image-ref
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'image-ref'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.scan-ref
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'scan-ref'
+##[debug]=> '.'
+##[debug]Result: '.'
+##[debug]Evaluating: inputs.trivyignores
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'trivyignores'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.github-pat
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'github-pat'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.limit-severities-for-sarif
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'limit-severities-for-sarif'
+##[debug]=> ''
+##[debug]Result: ''
+##[debug]Evaluating: inputs.cache-dir
+##[debug]Evaluating Index:
+##[debug]..Evaluating inputs:
+##[debug]..=> Object
+##[debug]..Evaluating String:
+##[debug]..=> 'cache-dir'
+##[debug]=> '/home/runner/work/govshield-ai/govshield-ai/.cache/trivy'
+##[debug]Result: '/home/runner/work/govshield-ai/govshield-ai/.cache/trivy'
+##[debug]Set step '' display name to: 'Run Trivy'
+##[start-action display=Run Trivy;id=__aquasecurity_trivy-action.__run_4]
+##[debug]Evaluating condition for step: 'Run Trivy'
+##[debug]Evaluating: success()
+##[debug]Evaluating success:
+##[debug]=> true
+##[debug]Result: true
+##[debug]Starting: Run Trivy
+##[debug]Loading inputs
+##[debug]Loading env
+Run entrypoint.sh
+##[debug]/usr/bin/bash --noprofile --norc -e -o pipefail /home/runner/work/_temp/0da9ba1c-54bd-43ea-8ead-fbac8df4abb7.sh
+Building SARIF report with all severities
+Running Trivy with options: trivy fs .
+2026-12-25T06:03:14Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-12-25T06:03:14Z	INFO	[secret] Secret scanning is enabled
+2026-12-25T06:03:14Z	INFO	[secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-12-25T06:03:14Z	INFO	[secret] Please see https://trivy.dev/docs/v0.70/guide/scanner/secret#recommendation for faster secret detection
+2026-12-25T06:03:15Z	WARN	[pip] Unable to find python `site-packages` directory. License detection is skipped.	err="site-packages directory not found"
+2026-12-25T06:03:15Z	INFO	[npm] To collect the license information of packages, "npm install" needs to be performed beforehand	dir="apps/console/node_modules"
+2026-12-25T06:03:15Z	INFO	[npm] To collect the license information of packages, "npm install" needs to be performed beforehand	dir="apps/corporate-web/node_modules"
+2026-12-25T06:03:15Z	INFO	[npm] To collect the license information of packages, "npm install" needs to be performed beforehand	dir="node_modules"
+2026-12-25T06:03:15Z	INFO	Suppressing dependencies for development and testing. To display them, try the '--include-dev-deps' flag.
+2026-12-25T06:03:15Z	INFO	Number of language-specific files	num=7
+2026-12-25T06:03:15Z	INFO	[gomod] Detecting vulnerabilities...
+2026-12-25T06:03:15Z	INFO	[npm] Detecting vulnerabilities...
+2026-12-25T06:03:15Z	INFO	[pip] Detecting vulnerabilities...
+2026-12-25T06:03:15Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.70/guide/scanner/vulnerability#severity-selection for details.
+
+📣 Notices:
+  - Version 0.77.0 of Trivy is now available, current version is 0.70.0
+
+To suppress version checks, run Trivy scans with the --skip-version-check flag
+
+Error: Process completed with exit code 1.
+##[debug]Finished: Run Trivy
+##[end-action id=__aquasecurity_trivy-action.__run_4;outcome=failure;conclusion=failure;duration_ms=1038]
+##[debug]Set step '' display name to: 'Remove Trivy Envs file'
+##[start-action display=Remove Trivy Envs file;id=__aquasecurity_trivy-action.__run_5]
+##[debug]Evaluating condition for step: 'Remove Trivy Envs file'
+##[debug]Evaluating: always()
+##[debug]Evaluating always:
+##[debug]=> true
+##[debug]Result: true
+##[debug]Starting: Remove Trivy Envs file
+##[debug]Loading inputs
+##[debug]Loading env
+Run rm -f trivy_envs.txt
+##[debug]/usr/bin/bash --noprofile --norc -e -o pipefail /home/runner/work/_temp/8f9fe1d5-1da3-456c-9acf-a46dc151b815.sh
+##[debug]Finished: Remove Trivy Envs file
+##[end-action id=__aquasecurity_trivy-action.__run_5;outcome=success;conclusion=success;duration_ms=64]
+##[debug]Finishing: Trivy Filesystem & IaC Misconfiguration Scanner
