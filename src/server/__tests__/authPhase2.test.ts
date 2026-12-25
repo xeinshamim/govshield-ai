@@ -298,8 +298,29 @@ test('Phase 2 Auth Matrix: verifies valid token, invalid signature, expired, wro
 });
 
 test('Phase 8 Defensive Security: admin revocation route enforces Auth+PlatformAdmin+MFA, security headers configured, and zero token logging in server code', async () => {
-  const { v1Router } = await import('../v1Router.ts');
+  const { shouldAuthenticateBeforeV1RateLimit, v1Router } = await import('../v1Router.ts');
   const stack = (v1Router as unknown as { stack: Array<{ route?: { path: string; methods: Record<string, boolean>; stack: Array<{ name: string }> } }> }).stack;
+
+  assert.equal(
+    shouldAuthenticateBeforeV1RateLimit('GET', '/ai/kill-switch/status', undefined),
+    true,
+  );
+  assert.equal(
+    shouldAuthenticateBeforeV1RateLimit('GET', '/ai/kill-switch/status', 'Bearer '),
+    true,
+  );
+  assert.equal(
+    shouldAuthenticateBeforeV1RateLimit(
+      'GET',
+      '/ai/kill-switch/status',
+      'Bearer a-valid-length-placeholder-token',
+    ),
+    false,
+  );
+  assert.equal(
+    shouldAuthenticateBeforeV1RateLimit('GET', '/api/health', undefined),
+    false,
+  );
 
   const revokeLayer = stack.find(
     (layer) => layer.route?.path === '/admin/sessions/revoke' && layer.route.methods.post,
