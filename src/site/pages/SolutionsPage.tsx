@@ -19,13 +19,13 @@ export const SolutionsPage: React.FC<SolutionsPageProps> = ({ locale, onNavigate
   const comparisonRows = [
     {
       feature: { bn: 'অবকাঠামো ও ডেটাবেস', en: 'Infrastructure & Databases' },
-      connected: { bn: '১০০% গ্রাহক-নিয়ন্ত্রিত অন-প্রেমিস', en: '100% customer-controlled on-premises' },
-      airgapped: { bn: '১০০% বিচ্ছিন্ন অন-প্রেমিস নেটওয়ার্ক', en: '100% physically isolated on-premises vault' },
+      connected: { bn: 'গ্রাহক-নিয়ন্ত্রিত অন-প্রেমিস', en: 'Customer-controlled on-premises' },
+      airgapped: { bn: 'ভৌতভাবে বিচ্ছিন্ন অন-প্রেমিস ভল্ট', en: 'Physically isolated on-premises vault' },
     },
     {
       feature: { bn: 'AI ইনফারেন্স (vLLM / Ollama)', en: 'AI Inference (vLLM / Ollama)' },
       connected: { bn: 'লোকাল ইনফারেন্স + ডিটারমিনিস্টিক ফলব্যাক', en: 'Local inference + deterministic fallback' },
-      airgapped: { bn: 'সম্পূর্ণ অফলাইন লোকাল ইনফারেন্স', en: '100% offline local inference' },
+      airgapped: { bn: 'সম্পূর্ণ অফলাইন লোকাল ইনফারেন্স', en: 'Offline local inference (no external API)' },
     },
     {
       feature: { bn: '৪-আইস ডুয়াল-কন্ট্রোল SOAR', en: 'Four-Eyes Dual-Control SOAR' },

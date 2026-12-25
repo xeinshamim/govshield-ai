@@ -271,11 +271,11 @@ export const CORE_MODULES: CoreModuleSpec[] = [
       en: 'Sigma-compatible YAML rule authoring, MITRE ATT&CK technique mapping, rule versioning, and structured alert correlation.',
     },
     capabilities: [
-      { bn: 'ভার্সনড YAML রুল লাইফসাইকেল, ড্রাফট ও পিয়ার রিভিউ গেট', en: 'Versioned YAML rule lifecycle with draft testing and peer review gates' },
-      { bn: 'ওয়েবশেল, র‍্যানসমওয়্যার ও ল্যাটারাল মুভমেন্ট ডিটেকশন টেমপ্লেট', en: 'Detection templates for webshells, ransomware, and lateral movement' },
-      { bn: 'অ্যালার্ট সিভিয়ারিটি স্কোরিং ও ইনসিডেন্ট টাইমলাইন ইন্টিগ্রেশন', en: 'Alert prioritization linked directly to investigation timelines' },
+      { bn: 'ভার্সনড YAML রুল লাইফসাইকেল, পিয়ার রিভিউ ও মাল্টি-SIEM ট্রান্সপাইলার আর্টিফ্যাক্ট', en: 'Versioned YAML rule lifecycle, peer review, and Multi-SIEM transpiler artifacts' },
+      { bn: 'STIX 2.1 IOC, CVE/EPSS স্কোরিং, BGD CIRT অ্যাডভাইজরি ও HIBP k-Anonymity যাচাই', en: 'STIX 2.1 IOC feeds, CVE/EPSS scoring, BGD CIRT advisories, and HIBP k-Anonymity checks' },
+      { bn: 'অ্যালার্ট সিভিয়ারিটি স্কোরিং, হাইব্রিড SOC কভারেজ ও ইনসিডেন্ট টাইমলাইন', en: 'Alert prioritization, hybrid SOC coverage, and investigation timelines' },
     ],
-    techLine: 'Python · Sigma YAML · MITRE ATT&CK · TimescaleDB',
+    techLine: 'Python · Sigma YAML · Multi-SIEM Transpiler · STIX 2.1 · TimescaleDB',
   },
   {
     id: 'intelligence',
@@ -291,11 +291,11 @@ export const CORE_MODULES: CoreModuleSpec[] = [
       en: 'On-premises AI gateway architecture sanitizing untrusted telemetry inputs and assisting analysts with bilingual incident summaries and deterministic fallback.',
     },
     capabilities: [
-      { bn: 'আনট্রাস্টেড লগ ও টেলিমেট্রি স্যানিটাইজেশন ও প্রম্পট-ইনজেকশন সুরক্ষা', en: 'Prompt-injection guardrails treating raw telemetry as untrusted input' },
-      { bn: 'মানব দায়বদ্ধতা বাধ্যতামূলক — AI স্বাধীনভাবে প্রতিক্রিয়া চালায় না', en: 'Human-in-the-loop boundary — AI never independently executes response commands' },
-      { bn: 'অডিট-লগড AI রিকোয়েস্ট ও ডিটারমিনিস্টিক ফলব্যাক মোড', en: 'Audited AI request logs with deterministic fallback when offline' },
+      { bn: '৫-স্তরের রানটাইম AI ইমার্জেন্সি কিল সুইচ (Global · Egress · Model · Agency · Feature)', en: '5-level runtime AI emergency kill switch (Global · Egress · Model · Agency · Feature)' },
+      { bn: 'আনট্রাস্টেড লগ স্যানিটাইজেশন, প্রম্পট-ইনজেকশন সুরক্ষা ও মানব অনুমোদন বাধ্যতামূলক', en: 'Prompt-injection guardrails treating telemetry as untrusted input with mandatory human review' },
+      { bn: 'অডিট-লগড AI রিকোয়েস্ট, মিডিয়া অথেনটিসিটি ট্রেয়াজ ও ডিটারমিনিস্টিক ফলব্যাক', en: 'Audited AI request logs, media authenticity triage, and deterministic fallback' },
     ],
-    techLine: 'Local vLLM / Ollama · Guardrails · BN/EN · Human Review',
+    techLine: 'Local vLLM / Ollama · 5-Level Kill Switch · BN/EN · Human Review',
   },
   {
     id: 'soar',
@@ -307,12 +307,12 @@ export const CORE_MODULES: CoreModuleSpec[] = [
       en: 'Four-Eyes Approval Workflow & Controlled Orchestration',
     },
     summary: {
-      bn: 'উচ্চ-প্রভাব প্রতিক্রিয়া প্লেবুক ও কনটেইনমেন্ট পদক্ষেপে পৃথক অনুমোদনকারীর (Separation of Duties) অনুমোদন ও সম্পূর্ণ অডিট রেকর্ড বাধ্যতামূলক।',
-      en: 'Separation-of-duties (four-eyes) approval barriers for high-impact response playbooks and containment actions with immutable audit records.',
+      bn: 'উচ্চ-প্রভাব প্রতিক্রিয়া প্লেবুক ও কনটেইনমেন্ট পদক্ষেপে পৃথক অনুমোদনকারীর (Separation of Duties) অনুমোদন ও সম্পূর্ণ অডিট রেকর্ড বাধ্যতামূলক; বাহ্যিক কানেক্টর সংযুক্ত না থাকলে অনুমোদিত প্ল্যান অডিট লেজারে (PLAN_APPROVED_NO_CONNECTOR) সংরক্ষিত হয়।',
+      en: 'Separation-of-duties (four-eyes) approval barriers for high-impact response playbooks with immutable audit records; when no external firewall/EDR connector is attached, approved plans log truthfully as PLAN_APPROVED_NO_CONNECTOR.',
     },
     capabilities: [
       { bn: '৪-আইস ডুয়াল কন্ট্রোল — একক অপারেটর বা AI দ্বারা অননুমোদিত অ্যাকশন প্রতিরোধ', en: 'Four-eyes approval gate preventing unilateral or autonomous execution' },
-      { bn: 'স্ট্রাকচার্ড প্লেবুক অনুমোদন কিউ ও স্ট্যাটাস ট্র্যাকিং', en: 'Structured playbook approval queues with server-verified audit trails' },
+      { bn: 'স্ট্রাকচার্ড প্লেবুক অনুমোদন কিউ ও স্ট্যাটাস ট্র্যাকিং (কানেক্টর-মুক্ত পরিবেশে গভর্ন্যান্স রেকর্ড)', en: 'Structured playbook approval queues (logs PLAN_APPROVED_NO_CONNECTOR without attached connectors)' },
       { bn: 'অ্যাকশন ইন্টিগ্রিটি রেকর্ড ও রোলব্যাক পরিকল্পনা সহায়তা', en: 'Cryptographic action logging with documented rollback procedures' },
     ],
     techLine: 'Four-Eyes Approval · RBAC · SOAR · Audit Trail',
@@ -331,11 +331,11 @@ export const CORE_MODULES: CoreModuleSpec[] = [
       en: 'Passive-by-default monitoring architecture designed for energy, telecom, and utility networks so industrial operations are never disrupted by active probing.',
     },
     capabilities: [
-      { bn: 'প্যাসিভ-ডিফল্ট টেলিমেট্রি নীতি — ইন্ডাস্ট্রিয়াল কন্ট্রোল অ্যাকশনে স্পষ্ট অনুমোদন আবশ্যক', en: 'Passive-default telemetry policy; active OT actions require explicit safety approval' },
-      { bn: 'সেক্টর রিস্ক ও অ্যাসেট ক্রিটিক্যালিটি ভিজিবিলিটি', en: 'Sector risk and critical asset dependency visibility' },
-      { bn: 'এয়ার-গ্যাপড ও বিচ্ছিন্ন সেগমেন্টের জন্য ডিজাইনকৃত টপোলজি', en: 'Topology designed for segmented and air-gapped operational networks' },
+      { bn: 'প্যাসিভ-ডিফল্ট SCADA/ICS নীতি — সক্রিয় OT রাইটে সার্ভার-সাইড HTTP 403 ব্লক', en: 'Passive-default SCADA/ICS policy with server-side HTTP 403 active-write interlock' },
+      { bn: 'BGP/DNS সেন্টিনেল, স্যাটেলাইট/মেরিটাইম CII ও লাইভ SBOM/OSV সাপ্লাই চেইন স্ক্যান', en: 'BGP/DNS sentinel, satellite/maritime CII, and live SBOM/OSV supply-chain checks' },
+      { bn: 'NIST FIPS 203/204/205 পোস্ট-কোয়ান্টাম (PQC) ইনভেন্টরি ও HNDL ঝুঁকি মূল্যায়ন', en: 'NIST FIPS 203/204/205 post-quantum (PQC) readiness inventory and HNDL tracking' },
     ],
-    techLine: 'Passive OT · Segmentation · Critical Infrastructure',
+    techLine: 'Passive OT (403) · BGP/DNS · SBOM/OSV · PQC (ML-KEM/ML-DSA)',
   },
   {
     id: 'worm_ledger',
@@ -351,11 +351,11 @@ export const CORE_MODULES: CoreModuleSpec[] = [
       en: 'Write-Once-Read-Many (WORM) audit ledger and forensic evidence vault preserving artifact hashes, provenance, and chronological chain of custody.',
     },
     capabilities: [
-      { bn: 'SHA-256 হ্যাশ-চেইন ও মারকেল প্রুফ টেম্পার-ডিটেকশন', en: 'SHA-256 hash chaining and Merkle verification for tamper detection' },
+      { bn: 'SHA-256 হ্যাশ-চেইন, মারকেল প্রুফ ও ৪-আইস সিলড ফরেনসিক ডজিয়ার', en: 'SHA-256 hash chaining, Merkle proofs, and four-eyes sealed forensic dossiers' },
+      { bn: 'অ্যাশিওরেন্স এভিডেন্স ভল্ট, VAPT ফাইন্ডিং ট্র্যাকিং ও সময়সীমাবদ্ধ অ্যাসেসর গ্র্যান্ট', en: 'Assurance Evidence Vault, VAPT finding tracker, and time-bounded assessor grants' },
       { bn: 'অবজেক্ট স্টোরেজ (MinIO/S3) ভিত্তিক প্রমাণ সংরক্ষণ ও কাস্টডি ট্র্যাকিং', en: 'Object-storage (MinIO/S3) artifact retention with full custody tracking' },
-      { bn: 'কাঠামোবদ্ধ ফরেনসিক ও কমপ্লায়েন্স অডিট এক্সপোর্ট', en: 'Structured forensic timeline and compliance audit report exports' },
     ],
-    techLine: 'WORM Ledger · SHA-256 · MinIO Object Lock · Custody',
+    techLine: 'WORM Ledger · SHA-256 · Assurance Vault · VAPT · Custody',
   },
   {
     id: 'sovereign_sre',
@@ -371,11 +371,11 @@ export const CORE_MODULES: CoreModuleSpec[] = [
       en: 'Cryptographically tracked backup manifests, MFA-gated privileged operations, Prometheus metrics instrumentation, and formal recovery design targets.',
     },
     capabilities: [
-      { bn: 'রিকভারি ডিজাইন টার্গেট: RPO ≤ ১৫ মিনিট, RTO ≤ ১ ঘণ্টা', en: 'Recovery design targets: RPO ≤ 15 minutes, RTO ≤ 1 hour' },
-      { bn: 'অথেনটিকেটেড OpenMetrics / Prometheus হেলথ ও অবজারভেবিলিটি', en: 'Authenticated OpenMetrics / Prometheus health and observability endpoints' },
-      { bn: 'রোল-আইসোলেটেড প্রিভিলেজড কমান্ড ও ব্রেক-গ্লাস অডিট ট্র্যাকিং', en: 'Role-isolated privileged management with break-glass audit logging' },
+      { bn: 'পৃথক ন্যাশনাল কমান্ড পোর্টাল (/command), এজেন্সি স্ব-সেবা ও ডিভাইস রেজিস্ট্রি', en: 'Isolated National Command Portal (/command), Agency Self-Service, and Device Registry' },
+      { bn: 'সম্মতিভিত্তিক ফেডারেটেড ক্রস-এজেন্সি বেঞ্চমার্কিং ও ব্যাকআপ DR ড্রিল অডিট', en: 'Consent-gated federated cross-agency benchmarking and backup DR drill audits' },
+      { bn: 'টিম বুলেটিন, গ্লোবাল সেশন রিভোকেশন, ব্রেক-গ্লাস রিভিউ ও Prometheus মেট্রিক্স', en: 'Secure team bulletins, global session revocation, break-glass review, and Prometheus metrics' },
     ],
-    techLine: 'Backup Manifests · Prometheus · MFA Step-Up · HA Design',
+    techLine: 'Command Portal · Backup DR Drills · Federated Benchmarks · MFA',
   },
 ];
 
@@ -446,7 +446,7 @@ export const ARCHITECTURE_LAYERS: ArchitectureLayer[] = [
       en: 'Tamper-evident WORM audit trails in PostgreSQL, time-series telemetry in TimescaleDB, and forensic evidence artifacts in MinIO object storage.',
     },
     guarantees: [
-      { bn: '১০০% ডেটা গ্রাহক-নিয়ন্ত্রিত অন-প্রেমিস অবকাঠামোতে সংরক্ষিত', en: '100% of telemetry and forensic evidence remains inside customer infrastructure' },
+      { bn: 'টেলিমেট্রি ও ফরেনসিক প্রমাণ গ্রাহক-নিয়ন্ত্রিত অন-প্রেমিস অবকাঠামোতেই সংরক্ষিত', en: 'Telemetry and forensic evidence remain inside customer-controlled infrastructure' },
       { bn: 'ব্যাকআপ ও রিকভারি ডিজাইন টার্গেট: RPO ≤ ১৫ মি., RTO ≤ ১ ঘণ্টা', en: 'Backup and recovery design targets: RPO ≤ 15 min, RTO ≤ 1 hour' },
     ],
   },

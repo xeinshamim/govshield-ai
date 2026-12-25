@@ -56,6 +56,8 @@ const VALID_DOC_CATEGORIES = new Set<GuideCategory>([
   'pilot_iso',
   'nextgen_soc',
   'pqc_critical_infra',
+  'platform_governance',
+  'assurance_resilience',
   'system_docs',
 ]);
 const SAFE_DOC_ID_REGEX = /^[a-z0-9\-]{2,64}$/;
@@ -122,6 +124,8 @@ type GuideCategory =
   | 'pilot_iso'
   | 'nextgen_soc'
   | 'pqc_critical_infra'
+  | 'platform_governance'
+  | 'assurance_resilience'
   | 'system_docs';
 
 interface CodeSnippet {
@@ -357,9 +361,23 @@ export const HelpCenterPortal: React.FC<HelpCenterPortalProps> = ({
       badge: 'National Shield',
     },
     {
+      id: 'platform_governance',
+      labelBn: '১৩. AI কিল সুইচ, ট্রান্সপাইলার ও কমান্ড পোর্টাল',
+      labelEn: '13. AI Kill Switch, Transpiler & Command',
+      icon: ShieldCheck,
+      badge: 'Control Plane',
+    },
+    {
+      id: 'assurance_resilience',
+      labelBn: '১৪. অ্যাশিওরেন্স, বেঞ্চমার্ক ও ব্যাকআপ DR',
+      labelEn: '14. Assurance, Benchmarks & Backups',
+      icon: Layers,
+      badge: 'Resilience',
+    },
+    {
       id: 'system_docs',
-      labelBn: '১৩. টেকনিক্যাল স্পেকস, এডিআর ও রানবুক (Docs Hub)',
-      labelEn: '13. Technical Specs, ADRs & Runbooks (Docs Hub)',
+      labelBn: '১৫. টেকনিক্যাল স্পেকস, এডিআর ও রানবুক (Docs Hub)',
+      labelEn: '15. Technical Specs, ADRs & Runbooks (Docs Hub)',
       icon: FileCode,
       badge: '23 Master Docs',
     },
@@ -1073,15 +1091,15 @@ async def bounded_portal_sweep(targets: List[Dict], max_concurrency: int = 50):
         summaryBn:
           'ব্লাস্ট-রেডিয়াস ড্রাই-রান, ৪-আইস মানব অনুমোদন, প্যাসিভ OT ইন্টারলক ও রোলব্যাক-প্রস্তুত SOAR প্লেবুক এবং টেবিলটপ সাইবার মহড়ার নির্দেশিকা।',
         summaryEn:
-          'Guide to blast-radius dry-run simulation, four-eyes human-approved SOAR playbooks, reversible rollback controls, and tabletop cyber readiness drills.',
+          'Guide to blast-radius dry-run evaluation, four-eyes human-approved SOAR playbooks, reversible rollback controls, and tabletop cyber readiness drills.',
         readTime: '6 min read',
         badgeBn: 'এসওএআর ও মহড়া',
         badgeEn: 'SOAR & Drills',
         snippets: [
           {
             language: 'bash',
-            title: 'SOAR প্লেবুক ড্রাই-রান সিমুলেশন ও অনুমোদন অনুরোধ (API)',
-            titleEn: 'SOAR Playbook Dry-Run Simulation & Approval Request (API)',
+            title: 'SOAR প্লেবুক ড্রাই-রান মূল্যায়ন ও অনুমোদন অনুরোধ (API)',
+            titleEn: 'SOAR Playbook Dry-Run Evaluation & Approval Request (API)',
             description: 'উচ্চ-প্রভাব প্লেবুক চালানোর আগে ব্লাস্ট-রেডিয়াস যাচাই ও ৪-আইস কিউতে সাবমিট করুন:',
             descriptionEn: 'Assess blast radius and enqueue high-impact playbooks for four-eyes approval before execution:',
             code: `curl -X POST "http://127.0.0.1:3000/api/v1/soar/dry-run" \\
@@ -2305,6 +2323,308 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
                 <span><strong>Analyst-Reviewed Dossier Export:</strong> Produces structured JSON triage artifacts for institutional communication teams.</span>
               </div>
             </div>
+          </div>
+        ),
+      },
+
+      // 14. AI Kill Switch, Multi-SIEM Transpiler & Command Portal Governance
+      {
+        id: 'ai-kill-switch-command-guide',
+        category: 'platform_governance',
+        titleBn: '৫-স্তরের AI ইমার্জেন্সি কিল সুইচ, ডুয়াল-কন্ট্রোল অ্যাকশন ও গ্লোবাল সেশন রিভোকেশন',
+        titleEn: '5-Level AI Emergency Kill Switch, Dual-Control Actions & Global Session Revocation',
+        summaryBn:
+          'রানটাইম AI শাটডাউন স্তরসমূহ (Global, External Egress, Model, Agency, Feature), ব্রেক-গ্লাস রিভিউ, ডুয়াল-কন্ট্রোল ক্রিটিক্যাল অ্যাকশন প্রপোজাল ও তাৎক্ষণিক সেশন রিভোকেশন।',
+        summaryEn:
+          'Operational guide to the 5-level runtime AI kill switch, break-glass reviews, dual-control critical action proposals, MFA step-up verification, and global logout revocation.',
+        readTime: '7 min read',
+        badgeBn: 'AI গভর্ন্যান্স',
+        badgeEn: 'AI Kill Switch',
+        snippets: [
+          {
+            language: 'bash',
+            title: 'AI কিল সুইচের বর্তমান অবস্থা যাচাই',
+            titleEn: 'Inspect Current 5-Level AI Kill Switch Posture',
+            description: 'প্ল্যাটফর্ম অ্যাডমিন টোকেন দিয়ে সক্রিয় কিল সুইচ ও এক্সটার্নাল ইগ্রেস স্টেট দেখুন:',
+            descriptionEn: 'Query active runtime kill-switch scopes and external egress posture:',
+            code: `curl -s "http://127.0.0.1:3000/api/v1/ai/kill-switch/status" \\
+  -H "Authorization: Bearer <PLATFORM_ADMIN_TOKEN>"`,
+          },
+          {
+            language: 'bash',
+            title: 'ক্রিটিক্যাল অ্যাকশন প্রপোজাল তালিকা ও গ্লোবাল সেশন রিভোকেশন',
+            titleEn: 'List Critical Action Proposals & Revoke Sessions',
+            description: 'ডুয়াল-কন্ট্রোল অনুমোদন কিউ ও MFA-যাচাইকৃত সেশন প্রত্যাহার:',
+            descriptionEn: 'Inspect dual-control proposals and revoke active principal sessions:',
+            code: `curl -s "http://127.0.0.1:3000/api/v1/critical-actions/proposals" \\
+  -H "Authorization: Bearer <PLATFORM_ADMIN_TOKEN>"
+
+curl -X POST "http://127.0.0.1:3000/api/v1/auth/logout-all" \\
+  -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>" \\
+  -H "Content-Type: application/json" \\
+  -d '{}'`,
+          },
+        ],
+        contentBn: (
+          <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              GovShield AI-এর <strong>৫-স্তরের AI কিল সুইচ</strong> প্ল্যাটফর্ম অ্যাডমিনদের রানটাইমে তাৎক্ষণিকভাবে{' '}
+              <code>/api/v1/ai/kill-switch/global</code>, <code>external-egress</code>, <code>model</code>,{' '}
+              <code>agency</code> এবং <code>feature</code> স্তরে AI ইনফারেন্স বন্ধ করার ক্ষমতা দেয়।
+            </p>
+            <p className="text-xs">
+              প্রতিটি ক্রিটিক্যাল অ্যাকশন প্রপোজাল (<code>/api/v1/critical-actions/proposals</code>) সেপারেশন-অব-ডিউটিজ ও
+              ট্যাম্পার-এভিডেন্ট অডিট চেইনে নথিভুক্ত হয়।
+            </p>
+          </div>
+        ),
+        contentEn: (
+          <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              The <strong>5-level runtime AI kill switch</strong> lets authorized platform administrators halt AI
+              inference immediately across <code>global</code>, <code>external-egress</code>, <code>model</code>,{' '}
+              <code>agency</code>, and <code>feature</code> scopes—with break-glass decisions recorded in the audit chain.
+            </p>
+            <p className="text-xs">
+              Critical mutations are staged through <code>/api/v1/critical-actions/proposals</code> with mandatory
+              dual-control sign-off, MFA step-up verification, and immediate session revocation support.
+            </p>
+          </div>
+        ),
+      },
+      {
+        id: 'multi-siem-transpiler-guide',
+        category: 'platform_governance',
+        titleBn: 'মাল্টি-SIEM ট্রান্সপাইলার ও হাইব্রিড SOC কভারেজ গাইড',
+        titleEn: 'Multi-SIEM Transpiler & Hybrid SOC Coverage Guide',
+        summaryBn:
+          'সিগমা ডিটেকশন রুল থেকে একাধিক SIEM টার্গেটে আর্টিফ্যাক্ট ট্রান্সপাইলেশন, পিয়ার রিভিউ, ডিপ্লয় গেট ও হাইব্রিড কভারেজ ট্র্যাকিং।',
+        summaryEn:
+          'Transpile validated Sigma YAML rules to supported SIEM targets, enforce peer review before deployment, and monitor hybrid SOC coverage.',
+        readTime: '5 min read',
+        badgeBn: 'ট্রান্সপাইলার',
+        badgeEn: 'Multi-SIEM',
+        snippets: [
+          {
+            language: 'bash',
+            title: 'সাপোর্টেড SIEM টার্গেট, আর্টিফ্যাক্ট ও হাইব্রিড কভারেজ যাচাই',
+            titleEn: 'List Transpiler Targets, Artifacts & SOC Coverage',
+            description: 'রুল বিল্ডার পোর্টাল টোকেনসহ ট্রান্সপাইলার এন্ডপয়েন্ট কল করুন:',
+            descriptionEn: 'Query supported targets, transpiled artifacts, and hybrid SOC coverage metrics:',
+            code: `curl -s "http://127.0.0.1:3000/api/v1/transpiler/targets" \\
+  -H "Authorization: Bearer <DETECTION_ENGINEER_TOKEN>"
+
+curl -s "http://127.0.0.1:3000/api/v1/transpiler/artifacts" \\
+  -H "Authorization: Bearer <DETECTION_ENGINEER_TOKEN>"
+
+curl -s "http://127.0.0.1:3000/api/v1/transpiler/soc-coverage" \\
+  -H "Authorization: Bearer <DETECTION_ENGINEER_TOKEN>"`,
+          },
+        ],
+        contentBn: (
+          <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              অনুমোদিত সিগমা রুলগুলো <code>/api/v1/transpiler/transpile</code> এন্ডপয়েন্টে রূপান্তর করে{' '}
+              <code>submit → review → deploy</code> ওয়ার্কফ্লোর মাধ্যমে হাইব্রিড SOC পরিবেশে প্রকাশ করা যায়।
+            </p>
+          </div>
+        ),
+        contentEn: (
+          <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              Transpiled detection artifacts move through a strict <code>submit → review → deploy</code> lifecycle
+              (<code>/api/v1/transpiler/artifacts/:artifactId/*</code>) preventing unreviewed rules from reaching
+              downstream SIEM pipelines.
+            </p>
+          </div>
+        ),
+      },
+      {
+        id: 'command-agency-portal-guide',
+        category: 'platform_governance',
+        titleBn: 'ন্যাশনাল সাইবার কমান্ড পোর্টাল (/command), এজেন্সি স্ব-সেবা ও পোর্টাল অ্যাসাইনমেন্ট',
+        titleEn: 'National Cyber Command Portal (/command), Agency Self-Service & Portal Assignments',
+        summaryBn:
+          'কমান্ড পোর্টাল ওভারভিউ, সময়সীমাবদ্ধ পোর্টাল অ্যাসাইনমেন্ট (রিভোক/রিনিউ), ব্রেক-গ্লাস অ্যাক্সেস এবং সংস্থা স্ব-সেবা ওয়ার্কস্পেস পরিচালনা।',
+        summaryEn:
+          'Manage the isolated Command Portal (/command), time-bounded portal assignments with renewal/revocation, break-glass reviews, and agency self-service isolation.',
+        readTime: '6 min read',
+        badgeBn: 'কমান্ড পোর্টাল',
+        badgeEn: 'Command & Agency',
+        snippets: [
+          {
+            language: 'bash',
+            title: 'কমান্ড ওভারভিউ, পোর্টাল অ্যাসাইনমেন্ট ও ব্রেক-গ্লাস তালিকা',
+            titleEn: 'Inspect Command Overview, Portal Assignments & Break-Glass Queue',
+            description: 'অনুমোদিত কমান্ড/অ্যাডমিন টোকেনসহ এক্সেস গভর্ন্যান্স এন্ডপয়েন্ট:',
+            descriptionEn: 'Verify command overview, active portal assignments, and break-glass records:',
+            code: `curl -s "http://127.0.0.1:3000/api/v1/command/overview" \\
+  -H "Authorization: Bearer <COMMAND_AUTHORIZED_TOKEN>"
+
+curl -s "http://127.0.0.1:3000/api/v1/admin/portal-assignments" \\
+  -H "Authorization: Bearer <PLATFORM_ADMIN_TOKEN>"
+
+curl -s "http://127.0.0.1:3000/api/v1/admin/break-glass" \\
+  -H "Authorization: Bearer <PLATFORM_ADMIN_TOKEN>"`,
+          },
+        ],
+        contentBn: (
+          <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              কর্পোরেট ওয়েবসাইট থেকে সম্পূর্ণ পৃথক <strong>Command Portal (/command)</strong> জাতীয় ও সংস্থাগত
+              তদারকি পরিচালনা করে। প্রতিটি পোর্টাল অ্যাসাইনমেন্ট সময়সীমাবদ্ধ—মেয়াদ শেষ হলে স্বয়ংক্রিয়ভাবে অ্যাক্সেস
+              বাতিল হয় এবং <code>renew</code> বা <code>revoke</code> অ্যাকশন অডিট লেজারে সংরক্ষিত থাকে।
+            </p>
+          </div>
+        ),
+        contentEn: (
+          <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              The isolated <strong>National Cyber Command Portal (/command)</strong> coordinates multi-agency oversight,
+              stage gates (G0–G6), and risk posture. Every operator portal assignment supports explicit expiration,
+              renewal (<code>/admin/portal-assignments/:id/renew</code>), and immediate revocation.
+            </p>
+          </div>
+        ),
+      },
+
+      // 15. Assurance Evidence Vault, Federated Benchmarking & Sovereign Backups
+      {
+        id: 'assurance-evidence-vapt-guide',
+        category: 'assurance_resilience',
+        titleBn: 'অ্যাশিওরেন্স এভিডেন্স ভল্ট, VAPT ফাইন্ডিং ও অ্যাসেসর গ্র্যান্ট গাইড',
+        titleEn: 'Assurance Evidence Vault, VAPT Findings & Assessor Grants Guide',
+        summaryBn:
+          'কন্ট্রোল এভিডেন্স সংগ্রহ/আপলোড, পিয়ার রিভিউ, VAPT ফাইন্ডিং ট্র্যাকিং, সময়সীমাবদ্ধ এক্সটার্নাল অ্যাসেসর গ্র্যান্ট এবং অডিট এক্সপোর্ট।',
+        summaryEn:
+          'Collect and review audit evidence, track VAPT findings, issue time-bounded assessor grants, and download verifiable assurance export packs.',
+        readTime: '6 min read',
+        badgeBn: 'অ্যাশিওরেন্স ও VAPT',
+        badgeEn: 'Assurance Vault',
+        snippets: [
+          {
+            language: 'bash',
+            title: 'অ্যাশিওরেন্স ওভারভিউ ও স্বয়ংক্রিয় এভিডেন্স সংগ্রহ',
+            titleEn: 'Fetch Assurance Overview & Collect Evidence',
+            description: 'অথেনটিকেটেড টোকেনসহ অ্যাশিওরেন্স ভল্ট API কল করুন:',
+            descriptionEn: 'Read assurance posture and trigger controlled evidence collection:',
+            code: `curl -s "http://127.0.0.1:3000/api/v1/assurance/overview" \\
+  -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>"
+
+curl -s "http://127.0.0.1:3000/api/v1/assurance/vapt-findings" \\
+  -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>"`,
+          },
+        ],
+        contentBn: (
+          <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              বাহ্যিক অডিট বা ISO/IEC 27001 প্রস্তুতির জন্য প্রতিটি কন্ট্রোল এভিডেন্স{' '}
+              <code>/api/v1/assurance/evidence/collect</code> অথবা <code>upload</code> এর মাধ্যমে জমা নিয়ে পিয়ার
+              রিভিউয়ের পর <code>/api/v1/assurance/exports</code> থেকে ডাউনলোড করা যায়। (এটি অভ্যন্তরীণ প্রস্তুতি
+              ওয়ার্কফ্লো—কোনো স্বাধীন সার্টিফিকেশনের বিকল্প নয়।)
+            </p>
+          </div>
+        ),
+        contentEn: (
+          <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              Supports control-level evidence collection, upload, review, VAPT finding tracking, and time-bounded
+              assessor grants. Formal external certification still requires independent accredited audits.
+            </p>
+          </div>
+        ),
+      },
+      {
+        id: 'federated-benchmarking-guide',
+        category: 'assurance_resilience',
+        titleBn: 'সম্মতিভিত্তিক ফেডারেটেড ক্রস-এজেন্সি বেঞ্চমার্কিং',
+        titleEn: 'Consent-Gated Federated Cross-Agency Benchmarking',
+        summaryBn:
+          'টেন্যান্ট কনসেন্টের মাধ্যমে ব্যক্তিগত বা সংবেদনশীল লগ শেয়ার না করেই সমষ্টিগত পসচার বেঞ্চমার্কিং এবং অডিট ট্রেইল।',
+        summaryEn:
+          'Opt-in tenant benchmarking that aggregates posture signals across agencies without exposing raw tenant logs or secrets.',
+        readTime: '5 min read',
+        badgeBn: 'বেঞ্চমার্কিং',
+        badgeEn: 'Federated Bench',
+        snippets: [
+          {
+            language: 'bash',
+            title: 'টেন্যান্ট ওভারভিউ, ন্যাশনাল অ্যাগ্রিগেট ও বেঞ্চমার্ক অডিট',
+            titleEn: 'Query Tenant Benchmark Overview, National Aggregate & Audit Log',
+            description: 'সম্মতিভিত্তিক বেঞ্চমার্কিং এন্ডপয়েন্টসমূহ:',
+            descriptionEn: 'Retrieve tenant-scoped benchmarks, national aggregates, and audit records:',
+            code: `curl -s "http://127.0.0.1:3000/api/v1/benchmarks/tenant/overview" \\
+  -H "Authorization: Bearer <ORG_ADMIN_TOKEN>"
+
+curl -s "http://127.0.0.1:3000/api/v1/benchmarks/national/aggregate" \\
+  -H "Authorization: Bearer <COMMAND_AUTHORIZED_TOKEN>"
+
+curl -s "http://127.0.0.1:3000/api/v1/benchmarks/audit" \\
+  -H "Authorization: Bearer <COMMAND_AUTHORIZED_TOKEN>"`,
+          },
+        ],
+        contentBn: (
+          <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              কোনো সংস্থা স্পষ্ট সম্মতি (<code>/api/v1/benchmarks/tenant/consent</code>) না দিলে তার তথ্য জাতীয়
+              অ্যাগ্রিগেট বেঞ্চমার্কিংয়ে অন্তর্ভুক্ত হয় না। প্রতিটি সাবমিশন অডিট লগে লিপিবদ্ধ থাকে।
+            </p>
+          </div>
+        ),
+        contentEn: (
+          <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              Agencies control participation explicitly via <code>/api/v1/benchmarks/tenant/consent</code>; raw
+              operational telemetry is never shared across tenant boundaries.
+            </p>
+          </div>
+        ),
+      },
+      {
+        id: 'sovereign-backups-devices-guide',
+        category: 'assurance_resilience',
+        titleBn: 'সভরিন ব্যাকআপ DR ড্রিল, সিকিউর টিম বুলেটিন ও ডিভাইস রেজিস্ট্রি',
+        titleEn: 'Sovereign Backup DR Drills, Secure Team Bulletins & Device Registry',
+        summaryBn:
+          'ব্যাকআপ ম্যানিফেস্ট ও DR ড্রিল যাচাই, সিকিউর টিম বুলেটিন অ্যাকনলেজমেন্ট এবং অনুমোদিত ডিভাইস/এন্ডপয়েন্ট রেজিস্ট্রেশন ও রিভোকেশন।',
+        summaryEn:
+          'Verify backup manifests and DR drills, acknowledge operational team bulletins, and manage device enrollment/revocation.',
+        readTime: '5 min read',
+        badgeBn: 'ব্যাকআপ ও ডিভাইস',
+        badgeEn: 'DR & Devices',
+        snippets: [
+          {
+            language: 'bash',
+            title: 'ব্যাকআপ DR, টিম বুলেটিন ও ডিভাইস রেজিস্ট্রি API',
+            titleEn: 'Query Sovereign Backups, Team Bulletins & Device Registry',
+            description: 'কমান্ড বা অনুমোদিত পোর্টাল টোকেনসহ অপারেশনাল এন্ডপয়েন্টসমূহ:',
+            descriptionEn: 'Check sovereign backup manifests, operational bulletins, and registered devices:',
+            code: `curl -s "http://127.0.0.1:3000/api/v1/operations/backups" \\
+  -H "Authorization: Bearer <COMMAND_AUTHORIZED_TOKEN>"
+
+curl -s "http://127.0.0.1:3000/api/v1/operations/bulletins" \\
+  -H "Authorization: Bearer <COMMAND_AUTHORIZED_TOKEN>"
+
+curl -s "http://127.0.0.1:3000/api/v1/devices" \\
+  -H "Authorization: Bearer <YOUR_VERIFIED_ID_TOKEN>"`,
+          },
+        ],
+        contentBn: (
+          <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              DR রিকভারি প্রস্তুতি যাচাইয়ে <code>/api/v1/operations/backups/:id/drill</code>, জরুরি যোগাযোগের জন্য{' '}
+              <code>/api/v1/operations/bulletins/:id/ack</code> এবং ডিভাইস লাইফসাইকেল নিয়ন্ত্রণে{' '}
+              <code>/api/v1/devices/register</code> ও <code>/api/v1/devices/:deviceId/revoke</code> ব্যবহৃত হয়।
+            </p>
+          </div>
+        ),
+        contentEn: (
+          <div className="space-y-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+            <p>
+              Run restore verification drills via <code>/api/v1/operations/backups/:id/drill</code>, track team
+              acknowledgements via <code>/api/v1/operations/bulletins/:id/ack</code>, and enforce endpoint lifecycle
+              hygiene through <code>/api/v1/devices/register</code> and <code>revoke</code>.
+            </p>
           </div>
         ),
       },

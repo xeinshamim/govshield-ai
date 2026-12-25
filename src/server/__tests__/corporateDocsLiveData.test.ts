@@ -111,4 +111,75 @@ describe('Corporate Website & Docs Portal — Real-Time Data & Zero-Fake Contrac
     assert.match(reader, /Refresh document from server/);
     assert.match(reader, /lastModifiedIso/);
   });
+
+  it('Corporate website and catalog copy avoids overstated absolutes and clarifies SOAR connector posture', () => {
+    const trackBSiteContent = readText('src/localization/siteContent.ts');
+    const trackBProducts = readText('src/localization/corporateCatalog.ts');
+    const trackBSolutions = readText('src/site/pages/SolutionsPage.tsx');
+    const trackASiteContent = readText('apps/corporate-web/src/content/siteContent.ts');
+    const trackASolutions = readText('apps/corporate-web/src/app/[locale]/solutions/page.tsx');
+
+    assert.match(trackBSiteContent, /PLAN_APPROVED_NO_CONNECTOR/);
+    assert.match(trackBProducts, /PLAN_APPROVED_NO_CONNECTOR/);
+
+    for (const content of [
+      trackBSiteContent,
+      trackBSolutions,
+      trackASiteContent,
+      trackASolutions,
+    ]) {
+      assert.doesNotMatch(content, /100% of telemetry/);
+      assert.doesNotMatch(content, /১০০% ডেটা/);
+      assert.doesNotMatch(content, /100% customer-controlled/);
+      assert.doesNotMatch(content, /100% physically isolated/);
+      assert.doesNotMatch(content, /100% offline local inference/);
+      assert.doesNotMatch(content, /100% on-premises & air-gapped/);
+      assert.doesNotMatch(content, /Zero Cloud Egress/);
+    }
+  });
+
+  it('Corporate websites and Docs Portal cover all implemented platform subsystems and keep governance docs restricted', () => {
+    const corpCatalog = readText('src/localization/corporateCatalog.ts');
+    const trackBSite = readText('src/localization/siteContent.ts');
+    const trackASite = readText('apps/corporate-web/src/content/siteContent.ts');
+    const portal = readText('src/components/docs/HelpCenterPortal.tsx');
+
+    for (const token of [
+      'Multi-SIEM',
+      'Kill Switch',
+      'Command Portal',
+      'Assurance Evidence Vault',
+      'federated',
+      'PQC',
+      'BGP/DNS',
+      'SBOM/OSV',
+      'STIX 2.1',
+      'HIBP',
+    ]) {
+      assert.ok(
+        corpCatalog.toLowerCase().includes(token.toLowerCase()),
+        `Expected corporateCatalog.ts to cover ${token}`,
+      );
+    }
+
+    assert.match(trackBSite, /5-Level Kill Switch|5-level runtime AI emergency kill switch/);
+    assert.match(trackBSite, /Multi-SIEM Transpiler|Multi-SIEM transpiler/);
+    assert.match(trackASite, /5-Level Kill Switch|5-level runtime AI emergency kill switch/);
+    assert.match(trackASite, /Multi-SIEM transpiler|Multi-SIEM Transpiler/);
+
+    for (const guideId of [
+      'ai-kill-switch-command-guide',
+      'multi-siem-transpiler-guide',
+      'command-agency-portal-guide',
+      'assurance-evidence-vapt-guide',
+      'federated-benchmarking-guide',
+      'sovereign-backups-devices-guide',
+    ]) {
+      assert.ok(portal.includes(`id: '${guideId}'`), `Missing Docs Portal guide ${guideId}`);
+    }
+
+    const publicSetMatch = portal.match(/const PUBLIC_DOC_CATEGORIES = new Set<GuideCategory>\(\[([^\]]+)\]\)/);
+    assert.ok(publicSetMatch, 'Expected PUBLIC_DOC_CATEGORIES declaration');
+    assert.doesNotMatch(publicSetMatch[1], /platform_governance|assurance_resilience/);
+  });
 });

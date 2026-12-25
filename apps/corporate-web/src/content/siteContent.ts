@@ -204,11 +204,11 @@ export const CORE_MODULES: CoreModuleSpec[] = [
       en: 'Sigma-compatible YAML detection engine with MITRE ATT&CK mapping, rule versioning, correlation, and false-positive suppression.',
     },
     capabilities: [
-      { bn: 'ভার্সনড YAML রুল ম্যানেজমেন্ট ও ডিটেকশন টেস্ট ফ্রেমওয়ার্ক', en: 'Versioned YAML rule management and automated detection tests' },
-      { bn: 'ডিফেসমেন্ট, র‍্যানসমওয়্যার ও ল্যাটারাল মুভমেন্ট কোরিলেশন', en: 'Correlation for defacement, ransomware, and lateral movement' },
-      { bn: 'অ্যালার্ট সিভিয়ারিটি স্কোরিং ও ইনসিডেন্ট টাইমলাইন', en: 'Alert prioritization and structured incident timelines' },
+      { bn: 'ভার্সনড YAML রুল, মাল্টি-SIEM ট্রান্সপাইলার ও হাইব্রিড SOC কভারেজ', en: 'Versioned YAML rules, Multi-SIEM transpiler, and hybrid SOC coverage' },
+      { bn: 'STIX 2.1 IOC, CVE/EPSS স্কোরিং, BGD CIRT অ্যাডভাইজরি ও HIBP k-Anonymity যাচাই', en: 'STIX 2.1 IOC feeds, CVE/EPSS scoring, BGD CIRT advisories, and HIBP k-Anonymity checks' },
+      { bn: 'BGP/DNS সেন্টিনেল, SBOM/OSV স্ক্যান, প্যাসিভ OT (403 ইন্টারলক) ও PQC ইনভেন্টরি', en: 'BGP/DNS sentinel, SBOM/OSV scanning, passive OT (403 interlock), and PQC inventory' },
     ],
-    techLine: 'Python · Sigma YAML · MITRE ATT&CK',
+    techLine: 'Python · Sigma YAML · Multi-SIEM Transpiler · STIX 2.1 · PQC',
   },
   {
     id: 'intelligence',
@@ -224,11 +224,11 @@ export const CORE_MODULES: CoreModuleSpec[] = [
       en: 'Fully local vLLM or Ollama inference generating evidence-grounded Bengali and English incident briefs with deterministic template fallback and zero outbound calls.',
     },
     capabilities: [
-      { bn: 'প্রম্পট-ইনজেকশন সুরক্ষা ও আনট্রাস্টেড লগ স্যানিটাইজেশন', en: 'Prompt-injection guardrails treating telemetry as untrusted input' },
-      { bn: 'মানব অনুমোদন বাধ্যতামূলক — AI স্বতন্ত্রভাবে কোনো কমান্ড চালায় না', en: 'Human-in-the-loop governance — AI never executes autonomous response commands' },
-      { bn: 'সম্পূর্ণ প্রম্পট/রেসপন্স অডিট লগ ও টাইমআউট ফলব্যাক', en: 'Immutable AI audit logs and deterministic template fallback' },
+      { bn: '৫-স্তরের রানটাইম AI ইমার্জেন্সি কিল সুইচ ও ব্রেক-গ্লাস রিভিউ', en: '5-level runtime AI emergency kill switch with break-glass review' },
+      { bn: 'প্রম্পট-ইনজেকশন সুরক্ষা — AI স্বতন্ত্রভাবে কোনো কমান্ড চালায় না', en: 'Prompt-injection guardrails — AI never executes autonomous commands' },
+      { bn: 'কমান্ড পোর্টাল, অ্যাশিওরেন্স এভিডেন্স ভল্ট, ফেডারেটেড বেঞ্চমার্কিং ও DR ড্রিল', en: 'Command Portal, Assurance Vault, federated benchmarking, and backup DR drills' },
     ],
-    techLine: 'vLLM / Ollama · Zero Cloud Egress · BN/EN',
+    techLine: 'vLLM / Ollama · 5-Level Kill Switch · Local Inference · BN/EN',
   },
 ];
 
@@ -299,7 +299,7 @@ export const ARCHITECTURE_LAYERS: ArchitectureLayer[] = [
       en: 'Tamper-evident WORM audit logs in PostgreSQL, compressed time-series telemetry in TimescaleDB, and forensic artifacts/PCAPs in MinIO.',
     },
     guarantees: [
-      { bn: '১০০% ডেটা গ্রাহকের নিজস্ব অন-প্রেমিস ডেটা সেন্টারে থাকে', en: '100% of telemetry and forensic artifacts stay inside customer infrastructure' },
+      { bn: 'টেলিমেট্রি ও ফরেনসিক আর্টিফ্যাক্ট গ্রাহকের নিজস্ব অন-প্রেমিস ডেটা সেন্টারে থাকে', en: 'Telemetry and forensic artifacts stay inside customer-controlled infrastructure' },
       { bn: 'ব্যাকআপ ও DR ডিজাইন টার্গেট: RPO ≤ ১৫ মিনিট, RTO ≤ ১ ঘণ্টা', en: 'Backup & DR design target: RPO ≤ 15 min, RTO ≤ 1 hour' },
     ],
   },
@@ -396,8 +396,8 @@ export const THREAT_LANDSCAPE_ITEMS = [
       en: 'Shipping sensitive national or financial telemetry to external cloud SIEMs introduces regulatory, residency, and operational continuity risks.',
     },
     defense: {
-      bn: 'প্রতিরক্ষা নকশা: ১০০% অন-প্রেমিস ও এয়ার-গ্যাপড স্টোরেজ ও লোকাল AI',
-      en: 'Defensive design: 100% on-premises & air-gapped storage with local AI',
+      bn: 'প্রতিরক্ষা নকশা: অন-প্রেমিস ও এয়ার-গ্যাপড স্টোরেজ ও লোকাল AI',
+      en: 'Defensive design: On-premises & air-gapped storage with governed local AI',
     },
   },
 ];
