@@ -171,8 +171,8 @@ jobs:
       - name: Run Playwright WCAG 2.2 AA & Portal Smoke Gate
         run: |
           set -euo pipefail
-          npx --yes @playwright/test install chromium
-          npx --yes -p @playwright/test -p @axe-core/playwright playwright test --config=playwright.config.ts
+          npx playwright install chromium
+          npx playwright test --config=playwright.config.ts
       - name: OWASP ZAP Baseline DAST Scan (Staging/Main Target)
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: zaproxy/action-baseline@v0.14.0
