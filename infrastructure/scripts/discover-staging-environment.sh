@@ -44,11 +44,11 @@ else
   check_dep "1. Linux CI runner" "ABSENT" "Local/sandboxed container (GITHUB_ACTIONS unset, gh $(command -v gh >/dev/null 2>&1 && echo present || echo absent))"
 fi
 
-# 2. Go 1.23+
+# 2. Go 1.25+
 if command -v go >/dev/null 2>&1; then
-  check_dep "2. Go 1.23+" "PRESENT" "$(go version 2>&1)"
+  check_dep "2. Go 1.25+" "PRESENT" "$(go version 2>&1)"
 else
-  check_dep "2. Go 1.23+" "ABSENT" "go binary not found in PATH"
+  check_dep "2. Go 1.25+" "ABSENT" "go binary not found in PATH"
 fi
 
 # 3. Docker Buildx

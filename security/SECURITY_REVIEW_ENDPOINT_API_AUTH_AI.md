@@ -37,6 +37,6 @@ A comprehensive security review was conducted across telemetry collection, inges
 ---
 
 ## 2. Residual Host-Level Hardening Gates
-- Run `go vet ./...` and `go test -race ./...` inside `services/ingest` and `agents/linux-endpoint` on a Linux host with Go 1.23+.
+- Run `go vet ./...` and `go test -race ./...` inside `services/ingest` and `agents/linux-endpoint` on a Linux host with Go 1.25+.
 - Configure GitHub Environment `production-approval` required reviewers and GitLab Protected Environments (`production`) in live repository settings before granting cluster deployment credentials.
 - Conduct independent third-party VAPT (Gate G5) and accredited external ISO/IEC 27001 audit (Gate G7) prior to production General Availability.

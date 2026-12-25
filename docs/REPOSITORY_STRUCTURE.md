@@ -13,7 +13,7 @@ govshield-ai/
 │   └── console/              # Standalone Enterprise Security Console (Port 3001, package-lock.json)
 ├── services/
 │   ├── api/                  # Python 3.11 / FastAPI Sovereign Control Plane & Sigma correlator
-│   └── ingest/               # Go 1.23 High-throughput Ingestion Gateway (Event Schema v0, OCSF 1.1)
+│   └── ingest/               # Go 1.25 High-throughput Ingestion Gateway (Event Schema v0, OCSF 1.1)
 ├── agents/
 │   ├── linux-endpoint/       # Go 1.23 + C CO-RE eBPF Linux Endpoint Sentinel (source + Makefile only; binaries built in CI)
 │   └── windows-endpoint/     # Go 1.23 Passive Windows Event/ETW Telemetry Collector + WiX/GPO deployment descriptors
