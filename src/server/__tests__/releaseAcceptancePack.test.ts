@@ -156,10 +156,24 @@ test('Option C (GAP-03) — Staging acceptance pack runner fails closed in --mod
     for (const dir of ['/usr/bin', '/bin', '/usr/local/bin']) {
       if (!fs.existsSync(dir)) continue;
       for (const tool of fs.readdirSync(dir)) {
-        if (liveStagingTools.has(tool) || fs.existsSync(path.join(cleanBinDir, tool))) continue;
+        if (liveStagingTools.has(tool)) continue;
+        const cleanToolPath = path.join(cleanBinDir, tool);
+        try {
+          fs.lstatSync(cleanToolPath);
+          continue;
+        } catch (error) {
+          const code = (error as NodeJS.ErrnoException).code;
+          if (code !== 'ENOENT') throw error;
+        }
         const resolved = path.join(dir, tool);
         const stat = fs.lstatSync(resolved);
-        if (!stat.isDirectory()) fs.symlinkSync(resolved, path.join(cleanBinDir, tool));
+        if (!stat.isDirectory()) {
+          try {
+            fs.symlinkSync(resolved, cleanToolPath);
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+          }
+        }
       }
     }
 
