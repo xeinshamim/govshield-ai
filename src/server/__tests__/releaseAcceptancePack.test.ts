@@ -90,13 +90,41 @@ test('Option C (GAP-03) — Staging acceptance pack runner executes --mode local
 
 test('Option C (GAP-03) — Staging acceptance pack runner fails closed in --mode staging when required live dependencies are absent', () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-accept-staging-'));
+  const cleanBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-accept-clean-bin-'));
   try {
+    const liveStagingTools = new Set([
+      'amtool',
+      'bpftool',
+      'clang',
+      'cosign',
+      'docker',
+      'go',
+      'helm',
+      'kubectl',
+      'mc',
+      'psql',
+      'promtool',
+      'syft',
+      'terraform',
+      'trivy',
+      'wix',
+    ]);
+    for (const dir of ['/usr/bin', '/bin', '/usr/local/bin']) {
+      if (!fs.existsSync(dir)) continue;
+      for (const tool of fs.readdirSync(dir)) {
+        if (liveStagingTools.has(tool) || fs.existsSync(path.join(cleanBinDir, tool))) continue;
+        const resolved = path.join(dir, tool);
+        const stat = fs.lstatSync(resolved);
+        if (!stat.isDirectory()) fs.symlinkSync(resolved, path.join(cleanBinDir, tool));
+      }
+    }
+
     const cleanEnv: NodeJS.ProcessEnv = {
       ...process.env,
       DATABASE_URL: '',
       GOVSHIELD_DATABASE_URL: '',
       STAGING_API_URL: '',
-      PATH: '/usr/local/bin:/usr/bin:/bin',
+      PATH: cleanBinDir,
     };
     const res = spawnSync(
       'bash',
@@ -124,6 +152,7 @@ test('Option C (GAP-03) — Staging acceptance pack runner fails closed in --mod
     );
   } finally {
     fs.rmSync(outDir, { recursive: true, force: true });
+    fs.rmSync(cleanBinDir, { recursive: true, force: true });
   }
 });
 
