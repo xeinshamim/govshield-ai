@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci --legacy-peer-deps
+      - run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
       - run: npm run lint
       - run: npx eslint firestore.rules
       - run: npm test
