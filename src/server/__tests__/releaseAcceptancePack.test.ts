@@ -96,6 +96,7 @@ test('Option C (GAP-03) — Staging acceptance pack runner fails closed in --mod
       DATABASE_URL: '',
       GOVSHIELD_DATABASE_URL: '',
       STAGING_API_URL: '',
+      PATH: '/usr/local/bin:/usr/bin:/bin',
     };
     const res = spawnSync(
       'bash',
