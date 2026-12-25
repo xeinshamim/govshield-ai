@@ -212,6 +212,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.23"
+          cache-dependency-path: services/ingest/go.sum
       - name: Verify No Pre-Built Agent Binaries Committed in Source
         run: |
           if [ -f agents/linux-endpoint/govshield-agent ] || [ -f agents/linux-endpoint/govshield-ebpf-bridge ] || [ -f agents/linux-endpoint/govshield_sensor.bpf.o ] || [ -f agents/windows-endpoint/govshield-windows-agent-amd64.exe ]; then
@@ -277,6 +278,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.23"
+          cache: false
       - name: Validate GPO PowerShell Deployer Syntax
         shell: pwsh
         run: |
