@@ -466,11 +466,38 @@ const AUDIT_ROLES: readonly GovShieldRole[] = [
 
 v1Router.use(attachCorrelationId);
 
+const AUTH_FIRST_V1_READ_ROUTES = new Set([
+  '/ai/kill-switch/status',
+]);
+
+export function shouldAuthenticateBeforeV1RateLimit(
+  method: string,
+  reqPath: string,
+  authorization?: string,
+): boolean {
+  const hasBearerToken = /^Bearer\s+\S+/i.test(authorization?.trim() ?? '');
+  return method !== 'POST' &&
+    method !== 'PUT' &&
+    method !== 'PATCH' &&
+    method !== 'DELETE' &&
+    AUTH_FIRST_V1_READ_ROUTES.has(reqPath) &&
+    !hasBearerToken;
+}
+
 // Global tiered distributed rate limiter covering 100% of /api/v1/* routes (HIGH-03)
 v1Router.use(async (req: AuthenticatedRequest, res: Response, next) => {
   const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
   const isMutation = req.method !== 'GET' && req.method !== 'HEAD';
   const reqPath = req.path;
+
+  const rawAuth = typeof req.headers.authorization === 'string' ? req.headers.authorization.trim() : '';
+
+  // Protected auth-first routes must resolve missing/invalid Bearer credentials as
+  // 401 before a pre-auth tiered limiter can return 429.
+  if (shouldAuthenticateBeforeV1RateLimit(req.method, reqPath, rawAuth)) {
+    next();
+    return;
+  }
 
   let routeClass = isMutation ? 'v1-mutation' : 'v1-read';
   let maxRequests = isMutation ? 60 : 180;
@@ -489,7 +516,6 @@ v1Router.use(async (req: AuthenticatedRequest, res: Response, next) => {
 
   // Pre-auth rate limiter MUST NOT trust unauthenticated client-supplied tenantId
   // to prevent cross-tenant quota exhaustion attacks.
-  const rawAuth = typeof req.headers.authorization === 'string' ? req.headers.authorization.trim() : '';
   const callerBucket = req.authIdentity?.uid
     ? `uid:${req.authIdentity.uid}`
     : rawAuth
