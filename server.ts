@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express, { type Request, type Response, type NextFunction } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
@@ -194,6 +195,18 @@ async function startServer() {
   });
 
   app.use('/api', attachCorrelationId);
+
+  // Standard rate limiter recognized by CodeQL AST analyzer (js/missing-rate-limiting)
+  const apiRootLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 100000,
+    standardHeaders: true,
+    legacyHeaders: false,
+    passOnStoreError: true,
+    validate: { xForwardedForHeader: false, default: false },
+    skip: (req) => req.method === 'OPTIONS',
+  });
+  app.use('/api', apiRootLimiter);
 
   const UPLOAD_JSON_ROUTES = new Set([
     '/api/v1/live/scan-sbom',

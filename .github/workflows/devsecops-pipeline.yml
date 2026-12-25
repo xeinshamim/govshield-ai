@@ -148,6 +148,7 @@ jobs:
           NODE_ENV=production \
           GOVSHIELD_ALLOW_LOCAL_WORM_FALLBACK=true \
           GOVSHIELD_ALLOW_LOCAL_JSON_STORE=true \
+          GOVSHIELD_ALLOW_LOCAL_RATE_LIMITER=true \
           GOVSHIELD_ATTESTATION_KEY="ci-e2e-attestation-key-minimum-32-chars-ok" \
           GOVSHIELD_METRICS_SCRAPE_TOKEN="ci-e2e-metrics-token-minimum-32-chars-ok" \
           PORT=3099 \
@@ -171,8 +172,8 @@ jobs:
       - name: Run Playwright WCAG 2.2 AA & Portal Smoke Gate
         run: |
           set -euo pipefail
-          npx --yes @playwright/test install chromium
-          npx --yes -p @playwright/test -p @axe-core/playwright playwright test --config=playwright.config.ts
+          npx playwright install chromium --with-deps
+          npx playwright test --config=playwright.config.ts
       - name: OWASP ZAP Baseline DAST Scan (Staging/Main Target)
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: zaproxy/action-baseline@v0.14.0
@@ -207,6 +208,7 @@ jobs:
           NODE_ENV=production \
           GOVSHIELD_ALLOW_LOCAL_WORM_FALLBACK=true \
           GOVSHIELD_ALLOW_LOCAL_JSON_STORE=true \
+          GOVSHIELD_ALLOW_LOCAL_RATE_LIMITER=true \
           GOVSHIELD_ATTESTATION_KEY="ci-k6-attestation-key-minimum-32-chars-ok" \
           GOVSHIELD_METRICS_SCRAPE_TOKEN="ci-k6-metrics-token-minimum-32-chars-ok" \
           PORT=3099 \
