@@ -88,6 +88,50 @@ test('Option C (GAP-03) — Staging acceptance pack runner executes --mode local
   }
 });
 
+function createFilteredPath(excludedTools: ReadonlySet<string>): {
+  filteredPath: string;
+  tempDirs: string[];
+} {
+  const tempDirs: string[] = [];
+  const filteredDirs: string[] = [];
+  const pathDirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+
+  for (const dir of pathDirs) {
+    let entries: string[];
+    try {
+      entries = fs.readdirSync(dir);
+    } catch {
+      continue;
+    }
+
+    const hasExcluded = entries.some((entry) => excludedTools.has(entry));
+    if (!hasExcluded) {
+      filteredDirs.push(dir);
+      continue;
+    }
+
+    const filteredDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-accept-bin-'));
+    tempDirs.push(filteredDir);
+    for (const entry of entries) {
+      if (excludedTools.has(entry)) {
+        continue;
+      }
+      const fullPath = path.join(dir, entry);
+      try {
+        const stat = fs.statSync(fullPath);
+        if (stat.isFile() && (stat.mode & 0o111) !== 0) {
+          fs.symlinkSync(fullPath, path.join(filteredDir, entry));
+        }
+      } catch {
+        continue;
+      }
+    }
+    filteredDirs.push(filteredDir);
+  }
+
+  return { filteredPath: filteredDirs.join(path.delimiter), tempDirs };
+}
+
 test('Option C (GAP-03) — Staging acceptance pack runner fails closed in --mode staging when required live dependencies are absent', () => {
   const outDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-accept-staging-'));
   const cleanBinDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-accept-clean-bin-'));

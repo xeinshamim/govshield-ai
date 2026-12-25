@@ -59,15 +59,15 @@ BEGIN
                 ELSE
                     RAISE NOTICE 'Skipping TimescaleDB columnstore compression on public.security_events because Row-Level Security is enabled (ADR-022).';
                 END IF;
+
+                -- Retain hot queryable telemetry for 365 days (cold archives reside in MinIO S3 Object Lock for 7 years)
+                PERFORM add_retention_policy('security_events', INTERVAL '365 days', if_not_exists => TRUE);
             ELSE
                 RAISE NOTICE 'Skipping TimescaleDB tuning on public.security_events because it is not a hypertable.';
             END IF;
         ELSE
             RAISE NOTICE 'Skipping TimescaleDB tuning on public.security_events because the table does not exist.';
         END IF;
-
-        -- Retain hot queryable telemetry for 365 days (cold archives reside in MinIO S3 Object Lock for 7 years)
-        PERFORM add_retention_policy('security_events', INTERVAL '365 days', if_not_exists => TRUE);
     END IF;
 END $$;
 

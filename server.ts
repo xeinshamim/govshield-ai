@@ -143,7 +143,6 @@ async function startServer() {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '128kb' }));
 
   // Block internal AI Studio attachment directory from ever being served publicly
   app.use('/assets/aistudio', (_req: Request, res: Response) => {
@@ -195,6 +194,21 @@ async function startServer() {
   });
 
   app.use('/api', attachCorrelationId);
+
+  const UPLOAD_JSON_ROUTES = new Set([
+    '/api/v1/live/scan-sbom',
+    '/api/v1/live/analyze-media',
+    '/api/v1/assurance/evidence/upload',
+  ]);
+  const defaultJsonParser = express.json({ limit: '128kb' });
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const normalizedPath = req.path.replace(/\/+$/, '');
+    if (req.method === 'POST' && UPLOAD_JSON_ROUTES.has(normalizedPath)) {
+      next();
+      return;
+    }
+    defaultJsonParser(req, res, next);
+  });
 
   app.get('/api/health/live', (_req: Request, res: Response) => {
     res.status(200).json({
@@ -730,6 +744,43 @@ async function startServer() {
       instance: req.originalUrl,
       correlationId: req.correlationId ?? `GS-${crypto.randomUUID()}`,
     });
+  });
+
+  // RFC 9457 handler for body-parser errors (413 Payload Too Large, 400 Malformed JSON)
+  app.use((err: unknown, req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    const errObj = err as { type?: string; status?: number; statusCode?: number; body?: unknown };
+    const status = errObj?.status ?? errObj?.statusCode;
+    const correlationId = req.correlationId ?? `GS-${crypto.randomUUID()}`;
+
+    if (errObj?.type === 'entity.too.large' || status === 413) {
+      sendProblem(res, {
+        status: 413,
+        typeSlug: 'payload-too-large',
+        title: 'Payload Too Large',
+        detail: 'Request JSON body exceeds the maximum allowed size for this endpoint.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
+    if (err instanceof SyntaxError && status === 400 && 'body' in errObj) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'malformed-json',
+        title: 'Malformed JSON',
+        detail: 'Request body contains invalid JSON syntax.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
+    next(err);
   });
 
   const KNOWN_EXACT_ROUTES = new Set<string>([
