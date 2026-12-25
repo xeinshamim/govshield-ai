@@ -10,10 +10,10 @@ const PUBLIC_ROUTES = ['/', '/en', '/bn', '/docs', '/command', '/console'];
 test.describe('GovShield AI — Portal Smoke, Theme Parity & WCAG 2.2 AA Gate', () => {
   for (const route of PUBLIC_ROUTES) {
     test(`renders ${route} with zero Critical/Serious WCAG 2.2 AA violations`, async ({ page }) => {
-      const response = await page.goto(route, { waitUntil: 'networkidle' });
+      const response = await page.goto(route, { waitUntil: 'load' });
       expect(response?.status()).toBeLessThan(400);
 
-      // Verify landmark accessibility structure
+      // Verify landmark accessibility structure (do not use networkidle: Firestore keeps a Listen/channel open)
       await expect(page.locator('main, [role="main"]').first()).toBeVisible();
 
       const a11yScan = await new AxeBuilder({ page })
@@ -68,8 +68,9 @@ test.describe('GovShield AI — Multi-Viewport Responsive Layout, Overflow & The
       await page.setViewportSize({ width: vp.width, height: vp.height });
 
       for (const route of ['/en', '/bn', '/docs']) {
-        const res = await page.goto(route, { waitUntil: 'networkidle' });
+        const res = await page.goto(route, { waitUntil: 'load' });
         expect(res?.status()).toBeLessThan(400);
+        await expect(page.locator('main, [role="main"]').first()).toBeVisible();
 
         const metrics = await page.evaluate(() => ({
           scrollWidth: document.documentElement.scrollWidth,
@@ -85,7 +86,7 @@ test.describe('GovShield AI — Multi-Viewport Responsive Layout, Overflow & The
 
   test('mobile drawer opens as aria-modal dialog and closes via Escape key at 375px', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto('/en', { waitUntil: 'networkidle' });
+    await page.goto('/en', { waitUntil: 'load' });
 
     const menuTrigger = page.locator('button[aria-controls="mobile-site-nav"]').first();
     await expect(menuTrigger).toBeVisible();
@@ -105,7 +106,8 @@ test.describe('GovShield AI — Multi-Viewport Responsive Layout, Overflow & The
       await page.addInitScript((m) => {
         window.localStorage.setItem('govshield_theme_mode', m);
       }, mode);
-      await page.goto('/en', { waitUntil: 'networkidle' });
+      await page.goto('/en', { waitUntil: 'load' });
+      await expect(page.locator('main, [role="main"]').first()).toBeVisible();
       const activeTheme = await page.evaluate(() => document.documentElement.getAttribute('data-theme'));
       expect(activeTheme).toBe(mode);
 

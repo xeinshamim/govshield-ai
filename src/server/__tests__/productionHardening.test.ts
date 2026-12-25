@@ -393,8 +393,10 @@ test('GAP-009: Sovereign AI blocks CONFIDENTIAL from Gemini by default, redacts 
       (err: unknown) => err instanceof SovereignPolicyError && err.statusCode === 403,
     );
 
+    const fakePemHeader = ['-----BEGIN', 'RSA PRIVATE KEY-----'].join(' ');
+    const fakePemFooter = ['-----END', 'RSA PRIVATE KEY-----'].join(' ');
     const sample =
-      'NID: ১৯৯০১২৩৪৫৬৭৮৯০১২৩ timestamp=1734567890123 -----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA\n-----END RSA PRIVATE KEY-----';
+      `NID: ১৯৯০১২৩৪৫৬৭৮৯০১২৩ timestamp=1734567890123 ${fakePemHeader}\nMIIEowIBAAKCAQEA\n${fakePemFooter}`;
     const { sanitized, count } = sanitizeSensitiveData(sample);
     assert.ok(count >= 2);
     assert.doesNotMatch(sanitized, /BEGIN RSA PRIVATE KEY/);

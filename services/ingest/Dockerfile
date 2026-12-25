@@ -1,6 +1,6 @@
 # Track A Go Telemetry Ingest Gateway — public mTLS ingest (:8081), isolated admin/metrics (:9091)
-# Go 1.25 is required by the patched Go vulnerability dependencies in go.mod.
-FROM golang:1.25-alpine@sha256:1ae0735f00daffa3aaf1363a5184c0d2dc55c78e3db4ec70241cdac97bf84b59 AS builder
+# Go 1.26 is required by the patched Go vulnerability dependencies in go.mod.
+FROM golang:1.26-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS builder
 WORKDIR /src
 COPY go.mod go.sum* ./
 RUN if [ -f go.sum ]; then go mod download && go mod verify; fi

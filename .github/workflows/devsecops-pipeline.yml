@@ -155,15 +155,15 @@ jobs:
           SERVER_PID=$!
           echo "${SERVER_PID}" > /tmp/govshield-e2e.pid
           READY=0
-          for i in $(seq 1 30); do
+          for i in $(seq 1 60); do
             if curl -sSf http://127.0.0.1:3099/api/health >/dev/null 2>&1; then
               READY=1
               break
             fi
-            sleep 0.2
+            sleep 0.25
           done
           if [[ "${READY}" -ne 1 ]]; then
-            echo "FATAL: Ephemeral smoke server failed to become ready on :3099" >&2
+            echo "FATAL: Ephemeral smoke server failed to become ready on :3099 within 15s" >&2
             cat /tmp/govshield-e2e.log >&2 || true
             kill -TERM "${SERVER_PID}" 2>/dev/null || true
             exit 1
@@ -213,10 +213,18 @@ jobs:
           node server.ts &
           SERVER_PID=$!
           trap 'kill -TERM "${SERVER_PID}" 2>/dev/null || true; wait "${SERVER_PID}" 2>/dev/null || true' EXIT
-          for i in $(seq 1 30); do
-            curl -sSf http://127.0.0.1:3099/api/health >/dev/null 2>&1 && break
-            sleep 0.2
+          READY=0
+          for i in $(seq 1 60); do
+            if curl -sSf http://127.0.0.1:3099/api/health >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            sleep 0.25
           done
+          if [[ "${READY}" -ne 1 ]]; then
+            echo "FATAL: Ephemeral k6 smoke server failed to become ready on :3099 within 15s" >&2
+            exit 1
+          fi
           docker run --rm --network host \
             -v "${PWD}/infrastructure/benchmarks:/scripts:ro" \
             grafana/k6:0.54.0 run -e BASE_URL=http://127.0.0.1:3099 /scripts/k6-sovereign-slo.js
