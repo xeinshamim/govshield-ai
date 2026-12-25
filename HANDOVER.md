@@ -11,9 +11,9 @@ Next Phase: Host-Environment Verification, Live Pilot Deployments & Independent 
 4. Added milestone release/rollback CI/CD pipelines for GitHub (`.github/workflows/cd-release-rollback.yml`) and GitLab (`.gitlab-ci.yml`) alongside `docs/RELEASE_ROLLBACK_GOVERNANCE.md`, passing **33/33** Python tests, `apps/console` typecheck + **6/6** tests + `next build`, and `apps/corporate-web` typecheck + **6/6** tests.
 
 ## Pending Host-Dependent Verification & External Audits
-1. Go 1.23+ host: `go vet ./...` and `go test -race ./...` in `services/ingest` and `agents/linux-endpoint`.
+1. Go 1.25+ host: `go vet ./...` and `go test -race ./...` in `services/ingest` and `agents/linux-endpoint`.
 2. Kubernetes/Helm/Cosign/Syft/PostgreSQL host: `helm lint`, live 3-node cluster deployment across overlays, offline `cosign`/`syft` bundle sign & verify, live networked 5k–10k EPS HTTP+TimescaleDB benchmark (`--http-target`), GitHub/GitLab Protected Environment reviewer rules configuration, and live PostgreSQL pilot onboarding.
 3. External governance: Independent VAPT (Gate G5), authorized Bank/Gov live 30–60 day customer PoC sign-off (Gate G6), and accredited third-party ISO/IEC 27001 certification audit (Gate G7).
 
 ## Exact Next Task
-Execute the host-environment CI/smoke verification (`docker compose`, `helm lint`, `go test -race ./...`, offline `cosign`/`syft` bundle verification, and live `--http-target` load benchmark) on a Linux host with Docker, Go 1.23+, Helm, Cosign, and Syft installed, and configure GitHub/GitLab `production-approval` / `production` reviewers before initiating live customer deployments.
+Execute the host-environment CI/smoke verification (`docker compose`, `helm lint`, `go test -race ./...`, offline `cosign`/`syft` bundle verification, and live `--http-target` load benchmark) on a Linux host with Docker, Go 1.25+, Helm, Cosign, and Syft installed, and configure GitHub/GitLab `production-approval` / `production` reviewers before initiating live customer deployments.

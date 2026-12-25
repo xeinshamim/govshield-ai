@@ -16,7 +16,7 @@ This guide covers prerequisites, local installation per deployable unit, Docker 
 - **Package Manager:** npm v10+ (`npm -v`)
 - **Docker & Docker Compose:** Docker Engine v24.0+ and Compose v2.20+
 - **Python (for `services/api`):** Python 3.11+
-- **Go & Clang/libbpf (for `services/ingest` & `agents/linux-endpoint`):** Go 1.23+, `clang` 14+, `libbpf-dev`
+- **Go & Clang/libbpf (for `services/ingest` & `agents/linux-endpoint`):** Go 1.25+ (ingest), `clang` 14+, `libbpf-dev`
 
 ---
 

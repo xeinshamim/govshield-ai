@@ -168,23 +168,23 @@ fi
 # Section B: Live Staging Infrastructure Gates (Honest Skip in Local, Fail-Closed in Staging)
 # ------------------------------------------------------------------------------
 if [[ "${MODE}" == "local" ]]; then
-  record_gate "g03_go_race_and_lockfile" "Go 1.23 ingest & agents -race/vet tests + services/ingest/go.sum verify" "SKIPPED_LOCAL_MODE" "" "Requires Go 1.23 toolchain and services/ingest/go.sum in --mode staging"
+  record_gate "g03_go_race_and_lockfile" "Go 1.25 ingest & agents -race/vet tests + services/ingest/go.sum verify" "SKIPPED_LOCAL_MODE" "" "Requires Go 1.25 toolchain and services/ingest/go.sum in --mode staging"
   record_gate "g03_live_pg16_rls" "Live PostgreSQL 16 migrations + NOBYPASSRLS isolation suite" "SKIPPED_LOCAL_MODE" "" "Requires authorized live PostgreSQL 16 + psql in --mode staging"
   record_gate "g07_helm_7env_validate" "Helm lint & template across all 11 environment & sovereign overlays" "SKIPPED_LOCAL_MODE" "" "Requires helm CLI in --mode staging"
   record_gate "g07_terraform_validate" "Sovereign Terraform IaC fmt/validate check" "SKIPPED_LOCAL_MODE" "" "Requires terraform CLI in --mode staging"
   record_gate "g09_staging_api_health" "Live staging HTTPS health & endurance smoke check" "SKIPPED_LOCAL_MODE" "" "Requires STAGING_API_URL in --mode staging"
 else
-  # Live Staging Gate: Go 1.23 Race Tests, Vet & Authentic go.sum Lockfile (DEF-004 / G-03)
+  # Live Staging Gate: Go 1.25 Race Tests, Vet & Authentic go.sum Lockfile (DEF-004 / G-03)
   GO_VERSION=""
   if command -v go >/dev/null 2>&1; then
     GO_VERSION="$(go version 2>/dev/null || true)"
   fi
-  if [[ "${GO_VERSION}" =~ go1\.23([[:space:].]|$) ]] && [[ -s "${ROOT_DIR}/services/ingest/go.sum" ]]; then
-    run_gate_cmd "g03_go_race_and_lockfile" "Go 1.23 ingest & agents -race/vet tests + services/ingest/go.sum verify" \
+  if [[ "${GO_VERSION}" =~ go1\.25([[:space:].]|$) ]] && [[ -s "${ROOT_DIR}/services/ingest/go.sum" ]]; then
+    run_gate_cmd "g03_go_race_and_lockfile" "Go 1.25 ingest & agents -race/vet tests + services/ingest/go.sum verify" \
       bash -c 'set -euo pipefail; (cd services/ingest && go mod verify && go vet ./... && go test -race ./...) && (cd agents/linux-endpoint && go vet ./... && go test -race ./...) && (cd agents/windows-endpoint && go vet ./... && go test -race ./...)'
   else
-    record_gate "g03_go_race_and_lockfile" "Go 1.23 ingest & agents -race/vet tests + services/ingest/go.sum verify" \
-      "BLOCKED_MISSING_DEPENDENCY" "" "Go 1.23 toolchain absent or services/ingest/go.sum not yet generated on Go 1.23 runner (DEF-004)"
+    record_gate "g03_go_race_and_lockfile" "Go 1.25 ingest & agents -race/vet tests + services/ingest/go.sum verify" \
+      "BLOCKED_MISSING_DEPENDENCY" "" "Go 1.25 toolchain absent or services/ingest/go.sum not yet generated on Go 1.25 runner (DEF-004)"
   fi
 
   # Live Staging Gate: PostgreSQL 16 + TimescaleDB + NOBYPASSRLS RLS Suite

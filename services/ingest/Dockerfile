@@ -1,6 +1,6 @@
 # Track A Go Telemetry Ingest Gateway — public mTLS ingest (:8081), isolated admin/metrics (:9091)
-# Note (DEF-004): Generate & commit authentic go.sum via `go mod tidy && go mod verify` on a Go 1.23 runner.
-FROM golang:1.23-alpine@sha256:383395b794dffa5b53012a212365d40c8e37109a626ca30d6151c8348d380b5f AS builder
+# Go 1.25 is required by the patched Go vulnerability dependencies in go.mod.
+FROM golang:1.25-alpine@sha256:1ae0735f00daffa3aaf1363a5184c0d2dc55c78e3db4ec70241cdac97bf84b59 AS builder
 WORKDIR /src
 COPY go.mod go.sum* ./
 RUN if [ -f go.sum ]; then go mod download && go mod verify; fi
