@@ -82,7 +82,6 @@ jobs:
         run: |
           bash -n database/migrate.sh
           bash database/migrate.sh
-          # Re-run to assert full idempotency and checksum verification
           bash database/migrate.sh
           psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -c "SELECT * FROM v_rls_policy_audit;"
           psql "${DATABASE_URL}" -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF EXISTS (SELECT 1 FROM (SELECT n.nspname, c.relname, COUNT(p.polname) AS policy_count FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace LEFT JOIN pg_policy p ON p.polrelid = c.oid WHERE n.nspname IN ('public', 'soc') AND c.relkind = 'r' AND c.relrowsecurity = TRUE GROUP BY n.nspname, c.relname) t WHERE t.policy_count = 0) THEN RAISE EXCEPTION 'Found RLS-enabled table(s) in public/soc with zero policies (DEF-011)'; END IF; END \$\$;"
