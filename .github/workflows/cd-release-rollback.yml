@@ -1,281 +1,286 @@
-name: GovShield Sovereign DevSecOps Pipeline
+name: GovShield Release & Rollback CD
 
 on:
   push:
-    branches: [main, release/*]
-    tags: ['v*']
-  pull_request:
-    branches: [main]
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: "Release operation requiring human production approval"
+        required: true
+        type: choice
+        default: deploy
+        options:
+          - deploy
+          - rollback
+      target_version:
+        description: "Immutable milestone git tag (e.g., v1.8.0)"
+        required: true
+        type: string
+        default: v1.8.0
+      rollback_revision:
+        description: "Target Helm release revision number for rollback"
+        required: false
+        type: string
+        default: "0"
+      helm_values_file:
+        description: "Target Sovereign deployment overlay"
+        required: true
+        type: choice
+        default: values-production.yaml
+        options:
+          - values-staging.yaml
+          - values-pilot.yaml
+          - values-production.yaml
+          - values-multidc.yaml
+          - values-airgapped.yaml
+          - values-south-asia.yaml
+          - values-gcc.yaml
+          - values.yaml
+      api_digest:
+        description: "Optional immutable sha256:... image digest for govshield-api (recommended for production)"
+        required: false
+        type: string
+        default: ""
+      ingest_digest:
+        description: "Optional immutable sha256:... image digest for govshield-ingest (recommended for production)"
+        required: false
+        type: string
+        default: ""
+      console_digest:
+        description: "Immutable sha256:... image digest for govshield-console (required for production overlays)"
+        required: false
+        type: string
+        default: ""
+      image_registry:
+        description: "Private Harbor registry/project prefix (e.g., harbor.govshield.local/govshield-prod)"
+        required: false
+        type: string
+        default: "harbor.govshield.local/govshield-prod"
 
 permissions:
   contents: read
-  security-events: write
-  id-token: write
 
 jobs:
-  security-audit:
-    name: SAST, Secret Scanning & Dependency Audit
+  verify-release-candidate:
+    name: Pre-Approval Build, Security & Manifest Verification
     runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Gitleaks Secret Scanner
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Run Semgrep SAST Analysis
-        uses: returntocorp/semgrep-action@v1
-        with:
-          config: >-
-            p/security-audit
-            p/owasp-top-ten
-            p/typescript
-
-  build-and-test:
-    name: Build, Lint, Migration Lock & Unit Test Verification
-    runs-on: ubuntu-latest
-    needs: [security-audit]
-    steps:
-      - name: Checkout Source
-        uses: actions/checkout@v4
-      - name: Setup Node.js 22.x
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - name: Install Dependencies
-        run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
-      - name: TypeScript Type-Safety & Lint
-        run: npm run lint
-      - name: Firestore Security Rules Static Check
-        run: npx eslint firestore.rules
-      - name: Protected PostgreSQL Migration Integrity Checksum Lock (001-016)
-        run: bash database/verify_migration_checksums.sh
-      - name: Root, Track A Console & Corporate Web Test Suite
-        run: npm test
-      - name: Track A Corporate Web Lockfile Build & Tests
-        working-directory: apps/corporate-web
-        run: |
-          npm ci --no-audit --no-fund
-          npm run typecheck
-          npm test
-          npm run build
-      - name: Track A Enterprise Console Lockfile Build & Tests
-        working-directory: apps/console
-        run: |
-          npm ci --no-audit --no-fund
-          npm run typecheck
-          npm test
-          npm run build
-      - name: Python Sovereign API Unit Test Suite
-        run: PYTHONPATH=services/api GOVSHIELD_TESTING=1 python3 -m unittest discover -s services/api/tests -t services/api
-      - name: Runtime Dependency CVE Audit (High/Critical Block)
-        run: npm audit --audit-level=high --omit=dev
-      - name: Sovereign Release Pre-Flight Invariants
-        run: bash infrastructure/scripts/verify-production-release.sh
-      - name: Production Vite Build
-        run: npm run build
-
-  iac-and-helm-validation:
-    name: 11-Overlay Helm Lint & Terraform Validate
-    runs-on: ubuntu-latest
-    needs: [security-audit]
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.target_version || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
       - uses: azure/setup-helm@v4
-      - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: "1.9.8"
-      - name: Validate All 11 Environment & Sovereign Helm Overlays
+      - name: Run Sovereign Production Release Pre-Flight Verifier
+        env:
+          HELM_VALUES: ${{ inputs.helm_values_file || 'values-production.yaml' }}
+          OPERATION: ${{ inputs.operation || 'deploy' }}
+          API_DIGEST: ${{ inputs.api_digest }}
+          INGEST_DIGEST: ${{ inputs.ingest_digest }}
+          CONSOLE_DIGEST: ${{ inputs.console_digest }}
         run: |
-          set -euo pipefail
-          helm lint infrastructure/helm/govshield-platform
-          for env in dev integration sectest staging pilot production dr south-asia airgapped; do
-            helm template "govshield-${env}" infrastructure/helm/govshield-platform \
-              -f infrastructure/helm/govshield-platform/values.yaml \
-              -f "infrastructure/helm/govshield-platform/values-${env}.yaml" > "/tmp/rendered-${env}.yaml"
-          done
-          helm template govshield-gcc infrastructure/helm/govshield-platform \
-            -f infrastructure/helm/govshield-platform/values.yaml \
-            -f infrastructure/helm/govshield-platform/values-airgapped.yaml \
-            -f infrastructure/helm/govshield-platform/values-gcc.yaml > /tmp/rendered-gcc.yaml
-          helm template govshield-multidc infrastructure/helm/govshield-platform \
-            -f infrastructure/helm/govshield-platform/values.yaml \
-            -f infrastructure/helm/govshield-platform/values-production.yaml \
-            -f infrastructure/helm/govshield-platform/values-multidc.yaml > /tmp/rendered-multidc.yaml
-          ! grep -q '0\.0\.0\.0/0' /tmp/rendered-airgapped.yaml
-          ! grep -q '0\.0\.0\.0/0' /tmp/rendered-gcc.yaml
-          ! grep -q '0\.0\.0\.0/0' /tmp/rendered-multidc.yaml
-      - name: Validate Sovereign Terraform Modules
-        working-directory: infrastructure/terraform
-        run: |
-          terraform init -backend=false
-          terraform validate
-
-  e2e-a11y-and-dast:
-    name: Playwright E2E, WCAG 2.2 AA Accessibility & OWASP ZAP Baseline DAST
-    runs-on: ubuntu-latest
-    needs: [build-and-test]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
-      - run: npm run build
-      - name: Start Ephemeral Production Smoke Server for E2E & DAST (DEF-008)
-        run: |
-          set -euo pipefail
-          NODE_ENV=production \
-          GOVSHIELD_ALLOW_LOCAL_WORM_FALLBACK=true \
-          GOVSHIELD_ALLOW_LOCAL_JSON_STORE=true \
-          GOVSHIELD_ALLOW_LOCAL_RATE_LIMITER=true \
-          GOVSHIELD_ATTESTATION_KEY="ci-e2e-attestation-key-minimum-32-chars-ok" \
-          GOVSHIELD_METRICS_SCRAPE_TOKEN="ci-e2e-metrics-token-minimum-32-chars-ok" \
-          PORT=3099 \
-          nohup node server.ts </dev/null >/tmp/govshield-e2e.log 2>&1 &
-          SERVER_PID=$!
-          echo "${SERVER_PID}" > /tmp/govshield-e2e.pid
-          READY=0
-          for i in $(seq 1 60); do
-            if curl -sSf http://127.0.0.1:3099/api/health >/dev/null 2>&1; then
-              READY=1
-              break
-            fi
-            sleep 0.25
-          done
-          if [[ "${READY}" -ne 1 ]]; then
-            echo "FATAL: Ephemeral smoke server failed to become ready on :3099 within 15s" >&2
-            cat /tmp/govshield-e2e.log >&2 || true
-            kill -TERM "${SERVER_PID}" 2>/dev/null || true
-            exit 1
-          fi
-      - name: Run Playwright WCAG 2.2 AA & Portal Smoke Gate
-        run: |
-          set -euo pipefail
-          if ! node -e "import('@playwright/test')" 2>/dev/null; then
-            npm install --no-save --legacy-peer-deps @playwright/test @axe-core/playwright
-          fi
-          npx playwright install chromium --with-deps
-          npx playwright test --config=playwright.config.ts
-      - name: OWASP ZAP Baseline DAST Scan (Staging/Main Target)
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
-        uses: zaproxy/action-baseline@v0.14.0
-        continue-on-error: false
-        with:
-          target: 'http://127.0.0.1:3099/api/health'
-          cmd_options: '-a -j'
-      - name: Stop Ephemeral Production Smoke Server
-        if: always()
-        run: |
-          if [[ -f /tmp/govshield-e2e.pid ]]; then
-            SERVER_PID="$(cat /tmp/govshield-e2e.pid)"
-            kill -TERM "${SERVER_PID}" 2>/dev/null || true
-            rm -f /tmp/govshield-e2e.pid
-          fi
-
-  performance-slo-gate:
-    name: k6 Performance & SLO Benchmark Gate
-    runs-on: ubuntu-latest
-    needs: [build-and-test]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
-      - run: npm run build
-      - name: Execute k6 Sovereign SLO Benchmark
-        run: |
-          set -euo pipefail
-          NODE_ENV=production \
-          GOVSHIELD_ALLOW_LOCAL_WORM_FALLBACK=true \
-          GOVSHIELD_ALLOW_LOCAL_JSON_STORE=true \
-          GOVSHIELD_ALLOW_LOCAL_RATE_LIMITER=true \
-          GOVSHIELD_ATTESTATION_KEY="ci-k6-attestation-key-minimum-32-chars-ok" \
-          GOVSHIELD_METRICS_SCRAPE_TOKEN="ci-k6-metrics-token-minimum-32-chars-ok" \
-          PORT=3099 \
-          node server.ts &
-          SERVER_PID=$!
-          trap 'kill -TERM "${SERVER_PID}" 2>/dev/null || true; wait "${SERVER_PID}" 2>/dev/null || true' EXIT
-          READY=0
-          for i in $(seq 1 60); do
-            if curl -sSf http://127.0.0.1:3099/api/health >/dev/null 2>&1; then
-              READY=1
-              break
-            fi
-            sleep 0.25
-          done
-          if [[ "${READY}" -ne 1 ]]; then
-            echo "FATAL: Ephemeral k6 smoke server failed to become ready on :3099 within 15s" >&2
-            exit 1
-          fi
-          docker run --rm --network host \
-            -v "${PWD}/infrastructure/benchmarks:/scripts:ro" \
-            grafana/k6:0.54.0 run -e BASE_URL=http://127.0.0.1:3099 /scripts/k6-sovereign-slo.js
-
-  supply-chain-sbom:
-    name: Syft CycloneDX/SPDX SBOM, Trivy & Cosign
-    runs-on: ubuntu-latest
-    needs: [build-and-test, iac-and-helm-validation]
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-      - name: Generate CycloneDX & SPDX SBOM via Anchore Syft
-        uses: anchore/sbom-action@v0.17.8
-        with:
-          path: .
-          format: cyclonedx-json
-          output-file: sbom-cyclonedx.json
-      - name: Generate SPDX SBOM via Anchore Syft
-        uses: anchore/sbom-action@v0.17.8
-        with:
-          path: .
-          format: spdx-json
-          output-file: sbom-spdx.json
-      - name: Trivy Filesystem Vulnerability & Secret Scan (SARIF Report)
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          scanners: 'vuln,secret'
-          ignore-unfixed: true
-          format: 'sarif'
-          output: 'trivy-results.sarif'
-          exit-code: '0'
-      - name: Trivy Policy Gate (CRITICAL,HIGH - Visible Table)
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          scan-type: 'fs'
-          scan-ref: '.'
-          scanners: 'vuln,secret'
-          ignore-unfixed: true
-          format: 'table'
-          severity: 'CRITICAL,HIGH'
-          exit-code: '1'
-      - name: Install Cosign CLI
-        uses: sigstore/cosign-installer@v3.7.0
-      - name: Compute SHA256SUMS & Sign SBOM Attestations (Main & Releases)
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/release/')
-        run: |
-          sha256sum sbom-cyclonedx.json sbom-spdx.json > SBOM_SHA256SUMS.txt
-          if [[ -n "${{ secrets.COSIGN_PRIVATE_KEY }}" ]]; then
-            echo "${{ secrets.COSIGN_PRIVATE_KEY }}" > /tmp/cosign.key
-            cosign sign-blob --yes --tlog-upload=false --key /tmp/cosign.key \
-              --output-signature SBOM_SHA256SUMS.txt.sig SBOM_SHA256SUMS.txt
-            rm -f /tmp/cosign.key
-          elif [[ "${{ github.ref }}" == refs/tags/v* || "${{ github.ref }}" == refs/heads/release/* ]]; then
-            echo "FATAL: COSIGN_PRIVATE_KEY is mandatory for signed release builds (${{ github.ref }}). Failing closed." >&2
-            exit 1
+          if [ "$OPERATION" = "deploy" ] && [ "$HELM_VALUES" != "values.yaml" ]; then
+            bash infrastructure/scripts/verify-production-release.sh \
+              --require-digests \
+              --api-digest "${API_DIGEST}" \
+              --ingest-digest "${INGEST_DIGEST}" \
+              --console-digest "${CONSOLE_DIGEST}"
           else
-            echo "COSIGN_PRIVATE_KEY not configured on non-release main build; checksums computed without offline signature."
+            bash infrastructure/scripts/verify-production-release.sh
           fi
-      - name: Upload SARIF Security Findings
-        uses: github/codeql-action/upload-sarif@v3
-        if: always()
+      - name: Verify Core API Bytecode, Security & Approval Tests
+        working-directory: services/api
+        env:
+          GOVSHIELD_TESTING: "1"
+        run: |
+          python3 -m compileall -q app
+          python3 -m unittest discover -s tests -v
+      - name: Verify Helm Chart & Sovereign Egress Rules
+        env:
+          HELM_VALUES: ${{ inputs.helm_values_file || 'values-production.yaml' }}
+        run: |
+          helm lint infrastructure/helm/govshield-platform
+          VALUES_ARGS=(-f infrastructure/helm/govshield-platform/values.yaml)
+          if [ "$HELM_VALUES" = "values-multidc.yaml" ]; then
+            VALUES_ARGS+=(-f infrastructure/helm/govshield-platform/values-production.yaml -f infrastructure/helm/govshield-platform/values-multidc.yaml)
+          elif [ "$HELM_VALUES" = "values-gcc.yaml" ]; then
+            VALUES_ARGS+=(-f infrastructure/helm/govshield-platform/values-airgapped.yaml -f infrastructure/helm/govshield-platform/values-gcc.yaml)
+          elif [ "$HELM_VALUES" != "values.yaml" ]; then
+            VALUES_ARGS+=(-f "infrastructure/helm/govshield-platform/${HELM_VALUES}")
+          fi
+          helm template govshield infrastructure/helm/govshield-platform "${VALUES_ARGS[@]}" > /tmp/release-manifest.yaml
+          ! grep -q '0\.0\.0\.0/0' /tmp/release-manifest.yaml
+          sha256sum /tmp/release-manifest.yaml > /tmp/release-manifest.sha256
+      - uses: actions/upload-artifact@v4
         with:
-          sarif_file: 'trivy-results.sarif'
+          name: release-manifest-digest
+          path: /tmp/release-manifest.sha256
+
+  deploy-production:
+    name: Human-Approved Production Deploy
+    needs: verify-release-candidate
+    if: github.event_name == 'push' || inputs.operation == 'deploy'
+    runs-on: ubuntu-latest
+    environment:
+      name: production-approval
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.target_version || github.ref_name }}
+      - uses: azure/setup-helm@v4
+      - uses: sigstore/cosign-installer@v3.7.0
+      - name: Verify Cosign Image Signatures & CycloneDX Attestations Before Deploy (Phase 3 Gate)
+        if: inputs.helm_values_file != 'values.yaml'
+        env:
+          IMAGE_REGISTRY: ${{ inputs.image_registry || 'harbor.govshield.local/govshield-prod' }}
+          API_DIGEST: ${{ inputs.api_digest }}
+          INGEST_DIGEST: ${{ inputs.ingest_digest }}
+          CONSOLE_DIGEST: ${{ inputs.console_digest }}
+          COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
+          COSIGN_CERT_IDENTITY_REGEXP: ${{ vars.COSIGN_CERT_IDENTITY_REGEXP }}
+          COSIGN_CERT_OIDC_ISSUER: ${{ vars.COSIGN_CERT_OIDC_ISSUER }}
+        run: |
+          set -euo pipefail
+          for pair in "govshield-api:${API_DIGEST}" "govshield-ingest:${INGEST_DIGEST}" "govshield-console:${CONSOLE_DIGEST}"; do
+            svc="${pair%%:*}"
+            dig="${pair#*:}"
+            if ! [[ "$dig" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "FATAL: Refusing deploy — invalid or missing immutable sha256 digest for ${svc}" >&2
+              exit 1
+            fi
+            ref="${IMAGE_REGISTRY}/${svc}@${dig}"
+            if [ -n "${COSIGN_PUBLIC_KEY:-}" ]; then
+              printf '%s\n' "${COSIGN_PUBLIC_KEY}" > /tmp/cosign.pub
+              trap 'rm -f /tmp/cosign.pub' EXIT
+              cosign verify --key /tmp/cosign.pub "${ref}"
+              cosign verify-attestation --key /tmp/cosign.pub --type cyclonedx "${ref}" >/dev/null
+            elif [ -n "${COSIGN_CERT_IDENTITY_REGEXP:-}" ] && [ -n "${COSIGN_CERT_OIDC_ISSUER:-}" ]; then
+              cosign verify \
+                --certificate-identity-regexp "${COSIGN_CERT_IDENTITY_REGEXP}" \
+                --certificate-oidc-issuer "${COSIGN_CERT_OIDC_ISSUER}" \
+                "${ref}"
+            else
+              echo "FATAL: Configure secrets.COSIGN_PUBLIC_KEY (or keyless OIDC issuer/identity) to verify signed images before production deploy." >&2
+              exit 1
+            fi
+          done
+      - name: Validate Version Tag & Execute Atomic Helm Deploy
+        env:
+          TARGET_VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.target_version || github.ref_name }}
+          HELM_VALUES: ${{ inputs.helm_values_file || 'values-production.yaml' }}
+          IMAGE_REGISTRY: ${{ inputs.image_registry || 'harbor.govshield.local/govshield-prod' }}
+          API_DIGEST: ${{ inputs.api_digest }}
+          INGEST_DIGEST: ${{ inputs.ingest_digest }}
+          CONSOLE_DIGEST: ${{ inputs.console_digest }}
+          KUBECONFIG_B64: ${{ secrets.PRODUCTION_KUBECONFIG_B64 }}
+        run: |
+          if ! [[ "$TARGET_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Rejected non-semver target_version: $TARGET_VERSION"
+            exit 1
+          fi
+          if [ -z "${KUBECONFIG_B64:-}" ]; then
+            echo "PRODUCTION_KUBECONFIG_B64 secret must be configured in the production-approval environment."
+            exit 1
+          fi
+          mkdir -p ~/.kube
+          printf '%s' "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+          DIGEST_ARGS=()
+          if [ "$HELM_VALUES" != "values.yaml" ]; then
+            for pair in "api:${API_DIGEST}" "ingest:${INGEST_DIGEST}" "console:${CONSOLE_DIGEST}"; do
+              label="${pair%%:*}"
+              val="${pair#*:}"
+              if ! [[ "$val" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+                echo "FATAL: Sovereign production overlay '${HELM_VALUES}' requires immutable sha256 digest for ${label} (got '${val}')." >&2
+                exit 1
+              fi
+            done
+          fi
+          if [ -n "${API_DIGEST:-}" ]; then DIGEST_ARGS+=(--set "api.image.digest=${API_DIGEST}"); fi
+          if [ -n "${INGEST_DIGEST:-}" ]; then DIGEST_ARGS+=(--set "ingest.image.digest=${INGEST_DIGEST}"); fi
+          if [ -n "${CONSOLE_DIGEST:-}" ]; then DIGEST_ARGS+=(--set "console.image.digest=${CONSOLE_DIGEST}"); fi
+          helm history govshield -n govshield-system || true
+          VALUES_ARGS=(-f infrastructure/helm/govshield-platform/values.yaml)
+          if [ "$HELM_VALUES" = "values-multidc.yaml" ]; then
+            VALUES_ARGS+=(-f infrastructure/helm/govshield-platform/values-production.yaml -f infrastructure/helm/govshield-platform/values-multidc.yaml)
+          elif [ "$HELM_VALUES" = "values-gcc.yaml" ]; then
+            VALUES_ARGS+=(-f infrastructure/helm/govshield-platform/values-airgapped.yaml -f infrastructure/helm/govshield-platform/values-gcc.yaml)
+          elif [ "$HELM_VALUES" != "values.yaml" ]; then
+            VALUES_ARGS+=(-f "infrastructure/helm/govshield-platform/${HELM_VALUES}")
+          fi
+          helm upgrade --install govshield infrastructure/helm/govshield-platform \
+            -n govshield-system --create-namespace \
+            "${VALUES_ARGS[@]}" \
+            --set "global.imageRegistry=${IMAGE_REGISTRY}" \
+            --set "global.imageTag=${TARGET_VERSION}" \
+            --set "api.image.tag=${TARGET_VERSION}" \
+            --set "ingest.image.tag=${TARGET_VERSION}" \
+            --set "console.image.tag=${TARGET_VERSION}" \
+            "${DIGEST_ARGS[@]}" \
+            --atomic --wait --timeout 10m
+          kubectl rollout status deployment/govshield-api -n govshield-system --timeout=3m
+          kubectl rollout status deployment/govshield-ingest -n govshield-system --timeout=3m
+          kubectl rollout status deployment/govshield-console -n govshield-system --timeout=3m
+          if kubectl get deployment govshield-correlator -n govshield-system >/dev/null 2>&1; then
+            kubectl rollout status deployment/govshield-correlator -n govshield-system --timeout=3m
+          fi
+          COSIGN_VERIFIED=false
+          if [ "$HELM_VALUES" != "values.yaml" ]; then
+            COSIGN_VERIFIED=true
+          fi
+          cat <<EOF > /tmp/deployment-evidence.json
+          {
+            "deployedAtUtc": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "gitSha": "${GITHUB_SHA}",
+            "targetVersion": "${TARGET_VERSION}",
+            "helmValuesOverlay": "${HELM_VALUES}",
+            "imageRegistry": "${IMAGE_REGISTRY}",
+            "digests": {
+              "api": "${API_DIGEST}",
+              "ingest": "${INGEST_DIGEST}",
+              "console": "${CONSOLE_DIGEST}"
+            },
+            "cosignVerified": ${COSIGN_VERIFIED}
+          }
+          EOF
+          sha256sum /tmp/deployment-evidence.json > /tmp/deployment-evidence.json.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: production-deployment-evidence
+          path: |
+            /tmp/deployment-evidence.json
+            /tmp/deployment-evidence.json.sha256
+
+  rollback-production:
+    name: Human-Approved Production Rollback
+    needs: verify-release-candidate
+    if: github.event_name == 'workflow_dispatch' && inputs.operation == 'rollback'
+    runs-on: ubuntu-latest
+    environment:
+      name: production-approval
+    steps:
+      - uses: azure/setup-helm@v4
+      - name: Validate Target Revision & Roll Back Production Release
+        env:
+          ROLLBACK_REVISION: ${{ inputs.rollback_revision }}
+          KUBECONFIG_B64: ${{ secrets.PRODUCTION_KUBECONFIG_B64 }}
+        run: |
+          if ! [[ "$ROLLBACK_REVISION" =~ ^[0-9]+$ ]]; then
+            echo "rollback_revision must be a non-negative integer (0 rolls back to previous revision)."
+            exit 1
+          fi
+          if [ -z "${KUBECONFIG_B64:-}" ]; then
+            echo "PRODUCTION_KUBECONFIG_B64 secret must be configured in the production-approval environment."
+            exit 1
+          fi
+          mkdir -p ~/.kube
+          printf '%s' "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+          helm history govshield -n govshield-system
+          helm rollback govshield "$ROLLBACK_REVISION" -n govshield-system --wait --timeout 5m
+          kubectl rollout status deployment/govshield-api -n govshield-system --timeout=3m
+          kubectl rollout status deployment/govshield-ingest -n govshield-system --timeout=3m
+          kubectl rollout status deployment/govshield-console -n govshield-system --timeout=3m
