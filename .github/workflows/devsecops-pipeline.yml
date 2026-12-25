@@ -172,6 +172,9 @@ jobs:
       - name: Run Playwright WCAG 2.2 AA & Portal Smoke Gate
         run: |
           set -euo pipefail
+          if ! node -e "import('@playwright/test')" 2>/dev/null; then
+            npm install --no-save --legacy-peer-deps @playwright/test @axe-core/playwright
+          fi
           npx playwright install chromium --with-deps
           npx playwright test --config=playwright.config.ts
       - name: OWASP ZAP Baseline DAST Scan (Staging/Main Target)
