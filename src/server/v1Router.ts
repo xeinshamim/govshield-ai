@@ -1,4 +1,4 @@
-import { Router, type Response } from 'express';
+import { Router, json as expressJson, type Response } from 'express';
 import crypto from 'crypto';
 import { z } from 'zod';
 import {
@@ -4969,6 +4969,7 @@ v1Router.post(
 v1Router.post(
   '/live/scan-sbom',
   requireVerifiedAuth,
+  expressJson({ limit: '256kb' }),
   requireAnyRole(SOC_ANALYST_ROLES),
   requireAnyPortalAccess([{ portalId: 'soc' }, { portalId: 'command' }]),
   async (req: AuthenticatedRequest, res: Response) => {
@@ -5043,6 +5044,7 @@ v1Router.post(
 v1Router.post(
   '/live/analyze-media',
   requireVerifiedAuth,
+  expressJson({ limit: '6mb' }),
   requireAnyRole(SOC_ANALYST_ROLES),
   requireAnyPortalAccess([{ portalId: 'forensics' }, { portalId: 'soc' }, { portalId: 'command' }]),
   async (req: AuthenticatedRequest, res: Response) => {
@@ -8282,7 +8284,7 @@ v1Router.post('/assurance/controls/:controlCode', requireVerifiedAuth, (req: Aut
   }
 });
 
-v1Router.post('/assurance/evidence/upload', requireVerifiedAuth, (req: AuthenticatedRequest, res: Response) => {
+v1Router.post('/assurance/evidence/upload', requireVerifiedAuth, expressJson({ limit: '8mb' }), (req: AuthenticatedRequest, res: Response) => {
   const schema = z.object({
     tenantId: z.string().min(3).max(128),
     framework: assuranceFrameworkSchema,
