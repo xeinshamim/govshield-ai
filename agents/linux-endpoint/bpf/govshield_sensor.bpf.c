@@ -5,10 +5,22 @@
 
 #include <linux/bpf.h>
 #include <linux/fcntl.h>
-#include <linux/ptrace.h>
 #include <linux/types.h>
+#include <stddef.h>
 #include <bpf/bpf_helpers.h>
-#include <bpf/bpf_tracing.h>
+
+#ifndef O_WRONLY
+#define O_WRONLY 00000001
+#endif
+#ifndef O_RDWR
+#define O_RDWR   00000002
+#endif
+#ifndef O_CREAT
+#define O_CREAT  00000100
+#endif
+#ifndef O_TRUNC
+#define O_TRUNC  00001000
+#endif
 
 #define GOVSHIELD_EVENT_EXECVE       1
 #define GOVSHIELD_EVENT_CONNECT      2

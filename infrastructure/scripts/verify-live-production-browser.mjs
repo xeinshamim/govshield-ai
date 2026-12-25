@@ -98,6 +98,15 @@ class CdpClient {
     this.listeners.set(method, list);
   }
 
+  off(method, fn) {
+    const list = this.listeners.get(method);
+    if (!list) return;
+    this.listeners.set(
+      method,
+      list.filter((entry) => entry !== fn),
+    );
+  }
+
   send(method, params = {}, sessionId) {
     const id = this.nextId++;
     const payload = sessionId ? { id, method, params, sessionId } : { id, method, params };
@@ -349,16 +358,32 @@ async function runBrowserChecks(baseUrl, chromiumBin) {
         sessionId,
       );
 
+      let onLoad;
       const loadDone = new Promise((resolve) => {
-        const onLoad = () => resolve();
+        const timer = setTimeout(() => {
+          cdp.off('Page.loadEventFired', onLoad);
+          resolve();
+        }, 10000);
+        onLoad = () => {
+          clearTimeout(timer);
+          cdp.off('Page.loadEventFired', onLoad);
+          resolve();
+        };
         cdp.on('Page.loadEventFired', onLoad);
-        setTimeout(resolve, 6000);
       });
 
       await cdp.send('Page.navigate', { url: `${baseUrl}${route}` }, sessionId);
       await loadDone;
-      // Allow React hydration & lazy chunks to settle
-      await sleep(700);
+      // Allow React hydration & lazy route chunks to render <main> on slower CI runners
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const ready = await evalJs(`(() => {
+          const main = document.querySelector('main, [role="main"]');
+          return Boolean(main && main.getBoundingClientRect().height > 0 && document.documentElement.getAttribute('data-theme'));
+        })()`).catch(() => false);
+        if (ready) break;
+        await sleep(200);
+      }
+      await sleep(250);
 
       await cdp.send(
         'Page.removeScriptToEvaluateOnNewDocument',

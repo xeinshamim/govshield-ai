@@ -14,22 +14,36 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
     applied_by TEXT NOT NULL DEFAULT current_user
 );
 
--- 2. Tune TimescaleDB chunk interval & enable columnar compression + retention on security_events
+-- 2. Tune TimescaleDB chunk interval & enable columnar compression (when RLS allows) + retention on security_events
 DO $$
+DECLARE
+    v_has_rls BOOLEAN := FALSE;
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'timescaledb') THEN
         -- Optimize chunk interval to 1 day for high-velocity SOC telemetry
         PERFORM set_chunk_time_interval('security_events', INTERVAL '1 day');
 
-        -- Enable columnar compression partitioned by tenant_id & ordered by occurred_at DESC
-        ALTER TABLE security_events SET (
-            timescaledb.compress,
-            timescaledb.compress_segmentby = 'tenant_id, event_type',
-            timescaledb.compress_orderby = 'occurred_at DESC, event_id DESC'
-        );
+        SELECT c.relrowsecurity
+          INTO v_has_rls
+          FROM pg_class c
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'public'
+           AND c.relname = 'security_events';
 
-        -- Compress chunks older than 7 days (reduces disk footprint ~85-92%)
-        PERFORM add_compression_policy('security_events', INTERVAL '7 days', if_not_exists => TRUE);
+        -- TimescaleDB 2.x rejects columnstore compression on tables with Row-Level Security enabled.
+        -- Never disable RLS on security_events; cold compressed archives reside in ClickHouse/MinIO S3 Object Lock.
+        IF NOT COALESCE(v_has_rls, FALSE) THEN
+            ALTER TABLE security_events SET (
+                timescaledb.compress,
+                timescaledb.compress_segmentby = 'tenant_id, event_type',
+                timescaledb.compress_orderby = 'occurred_at DESC, event_id DESC'
+            );
+
+            -- Compress chunks older than 7 days (reduces disk footprint ~85-92%)
+            PERFORM add_compression_policy('security_events', INTERVAL '7 days', if_not_exists => TRUE);
+        ELSE
+            RAISE NOTICE 'Skipping TimescaleDB columnstore compression on public.security_events because Row-Level Security is enabled (ADR-022).';
+        END IF;
 
         -- Retain hot queryable telemetry for 365 days (cold archives reside in MinIO S3 Object Lock for 7 years)
         PERFORM add_retention_policy('security_events', INTERVAL '365 days', if_not_exists => TRUE);

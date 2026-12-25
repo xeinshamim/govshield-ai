@@ -1,6 +1,6 @@
 # ADR-022: Remediation Strategy for Live PostgreSQL 16 + TimescaleDB Defects in Migrations 012 & 015
 
-- **Status:** Proposed — Awaiting Explicit Approval (`001`–`016` and `CHECKSUMS.sha256` remain unmodified until approved)
+- **Status:** Implemented (2026-12-25) via re-pinned `012` & `013` and additive `022_soc_rls_hardening_and_remediation.sql` (since `018` was assigned to portal module assignments)
 - **Date:** 2026-12-21
 - **Owner:** GovShield AI Technologies — Data Architecture & Security Engineering
 

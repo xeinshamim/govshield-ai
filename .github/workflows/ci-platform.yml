@@ -32,13 +32,22 @@ jobs:
           GOVSHIELD_ATTESTATION_KEY="ci-smoke-attestation-key-minimum-32-chars-ok" \
           GOVSHIELD_METRICS_SCRAPE_TOKEN="ci-smoke-metrics-token-minimum-32-chars-ok" \
           PORT=3099 \
-          node server.ts &
+          node server.ts >/tmp/ci-smoke.log 2>&1 &
           SERVER_PID=$!
           trap 'kill -TERM "${SERVER_PID}" 2>/dev/null || true; wait "${SERVER_PID}" 2>/dev/null || true' EXIT
-          for i in $(seq 1 30); do
-            curl -sSf http://127.0.0.1:3099/api/health >/dev/null 2>&1 && break
-            sleep 0.2
+          READY=0
+          for i in $(seq 1 60); do
+            if curl -sSf http://127.0.0.1:3099/api/health >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            sleep 0.25
           done
+          if [ "${READY}" -ne 1 ]; then
+            echo "ERROR: Server did not become ready on :3099 within 15s" >&2
+            cat /tmp/ci-smoke.log >&2 || true
+            exit 1
+          fi
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3099/api/health)" = "200"
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3099/metrics)" = "401"
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer ci-smoke-metrics-token-minimum-32-chars-ok' http://127.0.0.1:3099/metrics)" = "200"
@@ -248,12 +257,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install clang, llvm & libbpf-dev
-        run: sudo apt-get update && sudo apt-get install -y clang llvm libbpf-dev gcc make
+        run: sudo apt-get update && sudo apt-get install -y clang llvm libbpf-dev libelf-dev zlib1g-dev linux-libc-dev gcc make
       - name: Compile eBPF Object & User-Space Bridge
         working-directory: agents/linux-endpoint
         run: |
-          clang -O2 -g -target bpf -c bpf/govshield_sensor.bpf.c -o /tmp/govshield_sensor.bpf.o
-          gcc -O2 -Wall -Wextra bpf/govshield_ebpf_bridge.c -lbpf -lelf -lz -o /tmp/govshield-ebpf-bridge
+          UNAME_M=$(uname -m)
+          ARCH=$(echo "${UNAME_M}" | sed 's/x86_64/x86/;s/aarch64/arm64/')
+          clang -O2 -g -target bpf -D__TARGET_ARCH_${ARCH} \
+            -I/usr/include -I/usr/include/${UNAME_M}-linux-gnu \
+            -c bpf/govshield_sensor.bpf.c -o /tmp/govshield_sensor.bpf.o
+          gcc -O2 -Wall -Wextra -Werror -D_FORTIFY_SOURCE=2 -fstack-protector-strong \
+            bpf/govshield_ebpf_bridge.c -lbpf -lelf -lz -o /tmp/govshield-ebpf-bridge
 
   windows-msi-package:
     name: Windows MSI Packaging & PowerShell Syntax Check (ADR-009 Phase 2B)

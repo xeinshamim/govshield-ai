@@ -44,6 +44,15 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql STABLE;
 
+-- 1b. Schema-qualified alias in soc schema for Migrations 015, 016, and 018–021 (ADR-022)
+CREATE OR REPLACE FUNCTION soc.govshield_active_tenant_uuid()
+RETURNS UUID
+LANGUAGE sql
+STABLE
+AS $$
+    SELECT public.govshield_active_tenant_uuid();
+$$;
+
 -- 2. Unified transaction-local tenant context setter (v2: sets UUID + tenant_key atomically)
 CREATE OR REPLACE FUNCTION soc.set_request_tenant_context_v2(
     p_tenant_id UUID,
@@ -190,6 +199,7 @@ DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'govshield_app') THEN
         GRANT USAGE ON SCHEMA soc TO govshield_app;
+        GRANT EXECUTE ON FUNCTION soc.govshield_active_tenant_uuid() TO govshield_app;
         GRANT EXECUTE ON FUNCTION soc.set_request_tenant_context_v2(UUID, TEXT, UUID) TO govshield_app;
         GRANT SELECT, INSERT, UPDATE, DELETE ON
             soc_telemetry_connectors,
@@ -206,10 +216,12 @@ BEGIN
     END IF;
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'govshield_analyst') THEN
         GRANT USAGE ON SCHEMA soc TO govshield_analyst;
+        GRANT EXECUTE ON FUNCTION soc.govshield_active_tenant_uuid() TO govshield_analyst;
         GRANT EXECUTE ON FUNCTION soc.set_request_tenant_context_v2(UUID, TEXT, UUID) TO govshield_analyst;
     END IF;
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'govshield_auditor') THEN
         GRANT USAGE ON SCHEMA soc TO govshield_auditor;
+        GRANT EXECUTE ON FUNCTION soc.govshield_active_tenant_uuid() TO govshield_auditor;
         GRANT EXECUTE ON FUNCTION soc.set_request_tenant_context_v2(UUID, TEXT, UUID) TO govshield_auditor;
     END IF;
 END $$;
