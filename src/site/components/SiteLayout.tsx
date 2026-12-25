@@ -181,7 +181,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
                   ? 'ট্র্যাক B ডেভেলপমেন্ট ও স্যান্ডবক্স ওয়ার্কস্পেস (প্রোডাকশন ট্র্যাক A থেকে পৃথক)'
                   : 'Track B Development & Sandbox Workspace (distinct from live Track A production)'
               }
-              className="hidden xl:inline-flex items-center px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[10px] font-mono font-medium uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap select-none"
+              className="hidden 2xl:inline-flex items-center px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[10px] font-mono font-medium uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap select-none"
             >
               SANDBOX / DEV HUB
             </span>
@@ -190,7 +190,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
           {/* Zone 2: Clean Single-Line Navigation Links — Neutral Active + 2px Sovereign Emerald Indicator */}
           <nav
             aria-label={bn ? 'প্রধান নেভিগেশন' : 'Primary navigation'}
-            className="hidden lg:flex items-center gap-1 text-sm font-medium"
+            className="hidden xl:flex items-center gap-1 text-sm font-medium"
           >
             {primaryNav.map((item) => {
               const active =
@@ -291,7 +291,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
                     ? 'মেনু খুলুন'
                     : 'Open menu'
               }
-              className="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--nav-active-bg)] cursor-pointer"
+              className="xl:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--nav-active-bg)] cursor-pointer"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -302,7 +302,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
         {mobileOpen && (
           <>
             <div
-              className="fixed inset-0 top-16 bg-slate-950/55 backdrop-blur-xs z-30 lg:hidden"
+              className="fixed inset-0 top-16 bg-slate-950/55 backdrop-blur-xs z-30 xl:hidden"
               onClick={() => setMobileOpen(false)}
               aria-hidden="true"
             />
@@ -313,7 +313,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
               aria-modal="true"
               tabIndex={-1}
               aria-label={bn ? 'মোবাইল নেভিগেশন মেনু' : 'Mobile navigation menu'}
-              className="relative z-40 lg:hidden bg-[var(--surface-elevated)] gs-card-elevated border-b border-[var(--border-subtle)] px-4 py-4 space-y-3 shadow-xl max-h-[calc(100dvh-4rem)] overflow-y-auto gs-safe-bottom focus:outline-none"
+              className="relative z-40 xl:hidden bg-[var(--surface-elevated)] gs-card-elevated border-b border-[var(--border-subtle)] px-4 py-4 space-y-3 shadow-xl max-h-[calc(100dvh-4rem)] overflow-y-auto gs-safe-bottom focus:outline-none"
             >
               <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[10px] font-mono font-medium uppercase tracking-wider text-[var(--text-muted)]">

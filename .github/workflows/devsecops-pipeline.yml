@@ -140,7 +140,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+      - run: npm ci --legacy-peer-deps
       - run: npm run build
       - name: Start Ephemeral Production Smoke Server for E2E & DAST (DEF-008)
         run: |
@@ -172,11 +172,18 @@ jobs:
       - name: Run Playwright WCAG 2.2 AA & Portal Smoke Gate
         run: |
           set -euo pipefail
-          if ! node -e "import('@playwright/test')" 2>/dev/null; then
-            npm install --no-save --legacy-peer-deps @playwright/test @axe-core/playwright
-          fi
           npx playwright install chromium --with-deps
           npx playwright test --config=playwright.config.ts
+      - name: Upload Playwright Report & Failure Traces
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-a11y-report-${{ github.sha }}
+          retention-days: 30
+          if-no-files-found: ignore
+          path: |
+            playwright-report/
+            test-results/
       - name: OWASP ZAP Baseline DAST Scan (Staging/Main Target)
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         uses: zaproxy/action-baseline@v0.14.0
@@ -184,6 +191,9 @@ jobs:
         with:
           target: 'http://127.0.0.1:3099/api/health'
           cmd_options: '-a -j'
+          allow_issue_writing: false
+          fail_action: true
+          artifact_name: 'zap-baseline-dast-report'
       - name: Stop Ephemeral Production Smoke Server
         if: always()
         run: |
@@ -243,7 +253,19 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Generate CycloneDX & SPDX SBOM via Anchore Syft
+      - name: Setup Node.js 24.x (Hydrate npm License Metadata for Syft & Trivy)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Hydrate Node Workspaces from Lockfiles (Strict npm ci for SBOM License Metadata)
+        run: |
+          set -euo pipefail
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          (cd apps/console && npm ci --no-audit --no-fund)
+          (cd apps/corporate-web && npm ci --no-audit --no-fund)
+
+      - name: Generate CycloneDX SBOM via Anchore Syft
         uses: anchore/sbom-action@v0.17.8
         with:
           path: .
@@ -257,6 +279,20 @@ jobs:
           format: spdx-json
           output-file: sbom-spdx.json
 
+      - name: Validate CycloneDX & SPDX SBOM Integrity + Emit Commit Provenance
+        run: |
+          set -euo pipefail
+          python3 scripts/validate-sbom.py \
+            --cyclonedx sbom-cyclonedx.json \
+            --spdx sbom-spdx.json \
+            --provenance-out sbom-provenance.json \
+            --expected-ecosystems npm,golang,pypi
+
+      - name: Remove Hydrated node_modules Before Trivy Filesystem Scan
+        run: |
+          set -euo pipefail
+          rm -rf node_modules apps/console/node_modules apps/corporate-web/node_modules
+
       - name: Trivy Filesystem Vulnerability & Secret Scan (SARIF Report)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -268,7 +304,19 @@ jobs:
           output: 'trivy-results.sarif'
           exit-code: '0'
 
-      - name: Trivy Policy Gate (CRITICAL,HIGH - Visible Table)
+      - name: Trivy Machine-Readable Findings Snapshot (CRITICAL,HIGH JSON)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          scanners: 'vuln,secret'
+          ignore-unfixed: true
+          format: 'json'
+          output: 'trivy-results.json'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
+
+      - name: Trivy Policy Gate (CRITICAL,HIGH - Blocking Table)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: 'fs'
@@ -282,20 +330,62 @@ jobs:
       - name: Install Cosign CLI
         uses: sigstore/cosign-installer@v3.7.0
 
-      - name: Compute SHA256SUMS & Sign SBOM Attestations (Main & Releases)
+      - name: Compute SHA-256 Digests, Sign & Independently Verify SBOM Attestations (Main & Releases)
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/heads/release/')
+        env:
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PUBLIC_KEY: ${{ secrets.COSIGN_PUBLIC_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
         run: |
-          sha256sum sbom-cyclonedx.json sbom-spdx.json > SBOM_SHA256SUMS.txt
-          if [[ -n "${{ secrets.COSIGN_PRIVATE_KEY }}" ]]; then
-            echo "${{ secrets.COSIGN_PRIVATE_KEY }}" > /tmp/cosign.key
-            cosign sign-blob --yes --tlog-upload=false --key /tmp/cosign.key \
-              --output-signature SBOM_SHA256SUMS.txt.sig SBOM_SHA256SUMS.txt
-            rm -f /tmp/cosign.key
-          elif [[ "${{ github.ref }}" == refs/tags/v* || "${{ github.ref }}" == refs/heads/release/* ]]; then
-            echo "FATAL: COSIGN_PRIVATE_KEY is mandatory for signed release builds (${{ github.ref }}). Failing closed." >&2
-            exit 1
+          set -euo pipefail
+          umask 077
+
+          sha256sum sbom-cyclonedx.json sbom-spdx.json sbom-provenance.json > SBOM_SHA256SUMS.txt
+          sha256sum -c SBOM_SHA256SUMS.txt
+
+          KEY_FILE=""
+          PUB_FILE=""
+          cleanup() {
+            rm -f "${KEY_FILE}" "${PUB_FILE}"
+          }
+          trap cleanup EXIT
+
+          if [[ -n "${COSIGN_PRIVATE_KEY:-}" ]]; then
+            echo "Signing SBOM manifest using configured sovereign Cosign key..."
+            KEY_FILE="$(mktemp)"
+            PUB_FILE="$(mktemp)"
+            printf '%s\n' "${COSIGN_PRIVATE_KEY}" > "${KEY_FILE}"
+
+            cosign sign-blob --yes --tlog-upload=false \
+              --key "${KEY_FILE}" \
+              --output-signature SBOM_SHA256SUMS.txt.sig \
+              SBOM_SHA256SUMS.txt
+
+            if [[ -n "${COSIGN_PUBLIC_KEY:-}" ]]; then
+              printf '%s\n' "${COSIGN_PUBLIC_KEY}" > "${PUB_FILE}"
+            else
+              cosign public-key --key "${KEY_FILE}" > "${PUB_FILE}"
+            fi
+
+            cosign verify-blob \
+              --key "${PUB_FILE}" \
+              --signature SBOM_SHA256SUMS.txt.sig \
+              --insecure-ignore-tlog \
+              SBOM_SHA256SUMS.txt
+            echo "Sovereign Cosign signature independently verified."
           else
-            echo "COSIGN_PRIVATE_KEY not configured on non-release main build; checksums computed without offline signature."
+            echo "Signing SBOM manifest using GitHub Actions keyless OIDC (Sigstore Fulcio/Rekor)..."
+            cosign sign-blob --yes \
+              --bundle SBOM_SHA256SUMS.txt.sigstore.json \
+              SBOM_SHA256SUMS.txt
+
+            EXPECTED_IDENTITY="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/devsecops-pipeline.yml@${GITHUB_REF}"
+            cosign verify-blob \
+              --bundle SBOM_SHA256SUMS.txt.sigstore.json \
+              --certificate-identity "${EXPECTED_IDENTITY}" \
+              --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+              SBOM_SHA256SUMS.txt
+            echo "Keyless OIDC Cosign bundle independently verified against ${EXPECTED_IDENTITY}."
           fi
 
       - name: Upload SARIF Security Findings
@@ -303,3 +393,20 @@ jobs:
         if: always()
         with:
           sarif_file: 'trivy-results.sarif'
+
+      - name: Upload Supply-Chain SBOM, Trivy & Cosign Artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: supply-chain-sbom-and-trivy-${{ github.sha }}
+          retention-days: 90
+          if-no-files-found: warn
+          path: |
+            sbom-cyclonedx.json
+            sbom-spdx.json
+            sbom-provenance.json
+            SBOM_SHA256SUMS.txt
+            SBOM_SHA256SUMS.txt.sig
+            SBOM_SHA256SUMS.txt.sigstore.json
+            trivy-results.sarif
+            trivy-results.json
