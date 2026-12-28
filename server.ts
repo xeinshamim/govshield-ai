@@ -27,6 +27,8 @@ import {
 } from './src/server/authMiddleware.ts';
 import { sendProblem } from './src/server/problemDetails.ts';
 import { caseAsmService } from './src/server/caseAsmService.ts';
+import { portalAuthorizationService } from './src/server/portalAuthorizationService.ts';
+import { identityGovernance } from './src/server/identityGovernanceService.ts';
 
 import { distributedRateLimiter } from './src/server/rateLimiter.ts';
 import { pgClientManager } from './src/server/db/pgClient.ts';
@@ -651,16 +653,24 @@ async function startServer() {
       gate_audit: 'soc',
     };
     const requiredPortal = modePortalMap[parsed.data.mode] ?? 'soc';
-    const assignedPortals = req.authIdentity!.assignedPortals ?? [];
-    if (
-      !assignedPortals.includes(requiredPortal) &&
-      !assignedPortals.includes('command')
-    ) {
+    const portalAuthorizedForTenant = portalAuthorizationService.isAnyPortalRequirementSatisfied(
+      req.authIdentity!,
+      [{ portalId: requiredPortal }, { portalId: 'command' }],
+      verifiedTenantId,
+    );
+    if (!portalAuthorizedForTenant) {
+      identityGovernance.recordSecurityDeny({
+        eventType: 'PORTAL_ACCESS_DENIED',
+        actorUid: uid,
+        tenantId: verifiedTenantId,
+        portalId: requiredPortal,
+        detail: `AI analysis mode '${parsed.data.mode}' denied on tenant '${verifiedTenantId}': missing live tenant-scoped assignment for portal '${requiredPortal}' or 'command'.`,
+      });
       sendProblem(res, {
         status: 403,
         typeSlug: 'forbidden-portal-not-assigned',
         title: 'Forbidden',
-        detail: `Access denied: '${parsed.data.mode}' inference requires assigned access to portal '${requiredPortal}'.`,
+        detail: `Access denied: '${parsed.data.mode}' inference requires assigned access to portal '${requiredPortal}' for tenant '${verifiedTenantId}'.`,
         instance: req.originalUrl,
         correlationId,
       });
@@ -684,10 +694,10 @@ async function startServer() {
         string,
         'THREAT_TRIAGE_ASSIST' | 'FORENSIC_SUMMARY' | 'SIGMA_RULE_DRAFT' | 'VULN_EXPLOIT_ASSESS'
       > = {
-        siem: 'THREAT_TRIAGE_ASSIST',
-        forensics: 'FORENSIC_SUMMARY',
-        sigma: 'SIGMA_RULE_DRAFT',
-        threat: 'THREAT_TRIAGE_ASSIST',
+        forensic_report: 'FORENSIC_SUMMARY',
+        sigma_draft: 'SIGMA_RULE_DRAFT',
+        stride_assessment: 'VULN_EXPLOIT_ASSESS',
+        gate_audit: 'THREAT_TRIAGE_ASSIST',
       };
       caseAsmService.auditAiInference(
         {

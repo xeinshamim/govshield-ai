@@ -240,6 +240,30 @@ export class OperationsVaultService {
       .sort((a, b) => Date.parse(b.startedAtIso) - Date.parse(a.startedAtIso));
   }
 
+  private resolveSafeTenantVaultPath(tenantId: string, fileName?: string): string {
+    const SAFE_TENANT_ID_PATTERN = /^[a-zA-Z0-9_-]{3,128}$/;
+    if (!SAFE_TENANT_ID_PATTERN.test(tenantId)) {
+      throw new Error(`Invalid tenant identifier '${tenantId}' for backup vault storage.`);
+    }
+    const vaultRoot = path.resolve(this.vaultDir);
+    const tenantDir = path.resolve(vaultRoot, tenantId);
+    if (!tenantDir.startsWith(`${vaultRoot}${path.sep}`)) {
+      throw new Error('Backup vault tenant directory escaped configured storage root.');
+    }
+    if (!fileName) {
+      return tenantDir;
+    }
+    const safeFile = path.basename(fileName);
+    if (!safeFile || safeFile === '.' || safeFile === '..' || safeFile !== fileName) {
+      throw new Error(`Invalid backup vault filename '${fileName}'.`);
+    }
+    const resolvedFile = path.resolve(tenantDir, safeFile);
+    if (!resolvedFile.startsWith(`${tenantDir}${path.sep}`)) {
+      throw new Error('Backup vault artifact path escaped tenant directory.');
+    }
+    return resolvedFile;
+  }
+
   /**
    * Executes a server-authoritative backup lifecycle:
    * REQUESTED -> RUNNING -> STORED -> CHECKSUM_VERIFIED (or FAILED).
@@ -267,10 +291,10 @@ export class OperationsVaultService {
       : 'ephemeral-dev-aes256-gcm';
     const retentionPolicy = `LOCAL-ENC-${params.retentionDays ?? 365}D`;
 
-    const tenantVaultDir = path.join(this.vaultDir, params.tenantId);
+    const tenantVaultDir = this.resolveSafeTenantVaultPath(params.tenantId);
     fs.mkdirSync(tenantVaultDir, { recursive: true });
     const objectFileName = `${backupId}.snapshot.enc.json`;
-    const objectFullPath = path.join(tenantVaultDir, objectFileName);
+    const objectFullPath = this.resolveSafeTenantVaultPath(params.tenantId, objectFileName);
     const relativeLocation = `vault://${params.tenantId}/${objectFileName}`;
 
     // Phase 1: REQUESTED -> RUNNING
@@ -388,7 +412,7 @@ export class OperationsVaultService {
 
     const checks: RecoveryDrillRecord['invariantChecks'] = [];
     const relativeName = backup.objectLocation.replace(`vault://${params.tenantId}/`, '');
-    const sourcePath = path.join(this.vaultDir, params.tenantId, path.basename(relativeName));
+    const sourcePath = this.resolveSafeTenantVaultPath(params.tenantId, path.basename(relativeName));
     const disposableDir = fs.mkdtempSync(path.join(this.vaultDir, 'drill-restore-'));
 
     try {

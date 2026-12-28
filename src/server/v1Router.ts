@@ -1586,6 +1586,18 @@ v1Router.get(
       return;
     }
 
+    if (requestedTenant === '*' && !identity.isPlatformAdmin) {
+      sendProblem(res, {
+        status: 403,
+        typeSlug: 'forbidden-cross-tenant',
+        title: 'Forbidden',
+        detail: 'Global wildcard tenant overview requires PLATFORM_SUPER_ADMIN privileges.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
+
     if (requestedTenant !== '*' && !authorizeTenantAccess(req, res, requestedTenant)) {
       return;
     }
@@ -1600,7 +1612,9 @@ v1Router.get(
       : criticalActionAuthService.listProposals(effectiveTenant);
     const pendingProposals = proposals.filter((p) => p.status === 'PENDING_APPROVAL');
     const policies = governancePolicyService.listPolicies();
-    const risks = governancePolicyService.listRisks(requestedTenant === '*' ? '*' : effectiveTenant);
+    const risks = governancePolicyService.listRisks(
+      identity.isPlatformAdmin && requestedTenant === '*' ? '*' : effectiveTenant,
+    );
     const activeAlerts = socStoreService.listAlerts({ tenantId: effectiveTenant });
     const activeIncidents = socStoreService.listIncidents(effectiveTenant);
     const forensicCases = forensicStoreService.listCases(effectiveTenant);
@@ -1609,7 +1623,11 @@ v1Router.get(
     const pqcAssets = governanceStoreService.listPqcAssets(effectiveTenant);
     const recentPortalDenials = identityGovernance
       .getGovernanceSnapshot()
-      .recentAuditEvents.filter((e) => e.eventType === 'PORTAL_ACCESS_DENIED')
+      .recentAuditEvents.filter(
+        (e) =>
+          e.eventType === 'PORTAL_ACCESS_DENIED' &&
+          (identity.isPlatformAdmin || e.tenantId === effectiveTenant),
+      )
       .slice(0, 10);
 
     res.status(200).json({
@@ -5286,6 +5304,29 @@ v1Router.post('/roles/requests', requireVerifiedAuth, (req: AuthenticatedRequest
     });
     return;
   }
+
+  const caller = req.authIdentity!;
+  const requestsSuperAdmin = parsed.data.roles.some(
+    (role) => role.trim().toUpperCase() === 'PLATFORM_SUPER_ADMIN',
+  );
+  if ((parsed.data.tenantId === '*' || requestsSuperAdmin) && !caller.isPlatformAdmin) {
+    sendProblem(res, {
+      status: 403,
+      typeSlug: 'forbidden-privileged-role-request',
+      title: 'Forbidden',
+      detail: 'Wildcard tenant or PLATFORM_SUPER_ADMIN role requests may only be submitted by a Platform Super Admin.',
+      instance: req.originalUrl,
+      correlationId,
+    });
+    return;
+  }
+
+  if (parsed.data.targetUid !== caller.uid && !caller.isPlatformAdmin) {
+    if (!authorizeTenantAccess(req, res, parsed.data.tenantId, ['PLATFORM_SUPER_ADMIN', 'ORG_ADMIN'])) {
+      return;
+    }
+  }
+
   try {
     const requestRecord = identityGovernance.submitRoleRequest({
       targetUid: parsed.data.targetUid,
@@ -8440,8 +8481,10 @@ v1Router.get('/assurance/evidence/:evidenceId/download', requireVerifiedAuth, (r
       });
       return;
     }
+    const safeEvidenceFilename =
+      (record.originalFilename || 'evidence.bin').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 128) || 'evidence.bin';
     res.setHeader('Content-Type', record.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${record.originalFilename}"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${safeEvidenceFilename}"`);
     res.setHeader('X-GovShield-Evidence-SHA256', record.sha256Digest);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.status(200).send(content);
@@ -8677,8 +8720,10 @@ v1Router.get('/assurance/exports/:exportId/download', requireVerifiedAuth, (req:
       });
       return;
     }
+    const safePackFilename =
+      (pack.filename || 'export-pack.json').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 128) || 'export-pack.json';
     res.setHeader('Content-Type', pack.mimeType);
-    res.setHeader('Content-Disposition', `attachment; filename="${pack.filename}"`);
+    res.setHeader('Content-Disposition', `attachment; filename="${safePackFilename}"`);
     res.setHeader('X-GovShield-Manifest-SHA256', pack.manifest.manifestSha256);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.status(200).send(pack.content);
