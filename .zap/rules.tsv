@@ -1,0 +1,14 @@
+# GovShield AI — Audited OWASP ZAP Baseline Passive Rules Policy
+# Format: <rule_id>\t<ACTION>\t<rationale>
+#
+# Real security header findings (10055 CSP form-action, 90004 COEP) are remediated
+# directly in server.ts and intentionally remain STRICTLY ENFORCED (not ignored).
+# All 64 security checks (CSP, HSTS, X-Frame-Options, CORP, Permissions-Policy,
+# Retire.js, CORS, CSRF, Source/Error Disclosure, etc.) remain STRICTLY ENFORCED.
+#
+# Only verified informational / crawler-artifact / third-party SDK noise rules are listed below:
+10049	IGNORE	(Informational: Non-Storable Content — intentional Cache-Control: no-store on sovereign API endpoints)
+10094	IGNORE	(Informational: Base64 Disclosure — regex false-positive on correlation UUIDs and JSON metadata on public health/status routes)
+10109	IGNORE	(Informational: Modern Web Application — React/Vite SPA detection notice)
+10110	IGNORE	(Low/False-Positive: Dangerous JS Functions — isolated to minified third-party vendor-firebase-*.js SDK bundle; zero first-party hits)
+90005	IGNORE	(Informational: Sec-Fetch-Dest Header is Missing — ZAP passive spider omits browser Sec-Fetch-* request headers)
