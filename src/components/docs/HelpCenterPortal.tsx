@@ -1637,14 +1637,14 @@ tags:
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-[var(--accent-primary)] mb-1">MITRE ATT&amp;CK ও ফিক্সচার টেস্ট</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   প্রতিটি রুলে MITRE ATT&amp;CK টেকনিক ট্যাগ যুক্ত হয় এবং পাবলিশের আগে নমুনা পেলোডে
                   পজিটিভ ও নেগেটিভ টেস্ট চালানো হয়।
                 </p>
               </div>
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-[var(--accent-primary)] mb-1">সেপারেশন অব ডিউটিজ ও রোলব্যাক</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   রুলের লেখক নিজে তা অনুমোদন করতে পারেন না; ভার্সন হিস্ট্রি ও সাইনড রোলব্যাক সংরক্ষিত
                   থাকে।
                 </p>
@@ -1663,14 +1663,14 @@ tags:
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-[var(--accent-primary)] mb-1">Fixture Replay &amp; ATT&amp;CK Mapping</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   Indexes MITRE tactics and validates rule matching against benign and malicious sample
                   payloads prior to review submission.
                 </p>
               </div>
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-[var(--accent-primary)] mb-1">Dual-Control Publishing &amp; Rollback</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   Enforces separation of duties so rule authors cannot self-approve production rules,
                   preserving full versioned rollback history.
                 </p>
@@ -1793,7 +1793,7 @@ tags:
             </p>
             <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded space-y-1">
               <div className="font-semibold text-[var(--status-danger)]">৪-আইস অনুমোদিত সেগমেন্টেশন ওয়ার্কফ্লো:</div>
-              <p className="text-[var(--text-secondary)] text-[11px]">
+              <p className="text-[var(--text-secondary)] text-xs">
                 কোনো হোস্ট বা সার্ভিস আইসোলেট করার আগে SOAR প্লেবুকে ব্লাস্ট-রেডিয়াস ড্রাই-রান এবং
                 পৃথক অনুমোদনকারীর (Four-Eyes) স্বাক্ষর বাধ্যতামূলক; প্রতিটি সিদ্ধান্ত WORM অডিট লেজারে
                 সংরক্ষিত হয়।
@@ -1810,7 +1810,7 @@ tags:
             </p>
             <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded space-y-1">
               <div className="font-semibold text-[var(--status-danger)]">Four-Eyes Controlled Containment:</div>
-              <p className="text-[var(--text-secondary)] text-[11px]">
+              <p className="text-[var(--text-secondary)] text-xs">
                 Host isolation and segmentation changes are queued through the SOAR four-eyes approval
                 gate with dry-run blast-radius review and immutable WORM audit logging rather than
                 unilateral 1-click disruption.
@@ -1856,14 +1856,14 @@ tags:
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-[var(--accent-primary)] mb-1">প্যাসিভ RPKI ও ASN পর্যবেক্ষণ</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   অনুমোদিত ASN ও IP প্রিফিক্সের অসঙ্গতি শনাক্ত করে SOC অ্যালার্ট কিউতে সতর্কবার্তা
                   পাঠানো হয়।
                 </p>
               </div>
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-[var(--accent-primary)] mb-1">DNS ও TLS সারফেস ভ্যালিডেশন</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   ASM স্ক্যানার অনুমোদিত ডোমেইনের DNS রেকর্ড, সার্টিফিকেট মেয়াদ ও TLS কনফিগারেশন
                   পর্যবেক্ষণ করে।
                 </p>
@@ -1882,14 +1882,14 @@ tags:
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-[var(--accent-primary)] mb-1">Passive RPKI &amp; Prefix Observation</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   Surfaces origin-validation anomalies and route-change alerts into the SOC triage
                   queue for operator verification.
                 </p>
               </div>
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-[var(--accent-primary)] mb-1">DNS &amp; TLS Posture Inspection</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   Monitors authorized domains for DNS configuration drift, certificate expiry, and
                   weak TLS cipher suites.
                 </p>
@@ -2008,14 +2008,14 @@ tags:
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-[var(--accent-primary)] mb-1">বাস্তবায়িত: লাইভ TLS ও HNDL ইনভেন্টরি</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   প্রতিটি অনুমোদিত ডোমেইনের TLS প্রটোকল, সাইফার সুইট ও ডেটা সংরক্ষণের মেয়াদ অনুযায়ী
                   HNDL ঝুঁকি স্কোর (0–100) অডিট লগসহ সংরক্ষণ করে।
                 </p>
               </div>
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-[var(--accent-primary)] mb-1">রোডম্যাপ: হাইব্রিড ML-KEM/ML-DSA ট্রান্সপোর্ট</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   X25519+ML-KEM-768 হাইব্রিড TLS 1.3 ও PKI সার্টিফিকেট মাইগ্রেশন পরিকল্পিত রোডম্যাপের
                   অংশ হিসেবে ধাপে ধাপে যুক্ত হবে।
                 </p>
@@ -2037,14 +2037,14 @@ tags:
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-[var(--accent-primary)] mb-1">Implemented: Live TLS &amp; HNDL Scoring</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   Captures observed TLS ciphers and secrecy retention horizons to classify assets from
                   CRITICAL_LEGACY through PQC_READY.
                 </p>
               </div>
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-[var(--accent-primary)] mb-1">Roadmap: Hybrid ML-KEM/ML-DSA Rollout</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   Hybrid X25519+ML-KEM-768 key exchange and HSM-backed PQC PKI migration are tracked
                   for future cryptographic agility phases.
                 </p>
@@ -2154,7 +2154,7 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
             </p>
             <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded space-y-1">
               <div className="font-semibold text-[var(--status-success)]">সার্ভার-এনফোর্সড অ্যাক্টিভ-রাইট ইন্টারলক (Fail-Closed HTTP 403):</div>
-              <p className="text-[var(--text-secondary)] text-[11px]">
+              <p className="text-[var(--text-secondary)] text-xs">
                 সফটওয়্যার বা AI কখনোই কোনো PLC বা সাবস্টেশনে অ্যাক্টিভ কমান্ড বা স্বয়ংক্রিয় এয়ার-গ্যাপ
                 কিল-সুইচ চালায় না। যেকোনো অ্যাক্টিভ পোলিং বা রাইট রিকোয়েস্ট ব্যাকএন্ডে HTTP 403 দিয়ে
                 ব্লক হয়; যেকোনো ফিজিক্যাল বিচ্ছিন্নতা কেবল অনুমোদিত ইন্ডাস্ট্রিয়াল সেফটি প্রকৌশলীদের
@@ -2173,7 +2173,7 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
             </p>
             <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded space-y-1">
               <div className="font-semibold text-[var(--status-success)]">Server-Enforced Active-Write Interlock (Fail-Closed HTTP 403):</div>
-              <p className="text-[var(--text-secondary)] text-[11px]">
+              <p className="text-[var(--text-secondary)] text-xs">
                 Neither GovShield AI nor its AI gateway executes active PLC commands or autonomous
                 substation kill-switches. Any active polling or write request is rejected server-side
                 with HTTP 403; physical isolation remains strictly under certified OT safety engineers.
@@ -2218,14 +2218,14 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-teal-400 mb-1">অরবিটাল লুক-অ্যাঙ্গেল গণনা</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   গ্রাউন্ড স্টেশনের স্থানাঙ্ক ও অরবিটাল স্লটের ভিত্তিতে Azimuth, Elevation ও Slant
                   Range গণনা করে।
                 </p>
               </div>
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-teal-400 mb-1">প্যাসিভ পোর্ট ও AIS অ্যানোমালি লগ</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   অনুমোদিত মেরিটাইম ও পোর্ট নেটওয়ার্কের প্যাসিভ টেলিমেট্রি অডিট লেজারে সংরক্ষণ করে।
                 </p>
               </div>
@@ -2244,14 +2244,14 @@ bash infrastructure/airgap/verify-airgap-bundle.sh`,
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-teal-400 mb-1">Look-Angle Physics Calculator</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   Calculates deterministic Azimuth, Elevation, and Slant Range from ground-station
                   coordinates and orbital longitude.
                 </p>
               </div>
               <div className="p-3 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded">
                 <div className="font-semibold text-teal-400 mb-1">Passive Maritime Telemetry Log</div>
-                <p className="text-[var(--text-secondary)] text-[11px]">
+                <p className="text-[var(--text-secondary)] text-xs">
                   Persists passive port and vessel anomaly observations into tenant-isolated audit
                   records.
                 </p>
@@ -2778,7 +2778,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                 <span className="text-xs font-semibold text-[var(--accent-primary)] hidden sm:inline">
                   {bn ? 'হেল্প সেন্টার ও ম্যানুয়াল' : 'Help Center & Manual'}
                 </span>
-                <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-[var(--text-secondary)] ml-1">
+                <span className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded text-xs font-mono bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-[var(--text-secondary)] ml-1">
                   {bn ? 'সভরেন ডক্স' : 'Sovereign Docs'}
                 </span>
               </div>
@@ -2793,7 +2793,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Environment Pill (Track B Guardrail) */}
             <span
-              className="hidden 2xl:inline-flex min-h-[36px] items-center px-2 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] font-mono text-[10px] font-medium tracking-wider text-[var(--text-muted)] whitespace-nowrap shrink-0"
+              className="hidden 2xl:inline-flex min-h-[36px] items-center px-2 py-1 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] font-mono text-xs font-medium tracking-wider text-[var(--text-muted)] whitespace-nowrap shrink-0"
               title={bn ? 'ট্র্যাক বি ডেভেলপমেন্ট ও স্যান্ডবক্স হাব' : 'Track B Development & Sandbox Hub'}
             >
               SANDBOX / DEV HUB
@@ -3060,7 +3060,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
               <BookOpen className="h-3.5 w-3.5" />
               <span>{bn ? 'গাইড ক্যাটাগরি নির্বাচন করুন:' : 'Select Guide Category:'}</span>
             </span>
-            <span className="text-[10px] text-[var(--text-muted)] font-mono tabular-nums">
+            <span className="text-xs text-[var(--text-muted)] font-mono tabular-nums">
               {categories.length} {bn ? 'টি ক্যাটাগরি' : 'Categories'}
             </span>
           </label>
@@ -3082,10 +3082,10 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
           </select>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Desktop Navigation Sidebar */}
-          <aside className="hidden lg:block lg:col-span-4 space-y-3">
-            <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-muted)] px-1">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
+          {/* Desktop Sticky Navigation Sidebar (Col 1–3) */}
+          <aside className="hidden lg:block lg:col-span-3 lg:sticky lg:top-20 space-y-3">
+            <div className="text-xs font-semibold text-[var(--text-muted)] px-1">
               {bn ? 'গাইড ক্যাটাগরি' : 'Guide Categories'}
             </div>
 
@@ -3103,18 +3103,18 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                       setActiveCategory(cat.id);
                       setSearchQuery('');
                     }}
-                    className={`w-full flex items-center justify-between p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
                       isActive
-                        ? 'border-[var(--accent-primary)]/50 bg-[var(--accent-subtle)] text-[var(--text-primary)] font-semibold'
-                        : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
+                        ? 'border-[var(--accent-primary)]/50 bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
+                        : 'border-transparent bg-transparent text-[var(--text-secondary)] hover:border-[var(--border-subtle)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}`} />
+                      <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'}`} aria-hidden="true" />
                       <span className="text-xs font-medium truncate">{bn ? cat.labelBn : cat.labelEn}</span>
                     </div>
-                    <span className="text-[10px] font-mono text-[var(--text-muted)] shrink-0 ml-2 inline-flex items-center gap-1">
-                      {isRestricted && !isRestrictedVerified && <Lock className="h-3 w-3 text-[var(--status-warning)]" />}
+                    <span className="text-xs font-mono text-[var(--text-muted)] shrink-0 ml-2 inline-flex items-center gap-1">
+                      {isRestricted && !isRestrictedVerified && <Lock className="h-3 w-3 text-[var(--status-warning)]" aria-hidden="true" />}
                       <span>{cat.badge}</span>
                     </span>
                   </button>
@@ -3123,25 +3123,25 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
             </div>
 
             {/* Quick Help Card */}
-            <div className="mt-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] gs-card-elevated p-4 space-y-3">
+            <div className="mt-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] gs-card-elevated p-4 space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-                <HelpCircle className="h-4 w-4 text-[var(--accent-primary)]" />
+                <HelpCircle className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
                 <span>{bn ? 'জরুরি সহায়তা ও হেল্পডেস্ক' : 'Emergency Assistance'}</span>
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                 {bn
                   ? 'সরকারি দপ্তর বা ব্যাংকিং প্রতিষ্ঠানের জন্য বিশেষায়িত অন-প্রিমিস ডেপ্লয়মেন্ট সহায়তার জন্য যোগাযোগ করুন:'
                   : 'For specialized on-premise government deployment or national CERT coordination:'}
               </p>
-              <div className="text-[11px] font-mono text-[var(--accent-primary)] bg-[var(--surface-secondary)] p-2.5 rounded border border-[var(--border-subtle)] space-y-1">
+              <div className="text-xs font-mono text-[var(--accent-primary)] bg-[var(--surface-secondary)] p-2.5 rounded border border-[var(--border-subtle)] space-y-1">
                 <div>Security: security@govshield.ai</div>
                 <div>Enterprise: info@govshield.ai</div>
               </div>
             </div>
           </aside>
 
-          {/* Article Details Area */}
-          <main id="main-content" tabIndex={-1} className="lg:col-span-8 space-y-6 focus:outline-none">
+          {/* Center Editorial Reading Column (72ch optimal prose measure) */}
+          <main id="main-content" tabIndex={-1} className="lg:col-span-9 xl:col-span-6 space-y-6 focus:outline-none min-w-0">
             {/* Cross-Category Search Banner */}
             {isSearching && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-4 py-2.5 text-xs">
@@ -3170,18 +3170,18 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                       PROVENANCE: REAL · {bn ? 'সার্ভার-যাচাইকৃত অপারেটর সেশন' : 'SERVER-VERIFIED OPERATOR SESSION'}
                     </span>
                   </div>
-                  <span className="rounded bg-[var(--surface)] border border-[var(--status-success-border)] px-2 py-0.5 text-[10px] font-mono text-[var(--text-primary)]">
+                  <span className="rounded bg-[var(--surface)] border border-[var(--status-success-border)] px-2 py-0.5 text-xs font-mono text-[var(--text-primary)]">
                     {restrictedAuthState.verifiedOperator.roles.join(' · ')}
                   </span>
                 </div>
-                <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                <div className="text-xs font-mono text-[var(--text-secondary)]">
                   {restrictedAuthState.verifiedOperator.email} · roleSource={restrictedAuthState.verifiedOperator.roleSource} · mfaVerified={String(restrictedAuthState.verifiedOperator.mfaVerified)}
                 </div>
                 {restrictedAuthState.runbooks.filter((rb) => rb.category === activeCategory).map((rb) => (
                   <div key={rb.id} className="rounded border border-[var(--border-subtle)] bg-[var(--surface)] p-3 space-y-1">
                     <div className="text-xs font-semibold text-[var(--accent-primary)]">{bn ? rb.titleBn : rb.titleEn}</div>
-                    <div className="text-[11px] text-[var(--text-secondary)] leading-relaxed">{bn ? rb.noteBn : rb.noteEn}</div>
-                    <div className="text-[10px] font-mono text-[var(--status-success)] pt-0.5">{rb.commandReference}</div>
+                    <div className="text-xs text-[var(--text-secondary)] leading-relaxed">{bn ? rb.noteBn : rb.noteEn}</div>
+                    <div className="text-xs font-mono text-[var(--status-success)] pt-0.5">{rb.commandReference}</div>
                   </div>
                 ))}
               </div>
@@ -3244,11 +3244,11 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                       className="rounded-lg border border-[var(--status-warning-border)] bg-[var(--surface)] gs-card-elevated p-5 space-y-3"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 rounded bg-[var(--status-warning-bg)] px-2 py-0.5 text-[10px] font-mono text-[var(--status-warning)]">
+                        <span className="inline-flex items-center gap-1.5 rounded bg-[var(--status-warning-bg)] px-2 py-0.5 text-xs font-mono text-[var(--status-warning)]">
                           <Lock className="h-3 w-3" />
                           <span>{catMeta ? (bn ? catMeta.labelBn : catMeta.labelEn) : article.category}</span>
                         </span>
-                        <span className="text-[10px] font-mono text-[var(--status-warning)]">RESTRICTED RUNBOOK</span>
+                        <span className="text-xs font-mono text-[var(--status-warning)]">RESTRICTED RUNBOOK</span>
                       </div>
                       <h2 className="text-base font-bold text-[var(--text-primary)]">
                         {bn ? article.titleBn : article.titleEn}
@@ -3276,10 +3276,11 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                 return (
                   <article
                     key={article.id}
-                    className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] gs-card-elevated p-6 space-y-6"
+                    id={`doc-article-${article.id}`}
+                    className="scroll-mt-24 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] gs-card-elevated p-6 space-y-6"
                   >
                     {/* Header info */}
-                    <div className="border-b border-[var(--border-subtle)] pb-4 space-y-2">
+                    <div className="border-b border-[var(--border-subtle)] pb-4 space-y-2 max-w-[72ch]">
                       <div className="flex flex-wrap items-center gap-2">
                         {isSearching && catMeta && (
                           <button
@@ -3288,16 +3289,16 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                               setActiveCategory(article.category);
                               setSearchQuery('');
                             }}
-                            className="rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-2 py-0.5 text-[10px] font-mono text-[var(--text-secondary)] hover:text-[var(--accent-primary)] cursor-pointer"
+                            className="rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-2 py-0.5 text-xs font-mono text-[var(--text-secondary)] hover:text-[var(--accent-primary)] cursor-pointer"
                           >
                             {bn ? catMeta.labelBn : catMeta.labelEn}
                           </button>
                         )}
-                        <span className="rounded bg-[var(--accent-subtle)] border border-[var(--border-subtle)] px-2 py-0.5 text-[10px] font-mono font-semibold text-[var(--accent-primary)]">
+                        <span className="rounded bg-[var(--accent-subtle)] border border-[var(--border-subtle)] px-2 py-0.5 text-xs font-mono font-semibold text-[var(--accent-primary)]">
                           {bn ? article.badgeBn : article.badgeEn}
                         </span>
-                        <span className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
+                        <span className="text-xs font-mono text-[var(--text-muted)] flex items-center gap-1">
+                          <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                           {article.readTime}
                         </span>
                       </div>
@@ -3354,14 +3355,14 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                                     <span className="text-xs font-medium truncate">
                                       {snippetTitle}
                                     </span>
-                                    <span className="gs-terminal-lang hidden sm:inline font-mono text-[10px] shrink-0">
+                                    <span className="gs-terminal-lang hidden sm:inline font-mono text-xs shrink-0">
                                       {snip.language}
                                     </span>
                                   </div>
                                   <button
                                     type="button"
                                     onClick={() => copyToClipboard(snip.code, snippetKey)}
-                                    className={`gs-no-print inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
+                                    className={`gs-no-print inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-medium transition-colors cursor-pointer shrink-0 ${
                                       isCopied ? 'gs-terminal-copy-done' : 'gs-terminal-copy'
                                     }`}
                                   >
@@ -3380,7 +3381,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                                 </div>
 
                                 {snippetDesc && (
-                                  <div className="gs-terminal-desc px-3.5 py-2 text-[11px] leading-relaxed">
+                                  <div className="gs-terminal-desc px-3.5 py-2 text-xs leading-relaxed">
                                     {snippetDesc}
                                   </div>
                                 )}
@@ -3437,6 +3438,42 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
               </div>
             </div>
           </main>
+
+          {/* Right Sticky "On This Page" Outline Rail (xl+) */}
+          <aside
+            aria-label={bn ? 'এই পৃষ্ঠায়' : 'On this page'}
+            className="hidden xl:block xl:col-span-3 xl:sticky xl:top-20 space-y-3"
+          >
+            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] gs-card-elevated p-4 space-y-3">
+              <div className="text-xs font-semibold text-[var(--text-primary)]">
+                {bn ? 'এই পৃষ্ঠায়' : 'On This Page'}
+              </div>
+              {filteredArticles.length === 0 ? (
+                <p className="text-xs text-[var(--text-muted)]">
+                  {bn ? 'কোনো প্রবন্ধ নেই' : 'No sections in view'}
+                </p>
+              ) : (
+                <nav aria-label={bn ? 'পৃষ্ঠার সূচিপত্র' : 'Page table of contents'}>
+                  <ul className="space-y-1.5 border-l border-[var(--border-subtle)] pl-3">
+                    {filteredArticles.map((art) => (
+                      <li key={`toc-${art.id}`}>
+                        <a
+                          href={`#doc-article-${art.id}`}
+                          className="block py-0.5 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors leading-snug"
+                        >
+                          {bn ? art.titleBn : art.titleEn}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              )}
+              <div className="pt-2.5 border-t border-[var(--border-subtle)] text-xs text-[var(--text-muted)] tabular-nums">
+                {filteredArticles.length}{' '}
+                {bn ? 'টি নির্দেশিকা প্রদর্শিত' : filteredArticles.length === 1 ? 'guide in section' : 'guides in section'}
+              </div>
+            </div>
+          </aside>
         </div>
       </div>
 
@@ -3455,7 +3492,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                   ? 'জাতীয় সার্বভৌম সাইবার নিরাপত্তা প্ল্যাটফর্মের মানসম্পন্ন আর্কিটেকচারাল গাইড, অপারেশনাল রানবুক ও কারিগরি সহায়িকা।'
                   : 'Sovereign technical documentation, operational runbooks, and engineering references for national critical infrastructure.'}
               </p>
-              <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--surface)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--accent-primary)]">
+              <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded bg-[var(--surface)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--accent-primary)]">
                 <ShieldCheck className="w-3.5 h-3.5 text-[var(--status-success)] shrink-0" aria-hidden="true" />
                 <span>{bn ? 'GoB সভরেন ডক্স কোর' : 'GoB Sovereign Docs Core'}</span>
               </div>
@@ -3588,7 +3625,7 @@ curl -s http://127.0.0.1:3000/api/v1/docs/restricted -H "Authorization: Bearer <
                     info@govshield.ai
                   </a>
                 </div>
-                <div className="text-[11px] text-[var(--text-muted)] pt-1">
+                <div className="text-xs text-[var(--text-muted)] pt-1">
                   {bn ? 'জরুরি ইনসিডেন্ট রেসপন্স ও সিআইআরটি কোঅর্ডিনেশন' : 'Emergency Incident Response & CIRT Coordination'}
                 </div>
               </div>

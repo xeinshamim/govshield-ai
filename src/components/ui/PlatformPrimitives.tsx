@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowDown,
@@ -110,6 +110,8 @@ export const StatusBadge: React.FC<{
   );
 };
 
+export type SurfaceDensity = 'compact' | 'standard' | 'executive';
+
 export interface MetricTileProps {
   label: string;
   value: string | number | null;
@@ -117,6 +119,7 @@ export interface MetricTileProps {
   unavailableLabel?: string;
   tone?: 'default' | 'nominal' | 'warning' | 'critical' | 'info' | 'neutral';
   helper?: string;
+  density?: SurfaceDensity;
 }
 
 export const MetricTile: React.FC<MetricTileProps> = ({
@@ -126,6 +129,7 @@ export const MetricTile: React.FC<MetricTileProps> = ({
   unavailableLabel = 'Data unavailable',
   tone = 'default',
   helper,
+  density = 'standard',
 }) => {
   const toneText: Record<NonNullable<MetricTileProps['tone']>, string> = {
     default: 'text-[var(--text-primary)]',
@@ -136,17 +140,31 @@ export const MetricTile: React.FC<MetricTileProps> = ({
     info: 'text-[var(--status-info)]',
   };
 
+  const paddingClass =
+    density === 'compact'
+      ? 'px-3.5 py-2.5'
+      : density === 'executive'
+        ? 'px-5 py-4.5'
+        : 'px-4 py-3.5';
+
+  const valueSizeClass =
+    density === 'compact'
+      ? 'mt-1 text-xl'
+      : density === 'executive'
+        ? 'mt-2 text-3xl'
+        : 'mt-1.5 text-2xl';
+
   return (
-    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-3.5">
+    <div className={`rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] gs-card-elevated ${paddingClass}`}>
       <div className="text-xs font-medium text-[var(--text-secondary)] truncate">{label}</div>
       <div
-        className={`mt-1.5 text-2xl font-bold tabular-nums tracking-tight ${
-          value === null ? 'text-base font-medium text-[var(--text-muted)]' : toneText[tone]
+        className={`${valueSizeClass} font-bold tabular-nums tracking-tight ${
+          value === null ? 'text-sm font-medium text-[var(--text-muted)]' : toneText[tone]
         }`}
       >
         {value === null ? unavailableLabel : value}
       </div>
-      <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] truncate">
+      <div className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--text-muted)] truncate">
         <span>{sourceLabel}</span>
         {helper && (
           <>
@@ -202,7 +220,7 @@ export const WorkflowGuidanceBanner: React.FC<{
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
             aria-expanded={expanded}
-            className="inline-flex min-h-[28px] items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)]/60 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            className="inline-flex min-h-[28px] items-center gap-1 rounded px-2 py-0.5 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)]/60 transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
             {expanded ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
           </button>
@@ -211,11 +229,11 @@ export const WorkflowGuidanceBanner: React.FC<{
       {(!collapsible || expanded) && steps && steps.length > 0 && (
         <div
           role="list"
-          className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-6 text-[11px] font-medium text-[var(--text-secondary)]"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-6 text-xs font-medium text-[var(--text-secondary)]"
         >
           {steps.map((step, index) => (
             <div key={`${step}-${index}`} role="listitem" className="inline-flex items-center gap-1.5">
-              <span className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[10px] font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-mono font-semibold text-[var(--text-primary)] tabular-nums">
                 {index + 1}
               </span>
               <span>{step}</span>
@@ -236,6 +254,8 @@ export const ModalDialog: React.FC<{
   onClose: () => void;
   children: React.ReactNode;
 }> = ({ open, title, subtitle, closeLabel = 'Close', maxWidthClass = 'max-w-xl', onClose, children }) => {
+  const titleId = useId();
+  const subtitleId = useId();
   const dialogRef = useFocusTrap<HTMLDivElement>(open, onClose);
 
   if (!open) return null;
@@ -244,8 +264,9 @@ export const ModalDialog: React.FC<{
     <div
       role="dialog"
       aria-modal="true"
-      aria-labelledby="gs-modal-dialog-title"
-      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs"
+      aria-labelledby={titleId}
+      aria-describedby={subtitle ? subtitleId : undefined}
+      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -253,14 +274,18 @@ export const ModalDialog: React.FC<{
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className={`w-full ${maxWidthClass} max-h-[90dvh] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] gs-card-elevated p-5 shadow-2xl space-y-4 focus:outline-none gs-safe-bottom`}
+        className={`w-full ${maxWidthClass} max-h-[90dvh] overflow-y-auto rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] gs-card-elevated p-5 shadow-[var(--shadow-modal)] space-y-4 focus:outline-none gs-safe-bottom`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
           <div className="space-y-0.5">
-            <h3 id="gs-modal-dialog-title" className="text-base font-semibold text-[var(--text-primary)]">
+            <h3 id={titleId} className="text-base font-semibold text-[var(--text-primary)]">
               {title}
             </h3>
-            {subtitle && <p className="text-xs text-[var(--text-secondary)]">{subtitle}</p>}
+            {subtitle && (
+              <p id={subtitleId} className="text-xs text-[var(--text-secondary)]">
+                {subtitle}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -306,7 +331,7 @@ export const ThemeModeSegmentedControl: React.FC<{
             aria-pressed={active}
             title={label}
             aria-label={label}
-            className={`inline-flex min-h-[36px] min-w-[36px] sm:min-h-[28px] sm:min-w-[28px] items-center justify-center gap-1 rounded px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+            className={`inline-flex min-h-[36px] min-w-[36px] sm:min-h-[28px] sm:min-w-[28px] items-center justify-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
               active
                 ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-xs'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
@@ -341,7 +366,8 @@ export const CodeViewer: React.FC<{
   title?: string;
   language?: string;
   maxHeightClass?: string;
-}> = ({ code, title, language, maxHeightClass = 'max-h-80' }) => {
+  darkTerminal?: boolean;
+}> = ({ code, title, language, maxHeightClass = 'max-h-80', darkTerminal = false }) => {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -355,17 +381,37 @@ export const CodeViewer: React.FC<{
   };
 
   return (
-    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] overflow-hidden">
+    <div
+      className={`rounded-lg border overflow-hidden ${
+        darkTerminal
+          ? 'gs-dark-terminal'
+          : 'border-[var(--border-subtle)] bg-[var(--surface-secondary)]'
+      }`}
+    >
       {(title || language) && (
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-1.5 text-[11px]">
+        <div
+          className={`flex items-center justify-between gap-2 border-b px-3 py-2 text-xs ${
+            darkTerminal
+              ? 'gs-terminal-header'
+              : 'border-[var(--border-subtle)] bg-[var(--surface)]'
+          }`}
+        >
           <div className="flex items-center gap-2 min-w-0">
             {title && (
-              <span className="font-mono font-semibold text-[var(--text-primary)] truncate">
+              <span
+                className={`font-mono font-semibold truncate ${
+                  darkTerminal ? 'text-slate-100' : 'text-[var(--text-primary)]'
+                }`}
+              >
                 {title}
               </span>
             )}
             {language && (
-              <span className="font-mono uppercase text-[10px] text-[var(--text-muted)] shrink-0">
+              <span
+                className={`font-mono text-xs shrink-0 ${
+                  darkTerminal ? 'gs-terminal-lang' : 'text-[var(--text-muted)]'
+                }`}
+              >
                 {language}
               </span>
             )}
@@ -374,19 +420,27 @@ export const CodeViewer: React.FC<{
             type="button"
             onClick={() => void handleCopy()}
             aria-label={copied ? 'Copied' : 'Copy code'}
-            className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0"
+            className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-xs font-medium transition-colors cursor-pointer shrink-0 ${
+              darkTerminal
+                ? copied
+                  ? 'gs-terminal-copy-done'
+                  : 'gs-terminal-copy'
+                : 'border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]'
+            }`}
           >
             {copied ? (
-              <Check className="h-3 w-3 text-[var(--status-success)]" aria-hidden="true" />
+              <Check className="h-3.5 w-3.5 text-[var(--status-success)]" aria-hidden="true" />
             ) : (
-              <Copy className="h-3 w-3" aria-hidden="true" />
+              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
             )}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         </div>
       )}
       <pre
-        className={`overflow-auto p-3 text-xs font-mono leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words ${maxHeightClass}`}
+        className={`overflow-auto p-3.5 text-xs font-mono leading-relaxed whitespace-pre-wrap break-words ${maxHeightClass} ${
+          darkTerminal ? 'gs-terminal-code-neutral' : 'text-[var(--text-primary)]'
+        }`}
       >
         <code>{code}</code>
       </pre>
@@ -477,7 +531,7 @@ export const LoadingSkeleton: React.FC<{ rows?: number }> = ({ rows = 4 }) => (
     {Array.from({ length: rows }).map((_, i) => (
       <div
         key={i}
-        className="h-9 rounded bg-[var(--surface-secondary)] animate-pulse"
+        className="h-9 rounded bg-[var(--surface-secondary)] opacity-75"
       />
     ))}
   </div>
@@ -578,16 +632,19 @@ export const ConfirmationDialog: React.FC<{
   onConfirm,
   onCancel,
 }) => {
+  const titleId = useId();
+  const descId = useId();
   const dialogRef = useFocusTrap<HTMLDivElement>(open, onCancel);
 
   if (!open) return null;
 
   return (
     <div
-      role="dialog"
+      role="alertdialog"
       aria-modal="true"
-      aria-labelledby="gs-confirm-title"
-      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs"
+      aria-labelledby={titleId}
+      aria-describedby={descId}
+      className="fixed inset-0 z-[var(--z-modal)] flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) onCancel();
       }}
@@ -595,22 +652,24 @@ export const ConfirmationDialog: React.FC<{
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] gs-card-elevated p-5 shadow-xl focus:outline-none"
+        className="w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] gs-card-elevated p-5 shadow-[var(--shadow-modal)] focus:outline-none"
       >
         <div className="flex items-start justify-between gap-3">
-          <h3 id="gs-confirm-title" className="text-base font-semibold text-[var(--text-primary)]">
+          <h3 id={titleId} className="text-base font-semibold text-[var(--text-primary)]">
             {title}
           </h3>
           <button
             type="button"
             onClick={onCancel}
             aria-label={cancelLabel}
-            className="min-h-[36px] min-w-[36px] sm:min-h-[32px] sm:min-w-[32px] inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[32px] sm:min-w-[32px] -mr-2 -mt-1 inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)] cursor-pointer transition-colors"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">{description}</p>
+        <p id={descId} className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+          {description}
+        </p>
         <div className="mt-5 flex items-center justify-end gap-2">
           <button
             type="button"
@@ -625,7 +684,7 @@ export const ConfirmationDialog: React.FC<{
             onClick={onConfirm}
             className={`min-h-[40px] rounded-md px-4 py-2 text-xs font-semibold cursor-pointer whitespace-nowrap ${
               destructive
-                ? 'bg-red-600 text-white hover:bg-red-500'
+                ? 'bg-[var(--status-danger)] text-[var(--status-danger-fg)] hover:opacity-90'
                 : 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)]'
             }`}
           >
@@ -659,6 +718,7 @@ export function DataTable<T>({
   exportLabel = 'Export CSV',
   selectable = false,
   bulkActions,
+  density = 'standard',
 }: {
   columns: DataTableColumn<T>[];
   rows: T[];
@@ -671,7 +731,14 @@ export function DataTable<T>({
   exportLabel?: string;
   selectable?: boolean;
   bulkActions?: (selectedIds: string[], clearSelection: () => void) => React.ReactNode;
+  density?: SurfaceDensity;
 }) {
+  const cellPadClass =
+    density === 'compact'
+      ? 'px-3 py-1.5'
+      : density === 'executive'
+        ? 'px-4 py-3'
+        : 'px-3.5 py-2.5';
   const [page, setPage] = useState(0);
   const [sortState, setSortState] = useState<{ key: string; dir: 'asc' | 'desc' } | null>(null);
   const [selectedKeys, setSelectedKeys] = useState<string[]>([]);
@@ -760,7 +827,7 @@ export function DataTable<T>({
                 <button
                   type="button"
                   onClick={() => setSelectedKeys([])}
-                  className="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline cursor-pointer"
+                  className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline cursor-pointer"
                 >
                   Clear
                 </button>
@@ -771,7 +838,7 @@ export function DataTable<T>({
             <button
               type="button"
               onClick={handleExport}
-              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{exportLabel}</span>
@@ -792,7 +859,7 @@ export function DataTable<T>({
               }`}
             >
               {selectable && (
-                <label className="inline-flex min-h-[36px] items-center gap-2 text-[11px] font-medium text-[var(--text-secondary)] cursor-pointer">
+                <label className="inline-flex min-h-[36px] items-center gap-2 text-xs font-medium text-[var(--text-secondary)] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={isSelected}
@@ -809,7 +876,7 @@ export function DataTable<T>({
                     key={col.key}
                     className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-0.5 border-b border-[var(--border-subtle)]/50 last:border-b-0"
                   >
-                    <dt className="text-[11px] font-medium text-[var(--text-muted)] shrink-0">
+                    <dt className="text-xs font-medium text-[var(--text-muted)] shrink-0">
                       {col.header}
                     </dt>
                     <dd className="text-xs text-[var(--text-primary)] text-right break-words min-w-0">
@@ -827,9 +894,9 @@ export function DataTable<T>({
       <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[11px] font-semibold text-[var(--text-secondary)]">
+            <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-xs font-semibold text-[var(--text-secondary)]">
               {selectable && (
-                <th scope="col" className="w-10 px-3 py-2.5">
+                <th scope="col" className={`w-10 ${cellPadClass}`}>
                   <input
                     type="checkbox"
                     checked={allVisibleSelected}
@@ -853,7 +920,7 @@ export function DataTable<T>({
                     key={col.key}
                     scope="col"
                     aria-sort={ariaSort}
-                    className={`px-3.5 py-2.5 whitespace-nowrap ${col.align === 'right' ? 'text-right' : 'text-left'}`}
+                    className={`${cellPadClass} whitespace-nowrap ${col.align === 'right' ? 'text-right' : 'text-left'}`}
                   >
                     {col.sortable && col.sortValue ? (
                       <button
@@ -892,7 +959,7 @@ export function DataTable<T>({
                   }`}
                 >
                   {selectable && (
-                    <td className="px-3 py-2.5">
+                    <td className={cellPadClass}>
                       <input
                         type="checkbox"
                         checked={isSelected}
@@ -905,7 +972,7 @@ export function DataTable<T>({
                   {columns.map((col) => (
                     <td
                       key={col.key}
-                      className={`px-3.5 py-2.5 text-[var(--text-primary)] ${col.align === 'right' ? 'text-right tabular-nums' : 'text-left'}`}
+                      className={`${cellPadClass} text-[var(--text-primary)] ${col.align === 'right' ? 'text-right tabular-nums' : 'text-left'}`}
                     >
                       {col.render(row)}
                     </td>
@@ -1003,7 +1070,7 @@ export const TimelineList: React.FC<{
             className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--surface)] bg-[var(--accent-primary)]"
             aria-hidden="true"
           />
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-muted)] tabular-nums">
             <Clock className="h-3 w-3" aria-hidden="true" />
             <span>{item.timestamp}</span>
             {item.actor && (
@@ -1044,7 +1111,7 @@ export const EvidenceCard: React.FC<{
     <div className="text-xs text-[var(--text-secondary)]">
       {source} · {acquiredBy} · <span className="font-mono tabular-nums">{acquiredAt}</span>
     </div>
-    <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-muted)] break-all">
+    <div className="flex items-center gap-1.5 text-xs font-mono text-[var(--text-muted)] break-all">
       <Fingerprint className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>SHA-256: {sha256}</span>
     </div>
@@ -1071,7 +1138,7 @@ export const ApprovalPanel: React.FC<{
       />
     </div>
     <p className="text-xs text-[var(--text-secondary)]">{justification}</p>
-    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+    <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-muted)] tabular-nums">
       <span>{bn ? 'অনুরোধকারী:' : 'Requester:'} {requester}</span>
       {approver && (
         <>
@@ -1115,7 +1182,7 @@ export const ChartPanel: React.FC<{
   <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4">
     <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
       <h3 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h3>
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--text-muted)] tabular-nums">
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)] tabular-nums">
         <span>{source}</span>
         <span aria-hidden="true">·</span>
         <span>{timeRange}</span>
@@ -1167,7 +1234,7 @@ export const AuditTrailSummary: React.FC<{
       </span>
     </div>
     {headHash && (
-      <span className="font-mono text-[11px] text-[var(--text-muted)] truncate max-w-xs">
+      <span className="font-mono text-xs text-[var(--text-muted)] truncate max-w-xs">
         HEAD: {headHash.slice(0, 16)}…
       </span>
     )}

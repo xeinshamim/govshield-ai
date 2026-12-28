@@ -445,7 +445,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                      className={`px-1.5 py-0.5 rounded text-xs font-bold uppercase border ${
                         alert.severity === 'CRITICAL'
                           ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
                           : alert.severity === 'HIGH'
@@ -455,12 +455,12 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                     >
                       {alert.severity}
                     </span>
-                    <span className="text-[11px] font-mono text-[var(--text-muted)]">{alert.status}</span>
+                    <span className="text-xs font-mono text-[var(--text-muted)]">{alert.status}</span>
                   </div>
                   <div className="mt-2 text-xs font-semibold text-[var(--text-primary)] line-clamp-1">
                     {bn && alert.titleBn ? alert.titleBn : alert.titleEn}
                   </div>
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
+                  <div className="mt-2 flex items-center justify-between text-xs text-[var(--text-secondary)]">
                     <span className="font-mono text-[var(--accent-primary)]">{alert.mitreTechnique}</span>
                     <span className="font-mono truncate max-w-[140px]">{alert.targetAsset}</span>
                   </div>
@@ -474,7 +474,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-5">
                 <div className="border-b border-[var(--border-subtle)] pb-3 flex items-start justify-between gap-3">
                   <div>
-                    <div className="text-[11px] font-mono text-[var(--accent-primary)]">
+                    <div className="text-xs font-mono text-[var(--accent-primary)]">
                       Rule: {selectedAlert.ruleId} v{selectedAlert.ruleVersion} · Confidence {selectedAlert.confidence}%
                     </div>
                     <h2 className="mt-1 text-base font-semibold text-[var(--text-primary)]">
@@ -486,7 +486,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                       type="button"
                       onClick={() => void handleEscalateIncident()}
                       disabled={isUpdating}
-                      className="min-h-[34px] px-2.5 py-1.5 rounded bg-[var(--status-danger)] hover:opacity-90 text-[var(--status-danger-fg)] text-[11px] font-semibold shrink-0 cursor-pointer disabled:opacity-50"
+                      className="min-h-[34px] px-2.5 py-1.5 rounded bg-[var(--status-danger)] hover:opacity-90 text-[var(--status-danger-fg)] text-xs font-semibold shrink-0 cursor-pointer disabled:opacity-50"
                     >
                       {bn ? 'ইনসিডেন্টে উন্নীত করুন' : 'Escalate Incident'}
                     </button>
@@ -527,7 +527,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                       type="button"
                       onClick={() => void handleGenerateAiBrief(selectedAlert)}
                       disabled={isAnalyzingAi}
-                      className="inline-flex min-h-[34px] items-center gap-1 rounded bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded bg-[var(--accent-primary)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer disabled:opacity-50"
                     >
                       {isAnalyzingAi ? <RefreshCw className="h-3 w-3 animate-spin" /> : <Sparkles className="h-3 w-3" />}
                       <span>{bn ? 'Gemini বিশ্লেষণ চালান' : 'Run Live AI Brief'}</span>
@@ -551,29 +551,29 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                               {brief.reviewStatus === 'REJECTED' && (
                                 <StatusBadge label="ANALYST REVIEWED — REJECTED" tone="critical" />
                               )}
-                              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                              <span className="font-mono text-xs text-[var(--text-muted)]">
                                 ID: {brief.invocationId}
                               </span>
                             </div>
                           </div>
 
-                          <div className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1.5 text-[11px] text-[var(--status-warning)]">
+                          <div className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1.5 text-xs text-[var(--status-warning)]">
                             {bn
                               ? 'প্রভেন্যান্স সতর্কতা: এটি মডেল-জেনারেটেড বিশ্লেষণ। এটি সরাসরি কোনো কন্টেইনমেন্ট বা সিস্টেম পরিবর্তনের অনুমোদন দেয় না।'
                               : 'Provenance Notice: Model-generated hypothesis. AI output is non-authoritative and cannot execute or authorize privileged security actions.'}
                           </div>
 
                           <p className="text-[var(--text-primary)] leading-relaxed">{brief.summary}</p>
-                          <div className="text-[10px] font-mono text-[var(--status-success)]">
+                          <div className="text-xs font-mono text-[var(--status-success)]">
                             Model: {brief.modelId} · Redacted PII: {brief.redactedCount} · SHA256: {brief.outputSha256.slice(0, 14)}
                           </div>
 
                           {brief.keyFindings.length > 0 && (
                             <div className="space-y-1 pt-1 border-t border-[var(--border-subtle)]">
-                              <div className="text-[11px] font-semibold text-[var(--text-primary)]">
+                              <div className="text-xs font-semibold text-[var(--text-primary)]">
                                 {bn ? 'উল্লিখিত তথ্যসূত্র:' : 'Referenced Telemetry Facts:'}
                               </div>
-                              <ul className="list-disc list-inside space-y-0.5 text-[var(--text-secondary)] text-[11px]">
+                              <ul className="list-disc list-inside space-y-0.5 text-[var(--text-secondary)] text-xs">
                                 {brief.keyFindings.map((fact, i) => (
                                   <li key={i}>{fact}</li>
                                 ))}
@@ -582,10 +582,10 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                           )}
 
                           <div className="space-y-1 pt-1 border-t border-[var(--border-subtle)]">
-                            <div className="text-[11px] font-semibold text-[var(--text-primary)]">
+                            <div className="text-xs font-semibold text-[var(--text-primary)]">
                               {bn ? 'AI পরামর্শকৃত পদক্ষেপ (অননুমোদিত):' : 'AI Recommended Actions (Advisory Only):'}
                             </div>
-                            <ul className="list-disc list-inside space-y-1 text-[var(--text-secondary)] text-[11px]">
+                            <ul className="list-disc list-inside space-y-1 text-[var(--text-secondary)] text-xs">
                               {brief.recommendedActions.map((rec, i) => (
                                 <li key={i}>{rec}</li>
                               ))}
@@ -594,12 +594,12 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
 
                           {/* Human Analyst Review & Sign-Off Controls (UI-SEC-03) */}
                           <div className="pt-2 border-t border-[var(--border-subtle)] space-y-2">
-                            <div className="text-[11px] font-semibold text-[var(--text-primary)]">
+                            <div className="text-xs font-semibold text-[var(--text-primary)]">
                               {bn ? 'মানব বিশ্লেষক পর্যালোচনা ও সাইন-অফ (Gate G6)' : 'Human Analyst Review & Sign-Off (Gate G6)'}
                             </div>
                             {brief.reviewStatus === 'PENDING_REVIEW' ? (
                               selfReviewBlocked ? (
-                                <div className="text-[11px] text-[var(--status-warning)]">
+                                <div className="text-xs text-[var(--status-warning)]">
                                   {bn
                                     ? '৪-চোখের বিধি: আপনি এই ব্রিফ তৈরি করেছেন। দ্বিতীয় একজন বিশ্লেষক বা প্ল্যাটফর্ম অ্যাডমিনকে এটি পর্যালোচনা করতে হবে।'
                                     : 'Four-Eyes Policy: You generated this AI brief. An independent SOC analyst or Platform Admin must log the review sign-off.'}
@@ -628,7 +628,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                                       type="button"
                                       disabled={isReviewingAi}
                                       onClick={() => void handleReviewAiBrief(selectedAlert.id, 'APPROVED')}
-                                      className="min-h-[34px] rounded bg-[var(--status-success)] hover:opacity-90 px-3 py-1 text-[11px] font-semibold text-[var(--status-success-fg)] cursor-pointer disabled:opacity-50"
+                                      className="min-h-[34px] rounded bg-[var(--status-success)] hover:opacity-90 px-3 py-1 text-xs font-semibold text-[var(--status-success-fg)] cursor-pointer disabled:opacity-50"
                                     >
                                       {bn ? 'বিশ্লেষক অনুমোদন (APPROVE)' : 'Log Analyst Approval'}
                                     </button>
@@ -636,7 +636,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                                       type="button"
                                       disabled={isReviewingAi}
                                       onClick={() => void handleReviewAiBrief(selectedAlert.id, 'REJECTED')}
-                                      className="min-h-[32px] rounded bg-red-600 hover:bg-red-500 px-3 py-1 text-[11px] font-semibold text-white cursor-pointer disabled:opacity-50"
+                                      className="min-h-[32px] rounded bg-red-600 hover:bg-red-500 px-3 py-1 text-xs font-semibold text-white cursor-pointer disabled:opacity-50"
                                     >
                                       {bn ? 'প্রত্যাখ্যান (REJECT)' : 'Reject AI Brief'}
                                     </button>
@@ -644,7 +644,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                                 </div>
                               )
                             ) : (
-                              <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                              <div className="text-xs font-mono text-[var(--text-secondary)]">
                                 Review logged: {brief.reviewStatus} · Notes: {brief.reviewNotes}
                               </div>
                             )}
@@ -653,7 +653,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                       );
                     })()
                   ) : (
-                    <p className="text-[11px] text-[var(--text-secondary)]">
+                    <p className="text-xs text-[var(--text-secondary)]">
                       {bn
                         ? 'সার্ভার-সাইড Sovereign AI Gateway (Gemini) কল করে রিয়েল ফরেনসিক ব্রিফ পেতে উপরে ক্লিক করুন।'
                         : 'Invoke the server-side Sovereign AI Gateway (Gemini) to generate a PII-redacted forensic brief logged to Firestore.'}
@@ -666,7 +666,7 @@ export const LiveAlertsWorkbench: React.FC<LiveConsoleModuleProps> = ({
                     <span className="font-semibold text-[var(--text-primary)]">
                       {bn ? 'অ্যালার্ট ট্রায়াজ ও WORM অডিট' : 'Live Alert State Transition & WORM Audit'}
                     </span>
-                    <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                    <span className="text-xs font-mono text-[var(--text-muted)]">
                       Current: {selectedAlert.status}
                     </span>
                   </div>

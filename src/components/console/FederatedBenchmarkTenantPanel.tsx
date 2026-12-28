@@ -254,7 +254,7 @@ export const FederatedBenchmarkTenantPanel: React.FC<FederatedBenchmarkTenantPan
               checked={allowDp}
               onChange={(e) => setAllowDp(e.target.checked)}
             />
-            <span className="font-mono text-[11px]">Laplace DP</span>
+            <span className="font-mono text-xs">Laplace DP</span>
           </label>
           <div className="md:col-span-2 flex justify-end">
             {isOptedIn ? (

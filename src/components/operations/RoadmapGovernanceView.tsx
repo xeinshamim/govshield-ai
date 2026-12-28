@@ -29,7 +29,7 @@ export const RoadmapGovernanceView: React.FC<RoadmapGovernanceViewProps> = ({
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--accent-primary)] mb-1">
             <LayoutDashboard className="w-4 h-4" />
             <span>Z4-GOVERNANCE · CONTINUOUS ROADMAP & DEPLOYMENT</span>
-            <span className="px-2 py-0.5 rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning)] text-[10px]">
+            <span className="px-2 py-0.5 rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning)] text-xs">
               PROVENANCE: UNCONNECTED
             </span>
           </div>
@@ -65,7 +65,7 @@ export const RoadmapGovernanceView: React.FC<RoadmapGovernanceViewProps> = ({
           <div className="text-2xl font-bold font-mono text-[var(--text-primary)] tabular-nums">
             ≥ 99.95%
           </div>
-          <p className="text-[11px] text-[var(--status-warning)] font-mono">
+          <p className="text-xs text-[var(--status-warning)] font-mono">
             {bn ? 'লাইভ ক্লাস্টার মনিটরিং অপেক্ষমাণ (Gate 3)' : 'Live cluster SLA telemetry pending Gate 3'}
           </p>
         </div>
@@ -78,7 +78,7 @@ export const RoadmapGovernanceView: React.FC<RoadmapGovernanceViewProps> = ({
           <div className="text-2xl font-bold font-mono text-[var(--text-primary)] tabular-nums">
             &lt; 5 {bn ? 'মিনিট' : 'min'}
           </div>
-          <p className="text-[11px] text-[var(--status-warning)] font-mono">
+          <p className="text-xs text-[var(--status-warning)] font-mono">
             {bn ? 'লক্ষ্যমাত্রা (লাইভ SOC মেট্রিক ফিড সংযুক্ত নয়)' : 'Target SLA (live SOC metric feed unconnected)'}
           </p>
         </div>
@@ -91,7 +91,7 @@ export const RoadmapGovernanceView: React.FC<RoadmapGovernanceViewProps> = ({
           <div className="text-2xl font-bold font-mono text-[var(--text-primary)] tabular-nums">
             &lt; 20 {bn ? 'মিনিট' : 'min'}
           </div>
-          <p className="text-[11px] text-[var(--status-warning)] font-mono">
+          <p className="text-xs text-[var(--status-warning)] font-mono">
             {bn ? 'টার্গেট সীমা' : 'Target ceiling (Gate 3 live verification)'}
           </p>
         </div>
@@ -104,7 +104,7 @@ export const RoadmapGovernanceView: React.FC<RoadmapGovernanceViewProps> = ({
           <div className="text-2xl font-bold font-mono text-[var(--text-primary)] tabular-nums">
             100%
           </div>
-          <p className="text-[11px] text-[var(--status-warning)] font-mono">
+          <p className="text-xs text-[var(--status-warning)] font-mono">
             {bn ? 'NATS + কাফকা লাইভ বেঞ্চমার্ক অপেক্ষমাণ' : 'Live NATS cluster benchmark pending Gate 3'}
           </p>
         </div>
@@ -146,7 +146,7 @@ export const RoadmapGovernanceView: React.FC<RoadmapGovernanceViewProps> = ({
                     <span className="text-xs font-mono text-[var(--text-muted)]">{m.targetQuarter}</span>
                   </div>
                   <span
-                    className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded border ${
+                    className={`text-xs font-mono font-semibold px-2 py-0.5 rounded border ${
                       isLive
                         ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]'
                         : 'bg-[var(--surface-secondary)] text-[var(--text-secondary)] border-[var(--border-subtle)]'

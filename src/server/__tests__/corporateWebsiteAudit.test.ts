@@ -128,9 +128,16 @@ test('Corporate website routes, SEO sitemap, robots isolation, and visual restra
   assert.ok(serverSrc.includes("'Disallow: /command'"));
   assert.ok(serverSrc.includes("'Disallow: /console'"));
 
-  // Light primary canvas + zero decorative pulsing dots on corporate site
-  assert.ok(layoutSrc.includes('bg-[#F8FAFC]'), 'Public corporate shell must use light #F8FAFC primary background');
-  assert.ok(homeSrc.includes('bg-[#080C14]'), 'Homepage hero must use Sovereign Navy-Slate #080C14');
+  // Canonical theme tokens (light #f6f8fb + dark #080c14) + zero decorative pulsing dots on corporate site
+  const indexCss = fs.readFileSync(path.join(ROOT, 'src/index.css'), 'utf8');
+  assert.ok(
+    layoutSrc.includes('bg-[var(--background)]') && indexCss.includes('--background: #f6f8fb'),
+    'Public corporate shell must bind to canonical --background token with #f6f8fb light theme',
+  );
+  assert.ok(
+    homeSrc.includes('bg-[var(--surface)]') && homeSrc.includes('gs-dark-terminal') && indexCss.includes('--background: #080c14'),
+    'Homepage hero must use canonical --surface tokens with dark terminal showcase frame and #080c14 dark theme',
+  );
   assert.equal(layoutSrc.includes('animate-pulse'), false, 'SiteLayout must not contain decorative pulsing dots');
   assert.equal(homeSrc.includes('animate-pulse'), false, 'HomePage must not contain decorative pulsing dots');
 

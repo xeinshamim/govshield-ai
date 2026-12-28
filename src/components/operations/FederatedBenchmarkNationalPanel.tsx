@@ -141,7 +141,7 @@ export const FederatedBenchmarkNationalPanel: React.FC<FederatedBenchmarkNationa
       ) : (
         data && (
           <>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums text-[var(--gs-text-muted)]">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums text-[var(--gs-text-muted)]">
               <span>Epoch {data.epochQuarter}</span>
               <span>·</span>
               <span>Peers: {data.participatingPeersDisplay}</span>

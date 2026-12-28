@@ -495,7 +495,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
       <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-3.5">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--accent-primary)]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono text-[var(--accent-primary)]">
               <KeyRound className="h-3.5 w-3.5" />
               <span>{bn ? 'সার্ভার-নিয়ন্ত্রিত RBAC, রিকোয়েস্ট ও ফোর-আইজ অনুমোদন' : 'SERVER-ENFORCED RBAC · ROLE REQUESTS & FOUR-EYES APPROVALS'}</span>
             </div>
@@ -519,7 +519,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 space-y-1">
-            <div className="text-[11px] text-[var(--text-muted)]">Your Operator UID</div>
+            <div className="text-xs text-[var(--text-muted)]">Your Operator UID</div>
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[var(--text-primary)] truncate" title={currentUid}>
                 {currentUid}
@@ -527,7 +527,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
               <button
                 type="button"
                 onClick={() => void handleCopyUid()}
-                className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer shrink-0"
+                className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-0.5 text-xs text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer shrink-0"
               >
                 <Copy className="h-3 w-3" />
                 <span>{copiedUid ? (bn ? 'কপি হয়েছে' : 'Copied') : bn ? 'কপি' : 'Copy'}</span>
@@ -536,20 +536,20 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
           </div>
 
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 space-y-1">
-            <div className="text-[11px] text-[var(--text-muted)]">Verified Account & Source</div>
+            <div className="text-xs text-[var(--text-muted)]">Verified Account & Source</div>
             <div className="font-mono text-[var(--text-primary)] truncate">{currentEmail}</div>
-            <div className="text-[11px] font-mono text-[var(--accent-primary)]">
+            <div className="text-xs font-mono text-[var(--accent-primary)]">
               Source: {roleSource || 'SERVER_IDENTITY'}
             </div>
           </div>
 
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 space-y-1">
-            <div className="text-[11px] text-[var(--text-muted)]">Active Server Roles</div>
+            <div className="text-xs text-[var(--text-muted)]">Active Server Roles</div>
             <div className="font-mono text-[var(--status-success)] break-words">{currentRoles.join(' · ')}</div>
           </div>
 
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 space-y-1">
-            <div className="text-[11px] text-[var(--text-muted)]">Privileged Approval Eligibility</div>
+            <div className="text-xs text-[var(--text-muted)]">Privileged Approval Eligibility</div>
             <div className={`font-mono font-medium ${isPlatformAdmin ? 'text-[var(--status-success)]' : 'text-[var(--status-warning)]'}`}>
               {isPlatformAdmin
                 ? bn
@@ -559,7 +559,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                   ? 'অনুরোধকারী (অনুমোদনের জন্য অ্যাডমিন প্রয়োজন)'
                   : 'Requester Only (Requires Admin Approver)'}
             </div>
-            <div className="text-[11px] font-mono text-[var(--text-muted)]">
+            <div className="text-xs font-mono text-[var(--text-muted)]">
               MFA Verified: {mfaVerified ? 'TRUE' : 'STEP-UP MAY BE REQUIRED'}
             </div>
           </div>
@@ -576,7 +576,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                     ? 'ইন-মেমোরি MFA স্টেপ-আপ অ্যাসারশন (ঐচ্ছিক / Strict মোডের জন্য)'
                     : 'In-Memory Privileged MFA Step-Up Assertion (Optional / Required in Strict MFA Mode)'}
                 </div>
-                <div className="text-[11px] text-[var(--text-secondary)]">
+                <div className="text-xs text-[var(--text-secondary)]">
                   {bn
                     ? 'এটি কেবল মেমোরিতে থাকে এবং কখনোই ব্রাউজার স্টোরেজে সংরক্ষিত হয় না।'
                     : 'Sent strictly via X-GovShield-Mfa-Assertion header for admin mutations; never saved to browser storage.'}
@@ -596,7 +596,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                 <button
                   type="button"
                   onClick={() => setMfaAssertion('')}
-                  className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   {bn ? 'মুছুন' : 'Clear'}
                 </button>
@@ -643,13 +643,13 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                 : 'Any verified signed-in user may request a role binding for themselves or a colleague. Activation requires four-eyes approval by a separate MFA-verified Platform Super Admin.'}
             </p>
           </div>
-          <span className="text-[11px] font-mono text-[var(--accent-primary)] shrink-0">FOUR-EYES · AUDITED</span>
+          <span className="text-xs font-mono text-[var(--accent-primary)] shrink-0">FOUR-EYES · AUDITED</span>
         </div>
 
         <form onSubmit={(e) => void handleSubmitRoleRequest(e)} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="block text-[11px] font-medium text-[var(--text-secondary)]">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 {bn ? 'টার্গেট ইউজার UID' : 'Target User UID'}
               </label>
               <div className="flex gap-1.5">
@@ -663,7 +663,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                 <button
                   type="button"
                   onClick={() => setReqTargetUid(currentUid)}
-                  className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[11px] text-[var(--accent-primary)] hover:border-[var(--accent-primary)] shrink-0 cursor-pointer"
+                  className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-xs text-[var(--accent-primary)] hover:border-[var(--accent-primary)] shrink-0 cursor-pointer"
                 >
                   {bn ? 'নিজের UID' : 'Use My UID'}
                 </button>
@@ -671,7 +671,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
             </div>
 
             <div className="space-y-1">
-              <label className="block text-[11px] font-medium text-[var(--text-secondary)]">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 {bn ? 'টেন্যান্ট স্কোপ' : 'Tenant Scope'}
               </label>
               <select
@@ -713,7 +713,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
           </div>
 
           <div className="space-y-1.5">
-            <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+            <div className="text-xs font-medium text-[var(--text-secondary)]">
               {bn ? 'প্রার্থিত রোলসমূহ (সর্বোচ্চ ৬টি)' : 'Requested Roles (select 1–6)'}
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
@@ -723,7 +723,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                 return (
                   <label
                     key={role}
-                    className={`flex items-center gap-2 rounded border px-2.5 py-1.5 text-[11px] font-mono cursor-pointer transition-colors ${
+                    className={`flex items-center gap-2 rounded border px-2.5 py-1.5 text-xs font-mono cursor-pointer transition-colors ${
                       checked
                         ? 'border-[var(--accent-primary)]/50 bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
                         : 'border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
@@ -745,7 +745,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
 
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
             <div className="flex-1 space-y-1">
-              <label className="block text-[11px] font-medium text-[var(--text-secondary)]">
+              <label className="block text-xs font-medium text-[var(--text-secondary)]">
                 {bn ? 'যৌক্তিকতা ও টিকিট রেফারেন্স (কমপক্ষে ৬ অক্ষর)' : 'Operational Justification (min 6 chars)'}
               </label>
               <input
@@ -791,7 +791,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                   : 'Four-eyes separation enforced server-side: you cannot approve or reject a request you submitted or one targeting your own UID.'}
               </p>
             </div>
-            <span className="text-[11px] font-mono text-[var(--status-warning)] shrink-0">
+            <span className="text-xs font-mono text-[var(--status-warning)] shrink-0">
               DUAL-CONTROL · MFA STEP-UP
             </span>
           </div>
@@ -812,17 +812,17 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-mono text-[var(--status-warning)] font-semibold">{req.id}</span>
-                        <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--status-warning)]">
+                        <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 font-mono text-xs text-[var(--status-warning)]">
                           PENDING_APPROVAL
                         </span>
                         <span className="font-mono text-[var(--accent-primary)]">{req.roles.join(' · ')}</span>
                       </div>
-                      <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                      <span className="font-mono text-xs text-[var(--text-muted)]">
                         {new Date(req.requestedAtIso).toLocaleString()}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] font-mono text-[var(--text-secondary)]">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs font-mono text-[var(--text-secondary)]">
                       <div className="truncate">Target UID: {req.targetUid}</div>
                       <div className="truncate">Tenant: {req.tenantId}</div>
                       <div className="truncate">
@@ -836,7 +836,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                     </div>
 
                     {selfBlocked ? (
-                      <div className="flex items-center gap-2 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-[11px] text-[var(--status-warning)]">
+                      <div className="flex items-center gap-2 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-xs text-[var(--status-warning)]">
                         <ShieldAlert className="h-4 w-4 shrink-0" />
                         <span>
                           {bn
@@ -914,7 +914,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                 key={status}
                 type="button"
                 onClick={() => setRequestFilter(status)}
-                className={`rounded px-2.5 py-1 text-[11px] font-mono cursor-pointer border ${
+                className={`rounded px-2.5 py-1 text-xs font-mono cursor-pointer border ${
                   requestFilter === status
                     ? 'border-[var(--accent-primary)]/50 bg-[var(--accent-subtle)] text-[var(--accent-primary)]'
                     : 'border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
@@ -951,7 +951,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                     <td className="py-2.5 pr-3 font-mono text-[var(--text-primary)] whitespace-nowrap">{req.id}</td>
                     <td className="py-2.5 pr-3 font-mono">
                       <div className="text-[var(--text-primary)]">{req.targetUid}</div>
-                      <div className="text-[11px] text-[var(--text-muted)]">{req.tenantId}</div>
+                      <div className="text-xs text-[var(--text-muted)]">{req.tenantId}</div>
                     </td>
                     <td className="py-2.5 pr-3 font-mono text-[var(--accent-primary)]">{req.roles.join(', ')}</td>
                     <td className="py-2.5 pr-3 font-mono whitespace-nowrap">
@@ -969,11 +969,11 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                     </td>
                     <td className="py-2.5 pr-3 max-w-xs">
                       <div className="text-[var(--text-primary)]">{req.justification}</div>
-                      <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
+                      <div className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
                         By {req.requestedByUid} · {new Date(req.requestedAtIso).toLocaleString()}
                       </div>
                     </td>
-                    <td className="py-2.5 text-[11px]">
+                    <td className="py-2.5 text-xs">
                       {req.decidedByUid ? (
                         <div>
                           <div className="text-[var(--text-primary)]">{req.reviewNotes}</div>
@@ -1013,7 +1013,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                   : 'Directly grant or revoke authoritative server role bindings. Self-grant escalation is blocked server-side.'}
               </p>
             </div>
-            <span className="text-[11px] font-mono text-[var(--status-success)] shrink-0">
+            <span className="text-xs font-mono text-[var(--status-success)] shrink-0">
               {governance.roleBindings.filter((b) => b.status === 'ACTIVE').length} ACTIVE
             </span>
           </div>
@@ -1024,7 +1024,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
           >
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="space-y-1">
-                <label className="block text-[11px] text-[var(--text-secondary)]">Target User UID</label>
+                <label className="block text-xs text-[var(--text-secondary)]">Target User UID</label>
                 <input
                   type="text"
                   value={grantTargetUid}
@@ -1035,7 +1035,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] text-[var(--text-secondary)]">Tenant Boundary</label>
+                <label className="block text-xs text-[var(--text-secondary)]">Tenant Boundary</label>
                 <select
                   value={grantTenantChoice}
                   onChange={(e) => setGrantTenantChoice(e.target.value)}
@@ -1079,7 +1079,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                 return (
                   <label
                     key={role}
-                    className={`flex items-center gap-2 rounded border px-2.5 py-1.5 text-[11px] font-mono cursor-pointer ${
+                    className={`flex items-center gap-2 rounded border px-2.5 py-1.5 text-xs font-mono cursor-pointer ${
                       checked
                         ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
                         : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-secondary)]'
@@ -1140,7 +1140,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                       <td className="py-2.5 pr-3 font-mono text-[var(--text-primary)] whitespace-nowrap">{b.id}</td>
                       <td className="py-2.5 pr-3 font-mono">
                         <div className="text-[var(--text-primary)]">{b.uid}</div>
-                        <div className="text-[11px] text-[var(--text-muted)]">{b.tenantId}</div>
+                        <div className="text-xs text-[var(--text-muted)]">{b.tenantId}</div>
                       </td>
                       <td className="py-2.5 pr-3 font-mono text-[var(--accent-primary)]">{b.roles.join(', ')}</td>
                       <td className="py-2.5 pr-3 font-mono whitespace-nowrap">
@@ -1151,7 +1151,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                       </td>
                       <td className="py-2.5 pr-3">
                         <div className="text-[var(--text-primary)]">{b.reason}</div>
-                        <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                        <div className="text-xs font-mono text-[var(--text-muted)]">
                           Granted by {b.grantedByUid}
                           {b.revokedByUid ? ` · Revoked by ${b.revokedByUid}` : ''}
                         </div>
@@ -1165,13 +1165,13 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                                 value={revokeBindingReason}
                                 onChange={(e) => setRevokeBindingReason(e.target.value)}
                                 placeholder="Revoke reason (6+)"
-                                className="w-40 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
+                                className="w-40 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-xs text-[var(--text-primary)]"
                               />
                               <button
                                 type="button"
                                 disabled={busyKey === `revoke_binding_${b.id}`}
                                 onClick={() => void handleConfirmRevokeBinding(b)}
-                                className="rounded bg-[var(--status-danger)] px-2 py-1 text-[11px] font-semibold text-[var(--status-danger-fg)] hover:opacity-90 cursor-pointer"
+                                className="rounded bg-[var(--status-danger)] px-2 py-1 text-xs font-semibold text-[var(--status-danger-fg)] hover:opacity-90 cursor-pointer"
                               >
                                 Confirm
                               </button>
@@ -1181,7 +1181,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                                   setRevokingBindingId(null);
                                   setRevokeBindingReason('');
                                 }}
-                                className="rounded border border-[var(--border-strong)] px-2 py-1 text-[11px] text-[var(--text-secondary)] cursor-pointer"
+                                className="rounded border border-[var(--border-strong)] px-2 py-1 text-xs text-[var(--text-secondary)] cursor-pointer"
                               >
                                 Cancel
                               </button>
@@ -1193,7 +1193,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                                 setRevokingBindingId(b.id);
                                 setRevokeBindingReason('');
                               }}
-                              className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-1 text-[11px] text-[var(--status-danger)] hover:opacity-90 cursor-pointer"
+                              className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-1 text-xs text-[var(--status-danger)] hover:opacity-90 cursor-pointer"
                             >
                               {bn ? 'বাতিল করুন' : 'Revoke'}
                             </button>
@@ -1228,7 +1228,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                   : 'Time-bounded emergency access (15–240 min TTL). Self-issuance and self-review are blocked server-side.'}
               </p>
             </div>
-            <span className="text-[11px] font-mono text-[var(--status-danger)] shrink-0">BREAK-GLASS · TTL ENFORCED</span>
+            <span className="text-xs font-mono text-[var(--status-danger)] shrink-0">BREAK-GLASS · TTL ENFORCED</span>
           </div>
 
           <form
@@ -1237,7 +1237,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
           >
             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
               <div className="space-y-1">
-                <label className="block text-[11px] text-[var(--text-secondary)]">Target Responder UID</label>
+                <label className="block text-xs text-[var(--text-secondary)]">Target Responder UID</label>
                 <input
                   type="text"
                   value={bgTargetUid}
@@ -1248,7 +1248,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] text-[var(--text-secondary)]">Tenant Scope</label>
+                <label className="block text-xs text-[var(--text-secondary)]">Tenant Scope</label>
                 <select
                   value={bgTenantChoice}
                   onChange={(e) => setBgTenantChoice(e.target.value)}
@@ -1273,7 +1273,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] text-[var(--text-secondary)]">Incident Ticket Ref</label>
+                <label className="block text-xs text-[var(--text-secondary)]">Incident Ticket Ref</label>
                 <input
                   type="text"
                   value={bgTicketRef}
@@ -1284,7 +1284,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
               </div>
 
               <div className="space-y-1">
-                <label className="block text-[11px] text-[var(--text-secondary)]">TTL Minutes (15–240)</label>
+                <label className="block text-xs text-[var(--text-secondary)]">TTL Minutes (15–240)</label>
                 <input
                   type="number"
                   min={15}
@@ -1303,7 +1303,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                 return (
                   <label
                     key={role}
-                    className={`flex items-center gap-2 rounded border px-2.5 py-1.5 text-[11px] font-mono cursor-pointer ${
+                    className={`flex items-center gap-2 rounded border px-2.5 py-1.5 text-xs font-mono cursor-pointer ${
                       checked
                         ? 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]'
                         : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-secondary)]'
@@ -1366,18 +1366,18 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                         <span className="text-[var(--accent-primary)]">{grant.roles.join(', ')}</span>
                         <span className="text-[var(--text-muted)]">Ticket: {grant.incidentTicketRef}</span>
                       </div>
-                      <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                      <span className="font-mono text-xs text-[var(--text-muted)]">
                         Expires: {new Date(grant.expiresAtIso).toLocaleString()}
                       </span>
                     </div>
 
-                    <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                    <div className="text-xs font-mono text-[var(--text-secondary)]">
                       Target: {grant.uid} · Tenant: {grant.tenantId} · Issued By: {grant.issuedByUid}
                     </div>
                     <div className="text-[var(--text-primary)]">{grant.reason}</div>
 
                     {grant.reviewedByUid && (
-                      <div className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2.5 py-1.5 text-[11px] text-[var(--status-success)]">
+                      <div className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2.5 py-1.5 text-xs text-[var(--status-success)]">
                         Post-Use Reviewed by {grant.reviewedByUid}: {grant.reviewNotes}
                       </div>
                     )}
@@ -1391,20 +1391,20 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                               value={revokeBgReason}
                               onChange={(e) => setRevokeBgReason(e.target.value)}
                               placeholder="Revocation reason..."
-                              className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
+                              className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-xs text-[var(--text-primary)]"
                             />
                             <button
                               type="button"
                               disabled={busyKey === `revoke_bg_${grant.id}`}
                               onClick={() => void handleConfirmRevokeBreakGlass(grant)}
-                              className="rounded bg-[var(--status-danger)] px-2.5 py-1 text-[11px] font-semibold text-[var(--status-danger-fg)] cursor-pointer"
+                              className="rounded bg-[var(--status-danger)] px-2.5 py-1 text-xs font-semibold text-[var(--status-danger-fg)] cursor-pointer"
                             >
                               Confirm Revoke
                             </button>
                             <button
                               type="button"
                               onClick={() => setRevokingBgId(null)}
-                              className="rounded border border-[var(--border-strong)] px-2 py-1 text-[11px] text-[var(--text-secondary)] cursor-pointer"
+                              className="rounded border border-[var(--border-strong)] px-2 py-1 text-xs text-[var(--text-secondary)] cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -1416,7 +1416,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                               setRevokingBgId(grant.id);
                               setRevokeBgReason('');
                             }}
-                            className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-1 text-[11px] text-[var(--status-danger)] cursor-pointer"
+                            className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-1 text-xs text-[var(--status-danger)] cursor-pointer"
                           >
                             {bn ? 'জরুরি অ্যাক্সেস বাতিল' : 'Revoke Grant'}
                           </button>
@@ -1431,20 +1431,20 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                               value={reviewBgNotes}
                               onChange={(e) => setReviewBgNotes(e.target.value)}
                               placeholder="Post-use review notes (8+ chars)..."
-                              className="w-60 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
+                              className="w-60 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-xs text-[var(--text-primary)]"
                             />
                             <button
                               type="button"
                               disabled={busyKey === `review_bg_${grant.id}`}
                               onClick={() => void handleConfirmReviewBreakGlass(grant)}
-                              className="rounded bg-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer"
+                              className="rounded bg-[var(--accent-primary)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] cursor-pointer"
                             >
                               Submit Review
                             </button>
                             <button
                               type="button"
                               onClick={() => setReviewingBgId(null)}
-                              className="rounded border border-[var(--border-strong)] px-2 py-1 text-[11px] text-[var(--text-secondary)] cursor-pointer"
+                              className="rounded border border-[var(--border-strong)] px-2 py-1 text-xs text-[var(--text-secondary)] cursor-pointer"
                             >
                               Cancel
                             </button>
@@ -1456,7 +1456,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                               setReviewingBgId(grant.id);
                               setReviewBgNotes('');
                             }}
-                            className="rounded border border-[var(--accent-primary)]/40 bg-[var(--accent-subtle)] px-2.5 py-1 text-[11px] text-[var(--accent-primary)] cursor-pointer"
+                            className="rounded border border-[var(--accent-primary)]/40 bg-[var(--accent-subtle)] px-2.5 py-1 text-xs text-[var(--accent-primary)] cursor-pointer"
                           >
                             {bn ? 'পোস্ট-ইউজ রিভিউ' : 'Post-Use Review'}
                           </button>
@@ -1464,7 +1464,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                       )}
 
                       {!grant.reviewedByUid && selfReviewBlocked && (
-                        <span className="text-[11px] text-[var(--status-warning)]">
+                        <span className="text-xs text-[var(--status-warning)]">
                           {bn ? 'নিজের ব্রেক-গ্লাস গ্র্যান্ট নিজে রিভিউ করা যাবে না।' : 'Four-eyes: separate admin required for post-use review.'}
                         </span>
                       )}
@@ -1484,7 +1484,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               {bn ? '৬. আইডেন্টিটি গভর্নেন্স SHA-256 অডিট লগ' : '6. Identity Governance Immutable Audit Trail'}
             </h3>
-            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+            <span className="text-xs font-mono text-[var(--text-muted)]">
               {governance.recentAuditEvents.length} recent events
             </span>
           </div>
@@ -1507,7 +1507,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                 <tbody className="divide-y divide-[var(--border-subtle)]">
                   {governance.recentAuditEvents.map((ev) => (
                     <tr key={ev.id} className="hover:bg-[var(--surface-secondary)]">
-                      <td className="py-2 pr-3 font-mono text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                      <td className="py-2 pr-3 font-mono text-xs text-[var(--text-muted)] whitespace-nowrap">
                         {new Date(ev.timestampIso).toLocaleString()}
                       </td>
                       <td className="py-2 pr-3 font-mono text-[var(--accent-primary)] whitespace-nowrap">{ev.eventType}</td>
@@ -1516,7 +1516,7 @@ export const ServerRbacGovernanceTab: React.FC<ServerRbacGovernanceTabProps> = (
                       </td>
                       <td className="py-2 pr-3 font-mono text-[var(--text-secondary)]">{ev.tenantId}</td>
                       <td className="py-2 pr-3 text-[var(--text-primary)]">{ev.detail}</td>
-                      <td className="py-2 font-mono text-[11px] text-[var(--status-success)]" title={ev.entryHash}>
+                      <td className="py-2 font-mono text-xs text-[var(--status-success)]" title={ev.entryHash}>
                         {ev.entryHash.slice(0, 14)}…
                       </td>
                     </tr>

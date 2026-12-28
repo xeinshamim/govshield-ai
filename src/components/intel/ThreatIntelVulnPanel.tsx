@@ -693,7 +693,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
               <span className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-0.5 font-semibold text-[var(--status-success)]">
                 PHASE 6 · REAL PERSISTED
               </span>
@@ -760,25 +760,25 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
         {/* KPI Strip */}
         <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+            <div className="text-xs font-mono text-[var(--text-secondary)]">
               {bn ? 'থ্রেট ফিড' : 'REGISTERED FEEDS'}
             </div>
             <div className="mt-1 text-xl font-bold text-[var(--text-primary)] tabular-nums">{feeds.length}</div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+            <div className="text-xs font-mono text-[var(--text-secondary)]">
               {bn ? 'সক্রিয় STIX IOC' : 'ACTIVE STIX IOCS'}
             </div>
             <div className="mt-1 text-xl font-bold text-[var(--accent-primary)] tabular-nums">{activeIocCount}</div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+            <div className="text-xs font-mono text-[var(--text-secondary)]">
               {bn ? 'P1 জরুরি CVE' : 'OPEN P1 EMERGENCY CVES'}
             </div>
             <div className="mt-1 text-xl font-bold text-[var(--status-danger)] tabular-nums">{p1VulnCount}</div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+            <div className="text-xs font-mono text-[var(--text-secondary)]">
               {bn ? 'রিমেডিয়েশন ক্যাম্পেইন' : 'REMEDIATION CAMPAIGNS'}
             </div>
             <div className="mt-1 text-xl font-bold text-[var(--status-success)] tabular-nums">{campaigns.length}</div>
@@ -919,7 +919,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   >
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div>
-                        <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                           {bn ? 'ফিডের নাম' : 'Feed Name'}
                         </label>
                         <input
@@ -930,7 +930,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                           {bn ? 'সোর্সের ধরন' : 'Source Type'}
                         </label>
                         <select
@@ -946,7 +946,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                           {bn ? 'ডিফল্ট TLP' : 'Default TLP'}
                         </label>
                         <select
@@ -964,7 +964,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="md:col-span-2">
-                        <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                           {bn ? 'TAXII / অ্যাডভাইজরি রেফারেন্স URI' : 'TAXII / Advisory Endpoint Reference'}
                         </label>
                         <input
@@ -975,7 +975,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                           {bn ? 'ট্রাস্ট স্কোর (০–১০০)' : 'Trust Score (0–100)'}
                         </label>
                         <input
@@ -1017,14 +1017,14 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-semibold text-[var(--text-primary)] truncate">{f.name}</span>
-                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${TLP_BADGE[f.defaultTlp]}`}>
+                            <span className={`rounded border px-1.5 py-0.5 font-mono text-xs font-semibold ${TLP_BADGE[f.defaultTlp]}`}>
                               {f.defaultTlp}
                             </span>
-                            <span className="font-mono text-[10px] font-semibold text-[var(--status-success)]">
+                            <span className="font-mono text-xs font-semibold text-[var(--status-success)]">
                               {f.status}
                             </span>
                           </div>
-                          <div className="text-[11px] font-mono text-[var(--text-secondary)] truncate tabular-nums">
+                          <div className="text-xs font-mono text-[var(--text-secondary)] truncate tabular-nums">
                             {f.sourceType} · Trust {f.trustScore}/100 · Ingested {f.ingestedCount}
                           </div>
                         </div>
@@ -1040,7 +1040,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                 actorRole,
                               }).then(() => loadTenantIntelData(activeTenantId))
                             }
-                            className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-mono text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer shrink-0 disabled:opacity-50"
+                            className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 text-xs font-mono text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer shrink-0 disabled:opacity-50"
                           >
                             {f.status === 'ACTIVE' ? 'Pause' : 'Resume'}
                           </button>
@@ -1068,7 +1068,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setStixJsonInput(SAMPLE_STIX_BUNDLE_JSON)}
-                    className="text-[11px] font-mono font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
+                    className="text-xs font-mono font-medium text-[var(--accent-primary)] hover:underline cursor-pointer"
                   >
                     {bn ? 'নমুনা BGD-CIRT STIX 2.1 বান্ডেল ভরুন' : 'Load Sample BGD-CIRT STIX 2.1 Bundle'}
                   </button>
@@ -1076,7 +1076,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                       {bn ? 'লক্ষ্য সক্রিয় ফিড' : 'Target ACTIVE Feed'}
                     </label>
                     <select
@@ -1094,7 +1094,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                       {bn ? 'TLP স্তর' : 'TLP Marking'}
                     </label>
                     <select
@@ -1110,7 +1110,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                       {bn ? 'মেয়াদ (দিন)' : 'Indicator TTL (Days)'}
                     </label>
                     <input
@@ -1130,7 +1130,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   value={stixJsonInput}
                   onChange={(e) => setStixJsonInput(e.target.value)}
                   aria-label={bn ? 'STIX 2.1 JSON বান্ডেল' : 'STIX 2.1 JSON bundle payload'}
-                  className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--code-bg)] p-3 text-[11px] font-mono text-[var(--code-text)] focus:border-[var(--accent-primary)] focus:outline-none"
+                  className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--code-bg)] p-3 text-xs font-mono text-[var(--code-text)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1173,7 +1173,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
               {iocs.length > 0 && (
                 <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] font-mono text-[11px] text-[var(--text-secondary)]">
+                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] font-mono text-xs text-[var(--text-secondary)]">
                       <tr>
                         <th scope="col" className="px-3 py-2.5">{bn ? 'ইন্ডিকেটর (IOC)' : 'Indicator (IOC)'}</th>
                         <th scope="col" className="px-3 py-2.5">Severity / TLP</th>
@@ -1189,23 +1189,23 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                             <div className="font-mono font-semibold text-[var(--accent-primary)] break-all">
                               [{i.iocType}] {i.canonicalValue}
                             </div>
-                            <div className="text-[11px] text-[var(--text-secondary)] truncate max-w-sm">
+                            <div className="text-xs text-[var(--text-secondary)] truncate max-w-sm">
                               {i.description}
                             </div>
                           </td>
                           <td className="px-3 py-2.5 space-x-1 whitespace-nowrap">
-                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${SEVERITY_BADGE[i.severity]}`}>
+                            <span className={`rounded border px-1.5 py-0.5 font-mono text-xs font-semibold ${SEVERITY_BADGE[i.severity]}`}>
                               {i.severity} ({i.confidence}%)
                             </span>
-                            <span className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${TLP_BADGE[i.tlpLevel]}`}>
+                            <span className={`rounded border px-1.5 py-0.5 font-mono text-xs font-semibold ${TLP_BADGE[i.tlpLevel]}`}>
                               {i.tlpLevel}
                             </span>
                           </td>
-                          <td className="px-3 py-2.5 font-mono text-[11px] text-[var(--text-primary)]">
+                          <td className="px-3 py-2.5 font-mono text-xs text-[var(--text-primary)]">
                             <div>{i.threatActor}</div>
                             <div className="text-[var(--text-muted)]">{i.mitreTechniques.join(', ') || '—'}</div>
                           </td>
-                          <td className="px-3 py-2.5 font-mono text-[11px] font-semibold text-[var(--status-success)]">
+                          <td className="px-3 py-2.5 font-mono text-xs font-semibold text-[var(--status-success)]">
                             {i.status}
                           </td>
                           <td className="px-3 py-2.5 whitespace-nowrap space-x-1.5">
@@ -1221,7 +1221,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                     actorRole,
                                   }).then(() => loadTenantIntelData(activeTenantId))
                                 }
-                                className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[10px] font-mono font-semibold text-[var(--status-warning)] hover:opacity-85 cursor-pointer"
+                                className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-xs font-mono font-semibold text-[var(--status-warning)] hover:opacity-85 cursor-pointer"
                               >
                                 FP
                               </button>
@@ -1238,7 +1238,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                     actorRole,
                                   }).then(() => loadTenantIntelData(activeTenantId))
                                 }
-                                className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-[10px] font-mono font-semibold text-[var(--status-danger)] hover:opacity-85 cursor-pointer"
+                                className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-xs font-mono font-semibold text-[var(--status-danger)] hover:opacity-85 cursor-pointer"
                               >
                                 Revoke
                               </button>
@@ -1300,12 +1300,12 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         <span className="font-bold text-[var(--status-danger)]">
                           [{m.targetScope}] {m.iocType}: {m.canonicalValue}
                         </span>
-                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${SEVERITY_BADGE[m.severity]}`}>
+                        <span className={`rounded border px-1.5 py-0.5 text-xs font-semibold ${SEVERITY_BADGE[m.severity]}`}>
                           {m.severity} · {m.confidence}%
                         </span>
                       </div>
                       <div className="text-[var(--text-primary)]">Target: {m.targetLabel}</div>
-                      <div className="text-[11px] text-[var(--text-secondary)]">{m.matchReason}</div>
+                      <div className="text-xs text-[var(--text-secondary)]">{m.matchReason}</div>
                     </div>
                   ))}
                 </div>
@@ -1357,7 +1357,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                 >
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'অ্যাডভাইজরি / CVE / CWE আইডি' : 'Advisory / CVE / CWE ID'}
                       </label>
                       <input
@@ -1369,7 +1369,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'ভালনারেবিলিটি শিরোনাম' : 'Vulnerability Title'}
                       </label>
                       <input
@@ -1384,7 +1384,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'আক্রান্ত সফটওয়্যার / প্রোডাক্ট' : 'Affected Product / Component'}
                       </label>
                       <input
@@ -1396,7 +1396,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'লক্ষ্য ডিজিটাল অ্যাসেট' : 'Target Digital Asset'}
                       </label>
                       {assets.length > 0 ? (
@@ -1422,7 +1422,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       )}
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'ডিসকভারি সোর্স' : 'Discovery Source'}
                       </label>
                       <select
@@ -1441,7 +1441,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
 
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-3 items-center">
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">CVSS (0–10)</label>
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">CVSS (0–10)</label>
                       <input
                         type="number"
                         step="0.1"
@@ -1453,7 +1453,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">EPSS %</label>
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">EPSS %</label>
                       <input
                         type="number"
                         min={0}
@@ -1465,7 +1465,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                     </div>
                     {assets.length === 0 && (
                       <div>
-                        <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Criticality</label>
+                        <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Criticality</label>
                         <select
                           value={vulnCriticality}
                           onChange={(e) =>
@@ -1501,7 +1501,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
 
                   {vulnSource === 'AUTHORIZED_SCAN' && (
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--status-warning)] mb-1">
+                      <label className="block text-xs font-medium text-[var(--status-warning)] mb-1">
                         {bn
                           ? 'বাধ্যতামূলক Phase 2 অনুমোদন গ্র্যান্ট আইডি (Fail-Closed)'
                           : 'Required Phase 2 Authorization Grant ID (Fail-Closed)'}
@@ -1533,7 +1533,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   )}
 
                   <div>
-                    <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                       {bn ? 'রিমেডিয়েশন নোট' : 'Initial Remediation Notes'}
                     </label>
                     <input
@@ -1585,10 +1585,10 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                           <span className="font-mono text-xs font-bold text-[var(--accent-primary)]">
                             {v.cveId}
                           </span>
-                          <span className={`rounded border px-2 py-0.5 font-mono text-[10px] font-bold ${PRIORITY_BADGE[v.priorityTier]}`}>
+                          <span className={`rounded border px-2 py-0.5 font-mono text-xs font-bold ${PRIORITY_BADGE[v.priorityTier]}`}>
                             {v.priorityTier} · Risk {v.riskScore}/100
                           </span>
-                          <span className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                          <span className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 font-mono text-xs text-[var(--text-secondary)]">
                             {v.status === 'PATCH_VERIFIED'
                               ? hasAuthoritativePatchEvidence(v.remediationNotes)
                                 ? 'PATCH_VERIFIED (EVIDENCE)'
@@ -1596,12 +1596,12 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                               : v.status}
                           </span>
                           {v.kevListed && (
-                            <span className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--status-danger)]">
+                            <span className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-1.5 py-0.5 font-mono text-xs font-semibold text-[var(--status-danger)]">
                               KEV
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                        <div className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
                           SLA Due: {formatDateShort(v.slaDueAtMs)} · CVSS {(v.cvssTenths / 10).toFixed(1)} · EPSS {v.epssPercentile}%
                         </div>
                       </div>
@@ -1609,7 +1609,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       <div className="text-xs font-semibold text-[var(--text-primary)]">
                         {v.titleEn} — <span className="font-mono text-[var(--text-secondary)]">{v.assetIdentifier} ({v.assetCriticality})</span>
                       </div>
-                      <div className="text-[11px] text-[var(--text-secondary)]">
+                      <div className="text-xs text-[var(--text-secondary)]">
                         {v.affectedProduct} · Source: <span className="font-mono">{v.discoverySource}</span>
                         {v.remediationNotes ? ` · ${v.remediationNotes}` : ''}
                       </div>
@@ -1623,7 +1623,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                               type="button"
                               disabled={busy}
                               onClick={() => void handleVulnStatusChange(v, st)}
-                              className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-[10px] font-mono text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
+                              className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-xs font-mono text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
                             >
                               → {st}
                             </button>
@@ -1642,7 +1642,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                   : 'Risk acceptance reason (min 8 chars)...'
                               }
                               aria-label={bn ? 'ঝুঁকি গ্রহণের কারণ' : 'Risk acceptance reason'}
-                              className="rounded border border-[var(--status-warning-border)] bg-[var(--surface-secondary)] px-2 py-1 text-[11px] text-[var(--text-primary)] w-56"
+                              className="rounded border border-[var(--status-warning-border)] bg-[var(--surface-secondary)] px-2 py-1 text-xs text-[var(--text-primary)] w-56"
                             />
                             <button
                               type="button"
@@ -1659,7 +1659,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                     : 'Accept risk with audited rationale'
                               }
                               onClick={() => void handleVulnStatusChange(v, 'RISK_ACCEPTED')}
-                              className="inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1 text-[10px] font-mono font-semibold text-[var(--status-warning)] hover:opacity-85 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1 text-xs font-mono font-semibold text-[var(--status-warning)] hover:opacity-85 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                             >
                               <Lock className="h-3 w-3" aria-hidden="true" />
                               Accept Risk
@@ -1669,7 +1669,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       </div>
 
                       {v.riskAcceptedBy && (
-                        <div className="text-[11px] font-mono text-[var(--status-warning)]">
+                        <div className="text-xs font-mono text-[var(--status-warning)]">
                           Risk accepted by {v.riskAcceptedBy}: {v.riskAcceptanceReason}
                         </div>
                       )}
@@ -1724,7 +1724,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                 >
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'শিরোনাম (ইংরেজি)' : 'Campaign Title (EN)'}
                       </label>
                       <input
@@ -1736,7 +1736,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                         {bn ? 'শিরোনাম (বাংলা)' : 'Campaign Title (BN)'}
                       </label>
                       <input
@@ -1749,7 +1749,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Priority Tier</label>
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Priority Tier</label>
                       <select
                         value={campPriority}
                         onChange={(e) => setCampPriority(e.target.value as VulnPriorityTier)}
@@ -1763,7 +1763,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">Owner Team</label>
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">Owner Team</label>
                       <input
                         required
                         value={campOwner}
@@ -1773,7 +1773,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">SLA Window (Days)</label>
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">SLA Window (Days)</label>
                       <input
                         type="number"
                         min={1}
@@ -1786,7 +1786,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                         Target Advisories / CVEs (comma-separated)
                       </label>
                       <input
@@ -1797,7 +1797,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-[var(--text-secondary)] mb-1">
+                      <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
                         Target Assets (comma-separated)
                       </label>
                       <input
@@ -1852,14 +1852,14 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                             <span className="text-sm font-bold text-[var(--text-primary)]">
                               {bn && c.titleBn ? c.titleBn : c.titleEn}
                             </span>
-                            <span className={`rounded border px-2 py-0.5 font-mono text-[10px] font-semibold ${PRIORITY_BADGE[c.priorityTier]}`}>
+                            <span className={`rounded border px-2 py-0.5 font-mono text-xs font-semibold ${PRIORITY_BADGE[c.priorityTier]}`}>
                               {c.priorityTier}
                             </span>
-                            <span className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 font-mono text-[10px] text-[var(--accent-primary)]">
+                            <span className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 font-mono text-xs text-[var(--accent-primary)]">
                               {c.status}
                             </span>
                           </div>
-                          <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                          <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
                             Owner: {c.ownerLabel} · SLA: {formatDateShort(c.slaDueAtMs)}
                           </span>
                         </div>
@@ -1869,7 +1869,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                          <div className="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">
+                          <div className="font-mono text-xs text-[var(--text-secondary)] tabular-nums">
                             Progress: {c.completedCount}/{c.totalCount} ({pct}%) · CVEs: {c.targetCveIds.join(', ') || '—'}
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -1890,7 +1890,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                     actorRole,
                                   }).then(() => loadTenantIntelData(activeTenantId))
                                 }
-                                className="rounded border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-2.5 py-1 text-[10px] font-mono font-semibold text-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
+                                className="rounded border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-2.5 py-1 text-xs font-mono font-semibold text-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
                               >
                                 +1 Patched
                               </button>
@@ -1911,7 +1911,7 @@ export const ThreatIntelVulnPanel: React.FC<ThreatIntelVulnPanelProps> = ({
                                     actorRole,
                                   }).then(() => loadTenantIntelData(activeTenantId))
                                 }
-                                className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[10px] font-mono text-[var(--text-primary)] hover:border-[var(--status-success)] cursor-pointer disabled:opacity-50"
+                                className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-xs font-mono text-[var(--text-primary)] hover:border-[var(--status-success)] cursor-pointer disabled:opacity-50"
                               >
                                 → {st}
                               </button>

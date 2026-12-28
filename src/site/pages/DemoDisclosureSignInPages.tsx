@@ -43,18 +43,18 @@ export const DemoPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }) 
 
   return (
     <div>
-      {/* Dark Executive Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-medium uppercase tracking-wider text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'টেকনিক্যাল ডেমো ও মূল্যায়ন' : 'Technical Demo & Evaluation'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-[-0.025em] text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
             {bn
               ? 'আপনার সিকিউরিটি টিমের জন্য GovShield AI ডেমো নির্ধারণ করুন'
               : 'Request a Tailored GovShield AI Platform Demonstration'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
             {bn
               ? 'কোনো বিক্রয় চমক নয়—আমাদের প্রকৌশলীদের সঙ্গে সরাসরি প্ল্যাটফর্মের যাচাইকৃত সক্ষমতা, আর্কিটেকচার ও ডিপ্লয়মেন্ট প্রোফাইল পর্যালোচনা করুন।'
               : 'Walk through verified platform capabilities, architecture boundaries, and on-premises or air-gapped deployment options directly with our engineering team.'}
@@ -136,18 +136,18 @@ export const ResponsibleDisclosurePage: React.FC<SupportingPageProps> = ({
 
   return (
     <div>
-      {/* Dark Executive Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-medium uppercase tracking-wider text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'রেসপন্সিবল ডিসক্লোজার পলিসি' : 'Responsible Disclosure Policy'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-[-0.025em] text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
             {bn
               ? 'সমন্বিত নিরাপত্তা দুর্বলতা রিপোর্টিং ও নিরাপদ গবেষণা নীতিমালা'
               : 'Coordinated Vulnerability Reporting & Security Research Guidelines'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
             {bn
               ? 'আমরা স্বাধীন নিরাপত্তা গবেষকদের দায়িত্বশীল প্রতিবেদনকে স্বাগত জানাই। আমাদের ওয়েব প্রোপার্টি বা সফটওয়্যার উপাদানে সম্ভাব্য নিরাপত্তা ঝুঁকি শনাক্ত করলে নিচের নির্দেশনা অনুসরণ করে রিপোর্ট করুন।'
               : 'We welcome responsible reports from independent security researchers. If you discover a potential vulnerability in our web properties or software components, please report it using the guidelines below.'}
@@ -223,16 +223,16 @@ export const SignInPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }
 
   return (
     <div>
-      {/* Dark Executive Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-medium uppercase tracking-wider text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'সিকিউর অ্যাপ্লিকেশন গেটওয়ে · বিচ্ছিন্ন পরিবেশ' : 'Secure Application Gateway · Isolated Boundary'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-[-0.025em] text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
             {bn ? 'GovShield AI সিকিউর পোর্টালে সাইন ইন করুন' : 'Sign In to the GovShield AI Secure Platform'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
             {bn
               ? 'কর্পোরেট ওয়েবসাইট এবং অনুমোদিত অপারেশনাল অ্যাপ্লিকেশন সম্পূর্ণ পৃথক নিরাপত্তা বাউন্ডারিতে পরিচালিত হয়। আপনার নির্ধারিত রোল অনুযায়ী নিচের পোর্টালটি নির্বাচন করুন।'
               : 'The public corporate website is strictly isolated from authenticated security operations. Select your authorized workspace below to proceed to identity verification.'}

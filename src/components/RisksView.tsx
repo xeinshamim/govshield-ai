@@ -174,7 +174,7 @@ export const RisksView: React.FC = () => {
                         {risk.isCustom && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="text-[var(--accent-primary)] font-mono text-[11px]">{bn ? 'কাস্টম এন্ট্রি' : 'Custom'}</span>
+                            <span className="text-[var(--accent-primary)] font-mono text-xs">{bn ? 'কাস্টম এন্ট্রি' : 'Custom'}</span>
                           </>
                         )}
                       </div>

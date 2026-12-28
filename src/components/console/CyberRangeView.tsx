@@ -418,7 +418,7 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
                       : 'border-[var(--border-subtle)] bg-[var(--surface)] hover:border-[var(--border-strong)]'
                   }`}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                     <span className="text-[var(--accent-primary)] font-semibold">{sc.id}</span>
                     <div className="flex items-center gap-1.5">
                       <span className="text-[var(--text-muted)]">{sc.adversaryTtp}</span>
@@ -428,7 +428,7 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
                   <div className="text-xs font-bold text-[var(--text-primary)] mt-1.5">
                     {bn ? sc.titleBn : sc.titleEn}
                   </div>
-                  <div className="text-[11px] text-[var(--text-secondary)] mt-1">
+                  <div className="text-xs text-[var(--text-secondary)] mt-1">
                     {bn ? sc.descriptionBn : sc.descriptionEn}
                   </div>
                 </button>
@@ -457,7 +457,7 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
               <h3 className="text-sm font-bold text-[var(--text-primary)]">
                 {bn ? scenario.titleBn : scenario.titleEn}
               </h3>
-              <p className="text-[11px] font-mono text-[var(--text-secondary)] mt-0.5">
+              <p className="text-xs font-mono text-[var(--text-secondary)] mt-0.5">
                 Connectors: {connectors.length} · Assets: {assets.length} · Playbooks: {playbooks.length}
               </p>
             </div>
@@ -467,7 +467,7 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
             />
           </div>
 
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--code-bg)] p-3.5 text-[11px] font-mono space-y-1.5 min-h-[140px]">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--code-bg)] p-3.5 text-xs font-mono space-y-1.5 min-h-[140px]">
             <div className="text-[var(--text-muted)] border-b border-[var(--border-subtle)] pb-1.5 font-semibold">
               Real-Time API Stage Trace:
             </div>
@@ -509,7 +509,7 @@ export const CyberRangeView: React.FC<LiveConsoleModuleProps> = ({
                 <MetricTile label="End-to-End" value={`${outcome.totalMs} ms`} sourceLabel="Total RTT" tone="nominal" />
               </div>
 
-              <div className="text-[11px] font-mono text-[var(--text-primary)] space-y-1">
+              <div className="text-xs font-mono text-[var(--text-primary)] space-y-1">
                 <div>Blast Radius Policy: {outcome.blastRadiusLevel}</div>
                 <div className="break-all">Sigma SHA-256: {outcome.sigmaDigestSha256}</div>
                 <div className="break-all">SOAR Dry-Run SHA-256: {outcome.dryRunDigestSha256}</div>

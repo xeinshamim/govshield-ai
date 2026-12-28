@@ -1973,6 +1973,7 @@ function runStrictAuditChainVerification(tenantId: string, events: AuditVerifyEv
 v1Router.post(
   '/audit/verify-jobs',
   requireVerifiedAuth,
+  expressJson({ limit: '2mb' }),
   requireAnyPortalAccess([
     { portalId: 'forensics', moduleId: 'audit' },
     { portalId: 'executive', moduleId: 'compliance' },
@@ -2019,6 +2020,7 @@ v1Router.post(
 v1Router.post(
   '/audit/reconcile-chain',
   requireVerifiedAuth,
+  expressJson({ limit: '2mb' }),
   requireAnyPortalAccess([
     { portalId: 'forensics', moduleId: 'audit' },
     { portalId: 'command' },

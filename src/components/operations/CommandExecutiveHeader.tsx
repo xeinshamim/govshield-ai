@@ -90,7 +90,7 @@ export const CommandExecutiveHeader: React.FC<CommandExecutiveHeaderProps> = ({
       <div className="rounded-lg border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] gs-card-elevated px-4 py-4">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
               <span className="font-semibold text-[var(--accent-primary)]">
                 Z4-PRIVILEGED-COMMAND
               </span>
@@ -150,7 +150,7 @@ export const CommandExecutiveHeader: React.FC<CommandExecutiveHeaderProps> = ({
         </div>
 
         {/* Authoritative Server Session, MFA & Agency Isolation Metadata Row */}
-        <div className="mt-3 pt-2.5 border-t border-[var(--gs-border)] flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--gs-text-muted)]">
+        <div className="mt-3 pt-2.5 border-t border-[var(--gs-border)] flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--gs-text-muted)]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 text-[var(--gs-text-secondary)]">
               <KeyRound className="h-3 w-3 text-emerald-500" aria-hidden="true" />
@@ -331,7 +331,7 @@ export const CommandExecutiveHeader: React.FC<CommandExecutiveHeaderProps> = ({
               : 'Z4 Governance Policy: Privileged operations (backups, role grants, break-glass, rule releases, SOAR execution) enforce server-side RBAC, MFA step-up, WORM audit logging, and human four-eyes approval. AI cannot authorize privileged commands.'}
           </span>
         </div>
-        <span className="font-mono text-[11px] text-[var(--gs-text-muted)] shrink-0">
+        <span className="font-mono text-xs text-[var(--gs-text-muted)] shrink-0">
           RBAC · MFA · 4-EYES
         </span>
       </div>

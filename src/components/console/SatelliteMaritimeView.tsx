@@ -309,7 +309,7 @@ export const SatelliteMaritimeView: React.FC<LiveConsoleModuleProps> = ({
                 >
                   <div>
                     <div className="font-mono text-[var(--accent-primary)] font-semibold">{a.canonicalIdentifier}</div>
-                    <div className="text-[11px] text-[var(--text-muted)]">{a.organizationName}</div>
+                    <div className="text-xs text-[var(--text-muted)]">{a.organizationName}</div>
                   </div>
                   <StatusBadge label={a.verificationStatus} tone="nominal" />
                 </div>
@@ -337,7 +337,7 @@ export const SatelliteMaritimeView: React.FC<LiveConsoleModuleProps> = ({
                   className="p-2.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-xs"
                 >
                   <div className="font-semibold text-[var(--text-primary)]">{obs.facilityName}</div>
-                  <div className="font-mono text-[11px] text-[var(--accent-primary)]">{obs.metricValue}</div>
+                  <div className="font-mono text-xs text-[var(--accent-primary)]">{obs.metricValue}</div>
                 </div>
               ))}
             </div>

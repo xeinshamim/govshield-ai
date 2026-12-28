@@ -216,7 +216,7 @@ export const NetworkTopologyView: React.FC<LiveConsoleModuleProps> = ({
               {col.zone} ({col.items.length})
             </div>
             {col.items.length === 0 ? (
-              <div className="p-3 text-[11px] text-[var(--text-muted)] border border-dashed border-[var(--border-strong)] rounded">
+              <div className="p-3 text-xs text-[var(--text-muted)] border border-dashed border-[var(--border-strong)] rounded">
                 {bn ? 'এই ট্রাস্ট জোনে এখনো কোনো অ্যাসেট নেই।' : 'No tenant assets in this trust zone yet.'}
               </div>
             ) : (
@@ -233,7 +233,7 @@ export const NetworkTopologyView: React.FC<LiveConsoleModuleProps> = ({
                     }`}
                   >
                     <div className="font-mono font-bold text-[var(--text-primary)]">{a.canonicalIdentifier}</div>
-                    <div className="text-[11px] text-[var(--text-secondary)] flex items-center justify-between mt-1">
+                    <div className="text-xs text-[var(--text-secondary)] flex items-center justify-between mt-1">
                       <span className="truncate">{a.organizationName}</span>
                       <span className="text-[var(--status-success)] font-mono shrink-0">{a.verificationStatus}</span>
                     </div>
@@ -284,7 +284,7 @@ export const NetworkTopologyView: React.FC<LiveConsoleModuleProps> = ({
             {connectors.map((c) => (
               <span
                 key={c.id}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-primary)]"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-primary)]"
               >
                 <CheckCircle2 className="w-3 h-3 text-[var(--status-success)]" />
                 {c.name} ({c.status})

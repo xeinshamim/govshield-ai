@@ -153,11 +153,11 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[var(--background)] text-[var(--text-primary)] flex flex-col selection:bg-[var(--accent-subtle)] selection:text-[var(--text-primary)] transition-colors">
+    <div className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex flex-col selection:bg-[var(--accent-subtle)] selection:text-[var(--text-primary)] transition-colors">
       {/* WCAG 2.2 Skip Link */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-md focus:bg-[var(--accent-primary)] focus:text-[var(--accent-primary-fg)] focus:text-sm focus:font-semibold"
+        className="gs-skip-link"
       >
         {bn ? 'মূল কন্টেন্টে যান' : 'Skip to main content'}
       </a>
@@ -181,9 +181,9 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
                   ? 'ট্র্যাক B ডেভেলপমেন্ট ও স্যান্ডবক্স ওয়ার্কস্পেস (প্রোডাকশন ট্র্যাক A থেকে পৃথক)'
                   : 'Track B Development & Sandbox Workspace (distinct from live Track A production)'
               }
-              className="hidden 2xl:inline-flex items-center px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[10px] font-mono font-medium uppercase tracking-wider text-[var(--text-muted)] whitespace-nowrap select-none"
+              className="hidden 2xl:inline-flex items-center px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-xs font-mono font-medium text-[var(--text-muted)] whitespace-nowrap select-none"
             >
-              SANDBOX / DEV HUB
+              Sandbox · Dev Hub
             </span>
           </div>
 
@@ -316,8 +316,8 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
               className="relative z-40 xl:hidden bg-[var(--surface-elevated)] gs-card-elevated border-b border-[var(--border-subtle)] px-4 py-4 space-y-3 shadow-xl max-h-[calc(100dvh-4rem)] overflow-y-auto gs-safe-bottom focus:outline-none"
             >
               <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-                <span className="inline-flex items-center px-1.5 py-0.5 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[10px] font-mono font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                  SANDBOX / DEV HUB
+                <span className="inline-flex items-center px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-xs font-mono font-medium text-[var(--text-muted)]">
+                  Sandbox · Dev Hub
                 </span>
                 <div className="sm:hidden">
                   <ThemeSwitcher bn={bn} compact />
@@ -430,7 +430,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
 
             {/* Platform Column */}
             <div className="lg:col-span-2 space-y-3">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+              <h2 className="text-xs font-semibold text-[var(--text-primary)]">
                 {bn ? 'প্ল্যাটফর্ম' : 'Platform'}
               </h2>
               <ul className="space-y-2.5 text-sm text-[var(--text-secondary)]">
@@ -459,7 +459,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
 
             {/* Products Column */}
             <div className="lg:col-span-3 space-y-3">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+              <h2 className="text-xs font-semibold text-[var(--text-primary)]">
                 {bn ? 'প্রোডাক্ট' : 'Products'}
               </h2>
               <ul className="space-y-2.5 text-sm text-[var(--text-secondary)]">
@@ -488,7 +488,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
 
             {/* Company, Resources & Trust Column */}
             <div className="lg:col-span-3 space-y-3">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+              <h2 className="text-xs font-semibold text-[var(--text-primary)]">
                 {bn ? 'রিসোর্স ও ট্রাস্ট' : 'Company & Trust'}
               </h2>
               <ul className="space-y-2.5 text-sm text-[var(--text-secondary)]">

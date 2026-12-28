@@ -306,7 +306,7 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
                   setShowNewModal(false);
                   onNavigateTab('soar_approvals');
                 }}
-                className="min-h-[34px] rounded-md border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-3 py-1 text-[11px] font-mono font-semibold text-[var(--accent-primary)] cursor-pointer"
+                className="min-h-[34px] rounded-md border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-3 py-1 text-xs font-mono font-semibold text-[var(--accent-primary)] cursor-pointer"
               >
                 Open Phase 7 SOAR
               </button>
@@ -316,7 +316,7 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
                   setShowNewModal(false);
                   onNavigateTab('asset_registry');
                 }}
-                className="min-h-[34px] rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-3 py-1 text-[11px] font-mono font-semibold text-[var(--status-success)] cursor-pointer"
+                className="min-h-[34px] rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-3 py-1 text-xs font-mono font-semibold text-[var(--status-success)] cursor-pointer"
               >
                 Open Phase 2 Registry
               </button>
@@ -326,7 +326,7 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
           <form onSubmit={(e) => void handleSubmitNew(e)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label htmlFor="dual-playbook-select" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                <label htmlFor="dual-playbook-select" className="block text-xs font-semibold text-[var(--text-secondary)]">
                   {bn ? 'SOAR প্লেবুক' : 'SOAR Playbook'}
                 </label>
                 <select
@@ -344,7 +344,7 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="dual-asset-select" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                <label htmlFor="dual-asset-select" className="block text-xs font-semibold text-[var(--text-secondary)]">
                   {bn ? 'টার্গেট অ্যাসেট' : 'Target Registered Asset'}
                 </label>
                 <select
@@ -363,7 +363,7 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="dual-justification" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="dual-justification" className="block text-xs font-semibold text-[var(--text-secondary)]">
                 {bn ? 'বাধ্যতামূলক কারিগরি ব্যাখ্যা' : 'Technical Justification'}
               </label>
               <textarea
@@ -404,7 +404,7 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
           <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             {bn ? 'লাইভ অনুমোদন কিউ' : 'Tenant Dual-Control Approval Tickets'}
           </div>
-          <div className="text-[11px] font-mono font-semibold text-[var(--accent-primary)]">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             Pending: {requests.filter((r) => r.status === 'PENDING').length} / {requests.length}
           </div>
         </div>
@@ -446,14 +446,14 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
                   </div>
 
                   <div className="text-xs text-[var(--text-primary)] bg-[var(--surface-secondary)] p-3 rounded-md border border-[var(--border-subtle)] space-y-1">
-                    <div className="text-[11px] font-mono text-[var(--accent-primary)]">
+                    <div className="text-xs font-mono text-[var(--accent-primary)]">
                       Target: <code className="text-[var(--text-primary)]">{req.targetAssetIdentifier}</code>
                     </div>
                     <div>{req.justification}</div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">{req.blastRadiusSummary}</div>
+                    <div className="text-xs text-[var(--text-secondary)]">{req.blastRadiusSummary}</div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">
                     <div className="flex flex-wrap items-center gap-2">
                       <UserCheck className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
                       <span>
@@ -469,7 +469,7 @@ export const DualControlApprovalsView: React.FC<LiveConsoleModuleProps> = ({
                     )}
                   </div>
 
-                  <div className="text-[10px] font-mono text-[var(--text-muted)] flex items-center gap-1.5">
+                  <div className="text-xs font-mono text-[var(--text-muted)] flex items-center gap-1.5">
                     <FileCheck className="h-3 w-3 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
                     <span>Dry-Run SHA-256:</span>
                     <span className="text-[var(--text-secondary)] break-all">{req.dryRunDigestSha256}</span>

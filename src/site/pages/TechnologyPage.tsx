@@ -16,18 +16,18 @@ export const TechnologyPage: React.FC<TechnologyPageProps> = ({ locale }) => {
 
   return (
     <div>
-      {/* Dark Executive Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-4">
-          <div className="text-xs font-mono text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'টেকনোলজি ও আর্কিটেকচার ডিসিশন' : 'Technology & Architecture Decisions'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-tight text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-tight text-balance">
             {bn
               ? 'কম ফুটপ্রিন্ট, উচ্চ নির্ভরযোগ্যতা এবং অন-প্রেমিস ইঞ্জিনিয়ারিং স্ট্যাক'
               : 'Low-Footprint, High-Reliability On-Premises Engineering Stack'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-relaxed text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-relaxed text-pretty">
             {bn
               ? 'GovShield AI-এর প্রতিটি প্রযুক্তি নির্বাচন নথিভুক্ত ADR (Architecture Decision Record)-এর মাধ্যমে নিয়ন্ত্রিত—যাতে বিচ্ছিন্ন সার্ভার থেকে হাই-অ্যাভেইলেবিলিটি ক্লাস্টার পর্যন্ত স্থিতিশীল অপারেশন বজায় থাকে।'
               : 'Every core technology choice in GovShield AI is governed by documented Architecture Decision Records (ADRs) designed for single-site air-gapped estates through HA Kubernetes clusters.'}
@@ -41,7 +41,7 @@ export const TechnologyPage: React.FC<TechnologyPageProps> = ({ locale }) => {
               <FileDown className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{bn ? 'আর্কিটেকচার হোয়াইটপেপার ডাউনলোড (PDF)' : 'Download Architecture Whitepaper (PDF)'}</span>
             </a>
-            <span className="text-xs font-mono text-slate-400">
+            <span className="text-xs font-mono text-[var(--text-muted)]">
               {bn ? 'v2.0 · ৬ পৃষ্ঠা · Z1–Z4 ও ADR রেফারেন্স' : 'v2.0 · 6 Pages · Z1–Z4 & ADR Reference'}
             </span>
           </div>
@@ -133,7 +133,7 @@ export const TechnologyPage: React.FC<TechnologyPageProps> = ({ locale }) => {
               <div className="text-2xl font-bold font-mono tabular-nums text-[var(--text-primary)]">
                 {item.target}
               </div>
-              <div className="text-[11px] font-mono text-[var(--text-muted)]">
+              <div className="text-xs font-mono text-[var(--text-muted)]">
                 {bn ? 'ইঞ্জিনিয়ারিং টার্গেট · স্টেজিং ভেরিফিকেশন গেট' : 'Engineering target · Staging verification gate'}
               </div>
             </div>

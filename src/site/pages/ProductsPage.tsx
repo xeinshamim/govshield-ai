@@ -25,20 +25,20 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
 
   return (
     <div>
-      {/* Dark Executive Page Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-5">
-          <div className="text-xs font-mono text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'প্রোডাক্ট স্যুট · যাচাইকৃত ও পরিকল্পিত সক্ষমতা' : 'Product Suite · Verified & Planned Capabilities'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-tight text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-tight text-balance">
             {activeProduct
               ? activeProduct.name[locale]
               : bn
                 ? 'চারটি সমন্বিত সাইবারসিকিউরিটি ওয়ার্কস্পেস—একটি অভিন্ন ডেটা ও গভর্নেন্স কোরে'
                 : 'Four Integrated Cybersecurity Products on One Unified Governance Core'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-relaxed text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-relaxed text-pretty">
             {activeProduct
               ? activeProduct.tagline[locale]
               : bn
@@ -54,15 +54,15 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
               aria-current={!activeProduct ? 'page' : undefined}
               className={`relative px-3.5 py-2 min-h-[40px] inline-flex items-center text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                 !activeProduct
-                  ? 'bg-slate-800 text-white border border-slate-700'
-                  : 'bg-[#0D131F] text-slate-300 border border-slate-800 hover:text-white hover:border-slate-700'
+                  ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] border border-[var(--border-strong)]'
+                  : 'bg-[var(--surface-secondary)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
               }`}
             >
               {bn ? 'সব প্রোডাক্ট ওভারভিউ' : 'All Products'}
               {!activeProduct && (
                 <span
                   aria-hidden="true"
-                  className="absolute left-3 right-3 bottom-0 h-0.5 bg-emerald-400 rounded-full"
+                  className="absolute left-3 right-3 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
                 />
               )}
             </SiteLink>
@@ -76,15 +76,15 @@ export const ProductsPage: React.FC<ProductsPageProps> = ({
                   aria-current={isCurrent ? 'page' : undefined}
                   className={`relative px-3.5 py-2 min-h-[40px] inline-flex items-center text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                     isCurrent
-                      ? 'bg-slate-800 text-white border border-slate-700'
-                      : 'bg-[#0D131F] text-slate-300 border border-slate-800 hover:text-white hover:border-slate-700'
+                      ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] border border-[var(--border-strong)]'
+                      : 'bg-[var(--surface-secondary)] text-[var(--text-secondary)] border border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]'
                   }`}
                 >
                   {p.name[locale]}
                   {isCurrent && (
                     <span
                       aria-hidden="true"
-                      className="absolute left-3 right-3 bottom-0 h-0.5 bg-emerald-400 rounded-full"
+                      className="absolute left-3 right-3 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
                     />
                   )}
                 </SiteLink>

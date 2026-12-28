@@ -54,20 +54,33 @@ fail() {
 
 echo "=== GovShield AI Sovereign Production Release Pre-Flight ==="
 
-# 1. Production Helm override checks (values-production.yaml)
+# 1. Production Helm override checks (values-production.yaml — block-scoped enabled verification)
 PROD_VALUES="${ROOT_DIR}/infrastructure/helm/govshield-platform/values-production.yaml"
 if [[ -f "${PROD_VALUES}" ]]; then
-  grep -q 'enabled: true' "${PROD_VALUES}" && pass "values-production.yaml exists" || fail "values-production.yaml empty"
   if grep -Ev '^[[:space:]]*#' "${PROD_VALUES}" | grep -Eq 'http://'; then
     fail "values-production.yaml contains plaintext http:// internal service URLs"
   else
     pass "values-production.yaml contains zero plaintext http:// URLs"
   fi
-  for required_key in "externalSecrets:" "drBackup:" "pgbouncer:" "correlator:" "tls:" "tls://govshield-nats:4222"; do
-    if grep -q "${required_key}" "${PROD_VALUES}"; then
-      pass "values-production.yaml configures ${required_key}"
+  if grep -q "tls://govshield-nats:4222" "${PROD_VALUES}"; then
+    pass "values-production.yaml enforces TLS for NATS (tls://govshield-nats:4222)"
+  else
+    fail "values-production.yaml missing tls://govshield-nats:4222"
+  fi
+  for block_key in "externalSecrets" "tls" "networkPolicy" "mtls" "ingress" "drBackup" "pgbouncer" "correlator"; do
+    if awk -v key="${block_key}" '
+      $0 ~ "^[[:space:]]*" key ":[[:space:]]*$" { found=1; indent=match($0, /[^ ]/); next }
+      found {
+        if ($0 ~ /^[[:space:]]*$/ || $0 ~ /^[[:space:]]*#/) next
+        cur_indent=match($0, /[^ ]/)
+        if (cur_indent <= indent) { found=0; next }
+        if ($0 ~ /^[[:space:]]*enabled:[[:space:]]*true([[:space:]]*#.*)?$/) { ok=1; exit 0 }
+      }
+      END { exit (ok ? 0 : 1) }
+    ' "${PROD_VALUES}"; then
+      pass "values-production.yaml enables ${block_key}.enabled=true"
     else
-      fail "values-production.yaml missing ${required_key}"
+      fail "values-production.yaml missing ${block_key}.enabled: true"
     fi
   done
 else
@@ -87,12 +100,12 @@ else
   fail "Missing Correlator Helm template"
 fi
 
-# 3. Database migrations 001..013 present and transactionally framed
+# 3. Database migrations 001..022 present and transactionally framed
 MIG_COUNT="$(ls -1 "${ROOT_DIR}"/database/migrations/[0-9][0-9][0-9]_*.sql 2>/dev/null | wc -l | tr -d ' ')"
-if [[ "${MIG_COUNT}" -ge 13 ]]; then
-  pass "Found ${MIG_COUNT} numbered PostgreSQL migrations (including 013 RLS WITH CHECK hardening)"
+if [[ "${MIG_COUNT}" -ge 22 ]]; then
+  pass "Found ${MIG_COUNT} numbered PostgreSQL migrations (001–022 complete)"
 else
-  fail "Expected at least 13 numbered PostgreSQL migrations, found ${MIG_COUNT}"
+  fail "Expected at least 22 numbered PostgreSQL migrations (001–022), found ${MIG_COUNT}"
 fi
 
 if [[ -f "${ROOT_DIR}/database/migrations/013_fix_migration_010_rls_and_guc.sql" ]]; then
@@ -123,11 +136,40 @@ if [[ "${FOUND_BIN}" -eq 0 ]]; then
   pass "Zero pre-compiled agent/eBPF binaries in source tree"
 fi
 
-# 5. Canonical npm lockfile present (CI uses npm ci --legacy-peer-deps) (MED-04)
-if [[ -f "${ROOT_DIR}/package-lock.json" ]]; then
-  pass "Canonical root package-lock.json present"
+# 5. Canonical npm lockfiles, Node 22 engine parity, and workspace hygiene (MED-04 / DEF-04 / DEF-07)
+if [[ -f "${ROOT_DIR}/package-lock.json" ]] \
+  && [[ -f "${ROOT_DIR}/apps/console/package-lock.json" ]] \
+  && [[ -f "${ROOT_DIR}/apps/corporate-web/package-lock.json" ]]; then
+  if python3 - "${ROOT_DIR}" <<'PY'
+import json, os, sys
+root = sys.argv[1]
+for rel in [".", "apps/console", "apps/corporate-web"]:
+    pkg = json.load(open(os.path.join(root, rel, "package.json")))
+    lock = json.load(open(os.path.join(root, rel, "package-lock.json")))
+    if lock.get("lockfileVersion") != 3:
+        sys.exit(f"{rel}: expected lockfileVersion 3")
+    node_eng = pkg.get("engines", {}).get("node", "")
+    if "22" not in node_eng:
+        sys.exit(f"{rel}: missing Node 22 engines declaration (got {node_eng!r})")
+    root_entry = lock.get("packages", {}).get("", {})
+    for field in ("dependencies", "devDependencies"):
+        for name in pkg.get(field, {}):
+            if name not in root_entry.get(field, {}):
+                sys.exit(f"{rel}: {name} missing from package-lock.json {field}")
+PY
+  then
+    pass "All 3 Node workspaces (root, console, corporate-web) have synced lockfileVersion 3 and Node 22 engines"
+  else
+    fail "Node workspace lockfile sync or Node 22 engines check failed"
+  fi
 else
-  fail "Missing canonical root package-lock.json"
+  fail "Missing canonical package-lock.json in root, apps/console, or apps/corporate-web"
+fi
+
+if [[ -f "${ROOT_DIR}/bun.lock" ]] || [[ -d "${ROOT_DIR}/public/assets/aistudio" ]]; then
+  fail "Workspace hygiene violation: found obsolete bun.lock or public/assets/aistudio/"
+else
+  pass "Workspace hygiene clean (no bun.lock or orphaned public/assets/aistudio/)"
 fi
 
 # 6. Go Ingest dedicated internal admin port 9091 alignment (CRIT-01 / HIGH-07)
@@ -219,7 +261,7 @@ else
   if [[ -n "${CONSOLE_DIGEST}" ]]; then validate_digest "console" "${CONSOLE_DIGEST}"; fi
 fi
 
-# 8b. All Dockerfiles must pin verified @sha256: base digests on external FROM instructions (LOW-01)
+# 8b. All 7 Dockerfiles (including govshield/dr-tools) must pin verified @sha256: base digests (LOW-01 / DEF-01)
 DOCKERFILE_UNPINNED=0
 for df in \
   "Dockerfile" \
@@ -227,7 +269,13 @@ for df in \
   "services/ingest/Dockerfile" \
   "agents/linux-endpoint/Dockerfile" \
   "apps/console/Dockerfile" \
-  "apps/corporate-web/Dockerfile"; do
+  "apps/corporate-web/Dockerfile" \
+  "infrastructure/dr/Dockerfile"; do
+  if [[ ! -f "${ROOT_DIR}/${df}" ]]; then
+    fail "Missing required Dockerfile: ${df}"
+    DOCKERFILE_UNPINNED=1
+    continue
+  fi
   while IFS= read -r from_line; do
     image_ref="$(echo "${from_line}" | awk '{print $2}')"
     if [[ "${image_ref}" == "base" ]]; then
@@ -240,7 +288,7 @@ for df in \
   done < <(grep -E '^FROM ' "${ROOT_DIR}/${df}")
 done
 if [[ "${DOCKERFILE_UNPINNED}" -eq 0 ]]; then
-  pass "All 6 Dockerfiles pin immutable @sha256: base image digests"
+  pass "All 7 Dockerfiles (including infrastructure/dr/Dockerfile) pin immutable @sha256: base image digests"
 fi
 
 # 8c. Sub-app lockfiles must not retain vulnerable nested postcss 8.4.x
@@ -282,10 +330,12 @@ else
 fi
 
 if [[ -f "${ROOT_DIR}/infrastructure/harbor/harbor-build-sign-push.sh" ]] \
-  && bash -n "${ROOT_DIR}/infrastructure/harbor/harbor-build-sign-push.sh"; then
-  pass "Harbor on-premises Buildx/Trivy/Syft/Cosign script present and syntax-valid"
+  && bash -n "${ROOT_DIR}/infrastructure/harbor/harbor-build-sign-push.sh" \
+  && grep -q 'govshield-dr-tools|infrastructure/dr/Dockerfile|infrastructure/dr' "${ROOT_DIR}/infrastructure/harbor/harbor-build-sign-push.sh" \
+  && DRY_RUN=1 bash "${ROOT_DIR}/infrastructure/harbor/harbor-build-sign-push.sh" >/dev/null 2>&1; then
+  pass "Harbor on-premises Buildx/Trivy/Syft/Cosign script covers all 6 Track A services (incl. dr-tools) and passes DRY_RUN"
 else
-  fail "Missing or invalid infrastructure/harbor/harbor-build-sign-push.sh"
+  fail "Missing, incomplete, or failing infrastructure/harbor/harbor-build-sign-push.sh"
 fi
 
 # 8e. Phase 4-7 Pilot-Readiness Gates (Real PostgreSQL RLS suite, Keycloak refresh rotation, Endurance harness)
@@ -421,14 +471,43 @@ else
   fail "Helm Console/API Redis NetworkPolicy, ExternalSecrets oidc-console-client-secret, or mandatory REDIS_URL parity failed"
 fi
 
+ADMIN_FN_USES="$(grep -c 'isPlatformAdmin()' "${FIRESTORE_RULES_FILE}" || true)"
 if grep -q '"verifyEmail": true' "${REALM_FILE}" \
   && grep -q '"eventsEnabled": true' "${REALM_FILE}" \
   && grep -q '"clientAuthenticatorType": "client-secret"' "${REALM_FILE}" \
   && grep -q '"implicitFlowEnabled": false' "${REALM_FILE}" \
-  && grep -q "isPlatformAdmin()" "${FIRESTORE_RULES_FILE}"; then
-  pass "Keycloak realm hardening (verifyEmail, audit events, confidential client-secret, no implicit flow) and Firestore privilege rules verified"
+  && [[ "${ADMIN_FN_USES}" -ge 2 ]]; then
+  pass "Keycloak realm hardening (verifyEmail, audit events, confidential client-secret, no implicit flow) and active Firestore isPlatformAdmin() enforcement (${ADMIN_FN_USES} refs) verified"
 else
-  fail "Keycloak realm or Firestore privilege escalation protection check failed"
+  fail "Keycloak realm or active Firestore privilege escalation protection check failed"
+fi
+
+# 8k. CI strict lockfile enforcement & cross-app mirrored asset SHA-256 parity
+if grep -q '|| npm install' "${ROOT_DIR}/.github/workflows/ci-platform.yml" \
+  || grep -q '|| npm install' "${ROOT_DIR}/.github/workflows/devsecops-pipeline.yml"; then
+  fail "CI workflows contain silent '|| npm install' lockfile fallback"
+else
+  pass "GitHub Actions workflows enforce strict npm ci with zero silent fallback"
+fi
+
+if python3 - "${ROOT_DIR}" <<'PY'
+import hashlib, os, sys
+root = sys.argv[1]
+pairs = [
+    ("src/assets/images/airgap-vault-topology.webp", "apps/corporate-web/public/images/airgap-vault-topology.webp"),
+    ("public/assets/og-govshield-hero.jpg", "apps/corporate-web/public/images/og-govshield-hero.jpg"),
+    ("public/whitepapers/GovShield-AI-Architecture-Whitepaper.pdf", "apps/corporate-web/public/whitepapers/GovShield-AI-Architecture-Whitepaper.pdf"),
+]
+for a, b in pairs:
+    ha = hashlib.sha256(open(os.path.join(root, a), "rb").read()).hexdigest()
+    hb = hashlib.sha256(open(os.path.join(root, b), "rb").read()).hexdigest()
+    if ha != hb:
+        sys.exit(f"Asset parity mismatch: {a} != {b}")
+PY
+then
+  pass "Cross-app mirrored public assets match SHA-256 parity across Track B and corporate-web"
+else
+  fail "Cross-app mirrored public asset SHA-256 parity drift detected"
 fi
 
 if [[ "${FAILURES}" -gt 0 ]]; then

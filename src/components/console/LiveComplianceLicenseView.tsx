@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { RefreshCw, Award, Download } from 'lucide-react';
 import {
   listAiInvocations,
-  listAuditEvents,
+  listRawAuditEvents,
   verifyTenantAuditChain,
 } from '../../lib/foundationStore';
 import { listDigitalAssets } from '../../lib/registryStore';
@@ -57,14 +57,16 @@ export const LiveComplianceLicenseView: React.FC<LiveConsoleModuleProps> = ({
           listSecurityAlerts(tid),
           listDetectionRules(tid),
           listAiInvocations(tid),
-          listAuditEvents(tid),
+          listRawAuditEvents(tid),
           listSectorComplianceProfiles(tid),
           listPqcCryptoAssets(tid),
           listOtPassiveObservations(tid),
           listPlaybookExecutions(tid),
         ]);
 
-      const auditVerify = await verifyTenantAuditChain(tid, auditList);
+      const auditVerify = await verifyTenantAuditChain(tid, auditList).catch(() => ({
+        status: 'UNVERIFIED' as const,
+      }));
 
       const res = await evaluateLiveComplianceAttestation({
         tenantId: tid,
@@ -226,7 +228,7 @@ export const LiveComplianceLicenseView: React.FC<LiveConsoleModuleProps> = ({
           <>
             <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
-                <span className="text-[11px] font-mono text-[var(--accent-primary)] uppercase flex items-center gap-1.5 font-semibold">
+                <span className="text-xs font-mono text-[var(--accent-primary)] uppercase flex items-center gap-1.5 font-semibold">
                   <Award className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Verified Tenant Attestation Receipt ({tenantName || tenantId})</span>
                 </span>
@@ -240,7 +242,7 @@ export const LiveComplianceLicenseView: React.FC<LiveConsoleModuleProps> = ({
               </div>
               <div className="md:text-right space-y-1.5">
                 <StatusBadge label="HMAC-SHA256 Verified" tone="nominal" />
-                <div className="text-[10px] font-mono text-[var(--text-muted)]">
+                <div className="text-xs font-mono text-[var(--text-muted)]">
                   Sig: {attestation.hmacSha256Signature.slice(0, 24)}...
                 </div>
               </div>

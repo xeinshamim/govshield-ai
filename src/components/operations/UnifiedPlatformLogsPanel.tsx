@@ -13,6 +13,7 @@ import {
   AuditEventRecord,
   AuditVerifyResult,
   listAuditEvents,
+  listRawAuditEvents,
   verifyTenantAuditChain,
 } from '../../lib/foundationStore';
 import { useWorkspace } from '../../context/WorkspaceContext';
@@ -84,7 +85,9 @@ export const UnifiedPlatformLogsPanel: React.FC<UnifiedPlatformLogsPanelProps> =
     setVerifying(true);
     setVerifyError(null);
     try {
-      const res = await verifyTenantAuditChain(tenantId, events);
+      // Send complete raw Firestore events so the server verifier inspects all concurrent forks & digests
+      const rawEvents = await listRawAuditEvents(tenantId);
+      const res = await verifyTenantAuditChain(tenantId, rawEvents);
       setVerifyReport(res);
     } catch (err) {
       setVerifyReport(null);
@@ -177,7 +180,7 @@ export const UnifiedPlatformLogsPanel: React.FC<UnifiedPlatformLogsPanelProps> =
                 {bn ? 'WORM অপরিবর্তনযোগ্য অডিট অখণ্ডতা' : 'Immutable WORM Ledger State'}
               </div>
               <div
-                className={`text-[11px] font-mono ${
+                className={`text-xs font-mono ${
                   verifyError || verifyReport?.status === 'TAMPER_DETECTED'
                     ? 'text-[var(--status-danger)]'
                     : verifyReport?.status === 'VERIFIED'
@@ -188,7 +191,9 @@ export const UnifiedPlatformLogsPanel: React.FC<UnifiedPlatformLogsPanelProps> =
                 {verifyError
                   ? `UNVERIFIED — ${verifyError}`
                   : verifyReport?.status === 'TAMPER_DETECTED'
-                    ? (bn ? 'সতর্কতা: চেইন অখণ্ডতা লঙ্ঘন সনাক্ত হয়েছে!' : 'CRITICAL: Hash mismatch detected!')
+                    ? (bn
+                        ? `সতর্কতা: চেইন অখণ্ডতা লঙ্ঘন সনাক্ত হয়েছে (${verifyReport.brokenSequences.length} টি ত্রুটি)`
+                        : `CRITICAL: Hash mismatch detected (${verifyReport.brokenSequences.length} integrity violation${verifyReport.brokenSequences.length === 1 ? '' : 's'})`)
                     : verifyReport?.status === 'VERIFIED'
                       ? (bn
                           ? `ভেরিফায়েড (PROVENANCE: ${verifyReport.provenance}): চেইন অটুট (${verifyReport.checkedCount} টি এন্ট্রি)`
@@ -207,24 +212,79 @@ export const UnifiedPlatformLogsPanel: React.FC<UnifiedPlatformLogsPanelProps> =
           </div>
         </div>
 
-        {events.length > 0 && (
-          <div className="p-2.5 rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
-            <div className="flex items-center gap-2 truncate">
-              <span className="text-[var(--text-muted)]">{bn ? 'সর্বশেষ হেড হ্যাশ:' : 'Head Hash:'}</span>
-              <span className="text-[var(--accent-primary)] truncate max-w-[280px] sm:max-w-md">
-                {events[0]?.entryHash || 'Genesis'}
+        {verifyReport?.status === 'TAMPER_DETECTED' && (
+          <div className="rounded-md border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3.5 text-xs space-y-2.5 text-[var(--status-danger)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono font-semibold">
+              <span>
+                {bn
+                  ? `অখণ্ডতা ডায়াগনস্টিক (${verifyReport.checkedCount} এন্ট্রি যাচাইকৃত · ${verifyReport.brokenSequences.length} ত্রুটি)`
+                  : `Integrity Diagnostic (${verifyReport.checkedCount} checked · ${verifyReport.brokenSequences.length} violation${verifyReport.brokenSequences.length === 1 ? '' : 's'})`}
               </span>
+              <span className="text-xs opacity-80">{verifyReport.correlationId}</span>
             </div>
-            <button
-              type="button"
-              onClick={() => copyHash(events[0]?.entryHash || '')}
-              className="text-[11px] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Copy className="w-3 h-3" />
-              <span>{copiedHash === events[0]?.entryHash ? (bn ? 'কপি হয়েছে' : 'Copied') : (bn ? 'কপি' : 'Copy')}</span>
-            </button>
+            {verifyReport.brokenSequences.length > 0 && (
+              <ul className="list-disc list-inside space-y-0.5 font-mono text-xs">
+                {verifyReport.brokenSequences.slice(0, 10).map((b, idx) => (
+                  <li key={`${b.sequence}-${idx}`}>
+                    Seq #{b.sequence}: {b.reason}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {verifyReport.forensicDiffs && verifyReport.forensicDiffs.length > 0 && (
+              <div className="space-y-2 pt-1.5 border-t border-[var(--status-danger-border)]/40">
+                {verifyReport.forensicDiffs.slice(0, 5).map((diff, idx) => (
+                  <div
+                    key={`${diff.sequence}-${idx}`}
+                    className="rounded border border-[var(--status-danger-border)]/50 bg-[var(--surface)] p-2.5 text-xs font-mono text-[var(--text-primary)] space-y-1"
+                  >
+                    <div className="font-semibold text-[var(--status-danger)]">
+                      Seq #{diff.sequence} · {diff.diagnosticVerdict}
+                    </div>
+                    <div className="font-sans text-xs text-[var(--text-secondary)]">
+                      {diff.driftHint}
+                    </div>
+                    <div className="break-all text-xs">
+                      <span className="text-[var(--text-muted)]">Stored hash: </span>
+                      <span className="text-[var(--status-danger)]">{diff.storedEntryHash}</span>
+                    </div>
+                    <div className="break-all text-xs">
+                      <span className="text-[var(--text-muted)]">Recomputed: </span>
+                      <span className="text-[var(--status-success)]">{diff.recomputedEntryHash}</span>
+                    </div>
+                    <div className="text-xs text-[var(--text-muted)]">
+                      Linkage (Seq #{diff.prevSequence ?? 'GENESIS'} → #{diff.sequence} → #{diff.nextSequence ?? 'HEAD'}): prevMatch=
+                      {String(diff.storedPrevHash === diff.expectedPrevHash)} · nextLinksToStoredHash=
+                      {String(diff.nextLinksToStoredHash)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
+
+        {events.length > 0 && (() => {
+          const latestHeadHash = verifyReport?.headHash || events[events.length - 1]?.entryHash || 'Genesis';
+          return (
+            <div className="p-2.5 rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono">
+              <div className="flex items-center gap-2 truncate">
+                <span className="text-[var(--text-muted)]">{bn ? 'সর্বশেষ হেড হ্যাশ:' : 'Head Hash:'}</span>
+                <span className="text-[var(--accent-primary)] truncate max-w-[280px] sm:max-w-md">
+                  {latestHeadHash}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => copyHash(latestHeadHash)}
+                className="text-xs text-[var(--text-secondary)] hover:text-[var(--accent-primary)] inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Copy className="w-3 h-3" />
+                <span>{copiedHash === latestHeadHash ? (bn ? 'কপি হয়েছে' : 'Copied') : (bn ? 'কপি' : 'Copy')}</span>
+              </button>
+            </div>
+          );
+        })()}
       </div>
 
       {/* Filter and Search Bar */}
@@ -301,19 +361,19 @@ export const UnifiedPlatformLogsPanel: React.FC<UnifiedPlatformLogsPanelProps> =
                       <div className="text-[var(--text-primary)] font-sans">
                         {new Date(ev.createdAtMs).toLocaleTimeString()}
                       </div>
-                      <div className="text-[11px] text-[var(--text-muted)] truncate max-w-[130px]" title={ev.actorUid}>
+                      <div className="text-xs text-[var(--text-muted)] truncate max-w-[130px]" title={ev.actorUid}>
                         {ev.actorUid}
                       </div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="text-[var(--accent-primary)] font-semibold">{ev.action}</div>
-                      <div className="text-[11px] text-[var(--text-muted)]">
+                      <div className="text-xs text-[var(--text-muted)]">
                         {ev.targetType}: {ev.targetId}
                       </div>
                     </td>
                     <td className="py-3 px-3 text-center whitespace-nowrap">
                       <span
-                        className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                        className={`px-2 py-0.5 rounded text-xs font-bold border ${
                           ev.decision === 'ALLOW'
                             ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]'
                             : 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
@@ -329,7 +389,7 @@ export const UnifiedPlatformLogsPanel: React.FC<UnifiedPlatformLogsPanelProps> =
                       <button
                         type="button"
                         onClick={() => copyHash(ev.entryHash)}
-                        className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] hover:text-[var(--accent-primary)] cursor-pointer p-1 rounded hover:bg-[var(--surface-secondary)]"
+                        className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] hover:text-[var(--accent-primary)] cursor-pointer p-1 rounded hover:bg-[var(--surface-secondary)]"
                         title={ev.entryHash}
                       >
                         <span className="truncate max-w-[100px]">{ev.entryHash.slice(0, 12)}...</span>

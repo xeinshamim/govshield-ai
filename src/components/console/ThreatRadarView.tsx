@@ -217,7 +217,7 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
             <h2 className="text-base font-bold text-[var(--text-primary)]">
               {bn ? 'বাংলাদেশ লাইভ সাইবার থ্রেট র‍্যাডার' : 'Bangladesh Live Cyber Threat Radar'}
             </h2>
-            <span className="rounded bg-[var(--status-success-bg)] px-2 py-0.5 text-[10px] font-mono font-semibold text-[var(--status-success)] border border-[var(--status-success-border)]">
+            <span className="rounded bg-[var(--status-success-bg)] px-2 py-0.5 text-xs font-mono font-semibold text-[var(--status-success)] border border-[var(--status-success-border)]">
               {bn
                 ? `লাইভ টেলিমেট্রি (${events.length} ইভেন্ট · ${alerts.length} অ্যালার্ট)`
                 : `LIVE TELEMETRY (${events.length} EVENTS · ${alerts.length} ALERTS)`}
@@ -303,7 +303,7 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
                 {bn ? 'লাইভ ন্যাশনাল অ্যাসেট গ্রিড' : 'Live Sovereign Asset Grid (BD)'}
               </span>
             </div>
-            <span className="text-[11px] font-mono text-[var(--accent-primary)]">
+            <span className="text-xs font-mono text-[var(--accent-primary)]">
               {radarNodes.length} {bn ? 'টি সক্রিয় নোড' : 'Active Asset Node(s)'}
             </span>
           </div>
@@ -365,7 +365,7 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
                       />
                     </div>
                     <div
-                      className={`mt-1 rounded px-1.5 py-0.5 text-[9px] font-mono whitespace-nowrap border shadow-xs ${
+                      className={`mt-1 rounded px-1.5 py-0.5 text-xs font-mono whitespace-nowrap border shadow-xs ${
                         isSelected
                           ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] border-[var(--accent-primary)] font-bold'
                           : 'bg-[var(--surface)] text-[var(--text-primary)] border-[var(--border-strong)]'
@@ -389,7 +389,7 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
                 </div>
               </div>
               <span
-                className={`px-2 py-0.5 rounded font-mono text-[11px] font-semibold border ${
+                className={`px-2 py-0.5 rounded font-mono text-xs font-semibold border ${
                   selectedNode.openAlertCount > 0
                     ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
                     : 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]'
@@ -414,7 +414,7 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value)}
               aria-label={bn ? 'তীব্রতা ফিল্টার' : 'Filter event severity'}
-              className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
+              className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-xs text-[var(--text-primary)]"
             >
               <option value="ALL">{bn ? 'সকল তীব্রতা' : 'All Severities'}</option>
               <option value="CRITICAL">CRITICAL</option>
@@ -436,7 +436,7 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
                 <div key={ev.id} className="p-3 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                      className={`px-1.5 py-0.5 rounded text-xs font-bold border ${
                         ev.severity === 'CRITICAL'
                           ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
                           : ev.severity === 'HIGH'
@@ -446,12 +446,12 @@ export const ThreatRadarView: React.FC<LiveConsoleModuleProps> = ({
                     >
                       {ev.severity}
                     </span>
-                    <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                    <span className="text-xs font-mono text-[var(--text-muted)]">
                       {new Date(ev.occurredAtMs).toISOString().slice(11, 19)} UTC
                     </span>
                   </div>
                   <div className="font-semibold text-[var(--text-primary)] line-clamp-1">{ev.summary}</div>
-                  <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-secondary)]">
+                  <div className="flex items-center justify-between text-xs font-mono text-[var(--text-secondary)]">
                     <span>
                       {ev.sourceIp} → {ev.targetAsset}
                     </span>

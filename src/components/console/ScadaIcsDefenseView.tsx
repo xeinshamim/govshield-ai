@@ -381,11 +381,11 @@ export const ScadaIcsDefenseView: React.FC<LiveConsoleModuleProps> = ({
                     <span>{obs.facilityName}</span>
                     {obs.anomalyDetected && <SeverityBadge level={obs.severity} bn={bn} />}
                   </div>
-                  <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
+                  <div className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
                     {obs.protocol} · {obs.observedFrameAction} · {obs.metricValue} · Passive Enforced: {String(obs.passiveOnlyEnforced)}
                   </div>
                 </div>
-                <span className="font-mono text-[10px] text-[var(--status-success)]">
+                <span className="font-mono text-xs text-[var(--status-success)]">
                   SHA256: {obs.observationDigestSha256.slice(0, 14)}
                 </span>
               </div>

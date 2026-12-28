@@ -212,7 +212,7 @@ export const LivePilotReadinessView: React.FC<LiveConsoleModuleProps> = ({
                         )}
                         <div className="min-w-0">
                           <div className="text-[var(--text-primary)] font-semibold">{gate.title}</div>
-                          <div className="text-[11px] font-mono text-[var(--text-secondary)] mt-0.5">{gate.actual}</div>
+                          <div className="text-xs font-mono text-[var(--text-secondary)] mt-0.5">{gate.actual}</div>
                         </div>
                       </div>
                       <StatusBadge
@@ -232,7 +232,7 @@ export const LivePilotReadinessView: React.FC<LiveConsoleModuleProps> = ({
                 })}
               </div>
 
-              <div className="text-[11px] font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)] break-all">
+              <div className="text-xs font-mono text-[var(--text-muted)] pt-3 border-t border-[var(--border-subtle)] break-all">
                 HMAC-SHA256 Attestation Signature: {attestation.hmacSha256Signature}
               </div>
             </div>

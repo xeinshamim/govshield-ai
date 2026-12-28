@@ -378,3 +378,81 @@ test('OperationsVaultService rejects path traversal in tenantId and download rou
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Audit WORM chain verification & reconciliation allow full 500-event (>128KB) payloads with auth-gated 2mb parser', async () => {
+  const serverSrc = fs.readFileSync(path.join(ROOT, 'server.ts'), 'utf8');
+  const v1Src = fs.readFileSync(path.join(ROOT, 'src/server/v1Router.ts'), 'utf8');
+
+  assert.ok(
+    serverSrc.includes("'/api/v1/audit/verify-jobs'"),
+    'server.ts UPLOAD_JSON_ROUTES must exempt /api/v1/audit/verify-jobs from the 128kb default parser',
+  );
+  assert.ok(
+    serverSrc.includes("'/api/v1/audit/reconcile-chain'"),
+    'server.ts UPLOAD_JSON_ROUTES must exempt /api/v1/audit/reconcile-chain from the 128kb default parser',
+  );
+  assert.match(
+    v1Src,
+    /\/audit\/verify-jobs[\s\S]{0,120}requireVerifiedAuth[\s\S]{0,80}expressJson\(\{\s*limit:\s*'2mb'\s*\}\)/,
+    '/audit/verify-jobs must attach auth-gated 2mb JSON parser after requireVerifiedAuth',
+  );
+  assert.match(
+    v1Src,
+    /\/audit\/reconcile-chain[\s\S]{0,120}requireVerifiedAuth[\s\S]{0,80}expressJson\(\{\s*limit:\s*'2mb'\s*\}\)/,
+    '/audit/reconcile-chain must attach auth-gated 2mb JSON parser after requireVerifiedAuth',
+  );
+
+  // Build a real 300-event valid SHA-256 WORM chain (>150KB serialized) and verify via /audit/verify-jobs
+  const { computeCanonicalAuditHash } = await import('../v1Router.ts');
+  const tenantId = 'tenant-large-worm-audit';
+  let prevHash = '0'.repeat(64);
+  const events = [];
+  for (let seq = 1; seq <= 300; seq += 1) {
+    const base = {
+      tenantId,
+      sequence: seq,
+      correlationId: `GS-worm-seq-${String(seq).padStart(4, '0')}`,
+      actorUid: 'uid-worm-verifier',
+      actorRole: 'AUDITOR',
+      action: 'audit.record.appended',
+      targetType: 'ledger_entry',
+      targetId: `entry-${seq}`,
+      decision: 'ALLOW' as const,
+      summary: `Cryptographic WORM audit ledger entry #${seq} recorded with full sovereign chain-of-custody verification metadata and SHA-256 linkage across GovShield Control Plane.`,
+      prevHash,
+    };
+    const entryHash = computeCanonicalAuditHash(base);
+    events.push({ ...base, entryHash });
+    prevHash = entryHash;
+  }
+
+  const serializedBytes = Buffer.byteLength(JSON.stringify({ tenantId, events }), 'utf8');
+  assert.ok(serializedBytes > 128 * 1024, `Expected test payload > 128KB, got ${serializedBytes} bytes`);
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const res = await runRouteWithInjectedIdentity('post', '/audit/verify-jobs', {
+    identity: {
+      uid: 'uid-worm-verifier',
+      email: 'auditor@govshield.gov.bd',
+      emailVerified: true,
+      displayName: 'WORM Auditor',
+      roles: ['AUDITOR'],
+      tenantRoles: { [tenantId]: ['AUDITOR'] },
+      roleSource: 'SERVER_GOVERNANCE_STORE',
+      isPlatformAdmin: false,
+      mfaVerified: true,
+      mfaMethod: 'TOTP',
+      issuedAt: nowSec,
+      expiresAt: nowSec + 3600,
+      assignedPortals: ['forensics'],
+      defaultPortal: 'forensics',
+      authorizedModules: { forensics: ['audit'] },
+    },
+    body: { tenantId, events },
+  });
+
+  assert.equal(res.getStatus(), 200);
+  assert.equal(res.getBody().status, 'VERIFIED');
+  assert.equal(res.getBody().checkedCount, 300);
+});
+

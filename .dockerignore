@@ -24,3 +24,9 @@ agents
 database
 infrastructure
 src/server/__tests__
+public/assets/aistudio
+playwright-report
+*.tsbuildinfo
+**/__pycache__
+*.pyc
+bun.lock

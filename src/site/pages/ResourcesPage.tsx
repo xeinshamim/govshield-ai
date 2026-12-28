@@ -37,18 +37,18 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ locale, onNavigate
 
   return (
     <div>
-      {/* Dark Executive Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-4">
-          <div className="text-xs font-mono text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'রিসোর্স ও ইঞ্জিনিয়ারিং নথি' : 'Resources & Engineering Documentation'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-tight text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-tight text-balance">
             {bn
               ? 'আর্কিটেকচার ব্রিফ, ডিপ্লয়মেন্ট গাইড এবং সিকিউরিটি ডকুমেন্টেশন'
               : 'Architecture Briefs, Deployment Guides & Security Documentation'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-relaxed text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-relaxed text-pretty">
             {bn
               ? 'সিকিউরিটি আর্কিটেক্ট, SOC লিড এবং অডিটরদের জন্য GovShield AI-এর যাচাইযোগ্য কারিগরি ডকুমেন্টেশন, ডিপ্লয়মেন্ট প্রোফাইল এবং অপারেটর ম্যানুয়াল।'
               : 'Technical documentation, deployment comparisons, Sigma governance notes, and operator guides for security architects, SOC leads, and compliance reviewers.'}
@@ -62,7 +62,7 @@ export const ResourcesPage: React.FC<ResourcesPageProps> = ({ locale, onNavigate
               <FileDown className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{bn ? 'আর্কিটেকচার হোয়াইটপেপার ডাউনলোড (PDF)' : 'Download Architecture Whitepaper (PDF)'}</span>
             </a>
-            <span className="text-xs font-mono text-slate-400">
+            <span className="text-xs font-mono text-[var(--text-muted)]">
               {bn ? 'v2.0 · ৬ পৃষ্ঠা · পাবলিক টেকনিক্যাল রেফারেন্স' : 'v2.0 · 6 Pages · Public Technical Reference'}
             </span>
           </div>

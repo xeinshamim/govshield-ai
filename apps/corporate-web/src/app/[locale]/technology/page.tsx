@@ -164,7 +164,7 @@ export default async function TechnologyPage({ params }: PageProps) {
                 <div className="text-2xl font-bold font-mono tabular-nums text-[var(--text-primary)]">
                   {item.target}
                 </div>
-                <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                <div className="text-xs font-mono text-[var(--text-muted)]">
                   {bn ? 'ইঞ্জিনিয়ারিং টার্গেট · স্টেজিং সোক গেট ৩ বাকি' : 'Engineering Target · Pending Staging Soak (Gate 3)'}
                 </div>
               </div>

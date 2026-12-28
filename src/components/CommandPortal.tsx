@@ -755,9 +755,9 @@ const CommandShell: React.FC<CommandPortalProps> = ({
       {filteredGroups.map(({ group, items }) => (
         <div key={group.id} className="space-y-1">
           {!isCollapsedRail && (
-            <div className="px-2 py-1 text-[11px] font-semibold text-[var(--gs-text-muted)] border-b border-[var(--gs-border)] flex items-center justify-between">
+            <div className="px-2 py-1 text-xs font-semibold text-[var(--gs-text-muted)] border-b border-[var(--gs-border)] flex items-center justify-between">
               <span className="truncate">{bn ? group.titleBn : group.titleEn}</span>
-              <span className="font-mono text-[10px] tabular-nums">{items.length}</span>
+              <span className="font-mono text-xs tabular-nums">{items.length}</span>
             </div>
           )}
           <div className="space-y-0.5">
@@ -792,7 +792,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                   </span>
                   {!isCollapsedRail && (
                     <span
-                      className={`text-[10px] font-mono shrink-0 ${
+                      className={`text-xs font-mono shrink-0 ${
                         active ? 'text-[var(--accent-primary)]' : 'text-[var(--gs-text-muted)]'
                       }`}
                     >
@@ -855,7 +855,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                 <span className="text-sm font-bold tracking-tight text-[var(--gs-text-primary)] truncate">
                   GovShield Command
                 </span>
-                <span className="text-[10px] font-mono text-[var(--accent-primary)] truncate">
+                <span className="text-xs font-mono text-[var(--accent-primary)] truncate">
                   Z4 Privileged Portal
                 </span>
               </div>
@@ -921,7 +921,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
             <div className="space-y-2">
               {!sidebarCollapsed && (
                 <>
-                  <div className="flex items-center gap-2 text-xs text-emerald-600 dark:text-emerald-400">
+                  <div className="flex items-center gap-2 text-xs text-[var(--status-success)]">
                     <Cloud className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span className="truncate">
                       {syncing
@@ -933,7 +933,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                           : 'Workspace Sync Active'}
                     </span>
                   </div>
-                  <div className="text-[11px] text-[var(--gs-text-secondary)] truncate font-mono">
+                  <div className="text-xs text-[var(--text-secondary)] truncate font-mono">
                     {user.displayName || user.email}
                   </div>
                 </>
@@ -942,7 +942,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                 type="button"
                 onClick={() => setSignOutDialogOpen(true)}
                 aria-label={bn ? 'সাইন আউট' : 'Sign Out'}
-                className="w-full min-h-[34px] inline-flex items-center justify-center gap-2 px-2.5 py-1.5 text-xs font-medium rounded-md bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] text-[var(--gs-text-primary)] hover:border-red-500/60 hover:text-red-600 dark:hover:text-red-400 cursor-pointer"
+                className="w-full min-h-[34px] inline-flex items-center justify-center gap-2 px-2.5 py-1.5 text-xs font-medium rounded-md bg-[var(--surface)] border border-[var(--border-subtle)] text-[var(--text-primary)] hover:border-[var(--status-danger-border)] hover:text-[var(--status-danger)] cursor-pointer transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 {!sidebarCollapsed && <span>{bn ? 'সাইন আউট' : 'Sign Out'}</span>}
@@ -974,7 +974,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-[var(--z-drawer)] md:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/70 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
@@ -1071,11 +1071,11 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
-              <span className="hidden sm:inline font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
+              <span className="hidden sm:inline font-mono text-xs font-semibold text-[var(--accent-primary)] whitespace-nowrap">
                 Z4 Command
               </span>
-              <span className="hidden sm:inline text-[var(--gs-text-muted)]" aria-hidden="true">/</span>
-              <span className="font-semibold text-[var(--gs-text-primary)] truncate">
+              <span className="hidden sm:inline text-[var(--text-muted)]" aria-hidden="true">/</span>
+              <span className="font-semibold text-[var(--text-primary)] truncate">
                 {bn ? activeModule.labelBn : activeModule.labelEn}
               </span>
             </div>
@@ -1138,7 +1138,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
 
             {/* Live Backend Health & SSE Indicator */}
             <div
-              className="hidden xl:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2.5 py-1 text-[11px] font-mono text-[var(--gs-text-secondary)] whitespace-nowrap shrink-0"
+              className="hidden xl:inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 py-1 text-xs font-mono text-[var(--text-secondary)] whitespace-nowrap shrink-0"
               title={
                 sseState.lastEventAt
                   ? `Backend ${sseState.healthStatus} · SSE sync ${sseState.lastEventAt} UTC`
@@ -1148,14 +1148,14 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               <span
                 className={`h-2 w-2 rounded-full ${
                   sseState.healthStatus === 'online'
-                    ? 'bg-emerald-500'
+                    ? 'bg-[var(--status-success)]'
                     : sseState.healthStatus === 'degraded'
-                      ? 'bg-amber-500'
-                      : 'bg-red-500'
+                      ? 'bg-[var(--status-warning)]'
+                      : 'bg-[var(--status-danger)]'
                 }`}
                 aria-hidden="true"
               />
-              <Bell className="w-3.5 h-3.5 text-[var(--gs-text-muted)]" aria-hidden="true" />
+              <Bell className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
               <span className="tabular-nums">
                 {sseState.status === 'live'
                   ? `API Live · SSE (${sseState.eventCount})`
@@ -1256,7 +1256,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
             className="border-b border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-3 sm:px-6 py-2 flex items-center justify-between gap-2 overflow-x-auto text-xs"
           >
             <div className="flex items-center gap-1.5 shrink-0">
-              <span className="text-[11px] font-mono text-[var(--gs-text-muted)] mr-1 whitespace-nowrap">
+              <span className="text-xs font-mono text-[var(--gs-text-muted)] mr-1 whitespace-nowrap">
                 {bn ? 'Z4 ডোমেইন:' : 'Z4 Domains:'}
               </span>
               {(
@@ -1295,7 +1295,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
             </div>
 
             {visibleConsolePortals.length > 0 && (
-              <div className="hidden xl:flex items-center gap-2 text-[11px] text-[var(--gs-text-muted)] shrink-0">
+              <div className="hidden xl:flex items-center gap-2 text-xs text-[var(--gs-text-muted)] shrink-0">
                 <span>{bn ? 'নির্ধারিত পোর্টাল:' : 'Assigned Portals:'}</span>
                 {visibleConsolePortals.map((portal, idx) => (
                   <React.Fragment key={portal.id}>

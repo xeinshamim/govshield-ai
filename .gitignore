@@ -13,4 +13,11 @@ agents/linux-endpoint/govshield-ebpf-bridge
 agents/linux-endpoint/SHA256SUMS
 agents/linux-endpoint/.build-provenance.json
 .govshield-data/
-
+.aistudio/
+public/assets/aistudio/
+test-results/
+playwright-report/
+*.tsbuildinfo
+__pycache__/
+*.pyc
+bun.lock

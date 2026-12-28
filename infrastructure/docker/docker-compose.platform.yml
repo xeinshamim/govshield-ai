@@ -205,7 +205,7 @@ services:
       GOVSHIELD_OIDC_ISSUER: ${GOVSHIELD_OIDC_ISSUER:-https://auth.govshield.local/realms/govshield}
       GOVSHIELD_OIDC_AUDIENCE: ${GOVSHIELD_OIDC_AUDIENCE:-govshield-api}
       GOVSHIELD_OIDC_JWKS_URL: ${GOVSHIELD_OIDC_JWKS_URL:-http://keycloak:8080/realms/govshield/protocol/openid-connect/certs}
-      GOVSHIELD_METRICS_SCRAPE_TOKEN: ${GOVSHIELD_METRICS_SCRAPE_TOKEN:-}
+      GOVSHIELD_METRICS_SCRAPE_TOKEN: ${GOVSHIELD_METRICS_SCRAPE_TOKEN:?GOVSHIELD_METRICS_SCRAPE_TOKEN must be set}
       GOVSHIELD_LICENSE_VERIFICATION_KEY: ${GOVSHIELD_LICENSE_VERIFICATION_KEY:-}
       GOVSHIELD_AI_PROVIDER: ${GOVSHIELD_AI_PROVIDER:-deterministic}
       GOVSHIELD_AI_BASE_URL: ${GOVSHIELD_AI_BASE_URL:-http://ollama:11434}
@@ -316,7 +316,7 @@ services:
     build:
       context: ../../apps/corporate-web
       dockerfile: Dockerfile
-    image: govshield/corporate-web:0.1.0
+    image: govshield/corporate-web:1.0.0
     container_name: govshield-corporate-web
     restart: unless-stopped
     networks:
@@ -333,6 +333,12 @@ services:
     read_only: true
     tmpfs:
       - /tmp
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   vault:
     image: hashicorp/vault:1.18

@@ -108,12 +108,12 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
 
   const isDark = variant === 'dark';
   const containerClass = isDark
-    ? 'rounded-xl border border-slate-800 bg-[#0D131F] text-slate-200 p-4 sm:p-5'
+    ? 'gs-dark-terminal rounded-xl border border-slate-800 bg-[var(--code-header-bg)] text-slate-200 p-4 sm:p-5'
     : 'rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-primary)] p-4 sm:p-5 gs-card-elevated';
   const mutedClass = isDark ? 'text-slate-400' : 'text-[var(--text-muted)]';
   const valueClass = isDark ? 'text-white' : 'text-[var(--text-primary)]';
   const tileClass = isDark
-    ? 'rounded-lg border border-slate-800/90 bg-[#080C14]/70 px-3.5 py-2.5'
+    ? 'rounded-lg border border-slate-800/90 bg-[var(--code-bg)] px-3.5 py-2.5'
     : 'rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3.5 py-2.5';
 
   return (
@@ -147,7 +147,7 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
           </span>
         </div>
 
-        <div className="flex items-center gap-3 text-[11px] font-mono">
+        <div className="flex items-center gap-3 text-xs font-mono">
           {snapshot?.timestamp && (
             <span className={mutedClass}>
               {new Date(snapshot.timestamp).toLocaleTimeString()}
@@ -157,7 +157,7 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
             type="button"
             onClick={() => void fetchStatus(true)}
             disabled={refreshing}
-            className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-[11px] font-mono cursor-pointer transition-colors disabled:opacity-50 ${
+            className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-mono cursor-pointer transition-colors disabled:opacity-50 ${
               isDark
                 ? 'border-slate-700 bg-slate-900 text-slate-200 hover:border-emerald-500'
                 : 'border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]'
@@ -180,7 +180,7 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
       {snapshot && fetchState === 'LIVE' && (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs tabular-nums">
           <div className={tileClass}>
-            <div className={`text-[10px] font-mono uppercase ${mutedClass}`}>
+            <div className={`text-xs font-mono uppercase ${mutedClass}`}>
               {bn ? 'সার্ভিস অবস্থা' : 'Runtime'}
             </div>
             <div className={`font-mono font-semibold mt-0.5 ${snapshot.status === 'ok' ? 'text-emerald-400' : 'text-amber-400'}`}>
@@ -189,7 +189,7 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
           </div>
 
           <div className={tileClass}>
-            <div className={`text-[10px] font-mono uppercase ${mutedClass}`}>
+            <div className={`text-xs font-mono uppercase ${mutedClass}`}>
               {bn ? 'প্রোফাইল' : 'Profile'}
             </div>
             <div className={`font-mono font-semibold mt-0.5 ${valueClass}`}>
@@ -198,7 +198,7 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
           </div>
 
           <div className={tileClass}>
-            <div className={`text-[10px] font-mono uppercase ${mutedClass}`}>
+            <div className={`text-xs font-mono uppercase ${mutedClass}`}>
               {bn ? 'ডকুমেন্ট ক্যাটালগ' : 'Docs Catalog'}
             </div>
             <div className={`font-mono font-semibold mt-0.5 ${valueClass}`}>
@@ -209,7 +209,7 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
           </div>
 
           <div className={tileClass}>
-            <div className={`text-[10px] font-mono uppercase ${mutedClass}`}>
+            <div className={`text-xs font-mono uppercase ${mutedClass}`}>
               {bn ? 'SQL মাইগ্রেশন' : 'Migrations'}
             </div>
             <div className={`font-mono font-semibold mt-0.5 ${valueClass}`}>
@@ -218,7 +218,7 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
           </div>
 
           <div className={tileClass}>
-            <div className={`text-[10px] font-mono uppercase ${mutedClass}`}>
+            <div className={`text-xs font-mono uppercase ${mutedClass}`}>
               {bn ? 'Helm ওভারলে' : 'Helm Overlays'}
             </div>
             <div className={`font-mono font-semibold mt-0.5 ${valueClass}`}>
@@ -227,7 +227,7 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
           </div>
 
           <div className={tileClass}>
-            <div className={`text-[10px] font-mono uppercase ${mutedClass}`}>
+            <div className={`text-xs font-mono uppercase ${mutedClass}`}>
               {bn ? 'ADR / অডিট রিপোর্ট' : 'ADRs / Audits'}
             </div>
             <div className={`font-mono font-semibold mt-0.5 ${valueClass}`}>

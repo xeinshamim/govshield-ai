@@ -347,7 +347,7 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
                 <button
                   type="button"
                   onClick={handlePinBaseline}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] cursor-pointer transition-colors"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer transition-colors"
                 >
                   <Lock className="w-3 h-3" aria-hidden="true" />
                   <span>Pin Current SHA-256 Baseline</span>
@@ -355,7 +355,7 @@ export const DefacementSimulatorView: React.FC<LiveConsoleModuleProps> = ({
               )}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-[11px]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-xs">
               <div>
                 <span className="text-[var(--text-muted)] block">Computed Body SHA-256:</span>
                 <span className="text-[var(--status-success)] break-all">{latestCheck.http.bodySha256 || 'N/A'}</span>

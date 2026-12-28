@@ -85,7 +85,7 @@ export function HomeView({ locale }: HomeViewProps) {
             </div>
 
             <div className="lg:col-span-6 flex">
-              <div className="relative w-full aspect-16/9 lg:aspect-auto lg:h-full min-h-[280px] rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[#080C14]">
+              <div className="gs-dark-terminal relative w-full aspect-16/9 lg:aspect-auto lg:h-full min-h-[280px] rounded-xl overflow-hidden border border-[var(--border-subtle)] bg-[var(--code-bg)]">
                 {!heroImgError ? (
                   <img
                     src={SITE_BRAND.heroImage}
@@ -103,12 +103,12 @@ export function HomeView({ locale }: HomeViewProps) {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-[#0D131F] text-slate-400">
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-[var(--code-header-bg)] text-slate-400">
                     <Server className="w-10 h-10 text-emerald-400" aria-hidden="true" />
                     <span className="text-xs font-mono">GovShield AI Sovereign Infrastructure</span>
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#080C14]/90 via-[#080C14]/25 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
                 <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-200">
                   <span>
                     {bn

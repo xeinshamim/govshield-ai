@@ -15,18 +15,18 @@ export const CapabilitiesPage: React.FC<CapabilitiesPageProps> = ({ locale, onNa
 
   return (
     <div>
-      {/* Dark Executive Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-4">
-          <div className="text-xs font-mono text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'প্ল্যাটফর্ম সক্ষমতা ম্যাট্রিক্স' : 'Platform Capabilities Matrix'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-tight text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-tight text-balance">
             {bn
               ? 'সনাক্তকরণ থেকে ফরেনসিক প্রমাণ ও সাইবার রেজিলিয়েন্স পর্যন্ত আটটি কোর সক্ষমতা'
               : 'Eight Core Capabilities Spanning Detection, Forensics, Governance & Cyber Resilience'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-relaxed text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-relaxed text-pretty">
             {bn
               ? 'প্রতিটি সক্ষমতা যাচাইযোগ্য ডেটা স্কিমা, সার্ভার-সাইড অথরাইজেশন এবং মানব-অনুমোদিত ওয়ার্কফ্লোর ওপর ভিত্তি করে নির্মিত।'
               : 'Each capability is engineered on normalized schemas, server-side access controls, and human-authorized workflows across on-premises and air-gapped estates.'}

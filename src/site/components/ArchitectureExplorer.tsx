@@ -90,7 +90,7 @@ export const ArchitectureExplorer: React.FC<ArchitectureExplorerProps> = ({
           tabIndex={0}
           className="lg:col-span-7 bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl overflow-hidden flex flex-col"
         >
-          <div className="relative aspect-16/9 w-full bg-[#080C14] border-b border-[var(--border-subtle)] overflow-hidden">
+          <div className="gs-dark-terminal relative aspect-16/9 w-full bg-[var(--code-bg)] border-b border-[var(--border-subtle)] overflow-hidden">
             {!imgFailed ? (
               <img
                 src={SITE_BRAND.airgapImage}
@@ -108,12 +108,12 @@ export const ArchitectureExplorer: React.FC<ArchitectureExplorerProps> = ({
                 className="w-full h-full object-cover"
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-300 bg-[#0D131F]">
+              <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-slate-300 bg-[var(--code-header-bg)]">
                 <Server className="w-8 h-8 text-emerald-400" aria-hidden="true" />
                 <span className="text-xs font-mono">{activeLayer.components}</span>
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-[#080C14]/90 via-[#080C14]/30 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent" />
             <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-2">
               <div>
                 <div className="text-xs font-mono text-emerald-400">{activeLayer.adr}</div>

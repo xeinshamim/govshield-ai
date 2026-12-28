@@ -142,7 +142,7 @@ export function ConsoleShell({
       : locale === "bn"
         ? activePortalMeta.bn
         : activePortalMeta.en;
-  const activePortalBadge = activeSection === "admin" ? "PLATFORM ADMIN" : activePortalMeta.badge;
+  const activePortalBadge = activeSection === "admin" ? "Platform Admin" : activePortalMeta.badge;
 
   function handleNavClick(section: ConsoleSection) {
     onSelectSection(section);
@@ -194,10 +194,7 @@ export function ConsoleShell({
         locale === "bn" ? "font-bn" : ""
       }`}
     >
-      <a
-        href="#console-main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-[var(--accent-primary)] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-[var(--accent-primary-fg)]"
-      >
+      <a href="#console-main" className="gs-skip-link">
         {dict.nav.skipToContent}
       </a>
 
@@ -213,7 +210,7 @@ export function ConsoleShell({
               <div className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                 {dict.brand.name}
               </div>
-              <div className="truncate text-[11px] text-[var(--text-secondary)]">
+              <div className="truncate text-xs text-[var(--text-secondary)]">
                 {activePortalSubtitle}
               </div>
             </div>
@@ -262,12 +259,18 @@ export function ConsoleShell({
             <div className="mt-1 text-[var(--text-secondary)]">
               {dict.roles[principal.role]}
               {" · "}
-              <span className={principal.mfaVerified ? "text-emerald-500" : "text-amber-500"}>
+              <span
+                className={
+                  principal.mfaVerified
+                    ? "text-[var(--status-success)]"
+                    : "text-[var(--status-warning)]"
+                }
+              >
                 {principal.mfaVerified ? "MFA" : "No MFA"}
               </span>
             </div>
             {activeTenantId && (
-              <div className="font-mono-tabular mt-2 truncate text-[11px] text-[var(--text-muted)]">
+              <div className="font-mono-tabular mt-2 truncate text-xs text-[var(--text-muted)]">
                 {activeTenantId}
               </div>
             )}
@@ -279,7 +282,7 @@ export function ConsoleShell({
       {mobileNavOpen && (
         <div className="fixed inset-0 z-40 flex md:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs"
+            className="fixed inset-0 bg-[var(--overlay-backdrop)] backdrop-blur-xs"
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
@@ -299,7 +302,7 @@ export function ConsoleShell({
                   <div className="truncate text-sm font-semibold tracking-tight text-[var(--text-primary)]">
                     {dict.brand.name}
                   </div>
-                  <div className="truncate text-[11px] text-[var(--text-secondary)]">
+                  <div className="truncate text-xs text-[var(--text-secondary)]">
                     {activePortalSubtitle}
                   </div>
                 </div>
@@ -362,12 +365,18 @@ export function ConsoleShell({
                   <div className="mt-0.5 text-[var(--text-secondary)]">
                     {dict.roles[principal.role]}
                     {" · "}
-                    <span className={principal.mfaVerified ? "text-emerald-500" : "text-amber-500"}>
+                    <span
+                      className={
+                        principal.mfaVerified
+                          ? "text-[var(--status-success)]"
+                          : "text-[var(--status-warning)]"
+                      }
+                    >
                       {principal.mfaVerified ? "MFA" : "No MFA"}
                     </span>
                   </div>
                   {activeTenantId && (
-                    <div className="font-mono-tabular mt-1.5 truncate text-[11px] text-[var(--text-muted)]">
+                    <div className="font-mono-tabular mt-1.5 truncate text-xs text-[var(--text-muted)]">
                       {activeTenantId}
                     </div>
                   )}
@@ -380,7 +389,7 @@ export function ConsoleShell({
                   setMobileNavOpen(false);
                   signOut();
                 }}
-                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-semibold text-rose-500 dark:text-rose-300 cursor-pointer"
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-md border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--status-danger)] cursor-pointer"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 <span>{dict.nav.signOut}</span>
@@ -441,7 +450,7 @@ export function ConsoleShell({
               }
               className={`hidden md:inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-md border transition-colors shrink-0 cursor-pointer ${
                 privacyMode
-                  ? "border-amber-500/50 bg-amber-500/15 text-amber-500"
+                  ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]"
                   : "border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -452,8 +461,8 @@ export function ConsoleShell({
               )}
             </button>
 
-            {/* 2. Environment Pill */}
-            <span className="hidden xl:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2.5 py-1 font-mono text-[10px] font-medium tracking-wider text-[var(--text-secondary)] whitespace-nowrap shrink-0">
+            {/* 2. Portal Context Indicator */}
+            <span className="hidden xl:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--text-secondary)] whitespace-nowrap shrink-0">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-primary)]" aria-hidden="true" />
               {activePortalBadge}
             </span>
@@ -490,7 +499,7 @@ export function ConsoleShell({
               type="button"
               onClick={signOut}
               aria-label={dict.nav.signOut}
-              className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-rose-500/50 hover:text-rose-400 whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--status-danger-border)] hover:text-[var(--status-danger)] whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden md:inline">{dict.nav.signOut}</span>

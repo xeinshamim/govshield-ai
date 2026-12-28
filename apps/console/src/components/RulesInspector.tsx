@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertOctagon, CheckCircle2, FileCode2, Search, XCircle } from "lucide-react";
 import { useConsoleSession } from "@/context/ConsoleSessionContext";
 import type { AlertSeverity, DetectionRuleSummary } from "@/lib/contracts";
+import { ConsoleLoadingSkeleton } from "./ui/ConsolePrimitives";
 
 interface RulesInspectorProps {
   refreshSignal: number;
@@ -13,15 +14,15 @@ interface RulesInspectorProps {
 function severityTextClass(severity: AlertSeverity): string {
   switch (severity) {
     case "critical":
-      return "text-rose-400";
+      return "text-[var(--status-danger)]";
     case "high":
-      return "text-orange-400";
+      return "text-[var(--status-high)]";
     case "medium":
-      return "text-amber-300";
+      return "text-[var(--status-warning)]";
     case "low":
-      return "text-emerald-400";
+      return "text-[var(--status-success)]";
     default:
-      return "text-slate-400";
+      return "text-[var(--text-secondary)]";
   }
 }
 
@@ -125,10 +126,8 @@ export function RulesInspector({
 
       <section className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]">
         {loading ? (
-          <div className="space-y-3 p-5">
-            {[0, 1, 2, 3].map((idx) => (
-              <div key={idx} className="h-5 w-full animate-pulse rounded bg-[var(--surface-secondary)]" />
-            ))}
+          <div className="p-4">
+            <ConsoleLoadingSkeleton rows={4} />
           </div>
         ) : filteredRules.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
@@ -142,7 +141,7 @@ export function RulesInspector({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                   <th scope="col" className="px-4 py-3">{dict.rules.columns.ruleId}</th>
                   <th scope="col" className="px-4 py-3">{dict.rules.columns.title}</th>
                   <th scope="col" className="px-4 py-3">{dict.rules.columns.eventType}</th>
@@ -156,13 +155,13 @@ export function RulesInspector({
                   <tr key={rule.rule_id} className="hover:bg-slate-800/35">
                     <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-slate-200">
                       <div>{rule.rule_id}</div>
-                      <div className="text-[11px] text-slate-500">v{rule.version}</div>
+                      <div className="text-xs text-slate-500">v{rule.version}</div>
                     </td>
                     <td className="px-4 py-3">
                       <div className="font-medium text-slate-100">
                         {locale === "bn" ? rule.title_bn : rule.title_en}
                       </div>
-                      <div className="mt-0.5 text-[11px] text-slate-400">
+                      <div className="mt-0.5 text-xs text-slate-400">
                         {locale === "bn" ? rule.title_en : rule.title_bn}
                       </div>
                     </td>

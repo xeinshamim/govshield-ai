@@ -1,6 +1,6 @@
 # Deployment Guide — GovShield AI Platform & Corporate Website
 
-Updated: 15 December 2026
+Updated: 28 December 2026
 
 ---
 
@@ -45,7 +45,7 @@ Or via hardened container (`docker-compose.yml`, non-root UID `1001`, `read_only
 docker compose up --build -d
 ```
 
-### B. Canonical Sovereign Production Stack (Helm + Migrations 001–017)
+### B. Canonical Sovereign Production Stack (Helm + Migrations 001–022)
 ```bash
 # 1. Run pre-flight repository & digest checks
 bash infrastructure/scripts/verify-production-release.sh --require-digests \

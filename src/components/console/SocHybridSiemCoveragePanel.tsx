@@ -73,25 +73,25 @@ export const SocHybridSiemCoveragePanel: React.FC<SocHybridSiemCoveragePanelProp
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
-              <div className="text-[11px] font-mono text-[var(--text-muted)]">
+              <div className="text-xs font-mono text-[var(--text-muted)]">
                 {bn ? 'ট্র্যাককৃত সিগমা রুল' : 'SIGMA RULES TRACKED'}
               </div>
               <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-[var(--text-primary)]">{coverage.totalRules}</div>
             </div>
             <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
-              <div className="text-[11px] font-mono text-[var(--text-muted)]">
+              <div className="text-xs font-mono text-[var(--text-muted)]">
                 {bn ? 'ডিপ্লয়কৃত টার্গেট কোয়েরি' : 'DEPLOYED TARGET QUERIES'}
               </div>
               <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-[var(--status-success)]">{coverage.deployedArtifactsCount}</div>
             </div>
             <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
-              <div className="text-[11px] font-mono text-[var(--text-muted)]">
+              <div className="text-xs font-mono text-[var(--text-muted)]">
                 {bn ? 'ভার্সন ড্রিফট অ্যালার্ট' : 'VERSION DRIFT ALERTS'}
               </div>
               <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-[var(--status-danger)]">{coverage.driftedArtifactsCount}</div>
             </div>
             <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
-              <div className="text-[11px] font-mono text-[var(--text-muted)]">
+              <div className="text-xs font-mono text-[var(--text-muted)]">
                 {bn ? 'সিম্যান্টিক পার্থক্য' : 'EXPLICIT SEMANTIC GAPS'}
               </div>
               <div className="mt-1 text-2xl font-bold font-mono tabular-nums text-[var(--status-warning)]">{coverage.artifactsWithSemanticGapsCount}</div>
@@ -106,7 +106,7 @@ export const SocHybridSiemCoveragePanel: React.FC<SocHybridSiemCoveragePanelProp
                   <StatusBadge label={item.priorityTier} tone={item.priorityTier === 'P1' ? 'info' : 'neutral'} />
                 </div>
                 <div className="text-xs font-medium text-[var(--text-primary)]">{item.siemVendor}</div>
-                <div className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)]">
+                <div className="text-xs font-mono tabular-nums text-[var(--text-secondary)]">
                   {bn ? 'ডিপ্লয়:' : 'Deployed:'} {item.deployedCount}/{item.totalArtifacts}
                   {item.driftedCount > 0 ? ` · ${bn ? 'ড্রিফট:' : 'Drift:'} ${item.driftedCount}` : ''}
                 </div>
@@ -129,7 +129,7 @@ export const SocHybridSiemCoveragePanel: React.FC<SocHybridSiemCoveragePanelProp
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[var(--surface-secondary)] font-mono text-[10px] uppercase text-[var(--text-muted)]">
+                  <thead className="bg-[var(--surface-secondary)] font-mono text-xs uppercase text-[var(--text-muted)]">
                     <tr>
                       <th scope="col" className="px-3 py-2">Sigma Rule</th>
                       <th scope="col" className="px-3 py-2">Splunk SPL</th>
@@ -146,7 +146,7 @@ export const SocHybridSiemCoveragePanel: React.FC<SocHybridSiemCoveragePanelProp
                         if (!cell) return <span className="text-[var(--text-muted)]">—</span>;
                         if (cell.versionDriftDetected) {
                           return (
-                            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--status-danger)]">
+                            <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--status-danger)]">
                               <GitCompare className="h-3 w-3" /> DRIFT
                             </span>
                           );
@@ -158,7 +158,7 @@ export const SocHybridSiemCoveragePanel: React.FC<SocHybridSiemCoveragePanelProp
                               tone={cell.deploymentStatus === 'DEPLOYED' ? 'nominal' : 'info'}
                             />
                             {cell.semanticGapCount > 0 && (
-                              <div className="flex items-center gap-1 text-[10px] font-mono text-[var(--status-warning)]">
+                              <div className="flex items-center gap-1 text-xs font-mono text-[var(--status-warning)]">
                                 <AlertTriangle className="h-2.5 w-2.5" /> {cell.semanticGapCount} gap(s)
                               </div>
                             )}
@@ -173,14 +173,14 @@ export const SocHybridSiemCoveragePanel: React.FC<SocHybridSiemCoveragePanelProp
                             <div className="font-mono text-xs font-semibold text-[var(--accent-primary)]">
                               {row.ruleCode} v{row.version}
                             </div>
-                            <div className="text-[11px] text-[var(--text-secondary)]">{row.titleEn}</div>
+                            <div className="text-xs text-[var(--text-secondary)]">{row.titleEn}</div>
                           </td>
                           <td className="px-3 py-2.5">{renderCell('splunk_spl')}</td>
                           <td className="px-3 py-2.5">{renderCell('kusto_kql')}</td>
                           <td className="px-3 py-2.5">
                             {elasticCell ? (
                               elasticCell.versionDriftDetected ? (
-                                <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--status-danger)]">
+                                <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--status-danger)]">
                                   <GitCompare className="h-3 w-3" /> DRIFT
                                 </span>
                               ) : (

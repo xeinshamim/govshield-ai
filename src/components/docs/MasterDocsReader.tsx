@@ -78,7 +78,7 @@ function renderInlineMarkdown(rawText: string, keyPrefix = 'inline'): React.Reac
       nodes.push(
         <code
           key={`${keyPrefix}-c-${idx++}`}
-          className="rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--accent-primary)]"
+          className="rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono text-xs text-[var(--accent-primary)]"
         >
           {match[1]}
         </code>,
@@ -162,13 +162,13 @@ const MarkdownCodeBlock: React.FC<{ lang: string; code: string; bn?: boolean }> 
   return (
     <div className="gs-dark-terminal my-3 rounded-md border overflow-hidden">
       <div className="gs-terminal-header flex items-center justify-between gap-2 px-3 py-1.5">
-        <span className="gs-terminal-lang text-[11px] font-mono">
+        <span className="gs-terminal-lang text-xs font-mono">
           {lang || 'text'}
         </span>
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className={`gs-no-print inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
+          className={`gs-no-print inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-medium transition-colors cursor-pointer shrink-0 ${
             copied ? 'gs-terminal-copy-done' : 'gs-terminal-copy'
           }`}
         >
@@ -282,7 +282,7 @@ function renderSafeMarkdownBlocks(markdown: string, bn = false): React.ReactNode
         const [header, ...body] = rows;
         nodes.push(
           <div key={`tbl-${i}`} className="my-3 overflow-x-auto rounded border border-[var(--border-subtle)] bg-[var(--surface)]">
-            <table className="w-full text-left text-[11px]">
+            <table className="w-full text-left text-xs">
               <thead className="bg-[var(--surface-secondary)] text-[var(--text-primary)] font-mono">
                 <tr>
                   {header.map((cell, cIdx) => (
@@ -541,7 +541,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
           ) : (
             <AlertTriangle className="h-4 w-4 text-[var(--status-warning)] shrink-0" />
           )}
-          <span className="font-mono text-[11px] text-[var(--text-primary)]">
+          <span className="font-mono text-xs text-[var(--text-primary)]">
             {catalogStatus === 'REAL'
               ? `PROVENANCE: REAL · ${catalog.length} ${bn ? 'টি ভেরিফায়েড রিপোজিটরি ডকুমেন্ট' : 'Verified Repository Documents'}`
               : catalogStatus === 'LOADING'
@@ -557,7 +557,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
             value={filterCategory}
             onChange={(e) => setFilterCategory(e.target.value)}
             aria-label={bn ? 'ডকুমেন্ট ধরন ফিল্টার' : 'Filter document category'}
-            className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-[11px] font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-hidden cursor-pointer"
+            className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-xs font-mono text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-hidden cursor-pointer"
           >
             <option value="ALL">{bn ? 'সব ডকুমেন্ট' : 'All Docs'}</option>
             <option value="architecture">Architecture</option>
@@ -570,7 +570,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
           <button
             type="button"
             onClick={() => void loadCatalog()}
-            className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
           >
             <RefreshCw className="h-3 w-3" />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -590,14 +590,14 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
               className="text-left rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5 hover:border-[var(--accent-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer space-y-1.5"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--accent-primary)]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[var(--accent-primary)]">
                   <FileCode className="h-3.5 w-3.5 shrink-0" />
                   <span>{doc.category}</span>
                 </span>
                 <div className="flex items-center gap-1.5 shrink-0">
                   {doc.restricted && (
                     <span
-                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-mono border ${
+                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-mono border ${
                         isLocked
                           ? 'bg-[var(--status-warning-bg)] border-[var(--status-warning-border)] text-[var(--status-warning)]'
                           : 'bg-[var(--status-success-bg)] border-[var(--status-success-border)] text-[var(--status-success)]'
@@ -616,7 +616,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
                       )}
                     </span>
                   )}
-                  <span className="rounded bg-[var(--surface)] border border-[var(--border-subtle)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-secondary)]">
+                  <span className="rounded bg-[var(--surface)] border border-[var(--border-subtle)] px-1.5 py-0.5 text-xs font-mono text-[var(--text-secondary)]">
                     {doc.trustZone}
                   </span>
                 </div>
@@ -666,7 +666,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
                   </span>
                 </div>
                 {activeDoc && (
-                  <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
+                  <div className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
                     LIVE DISK · {activeDoc.lineCount} lines · {activeDoc.byteLength} bytes ·{' '}
                     {activeDoc.entry.trustZone}
                     {activeDoc.lastModifiedIso
@@ -742,7 +742,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
                 <div className="rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-6 text-center space-y-4">
                   <Lock className="h-8 w-8 text-[var(--status-warning)] mx-auto" aria-hidden="true" />
                   <div className="space-y-1.5">
-                    <div className="text-[11px] font-mono text-[var(--status-warning)]">
+                    <div className="text-xs font-mono text-[var(--status-warning)]">
                       RESTRICTED DOCUMENT · SERVER AUTHORIZATION REQUIRED
                     </div>
                     <h3 className="text-base font-bold text-[var(--text-primary)]">

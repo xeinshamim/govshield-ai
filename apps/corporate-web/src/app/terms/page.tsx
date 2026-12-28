@@ -8,11 +8,8 @@ export const metadata: Metadata = buildPageMetadata('en', 'terms');
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded focus:bg-[#059669] focus:text-white focus:text-sm focus:font-semibold"
-      >
+    <div className="min-h-screen flex flex-col bg-[var(--background)] text-[var(--text-primary)]">
+      <a href="#main-content" className="gs-skip-link">
         Skip to main content
       </a>
       <SiteHeader locale="en" />

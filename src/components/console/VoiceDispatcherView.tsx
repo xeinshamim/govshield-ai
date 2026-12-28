@@ -290,7 +290,7 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
               {bn ? 'সম্প্রচারিত হচ্ছে:' : 'Broadcasting:'} &quot;{activeSpeech}&quot;
             </span>
           </span>
-          <span className="font-mono text-[10px] font-semibold">
+          <span className="font-mono text-xs font-semibold">
             {speechSupported ? 'WEB_SPEECH_TTS' : 'AUDIO_TONE_FALLBACK'}
           </span>
         </div>
@@ -313,7 +313,7 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                 textEn: `Tenant ${tenantName} status brief: ${openAlerts.length} open alerts (${criticalCount} critical) and ${activeIncidents.length} active incidents.`,
               })
             }
-            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--status-success-bg)] border border-[var(--status-success-border)] px-3 py-1 text-[11px] font-semibold text-[var(--status-success)] hover:opacity-90 cursor-pointer disabled:opacity-50"
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md bg-[var(--status-success-bg)] border border-[var(--status-success-border)] px-3 py-1 text-xs font-semibold text-[var(--status-success)] hover:opacity-90 cursor-pointer disabled:opacity-50"
           >
             <Play className="h-3 w-3" aria-hidden="true" />
             <span>{bn ? 'সিস্টেম স্ট্যাটাস ব্রিফ' : 'Broadcast Live Status Brief'}</span>
@@ -340,7 +340,7 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                 key={alert.id}
                 className="p-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] space-y-2"
               >
-                <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                <div className="flex items-center justify-between gap-2 text-xs font-mono">
                   <SeverityBadge level={alert.severity} bn={bn} />
                   <span className="text-[var(--text-secondary)]">
                     {alert.status} · {alert.mitreTechnique}
@@ -349,7 +349,7 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                 <div className="text-xs font-semibold text-[var(--text-primary)]">
                   {bn && alert.titleBn ? alert.titleBn : alert.titleEn}
                 </div>
-                <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                <div className="text-xs font-mono text-[var(--text-muted)]">
                   {alert.targetAsset}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)]">
@@ -364,7 +364,7 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                         textEn: `${alert.severity} security alert: ${alert.titleEn} targeting ${alert.targetAsset}. MITRE ${alert.mitreTechnique}.`,
                       })
                     }
-                    className="inline-flex min-h-[34px] items-center gap-1 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1 text-[11px] font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50"
+                    className="inline-flex min-h-[34px] items-center gap-1 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50"
                   >
                     <Play className="h-3 w-3" aria-hidden="true" />
                     <span>{bn ? 'ঘোষণা করুন' : 'Broadcast Alert'}</span>
@@ -373,7 +373,7 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                     <button
                       type="button"
                       onClick={() => void handleAcknowledgeAlert(alert)}
-                      className="min-h-[32px] rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--status-success)] hover:opacity-90 cursor-pointer"
+                      className="min-h-[32px] rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--status-success)] hover:opacity-90 cursor-pointer"
                     >
                       {bn ? 'স্বীকার করুন (Triage)' : 'Acknowledge -> TRIAGED'}
                     </button>
@@ -387,7 +387,7 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                 key={inc.id}
                 className="p-3.5 rounded-lg border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] space-y-2"
               >
-                <div className="flex items-center justify-between text-[10px] font-mono">
+                <div className="flex items-center justify-between text-xs font-mono">
                   <span className="text-[var(--status-danger)] font-bold flex items-center gap-1">
                     <ShieldAlert className="h-3 w-3" aria-hidden="true" /> INCIDENT · {inc.priority}
                   </span>
@@ -407,7 +407,7 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                       textEn: `Active incident ${inc.priority}: ${inc.titleEn}. Current status ${inc.status}.`,
                     })
                   }
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md bg-[var(--status-danger)] hover:opacity-90 px-3 py-1 text-[11px] font-semibold text-[var(--status-danger-fg)] cursor-pointer disabled:opacity-50"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md bg-[var(--status-danger)] hover:opacity-90 px-3 py-1 text-xs font-semibold text-[var(--status-danger-fg)] cursor-pointer disabled:opacity-50"
                 >
                   <Play className="h-3 w-3" aria-hidden="true" />
                   <span>{bn ? 'ইনসিডেন্ট ঘোষণা' : 'Broadcast Incident'}</span>
@@ -422,7 +422,7 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
         <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] pb-2.5 border-b border-[var(--border-subtle)] flex items-center justify-between">
           <span>{bn ? 'WORM অডিও ডিসপ্যাচ ও স্বীকৃতি লগ' : 'WORM Verified Voice Dispatch & Ack History'}</span>
-          <span className="text-[11px] text-[var(--status-success)] font-mono font-semibold">
+          <span className="text-xs text-[var(--status-success)] font-mono font-semibold">
             {dispatchAudit.length} {bn ? 'টি এন্ট্রি' : 'entries'}
           </span>
         </div>
@@ -444,14 +444,14 @@ export const VoiceDispatcherView: React.FC<LiveConsoleModuleProps> = ({
                 className="p-3 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
               >
                 <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                  <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
                     <span className="text-[var(--accent-primary)] font-semibold">#{evt.sequence}</span>
                     <span className="text-[var(--text-muted)]">{new Date(evt.createdAtMs).toISOString()}</span>
                     <StatusBadge label={evt.action} tone="nominal" />
                   </div>
                   <div className="text-[var(--text-primary)]">{evt.summary}</div>
                 </div>
-                <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
+                <span className="text-xs font-mono text-[var(--text-muted)] shrink-0">
                   sha256:{evt.entryHash.slice(0, 12)}…
                 </span>
               </div>

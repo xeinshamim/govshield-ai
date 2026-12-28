@@ -192,7 +192,7 @@ export function ArchitectureExplorer({
           </div>
 
           <div className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-            <div className="lg:col-span-7 relative min-h-[240px] bg-[#080C14]">
+            <div className="gs-dark-terminal lg:col-span-7 relative min-h-[240px] bg-[var(--code-bg)]">
               {!airgapImgError ? (
                 <img
                   src={SITE_BRAND.airgapImage}
@@ -217,7 +217,7 @@ export function ArchitectureExplorer({
                   </span>
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#080C14]/80 via-transparent to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
             </div>
 
             <div className="lg:col-span-5 p-6 sm:p-7 flex flex-col justify-center space-y-4">

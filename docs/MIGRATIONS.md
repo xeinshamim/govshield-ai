@@ -24,8 +24,14 @@ Ordered, idempotent SQL migrations executed via `./database/migrate.sh`:
 14. `014_harden_rls_immutability_and_runtime_role.sql` — Enforces `FORCE ROW LEVEL SECURITY`, WORM immutability triggers, and non-superuser `NOBYPASSRLS` `govshield_app` runtime role.
 15. `015_governance_kill_switch_and_device_registry.sql` — Persistent AI kill-switch hierarchy state, governance risk register, and device registry tables with tenant RLS.
 16. `016_canonical_domain_views_and_indexes.sql` — Canonical reporting views and composite tenant/timestamp performance indexes.
+17. `017_enterprise_ip_ai_governance_finops.sql` — Additive RLS-enforced enterprise IP licensing, AI model manifests, AI governance audit, and FinOps metering tables.
+18. `018_portal_module_assignments.sql` — Additive tenant-scoped portal & module role assignment governance tables with explicit `USING`/`WITH CHECK` RLS.
+19. `019_enterprise_assurance_evidence.sql` — Additive ISO 27001 / CII assurance evidence repository and verification attestations.
+20. `020_federated_risk_benchmarking.sql` — Additive privacy-preserving federated risk benchmarking aggregates with tenant isolation.
+21. `021_multi_siem_transpilation.sql` — Additive multi-SIEM Sigma transpilation audit, target catalog, and rule artifact metadata tables.
+22. `022_soc_rls_hardening_and_remediation.sql` — Additive SOC schema RLS hardening and policy verification remediation.
 
-*Historical migrations `001`–`016` are immutable; authoritative SHA-256 checksums and live RLS validation status are tracked in `docs/database/MIGRATION_AND_RLS_VALIDATION.md`.*
+*Historical migrations `001`–`016` are immutable (`database/migrations/CHECKSUMS.sha256`); additive migrations `017`–`022` are independently checksum-locked (`database/migrations/CHECKSUMS_ADDITIVE.sha256`). Both manifests are enforced by `bash database/verify_migration_checksums.sh`.*
 
 ---
 

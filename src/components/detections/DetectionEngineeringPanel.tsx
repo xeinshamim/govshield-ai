@@ -673,7 +673,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
               <span className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-0.5 font-semibold text-[var(--status-success)]">
                 PHASE 4 · REAL PERSISTED
               </span>
@@ -726,25 +726,25 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
         {/* KPI Strip */}
         <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] font-mono text-[var(--text-muted)]">
+            <div className="text-xs font-mono text-[var(--text-muted)]">
               {bn ? 'মোট সিগমা রুল' : 'TOTAL SIGMA RULES'}
             </div>
             <div className="mt-1 text-2xl font-bold text-[var(--text-primary)] font-mono">{kpis.totalRules}</div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] font-mono text-[var(--text-muted)]">
+            <div className="text-xs font-mono text-[var(--text-muted)]">
               {bn ? 'ডিপ্লয়েড সাইন্ড রুল' : 'DEPLOYED SIGNED RULES'}
             </div>
             <div className="mt-1 text-2xl font-bold text-[var(--status-success)] font-mono">{kpis.deployedRules}</div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] font-mono text-[var(--text-muted)]">
+            <div className="text-xs font-mono text-[var(--text-muted)]">
               {bn ? 'পাসিং টেস্ট রান' : 'PASSING TEST RUNS'}
             </div>
             <div className="mt-1 text-2xl font-bold text-[var(--accent-primary)] font-mono">{kpis.passingRuns}</div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] font-mono text-[var(--text-muted)]">
+            <div className="text-xs font-mono text-[var(--text-muted)]">
               {bn ? 'MITRE কভারেজ (টেকনিক)' : 'UNIQUE MITRE TECHNIQUES'}
             </div>
             <div className="mt-1 text-2xl font-bold text-[var(--status-info)] font-mono">{kpis.uniqueMitreCount}</div>
@@ -1060,7 +1060,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                 <span className="text-xs font-semibold text-[var(--text-primary)]">
                   {bn ? `টেন্যান্ট ডিটেকশন রুল (${rules.length})` : `Tenant Detection Rules (${rules.length})`}
                 </span>
-                <span className="text-[11px] font-mono text-[var(--text-muted)]">Server API · WORM Audited</span>
+                <span className="text-xs font-mono text-[var(--text-muted)]">Server API · WORM Audited</span>
               </div>
               {rules.length === 0 ? (
                 <div className="p-6 text-center text-xs text-[var(--text-muted)] space-y-2">
@@ -1090,14 +1090,14 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           <span className="font-mono text-xs font-semibold text-[var(--accent-primary)] truncate">
                             {r.ruleCode} <span className="text-[var(--text-muted)]">v{r.version}</span>
                           </span>
-                          <span className={`rounded border px-1.5 py-0.5 text-[11px] font-mono ${STATUS_BADGE[r.status]}`}>
+                          <span className={`rounded border px-1.5 py-0.5 text-xs font-mono ${STATUS_BADGE[r.status]}`}>
                             {r.status}
                           </span>
                         </div>
                         <div className="mt-1 text-xs font-medium text-[var(--text-primary)] line-clamp-1">
                           {bn ? r.titleBn || r.titleEn : r.titleEn}
                         </div>
-                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+                        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-mono">
                           <span className={`rounded border px-1.5 py-0.5 ${SEVERITY_BADGE[r.severity]}`}>
                             {r.severity}
                           </span>
@@ -1146,12 +1146,12 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                         </span>
                         <span className="text-xs font-mono text-[var(--text-muted)]">v{selectedRule.version}</span>
                         <span
-                          className={`rounded border px-2 py-0.5 text-[10px] font-mono font-semibold ${STATUS_BADGE[selectedRule.status]}`}
+                          className={`rounded border px-2 py-0.5 text-xs font-mono font-semibold ${STATUS_BADGE[selectedRule.status]}`}
                         >
                           {selectedRule.status}
                         </span>
                         <span
-                          className={`rounded border px-2 py-0.5 text-[10px] font-mono ${SEVERITY_BADGE[selectedRule.severity]}`}
+                          className={`rounded border px-2 py-0.5 text-xs font-mono ${SEVERITY_BADGE[selectedRule.severity]}`}
                         >
                           {selectedRule.severity}
                         </span>
@@ -1159,7 +1159,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                       <h3 className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
                         {bn ? selectedRule.titleBn || selectedRule.titleEn : selectedRule.titleEn}
                       </h3>
-                      <div className="mt-1 text-[11px] font-mono text-[var(--text-muted)] space-y-0.5 break-all">
+                      <div className="mt-1 text-xs font-mono text-[var(--text-muted)] space-y-0.5 break-all">
                         <div>
                           Digest SHA-256: <span className="text-[var(--text-primary)]">{selectedRule.ruleDigestSha256}</span>
                         </div>
@@ -1270,7 +1270,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-semibold text-[var(--text-primary)]">Sigma YAML</span>
-                      <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                      <span className="text-xs font-mono text-[var(--text-muted)]">
                         {showVersionForm || ['DRAFT', 'VALIDATED', 'TESTED'].includes(selectedRule.status)
                           ? 'Editable'
                           : 'Locked after submission/approval (use New Version to edit)'}
@@ -1295,20 +1295,20 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
 
                   {selectedRule.versions && selectedRule.versions.length > 0 && (
                     <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 space-y-2">
-                      <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                      <div className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
                         {bn ? `ভার্সন ইতিহাস (${selectedRule.versions.length})` : `Version History (${selectedRule.versions.length})`}
                       </div>
                       <div className="space-y-1.5 max-h-32 overflow-y-auto">
                         {selectedRule.versions.map((ver) => (
                           <div
                             key={`${ver.version}-${ver.createdAtMs}`}
-                            className="flex flex-wrap items-center justify-between gap-2 text-[11px] border-b border-[var(--border-subtle)] pb-1 last:border-b-0"
+                            className="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-[var(--border-subtle)] pb-1 last:border-b-0"
                           >
                             <div className="flex items-center gap-2">
                               <span className="font-mono font-semibold text-[var(--accent-primary)]">v{ver.version}</span>
                               <span className="text-[var(--text-secondary)]">{ver.changeNotes}</span>
                             </div>
-                            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                            <span className="font-mono text-xs text-[var(--text-muted)]">
                               {ver.ruleDigestSha256.slice(0, 12)} · {new Date(ver.createdAtMs).toISOString().slice(0, 16)}
                             </span>
                           </div>
@@ -1319,7 +1319,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
 
                   {lastValidation && (
                     <div className="rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] p-3 text-xs space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
                         <span className={lastValidation.valid ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'}>
                           VALID: {String(lastValidation.valid)}
                         </span>
@@ -1331,7 +1331,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                         </span>
                       </div>
                       {lastValidation.warnings.length > 0 && (
-                        <div className="text-[var(--status-warning)] text-[11px]">
+                        <div className="text-[var(--status-warning)] text-xs">
                           Warnings: {lastValidation.warnings.join(' | ')}
                         </div>
                       )}
@@ -1340,7 +1340,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
 
                   {/* Lifecycle Action Bar */}
                   <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5 space-y-3">
-                    <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                    <div className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
                       {bn ? 'গভর্নড লাইফসাইকেল অ্যাকশন' : 'Governed Lifecycle Actions'}
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -1567,7 +1567,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
               <>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                       <span className="rounded border border-[var(--accent-primary)]/40 bg-[var(--accent-subtle)] px-2 py-0.5 text-[var(--accent-primary)]">
                         MODEL: {aiDraft.aiGovernance.modelId}
                       </span>
@@ -1581,7 +1581,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                     <h3 className="mt-1.5 text-sm font-bold text-[var(--text-primary)]">
                       {bn ? aiDraft.titleBn : aiDraft.titleEn}
                     </h3>
-                    <div className="mt-1 text-[11px] font-mono text-[var(--text-muted)]">
+                    <div className="mt-1 text-xs font-mono text-[var(--text-muted)]">
                       In SHA-256: {aiDraft.aiGovernance.inputSha256.slice(0, 16)} · Out SHA-256:{' '}
                       {aiDraft.aiGovernance.outputSha256.slice(0, 16)}
                     </div>
@@ -1603,7 +1603,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                 {/* Epistemic Separation */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                   <div className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-3 space-y-1">
-                    <div className="font-mono text-[10px] font-semibold text-[var(--status-success)] uppercase">
+                    <div className="font-mono text-xs font-semibold text-[var(--status-success)] uppercase">
                       Verified Facts
                     </div>
                     <ul className="list-disc pl-4 space-y-1 text-[var(--text-primary)]">
@@ -1613,7 +1613,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                     </ul>
                   </div>
                   <div className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-3 space-y-1">
-                    <div className="font-mono text-[10px] font-semibold text-[var(--status-warning)] uppercase">
+                    <div className="font-mono text-xs font-semibold text-[var(--status-warning)] uppercase">
                       AI Hypotheses (Verify)
                     </div>
                     <ul className="list-disc pl-4 space-y-1 text-[var(--text-primary)]">
@@ -1623,7 +1623,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                     </ul>
                   </div>
                   <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 space-y-1">
-                    <div className="font-mono text-[10px] font-semibold text-[var(--text-muted)] uppercase">
+                    <div className="font-mono text-xs font-semibold text-[var(--text-muted)] uppercase">
                       Unknowns / Tuning Gaps
                     </div>
                     <ul className="list-disc pl-4 space-y-1 text-[var(--text-secondary)]">
@@ -1635,7 +1635,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                 </div>
 
                 {/* Validation Strip */}
-                <div className="flex flex-wrap items-center gap-3 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2 text-[11px] font-mono">
+                <div className="flex flex-wrap items-center gap-3 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2 text-xs font-mono">
                   <span className={aiDraft.validation.valid ? 'text-[var(--status-success)]' : 'text-[var(--status-warning)]'}>
                     SIGMA_VALID: {String(aiDraft.validation.valid)}
                   </span>
@@ -1675,7 +1675,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
               <button
                 type="button"
                 onClick={() => setTestCasesJson(JSON.stringify(DEFAULT_SAMPLE_TEST_CASES, null, 2))}
-                className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-[11px] font-mono text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
+                className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-xs font-mono text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
               >
                 {bn ? 'ডিফল্ট ২+ / ২- ফিক্সচার লোড' : 'Load Default 2+ / 2- Fixtures'}
               </button>
@@ -1707,7 +1707,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                 rows={15}
                 value={testCasesJson}
                 onChange={(e) => setTestCasesJson(e.target.value)}
-                className="w-full rounded border border-[var(--border-strong)] bg-[var(--code-bg)] p-3 font-mono text-[11px] text-[var(--code-text)] leading-relaxed"
+                className="w-full rounded border border-[var(--border-strong)] bg-[var(--code-bg)] p-3 font-mono text-xs text-[var(--code-text)] leading-relaxed"
               />
             </label>
 
@@ -1748,14 +1748,14 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                     {lastTestResult.passed ? 'VERDICT: PASSED (0 FALSE POSITIVES)' : 'VERDICT: FAILED'}
                   </div>
                   <div>{lastTestResult.summary}</div>
-                  <div className="font-mono text-[11px] opacity-85 break-all">
+                  <div className="font-mono text-xs opacity-85 break-all">
                     Test Report SHA-256: {lastTestResult.testReportSha256}
                   </div>
                 </div>
 
                 <div className="overflow-x-auto rounded border border-[var(--border-subtle)]">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-[var(--surface-secondary)] font-mono text-[10px] uppercase text-[var(--text-muted)]">
+                    <thead className="bg-[var(--surface-secondary)] font-mono text-xs uppercase text-[var(--text-muted)]">
                       <tr>
                         <th scope="col" className="px-3 py-2">Case</th>
                         <th scope="col" className="px-3 py-2">Expected</th>
@@ -1768,21 +1768,21 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                       {lastTestResult.outcomes.map((o) => (
                         <tr key={o.id} className="bg-[var(--surface)]">
                           <td className="px-3 py-2 text-[var(--text-primary)]">
-                            <div className="font-mono text-[11px] text-[var(--accent-primary)]">{o.id}</div>
-                            <div className="text-[11px] text-[var(--text-secondary)]">{o.label}</div>
+                            <div className="font-mono text-xs text-[var(--accent-primary)]">{o.id}</div>
+                            <div className="text-xs text-[var(--text-secondary)]">{o.label}</div>
                           </td>
-                          <td className="px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)]">
+                          <td className="px-3 py-2 font-mono text-xs text-[var(--text-secondary)]">
                             {o.expectedMatch ? 'MATCH' : 'NO_MATCH'}
                           </td>
-                          <td className="px-3 py-2 font-mono text-[11px] text-[var(--text-secondary)]">
+                          <td className="px-3 py-2 font-mono text-xs text-[var(--text-secondary)]">
                             {o.actualMatch ? 'MATCH' : 'NO_MATCH'}
                           </td>
-                          <td className="px-3 py-2 font-mono text-[11px]">
+                          <td className="px-3 py-2 font-mono text-xs">
                             <span className={o.passed ? 'text-[var(--status-success)] font-semibold' : 'text-[var(--status-danger)] font-semibold'}>
                               {o.passed ? 'PASS' : 'FAIL'}
                             </span>
                           </td>
-                          <td className="px-3 py-2 font-mono text-[10px] text-[var(--text-muted)]">
+                          <td className="px-3 py-2 font-mono text-xs text-[var(--text-muted)]">
                             {o.excludedByFilter
                               ? 'Excluded by Sigma filter'
                               : o.matchedTokens.length > 0
@@ -1813,7 +1813,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                   ? 'MITRE ATT&CK কভারেজ ম্যাট্রিক্স (ফেজ ৩ বেসলাইন + ফেজ ৪ সাইন্ড ডিপ্লয়েড রুল)'
                   : 'Live MITRE ATT&CK Coverage (Phase 3 Baselines + Phase 4 Signed Deployed Rules)'}
               </h3>
-              <span className="text-[11px] font-mono text-[var(--accent-primary)]">
+              <span className="text-xs font-mono text-[var(--accent-primary)]">
                 {kpis.uniqueMitreCount} active techniques covered
               </span>
             </div>
@@ -1823,12 +1823,12 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                 <div key={group.tactic} className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 space-y-2">
                   <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-1.5">
                     <span className="text-xs font-bold text-[var(--accent-primary)]">{group.tactic}</span>
-                    <span className="text-[10px] font-mono text-[var(--text-muted)]">{group.entries.length} rules</span>
+                    <span className="text-xs font-mono text-[var(--text-muted)]">{group.entries.length} rules</span>
                   </div>
                   <div className="space-y-2">
                     {group.entries.map((item) => (
                       <div key={item.code} className="rounded border border-[var(--border-subtle)] bg-[var(--surface)] p-2 text-xs">
-                        <div className="flex items-center justify-between gap-2 font-mono text-[10px]">
+                        <div className="flex items-center justify-between gap-2 font-mono text-xs">
                           <span className="text-[var(--text-primary)] font-semibold">{item.code}</span>
                           <span
                             className={
@@ -1838,12 +1838,12 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                             {item.source === 'SIGNED_P4' ? 'P4 SIGNED' : 'P3 BASELINE'}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[11px] text-[var(--text-secondary)] line-clamp-1">{item.title}</div>
+                        <div className="mt-0.5 text-xs text-[var(--text-secondary)] line-clamp-1">{item.title}</div>
                         <div className="mt-1 flex flex-wrap gap-1">
                           {item.techniques.map((tech) => (
                             <span
                               key={tech}
-                              className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--status-info)]"
+                              className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-1.5 py-0.5 font-mono text-xs text-[var(--status-info)]"
                             >
                               {tech}
                             </span>
@@ -1863,7 +1863,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 {bn ? 'ক্রিপ্টোগ্রাফিক সাইন্ড রিলিজ লেজার' : 'Cryptographic Signed Releases Ledger'}
               </h3>
-              <span className="text-[11px] font-mono text-[var(--status-success)]">
+              <span className="text-xs font-mono text-[var(--status-success)]">
                 {signedReleases.length} signed release(s)
               </span>
             </div>
@@ -1876,7 +1876,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[var(--surface-secondary)] font-mono text-[10px] uppercase text-[var(--text-muted)]">
+                  <thead className="bg-[var(--surface-secondary)] font-mono text-xs uppercase text-[var(--text-muted)]">
                     <tr>
                       <th scope="col" className="px-4 py-2.5">Rule</th>
                       <th scope="col" className="px-4 py-2.5">Status</th>
@@ -1892,17 +1892,17 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           {r.ruleCode} v{r.version}
                         </td>
                         <td className="px-4 py-2.5">
-                          <span className={`rounded border px-1.5 py-0.5 text-[10px] font-mono ${STATUS_BADGE[r.status]}`}>
+                          <span className={`rounded border px-1.5 py-0.5 text-xs font-mono ${STATUS_BADGE[r.status]}`}>
                             {r.status}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                        <td className="px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)]">
                           {r.approvedBy.slice(0, 14)}
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                        <td className="px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)]">
                           {r.deployedBy.slice(0, 14)}
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--status-success)]">
+                        <td className="px-4 py-2.5 font-mono text-xs text-[var(--status-success)]">
                           {r.releaseSignatureSha256.slice(0, 24)}…
                         </td>
                       </tr>
@@ -1919,7 +1919,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
               <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                 {bn ? 'ইমিউটেবল রুল টেস্ট হিস্ট্রি (WORM প্রমাণ)' : 'Immutable Rule Test Run Evidence History'}
               </h3>
-              <span className="text-[11px] font-mono text-[var(--text-muted)]">
+              <span className="text-xs font-mono text-[var(--text-muted)]">
                 {testRuns.length} append-only record(s)
               </span>
             </div>
@@ -1930,7 +1930,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[var(--surface-secondary)] font-mono text-[10px] uppercase text-[var(--text-muted)]">
+                  <thead className="bg-[var(--surface-secondary)] font-mono text-xs uppercase text-[var(--text-muted)]">
                     <tr>
                       <th scope="col" className="px-4 py-2.5">Rule ID</th>
                       <th scope="col" className="px-4 py-2.5">Verdict</th>
@@ -1952,7 +1952,7 @@ export const DetectionEngineeringPanel: React.FC<DetectionEngineeringPanelProps>
                           {tr.positiveMatched}/{tr.positiveExpected}
                         </td>
                         <td className="px-4 py-2.5 font-mono text-[var(--text-secondary)]">{tr.falsePositives}</td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--accent-primary)]">
+                        <td className="px-4 py-2.5 font-mono text-xs text-[var(--accent-primary)]">
                           {tr.testReportSha256.slice(0, 24)}…
                         </td>
                       </tr>

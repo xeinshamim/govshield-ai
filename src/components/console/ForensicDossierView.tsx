@@ -208,7 +208,7 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{exportSuccess}</span>
           </span>
-          <span className="font-mono text-[10px]">SHA-256 SEALED</span>
+          <span className="font-mono text-xs font-semibold">SHA-256 Sealed</span>
         </div>
       )}
 
@@ -228,7 +228,7 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 space-y-3">
-            <div className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)] px-1">
+            <div className="text-xs font-semibold text-[var(--text-secondary)] px-1">
               {bn ? 'সক্রিয় ফরেনসিক মামলাসমূহ' : 'Tenant Forensic Cases'} ({cases.length})
             </div>
 
@@ -246,14 +246,14 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
                         : 'border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                     }`}
                   >
-                    <div className="flex items-center justify-between text-[11px] font-mono">
+                    <div className="flex items-center justify-between text-xs font-mono">
                       <span className="text-[var(--accent-primary)] font-bold">{c.caseCode}</span>
                       <StatusBadge label={c.status} tone="nominal" />
                     </div>
                     <div className="text-xs font-bold text-[var(--text-primary)] mt-1">
                       {bn && c.titleBn ? c.titleBn : c.titleEn}
                     </div>
-                    <div className="text-[11px] font-mono text-[var(--text-muted)] mt-1">
+                    <div className="text-xs font-mono text-[var(--text-muted)] mt-1">
                       Evidence: {c.evidenceCount} · Custody: {c.custodyEventCount} · {c.classificationTier}
                     </div>
                   </button>
@@ -263,7 +263,7 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
           </div>
 
           {selectedCase && (
-            <div className="lg:col-span-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-5">
+            <div className="lg:col-span-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] gs-card-elevated p-5 space-y-5">
               <div className="border-b border-[var(--border-subtle)] pb-3 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2 text-xs font-mono text-[var(--accent-primary)]">
@@ -278,24 +278,24 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
                 </div>
                 {custodyVerification && (
                   <span
-                    className={`rounded-md px-2.5 py-1 text-[10px] font-mono border flex items-center gap-1 font-semibold ${
+                    className={`rounded-md px-2.5 py-1 text-xs font-mono border flex items-center gap-1 font-semibold ${
                       custodyVerification.status === 'VERIFIED'
                         ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]'
                         : 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
                     }`}
                   >
-                    <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                    CUSTODY {custodyVerification.status} ({custodyVerification.checkedCount})
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    Custody {custodyVerification.status} ({custodyVerification.checkedCount})
                   </span>
                 )}
               </div>
 
               <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-4 space-y-2 text-xs">
-                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-[var(--accent-primary)] flex items-center gap-1.5">
+                <div className="text-xs font-semibold text-[var(--accent-primary)] flex items-center gap-1.5">
                   <FileCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{bn ? 'কাস্টডি ও স্বাক্ষর প্রোফাইল' : 'Case Custody & Sign-Off Metadata'}</span>
+                  <span>{bn ? 'যাচাইকৃত কাস্টডি ও স্বাক্ষর প্রোফাইল' : 'Verified Custody & Sign-Off Metadata'}</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-[11px] text-[var(--text-secondary)]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-xs text-[var(--text-secondary)]">
                   <div>Lead UID: {selectedCase.leadInvestigatorUid}</div>
                   <div>Sign-off Status: {selectedCase.humanSignOffStatus}</div>
                   <div className="sm:col-span-2">
@@ -314,7 +314,7 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
               </div>
 
               <div className="space-y-2">
-                <div className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="text-xs font-semibold text-[var(--text-secondary)]">
                   {bn ? 'সিলকৃত এভিডেন্স ম্যানিফেস্ট' : 'Sealed Evidence Manifests'} ({manifests.length})
                 </div>
                 {manifests.length === 0 ? (
@@ -333,7 +333,7 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
                         key={ev.id}
                         className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5 text-xs space-y-2"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
                           <span className="text-[var(--accent-primary)] font-bold">
                             {ev.evidenceCode} · {ev.label}
                           </span>
@@ -341,7 +341,7 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
                             {ev.artifactType} ({ev.sizeBytes}B)
                           </span>
                         </div>
-                        <div className="font-mono text-[10px] text-[var(--text-muted)] break-all">
+                        <div className="font-mono text-xs text-[var(--text-muted)] break-all">
                           Host: {ev.sourceHost} | Content SHA-256: {ev.contentSha256}
                         </div>
                         {ev.excerpt && (
@@ -350,6 +350,7 @@ export const ForensicDossierView: React.FC<LiveConsoleModuleProps> = ({
                             title={ev.evidenceCode}
                             language={ev.artifactType}
                             maxHeightClass="max-h-48"
+                            darkTerminal
                           />
                         )}
                       </div>

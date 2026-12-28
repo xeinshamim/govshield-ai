@@ -313,7 +313,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({
           <label htmlFor="contact-message" className="block text-xs font-semibold text-[var(--text-secondary)]">
             {bn ? 'বার্তা *' : 'Message *'}
           </label>
-          <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+          <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
             {message.length}/3000
           </span>
         </div>

@@ -35,6 +35,7 @@ import {
   uploadAssuranceEvidenceApi,
 } from '../../lib/assuranceClient';
 import {
+  DataTable,
   ErrorState,
   LoadingSkeleton,
   ModalDialog,
@@ -690,7 +691,7 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
         </div>
       )}
       {lastExportProof && (
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-4 py-2.5 text-[11px] font-mono text-[var(--text-secondary)] space-y-0.5 break-all">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-4 py-2.5 text-xs font-mono text-[var(--text-secondary)] space-y-0.5 break-all">
           <div className="text-[var(--text-primary)] font-semibold">{lastExportProof.filename}</div>
           <div>Manifest SHA-256: {lastExportProof.manifestSha256}</div>
           <div>HMAC Signature: {lastExportProof.hmacSignature}</div>
@@ -713,7 +714,7 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
               key={item.label}
               className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2.5"
             >
-              <div className="text-[11px] text-[var(--text-muted)] truncate">{item.label}</div>
+              <div className="text-xs text-[var(--text-muted)] truncate">{item.label}</div>
               <div className="mt-1 text-base font-semibold font-mono tabular-nums text-[var(--text-primary)]">
                 {item.value}
               </div>
@@ -783,50 +784,88 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
       ) : (
         overview && (
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden">
-            {/* Controls Tab */}
+            {/* Controls Tab — Canonical Responsive Executive DataTable */}
             {activeTab === 'controls' && (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--text-muted)]">
-                    <tr>
-                      <th scope="col" className="px-4 py-2.5 font-medium">{bn ? 'কোড' : 'Code'}</th>
-                      <th scope="col" className="px-4 py-2.5 font-medium">{bn ? 'কন্ট্রোল' : 'Control'}</th>
-                      <th scope="col" className="px-4 py-2.5 font-medium">{bn ? 'ডোমেইন' : 'Domain'}</th>
-                      <th scope="col" className="px-4 py-2.5 font-medium">{bn ? 'অবস্থা' : 'Status'}</th>
-                      <th scope="col" className="px-4 py-2.5 font-medium">{bn ? 'সর্বশেষ সংগ্রহ' : 'Last Collected'}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {overview.controls.map((ctrl) => (
-                      <tr key={ctrl.id} className="hover:bg-[var(--surface-secondary)]/50">
-                        <td className="px-4 py-2.5 font-mono font-semibold text-[var(--accent-primary)] whitespace-nowrap">
-                          {ctrl.controlCode}
-                        </td>
-                        <td className="px-4 py-2.5 text-[var(--text-primary)]">
-                          <div>{ctrl.title}</div>
-                          {ctrl.exceptionNotes && (
-                            <div className="text-[11px] text-[var(--status-danger)] mt-0.5">{ctrl.exceptionNotes}</div>
-                          )}
-                        </td>
-                        <td className="px-4 py-2.5 text-[var(--text-secondary)] whitespace-nowrap">{ctrl.domainName}</td>
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <StatusBadge label={ctrl.status} tone={controlTone(ctrl.status)} />
-                        </td>
-                        <td className="px-4 py-2.5 font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
-                          {formatDateShort(ctrl.lastCollectedIso)}
-                        </td>
-                      </tr>
-                    ))}
-                    {overview.controls.length === 0 && (
-                      <tr>
-                        <td colSpan={5} className="px-4 py-8 text-center text-[var(--text-muted)]">
-                          {bn ? 'কোনো কন্ট্রোল পাওয়া যায়নি।' : 'No controls initialized for this framework.'}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
+              <DataTable<AssuranceControlClient>
+                density="executive"
+                pageSize={15}
+                csvFilename={`govshield-assurance-${framework.toLowerCase()}-controls.csv`}
+                exportLabel={bn ? 'CSV এক্সপোর্ট' : 'Export CSV'}
+                emptyTitle={bn ? 'কোনো কন্ট্রোল পাওয়া যায়নি' : 'No Controls Initialized'}
+                emptyDescription={
+                  bn
+                    ? 'এই ফ্রেমওয়ার্কের জন্য এখনো কোনো কমপ্লায়েন্স কন্ট্রোল কনফিগার করা হয়নি।'
+                    : 'No controls have been initialized for this framework yet.'
+                }
+                rows={overview.controls}
+                rowKey={(ctrl) => ctrl.id}
+                columns={[
+                  {
+                    key: 'code',
+                    header: bn ? 'কোড' : 'Code',
+                    sortable: true,
+                    sortValue: (ctrl) => ctrl.controlCode,
+                    csvValue: (ctrl) => ctrl.controlCode,
+                    render: (ctrl) => (
+                      <span className="font-mono font-semibold text-[var(--accent-primary)] whitespace-nowrap">
+                        {ctrl.controlCode}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: 'title',
+                    header: bn ? 'কন্ট্রোল' : 'Control',
+                    sortable: true,
+                    sortValue: (ctrl) => ctrl.title,
+                    csvValue: (ctrl) => ctrl.title,
+                    render: (ctrl) => (
+                      <div>
+                        <div className="font-medium text-[var(--text-primary)]">{ctrl.title}</div>
+                        {ctrl.exceptionNotes && (
+                          <div className="text-xs text-[var(--status-danger)] mt-0.5">
+                            {ctrl.exceptionNotes}
+                          </div>
+                        )}
+                      </div>
+                    ),
+                  },
+                  {
+                    key: 'domain',
+                    header: bn ? 'ডোমেইন' : 'Domain',
+                    sortable: true,
+                    sortValue: (ctrl) => ctrl.domainName,
+                    csvValue: (ctrl) => ctrl.domainName,
+                    render: (ctrl) => (
+                      <span className="text-[var(--text-secondary)] whitespace-nowrap">
+                        {ctrl.domainName}
+                      </span>
+                    ),
+                  },
+                  {
+                    key: 'status',
+                    header: bn ? 'অবস্থা' : 'Status',
+                    sortable: true,
+                    sortValue: (ctrl) => ctrl.status,
+                    csvValue: (ctrl) => ctrl.status,
+                    render: (ctrl) => (
+                      <StatusBadge label={ctrl.status} tone={controlTone(ctrl.status)} />
+                    ),
+                  },
+                  {
+                    key: 'collected',
+                    header: bn ? 'সর্বশেষ সংগ্রহ' : 'Last Collected',
+                    align: 'right',
+                    sortable: true,
+                    sortValue: (ctrl) => ctrl.lastCollectedIso || '',
+                    csvValue: (ctrl) => formatDateShort(ctrl.lastCollectedIso),
+                    render: (ctrl) => (
+                      <span className="font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
+                        {formatDateShort(ctrl.lastCollectedIso)}
+                      </span>
+                    ),
+                  },
+                ]}
+              />
             )}
 
             {/* Evidence Tab */}
@@ -852,11 +891,11 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
                           </td>
                           <td className="px-4 py-2.5 text-[var(--text-primary)]">
                             <div className="font-medium">{ev.originalFilename}</div>
-                            <div className="text-[11px] text-[var(--text-muted)] font-mono">
+                            <div className="text-xs text-[var(--text-muted)] font-mono">
                               {ev.sourceSystem} · {formatBytes(ev.byteCount)} · {formatDateShort(ev.collectedAtIso)}
                             </div>
                           </td>
-                          <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)] whitespace-nowrap">
+                          <td className="px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
                             {ev.sha256Digest.slice(0, 14)}…
                           </td>
                           <td className="px-4 py-2.5 whitespace-nowrap">
@@ -868,7 +907,7 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
                                 type="button"
                                 disabled={busyAction === `dl-${ev.id}`}
                                 onClick={() => void handleDownloadOriginal(ev.id)}
-                                className="inline-flex min-h-[44px] sm:min-h-[30px] items-center gap-1 rounded border border-[var(--border-strong)] px-2.5 py-1 text-[11px] text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
+                                className="inline-flex min-h-[44px] sm:min-h-[30px] items-center gap-1 rounded border border-[var(--border-strong)] px-2.5 py-1 text-xs text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
                               >
                                 <Download className="h-3 w-3" aria-hidden="true" />
                                 <span>{bn ? 'মূল' : 'Original'}</span>
@@ -883,7 +922,7 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
                                       setReviewNotes('');
                                       setReviewTarget({ evidence: ev, decision: 'APPROVED' });
                                     }}
-                                    className="inline-flex min-h-[44px] sm:min-h-[30px] items-center gap-1 rounded border border-[var(--status-success-border)] px-2.5 py-1 text-[11px] text-[var(--status-success)] hover:bg-[var(--status-success-bg)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                    className="inline-flex min-h-[44px] sm:min-h-[30px] items-center gap-1 rounded border border-[var(--status-success-border)] px-2.5 py-1 text-xs text-[var(--status-success)] hover:bg-[var(--status-success-bg)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                   >
                                     <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                                     <span>{bn ? 'অনুমোদন' : 'Approve'}</span>
@@ -895,7 +934,7 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
                                       setReviewNotes('');
                                       setReviewTarget({ evidence: ev, decision: 'REJECTED' });
                                     }}
-                                    className="inline-flex min-h-[44px] sm:min-h-[30px] items-center gap-1 rounded border border-[var(--status-danger-border)] px-2.5 py-1 text-[11px] text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                    className="inline-flex min-h-[44px] sm:min-h-[30px] items-center gap-1 rounded border border-[var(--status-danger-border)] px-2.5 py-1 text-xs text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                                   >
                                     <XCircle className="h-3 w-3" aria-hidden="true" />
                                     <span>{bn ? 'প্রত্যাখ্যান' : 'Reject'}</span>
@@ -961,7 +1000,7 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
                           </td>
                           <td className="px-4 py-2.5 text-[var(--text-primary)]">
                             <div className="font-medium">{f.title}</div>
-                            <div className="text-[11px] text-[var(--text-muted)] font-mono">{f.affectedScope}</div>
+                            <div className="text-xs text-[var(--text-muted)] font-mono">{f.affectedScope}</div>
                           </td>
                           <td className="px-4 py-2.5 whitespace-nowrap">
                             <StatusBadge label={f.severity} tone={vaptSeverityTone(f.severity)} />
@@ -982,7 +1021,7 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
                                   setEditFindingNotes(f.remediationNotes || '');
                                   setEditFindingEvidenceId(f.remediationEvidenceId || '');
                                 }}
-                                className="inline-flex min-h-[44px] sm:min-h-[30px] items-center rounded border border-[var(--border-strong)] px-2.5 py-1 text-[11px] text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
+                                className="inline-flex min-h-[44px] sm:min-h-[30px] items-center rounded border border-[var(--border-strong)] px-2.5 py-1 text-xs text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
                               >
                                 {bn ? 'আপডেট' : 'Update'}
                               </button>
@@ -1039,11 +1078,11 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
                         <tr key={g.id} className="hover:bg-[var(--surface-secondary)]/50">
                           <td className="px-4 py-2.5 text-[var(--text-primary)]">
                             <div className="font-medium">{g.assessorEmail}</div>
-                            <div className="text-[11px] text-[var(--text-muted)] font-mono">
+                            <div className="text-xs text-[var(--text-muted)] font-mono">
                               {g.assessorOrg} · read-only
                             </div>
                           </td>
-                          <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                          <td className="px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)]">
                             {g.allowedFrameworks.join(', ')}
                           </td>
                           <td className="px-4 py-2.5 font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
@@ -1061,7 +1100,7 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
                                 type="button"
                                 disabled={busyAction === `revoke-${g.id}`}
                                 onClick={() => initiateGrantRevoke(g.id, g.assessorEmail)}
-                                className="inline-flex min-h-[44px] sm:min-h-[30px] items-center rounded border border-[var(--status-danger-border)] px-2.5 py-1 text-[11px] text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] cursor-pointer disabled:opacity-50"
+                                className="inline-flex min-h-[44px] sm:min-h-[30px] items-center rounded border border-[var(--status-danger-border)] px-2.5 py-1 text-xs text-[var(--status-danger)] hover:bg-[var(--status-danger-bg)] cursor-pointer disabled:opacity-50"
                               >
                                 {bn ? 'বাতিল' : 'Revoke'}
                               </button>
@@ -1107,7 +1146,7 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
                         <td className="px-4 py-2.5 font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
                           {ex.counts.controls}c · {ex.counts.evidenceItems}e · {ex.counts.vaptFindings}v
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--text-muted)] whitespace-nowrap">
+                        <td className="px-4 py-2.5 font-mono text-xs text-[var(--text-muted)] whitespace-nowrap">
                           {ex.manifestSha256.slice(0, 18)}…
                         </td>
                         <td className="px-4 py-2.5 font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
@@ -1651,7 +1690,7 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
                       checked={grantFrameworks.includes(fw.id)}
                       onChange={() => toggleGrantFramework(fw.id)}
                     />
-                    <span className="font-mono text-[11px]">{bn ? fw.labelBn : fw.labelEn}</span>
+                    <span className="font-mono text-xs">{bn ? fw.labelBn : fw.labelEn}</span>
                   </label>
                 ))}
               </div>

@@ -230,7 +230,7 @@ export const DarkWebIntelView: React.FC<LiveConsoleModuleProps> = ({
           </p>
 
           <div className="space-y-1">
-            <label htmlFor="hibp-cred-label" className="block text-[11px] font-medium text-[var(--text-secondary)]">
+            <label htmlFor="hibp-cred-label" className="block text-xs font-medium text-[var(--text-secondary)]">
               {bn ? 'ক্রেডেনশিয়াল লেবেল' : 'Credential Label'}
             </label>
             <input
@@ -244,7 +244,7 @@ export const DarkWebIntelView: React.FC<LiveConsoleModuleProps> = ({
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="hibp-cred-secret" className="block text-[11px] font-medium text-[var(--text-secondary)]">
+            <label htmlFor="hibp-cred-secret" className="block text-xs font-medium text-[var(--text-secondary)]">
               {bn ? 'যাচাইযোগ্য পাসওয়ার্ড / সিক্রেট' : 'Candidate Password / Secret'}
             </label>
             <input
@@ -285,7 +285,7 @@ export const DarkWebIntelView: React.FC<LiveConsoleModuleProps> = ({
                     : 'CLEAN: Zero occurrences in HIBP Pwned Passwords database'}
                 </span>
               </div>
-              <div className="text-[11px] font-mono opacity-90">
+              <div className="text-xs font-mono opacity-90">
                 k-Anonymity Prefix: {hibpResult.sha1PrefixQueried}*** · {hibpResult.checkedAt}
               </div>
             </div>
@@ -323,12 +323,12 @@ export const DarkWebIntelView: React.FC<LiveConsoleModuleProps> = ({
           {aiResult && (
             <div className="p-3.5 rounded-md border border-[var(--border-strong)] bg-[var(--accent-subtle)] text-xs space-y-2">
               <div className="text-[var(--text-primary)] font-medium">{aiResult.summary}</div>
-              <ul className="list-disc list-inside text-[11px] text-[var(--text-secondary)] space-y-1">
+              <ul className="list-disc list-inside text-xs text-[var(--text-secondary)] space-y-1">
                 {aiResult.actions.map((act, i) => (
                   <li key={i}>{act}</li>
                 ))}
               </ul>
-              <div className="text-[10px] font-mono text-[var(--text-muted)]">
+              <div className="text-xs font-mono text-[var(--text-muted)]">
                 Logged SHA256: {aiResult.sha256.slice(0, 18)}
               </div>
             </div>
@@ -373,7 +373,7 @@ export const DarkWebIntelView: React.FC<LiveConsoleModuleProps> = ({
                   <div className="font-mono text-[var(--accent-primary)] font-bold">
                     [{ioc.iocType}] {ioc.canonicalValue}
                   </div>
-                  <div className="text-[11px] text-[var(--text-muted)] flex flex-wrap items-center gap-2 mt-0.5">
+                  <div className="text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-2 mt-0.5">
                     <span>Actor: {ioc.threatActor || 'Unknown'}</span>
                     <span>· {ioc.tlpLevel} ·</span>
                     <StatusBadge
@@ -386,12 +386,12 @@ export const DarkWebIntelView: React.FC<LiveConsoleModuleProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleSuppressOrRevokeIoc(ioc)}
-                    className="min-h-[34px] px-3 py-1 rounded-md bg-[var(--status-danger)] hover:opacity-90 text-[var(--status-danger-fg)] text-[11px] font-semibold cursor-pointer transition-colors"
+                    className="min-h-[34px] px-3 py-1 rounded-md bg-[var(--status-danger)] hover:opacity-90 text-[var(--status-danger-fg)] text-xs font-semibold cursor-pointer transition-colors"
                   >
                     Revoke & Audit
                   </button>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-mono text-[11px] font-semibold">
+                  <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-mono text-xs font-semibold">
                     <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                     REVOKED
                   </span>

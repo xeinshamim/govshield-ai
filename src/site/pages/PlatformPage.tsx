@@ -16,18 +16,18 @@ export const PlatformPage: React.FC<PlatformPageProps> = ({ locale, onNavigate }
 
   return (
     <div>
-      {/* Dark Executive Page Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-medium uppercase tracking-wider text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'প্ল্যাটফর্ম ওভারভিউ' : 'Platform Overview'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-[-0.025em] text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
             {bn
               ? 'এন্ডপয়েন্ট টেলিমেট্রি থেকে ফরেনসিক কাস্টডি—একটি মডুলার সাইবার প্রতিরক্ষা প্ল্যাটফর্ম'
               : 'From Endpoint Telemetry to Forensic Custody — One Modular Defense Platform'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
             {bn
               ? 'GovShield AI আটটি মডুলার আর্কিটেকচার কম্পোনেন্ট এবং চারটি পৃথক অপারেশনাল পোর্টালকে একত্রিত করে—সম্পূর্ণ অন-প্রেমিস ও এয়ার-গ্যাপড ডেটা রেসিডেন্সি বজায় রেখে।'
               : 'GovShield AI integrates eight modular defensive subsystems with four role-isolated operational portals while preserving complete on-premises and air-gapped data residency.'}

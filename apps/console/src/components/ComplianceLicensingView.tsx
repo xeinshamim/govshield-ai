@@ -237,7 +237,7 @@ export function ComplianceLicensingView({
               <p className="mt-1 text-xs leading-relaxed text-amber-200/80">
                 {dict.compliance.forbiddenBody}
               </p>
-              <p className="font-mono-tabular mt-2 text-[11px] text-amber-300/90">
+              <p className="font-mono-tabular mt-2 text-xs text-amber-300/90">
                 {forbiddenMessage}
               </p>
             </div>
@@ -336,7 +336,7 @@ export function ComplianceLicensingView({
                         {locale === "bn" ? ctrl.title_bn : ctrl.title_en}
                       </span>
                       <span
-                        className={`font-mono-tabular text-[11px] font-semibold ${
+                        className={`font-mono-tabular text-xs font-semibold ${
                           ctrl.status === "implemented_verified"
                             ? "text-emerald-400"
                             : "text-amber-300"
@@ -345,7 +345,7 @@ export function ComplianceLicensingView({
                         {ctrl.status}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[var(--text-muted)]">{ctrl.evidence}</p>
+                    <p className="text-xs text-[var(--text-muted)]">{ctrl.evidence}</p>
                   </li>
                 ))}
               </ul>
@@ -389,18 +389,18 @@ export function ComplianceLicensingView({
                     <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                     <span>{dict.compliance.licenseValidTitle}</span>
                   </div>
-                  <div className="font-mono-tabular text-[11px] text-slate-300">
+                  <div className="font-mono-tabular text-xs text-slate-300">
                     {licenseResult.organization} · {licenseResult.tier} · max_endpoints=
                     {licenseResult.max_endpoints}
                   </div>
-                  <div className="font-mono-tabular text-[11px] text-slate-400">
+                  <div className="font-mono-tabular text-xs text-slate-400">
                     Expires: {licenseResult.expires_at}
                   </div>
                 </div>
               )}
 
               {auditHash && (
-                <div className="border-t border-slate-800 pt-3 text-[11px] text-slate-400">
+                <div className="border-t border-slate-800 pt-3 text-xs text-slate-400">
                   <div>{dict.compliance.auditReceiptLabel}</div>
                   <div className="font-mono-tabular mt-1 break-all text-emerald-400">
                     {auditHash}

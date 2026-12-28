@@ -294,7 +294,7 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
           onSubmit={(e) => void handleGenerateAiRule(e)}
           className="lg:col-span-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4"
         >
-          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-primary)] uppercase tracking-wider">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--accent-primary)]">
             <Sparkles className="w-4 h-4" aria-hidden="true" />
             <span>{bn ? 'হুমকির বিবরণ লিখুন' : 'Synthesize Sigma Rule'}</span>
           </div>
@@ -312,7 +312,7 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label htmlFor="ai-log-source" className="block text-[11px] font-medium text-[var(--text-secondary)]">
+              <label htmlFor="ai-log-source" className="block text-xs font-medium text-[var(--text-secondary)]">
                 {bn ? 'টার্গেট লগ সোর্স' : 'Target Log Source'}
               </label>
               <input
@@ -324,7 +324,7 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor="ai-severity" className="block text-[11px] font-medium text-[var(--text-secondary)]">
+              <label htmlFor="ai-severity" className="block text-xs font-medium text-[var(--text-secondary)]">
                 {bn ? 'প্রত্যাশিত তীব্রতা' : 'Desired Severity'}
               </label>
               <select
@@ -379,8 +379,9 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
                 title={aiDraft.ruleCode}
                 language="YAML · Sigma"
                 maxHeightClass="max-h-64"
+                darkTerminal
               />
-              <div className="text-[11px] text-[var(--text-muted)] font-mono flex flex-wrap gap-2">
+              <div className="text-xs text-[var(--text-muted)] font-mono flex flex-wrap gap-2">
                 <span>Validation: valid={String(aiDraft.validation.valid)}</span>
                 <span aria-hidden="true">·</span>
                 <span>eBPF Separated={String(aiDraft.validation.ebpfSeparated)}</span>
@@ -404,7 +405,7 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
       {/* Persisted Rule Lifecycle Table */}
       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
             {bn ? `টেন্যান্ট ডিটেকশন রুলস পাইপলাইন (${rules.length})` : `Tenant Detection Rules Pipeline (${rules.length})`}
           </h3>
           <button
@@ -451,7 +452,7 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
                     </div>
                     <div className="text-[var(--text-primary)] font-medium">{bn && r.titleBn ? r.titleBn : r.titleEn}</div>
                     {isSelfApprovalBlocked && (
-                      <div className="text-[11px] text-[var(--status-warning)]">
+                      <div className="text-xs text-[var(--status-warning)]">
                         {bn
                           ? 'পৃথকীকরণ নীতি (৪-আইজ): লেখক হিসেবে আপনি নিজে এই রুল অনুমোদন করতে পারবেন না।'
                           : 'Four-Eyes Separation of Duties: As rule author, you cannot self-approve. An independent reviewer must approve.'}
@@ -468,7 +469,7 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
                           : undefined
                       }
                       onClick={() => void handleAdvanceRuleStage(r)}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                     >
                       <Play className="w-3 h-3" aria-hidden="true" />
                       <span>
@@ -484,7 +485,7 @@ export const AiRuleBuilderView: React.FC<LiveConsoleModuleProps> = ({
                       </span>
                     </button>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-mono text-[11px] font-semibold">
+                    <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-mono text-xs font-semibold">
                       <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{r.status}</span>

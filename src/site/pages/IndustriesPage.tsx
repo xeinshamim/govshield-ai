@@ -14,18 +14,18 @@ export const IndustriesPage: React.FC<IndustriesPageProps> = ({ locale, onNaviga
 
   return (
     <div>
-      {/* Dark Executive Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-4">
-          <div className="text-xs font-mono text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'ইন্ডাস্ট্রি ও খাতভিত্তিক প্রতিরক্ষা' : 'Industries & Sector Architecture'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-tight text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-tight text-balance">
             {bn
               ? 'সরকারি, আর্থিক, টেলিকম, জ্বালানি, ক্রিটিক্যাল ইনফ্রাস্ট্রাকচার ও এন্টারপ্রাইজ সুরক্ষা'
               : 'Purpose-Built Cyber Defense Across Six Regulated and Critical Sectors'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-relaxed text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-relaxed text-pretty">
             {bn
               ? 'উচ্চ-নিরাপত্তা ও নিয়ন্ত্রিত খাতের ডেটা রেসিডেন্সি, অপারেশনাল সেফটি এবং ফরেনসিক জবাবদিহির চাহিদা বিবেচনায় প্রতিটি সেক্টর আর্কিটেকচার সাজানো হয়েছে।'
               : 'GovShield AI is engineered for organizations where operational resilience, data sovereignty, passive OT safety, and auditable incident response are non-negotiable.'}

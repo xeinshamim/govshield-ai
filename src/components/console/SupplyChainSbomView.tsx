@@ -270,7 +270,7 @@ export const SupplyChainSbomView: React.FC<LiveConsoleModuleProps> = ({
               rows={6}
               value={customJson}
               onChange={(e) => setCustomJson(e.target.value)}
-              className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-3 font-mono text-[11px] text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+              className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-3 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
             />
           </div>
         )}
@@ -345,13 +345,13 @@ export const SupplyChainSbomView: React.FC<LiveConsoleModuleProps> = ({
                         {f.packageName}@{f.installedVersion} → Fix:{' '}
                         <code className="font-mono text-[var(--status-success)] font-semibold">{f.fixedVersion}</code>
                       </div>
-                      <div className="text-[11px] text-[var(--text-secondary)]">{f.summary}</div>
+                      <div className="text-xs text-[var(--text-secondary)]">{f.summary}</div>
                     </div>
                     <button
                       type="button"
                       disabled={savingId === f.osvId}
                       onClick={() => void handlePersistVuln(f)}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors shrink-0"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-md bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] cursor-pointer disabled:opacity-50 transition-colors shrink-0"
                     >
                       <Plus className="w-3 h-3" aria-hidden="true" />
                       <span>

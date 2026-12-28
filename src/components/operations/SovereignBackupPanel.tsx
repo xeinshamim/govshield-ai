@@ -179,7 +179,7 @@ export const SovereignBackupPanel: React.FC<SovereignBackupPanelProps> = ({ loca
             <Archive className="w-4 h-4" />
             <span>Z4-SRE-OPERATIONS · SOVEREIGN VAULT</span>
             {meta && (
-              <span className="px-2 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--accent-primary)]/40 text-[var(--accent-primary)] text-[10px]">
+              <span className="px-2 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--accent-primary)]/40 text-[var(--accent-primary)] text-xs">
                 PROVENANCE: {meta.provenance} · {meta.source} · {meta.environment}
               </span>
             )}
@@ -245,7 +245,7 @@ export const SovereignBackupPanel: React.FC<SovereignBackupPanelProps> = ({ loca
               <div className="font-semibold">
                 [{lastDrill.drillMode} · PROVENANCE: {lastDrill.provenance}] {lastDrill.summary}
               </div>
-              <div className="font-mono text-[11px] text-[var(--text-secondary)]">
+              <div className="font-mono text-xs text-[var(--text-secondary)]">
                 Drill ID: {lastDrill.id} · Evidence SHA-256: {lastDrill.evidenceDigestSha256.slice(0, 20)}... · RTO:{' '}
                 {lastDrill.measuredRtoMs}ms
               </div>
@@ -253,7 +253,7 @@ export const SovereignBackupPanel: React.FC<SovereignBackupPanelProps> = ({ loca
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-7">
             {lastDrill.invariantChecks.map((chk) => (
-              <div key={chk.check} className="font-mono text-[11px] flex items-center gap-1.5">
+              <div key={chk.check} className="font-mono text-xs flex items-center gap-1.5">
                 <span className={chk.passed ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'}>
                   {chk.passed ? 'PASS' : 'FAIL'}
                 </span>
@@ -281,7 +281,7 @@ export const SovereignBackupPanel: React.FC<SovereignBackupPanelProps> = ({ loca
               ? new Date(latestVerified.createdAtIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
               : 'NONE'}
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono truncate">
+          <p className="text-xs text-[var(--text-muted)] font-mono truncate">
             {latestVerified
               ? `Ref: ${latestVerified.verificationEvidenceRef}`
               : bn
@@ -298,7 +298,7 @@ export const SovereignBackupPanel: React.FC<SovereignBackupPanelProps> = ({ loca
           <div className="text-xl font-bold font-mono text-[var(--accent-primary)] tabular-nums">
             {lastDrill && lastDrill.measuredRpoSec !== null ? `${lastDrill.measuredRpoSec}s` : 'NOT RUN'}
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono">
+          <p className="text-xs text-[var(--text-muted)] font-mono">
             {lastDrill ? `Mode: ${lastDrill.drillMode}` : 'Run isolated restore drill to measure'}
           </p>
         </div>
@@ -311,7 +311,7 @@ export const SovereignBackupPanel: React.FC<SovereignBackupPanelProps> = ({ loca
           <div className="text-xl font-bold font-mono text-[var(--status-success)] tabular-nums">
             {lastDrill ? `${lastDrill.measuredRtoMs} ms` : 'NOT RUN'}
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono">
+          <p className="text-xs text-[var(--text-muted)] font-mono">
             {drills.length} {bn ? 'টি ড্রিল সংরক্ষিত' : 'recorded drills'}
           </p>
         </div>
@@ -324,7 +324,7 @@ export const SovereignBackupPanel: React.FC<SovereignBackupPanelProps> = ({ loca
           <div className="text-xl font-bold font-mono text-[var(--text-primary)] tabular-nums">
             {backups.reduce((sum, b) => sum + b.byteCount, 0).toLocaleString()} B
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono">
+          <p className="text-xs text-[var(--text-muted)] font-mono">
             {verifiedSnapshots.length}/{backups.length} {bn ? 'টি প্রমাণ-সহ যাচাইকৃত' : 'evidence-verified'}
           </p>
         </div>
@@ -337,7 +337,7 @@ export const SovereignBackupPanel: React.FC<SovereignBackupPanelProps> = ({ loca
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label htmlFor="backup-scope-select" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+            <label htmlFor="backup-scope-select" className="block text-xs font-mono text-[var(--text-secondary)] mb-1">
               {bn ? 'ব্যাকআপের ধরন (Backup Scope)' : 'Backup Scope'}
             </label>
             <select
@@ -355,7 +355,7 @@ export const SovereignBackupPanel: React.FC<SovereignBackupPanelProps> = ({ loca
           </div>
 
           <div>
-            <label htmlFor="backup-tier-select" className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+            <label htmlFor="backup-tier-select" className="block text-xs font-mono text-[var(--text-secondary)] mb-1">
               {bn ? 'স্টোরেজ টিয়ার (Storage Target)' : 'Storage Target Tier'}
             </label>
             <select
@@ -431,14 +431,14 @@ export const SovereignBackupPanel: React.FC<SovereignBackupPanelProps> = ({ loca
                           <span>·</span>
                           <span>{item.encryptionKeyVersion}</span>
                         </div>
-                        <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
+                        <div className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
                           {item.verificationEvidenceRef
                             ? `Evidence: ${item.verificationEvidenceRef} · Verifier: ${item.verifierUid}`
                             : 'Evidence: pending server verification'}
                         </div>
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className={`text-[11px] font-mono px-2 py-1 rounded border ${statusTone}`}>
+                        <span className={`text-xs font-mono px-2 py-1 rounded border ${statusTone}`}>
                           {item.status}
                         </span>
                       </td>

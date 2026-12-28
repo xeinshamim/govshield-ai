@@ -215,6 +215,8 @@ async function startServer() {
     '/api/v1/live/scan-sbom',
     '/api/v1/live/analyze-media',
     '/api/v1/assurance/evidence/upload',
+    '/api/v1/audit/verify-jobs',
+    '/api/v1/audit/reconcile-chain',
   ]);
   const defaultJsonParser = express.json({ limit: '128kb' });
   app.use((req: Request, res: Response, next: NextFunction) => {

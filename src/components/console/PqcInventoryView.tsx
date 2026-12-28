@@ -186,7 +186,7 @@ export const PqcInventoryView: React.FC<LiveConsoleModuleProps> = ({
       >
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
           <div className="md:col-span-2 space-y-1">
-            <label htmlFor="pqc-probe-domain" className="block text-[11px] font-medium text-[var(--text-secondary)]">
+            <label htmlFor="pqc-probe-domain" className="block text-xs font-medium text-[var(--text-secondary)]">
               {bn ? 'টার্গেট হোস্টনেম / ডোমেইন' : 'Target Hostname / Domain'}
             </label>
             <input
@@ -199,7 +199,7 @@ export const PqcInventoryView: React.FC<LiveConsoleModuleProps> = ({
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="pqc-retention" className="block text-[11px] font-medium text-[var(--text-secondary)]">
+            <label htmlFor="pqc-retention" className="block text-xs font-medium text-[var(--text-secondary)]">
               {bn ? 'তথ্য গোপনীয়তার সময়কাল' : 'Data Secrecy Horizon'}
             </label>
             <select
@@ -264,17 +264,17 @@ export const PqcInventoryView: React.FC<LiveConsoleModuleProps> = ({
               >
                 <div className="space-y-0.5 min-w-0">
                   <div className="font-mono font-bold text-[var(--accent-primary)]">{item.targetAssetIdentifier}</div>
-                  <div className="text-[11px] text-[var(--text-secondary)]">
+                  <div className="text-xs text-[var(--text-secondary)]">
                     Current: {item.currentAlgorithm} · TLS: {item.tlsPosture} → Target: {item.targetPqcStandard}
                   </div>
-                  <div className="text-[11px] text-[var(--text-primary)] pt-0.5">{item.migrationGuidance}</div>
+                  <div className="text-xs text-[var(--text-primary)] pt-0.5">{item.migrationGuidance}</div>
                 </div>
                 <div className="text-right space-y-1 shrink-0">
                   <StatusBadge
                     label={item.quantumVulnerability}
                     tone={item.quantumVulnerability === 'PQC_READY' ? 'nominal' : 'warning'}
                   />
-                  <div className="font-mono text-[11px] font-semibold text-[var(--status-danger)]">
+                  <div className="font-mono text-xs font-semibold text-[var(--status-danger)]">
                     HNDL Risk: {item.harvestRiskScore}/100
                   </div>
                 </div>

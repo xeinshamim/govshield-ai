@@ -3,6 +3,11 @@
 import React, { useEffect, useState } from "react";
 import { Building2, ShieldAlert, CheckCircle2, AlertTriangle } from "lucide-react";
 import { useConsoleSession } from "@/context/ConsoleSessionContext";
+import {
+  ConsoleErrorState,
+  ConsoleLoadingSkeleton,
+  ConsoleMetricTile,
+} from "@/components/ui/ConsolePrimitives";
 
 interface AgencyWorkspaceViewProps {
   refreshSignal: number;
@@ -147,26 +152,26 @@ export function AgencyWorkspaceView({
 
   return (
     <section aria-labelledby="agency-workspace-heading" className="space-y-6">
-      <div className="flex flex-col gap-2 border-b border-slate-800 pb-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-2 border-b border-[var(--border-subtle)] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-medium text-amber-400">
+          <p className="text-xs font-medium text-[var(--status-warning)]">
             {bn ? "L4 সীমাবদ্ধ · টেন্যান্ট-বিচ্ছিন্ন এজেন্সি পোর্টাল" : "L4 Restricted · Tenant-Isolated Agency Portal"}
           </p>
           <h1
             id="agency-workspace-heading"
-            className="mt-1 flex items-center gap-2 text-xl font-semibold tracking-tight text-slate-100"
+            className="mt-1 flex items-center gap-2 text-xl font-semibold tracking-tight text-[var(--text-primary)]"
           >
-            <Building2 className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+            <Building2 className="h-5 w-5 text-[var(--accent-primary)]" aria-hidden="true" />
             <span>{bn ? "এজেন্সি সেলফ-সার্ভিস ওয়ার্কস্পেস" : "Agency Self-Service Workspace"}</span>
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {bn
               ? "মন্ত্রণালয় ও সংস্থার জন্য সম্পূর্ণ টেন্যান্ট-বিচ্ছিন্ন নিরাপত্তা সারসংক্ষেপ, অ্যালার্ট কিউ এবং কমপ্লায়েন্স অবস্থা।"
               : "Tenant-isolated security posture, active alert queue, and compliance readiness scoped strictly to your agency."}
           </p>
         </div>
 
-        <div className="text-xs text-slate-400 font-mono-tabular">
+        <div className="text-xs text-[var(--text-secondary)] font-mono-tabular">
           <div>
             {bn ? "টেন্যান্ট আইডি:" : "Tenant ID:"} {activeTenantId ?? principal?.tenantId ?? "N/A"}
           </div>
@@ -177,15 +182,11 @@ export function AgencyWorkspaceView({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-slate-800 bg-[#111B2E] p-4">
-          <div className="text-xs text-slate-400">
-            {bn ? "নিবন্ধিত এন্ডপয়েন্ট" : "Enrolled Endpoints"}
-          </div>
-          <div className="mt-2 font-mono-tabular text-2xl font-semibold text-slate-100">
-            {loading ? "—" : enrolledEndpoints}
-          </div>
-          <div className="mt-1 text-xs text-slate-400">
-            {loading
+        <ConsoleMetricTile
+          label={bn ? "নিবন্ধিত এন্ডপয়েন্ট" : "Enrolled Endpoints"}
+          value={loading ? "—" : enrolledEndpoints}
+          helper={
+            loading
               ? "—"
               : enrolledEndpoints === 0
                 ? bn
@@ -193,75 +194,72 @@ export function AgencyWorkspaceView({
                   : "0 enrolled endpoints"
                 : bn
                   ? "যাচাইকৃত টেন্যান্ট অ্যাসেট"
-                  : "Verified tenant assets"}
-          </div>
-        </div>
+                  : "Verified tenant assets"
+          }
+        />
 
-        <div className="rounded-lg border border-slate-800 bg-[#111B2E] p-4">
-          <div className="text-xs text-slate-400">{bn ? "মোট এজেন্সি অ্যালার্ট" : "Scoped Agency Alerts"}</div>
-          <div className="mt-2 font-mono-tabular text-2xl font-semibold text-slate-100">
-            {loading ? "—" : alerts.length}
-          </div>
-          <div className="mt-1 text-xs text-slate-400">
-            {alerts.length === 0
+        <ConsoleMetricTile
+          label={bn ? "মোট এজেন্সি অ্যালার্ট" : "Scoped Agency Alerts"}
+          value={loading ? "—" : alerts.length}
+          helper={
+            alerts.length === 0
               ? bn
                 ? "কোনো অ্যালার্ট ইনজেস্ট হয়নি"
                 : "No alerts ingested"
               : bn
                 ? `খোলা অ্যালার্ট: ${openCount}`
-                : `Open alerts: ${openCount}`}
-          </div>
-        </div>
+                : `Open alerts: ${openCount}`
+          }
+        />
 
-        <div className="rounded-lg border border-slate-800 bg-[#111B2E] p-4">
-          <div className="text-xs text-slate-400">{bn ? "ক্রিটিক্যাল অগ্রাধিকার" : "Critical Priority"}</div>
-          <div className="mt-2 font-mono-tabular text-2xl font-semibold text-rose-400">
-            {loading ? "—" : criticalCount}
-          </div>
-          <div className="mt-1 text-xs text-slate-400">
-            {criticalCount === 0
+        <ConsoleMetricTile
+          label={bn ? "ক্রিটিক্যাল অগ্রাধিকার" : "Critical Priority"}
+          value={loading ? "—" : criticalCount}
+          tone={criticalCount > 0 ? "danger" : "default"}
+          helper={
+            criticalCount === 0
               ? bn
                 ? "কোনো ক্রিটিক্যাল অ্যালার্ট নেই"
                 : "Zero critical alerts"
               : bn
                 ? "তাৎক্ষণিক SOC ট্রায়াজ প্রয়োজন"
-                : "Requires immediate SOC triage"}
-          </div>
-        </div>
+                : "Requires immediate SOC triage"
+          }
+        />
 
-        <div className="rounded-lg border border-slate-800 bg-[#111B2E] p-4">
-          <div className="text-xs text-slate-400">{bn ? "কন্ট্রোল প্লেন সংযোগ" : "Control Plane Link"}</div>
-          <div className="mt-2 flex items-center gap-2 text-base font-semibold text-slate-100">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] gs-card-elevated p-4">
+          <div className="text-xs font-medium text-[var(--text-secondary)]">
+            {bn ? "কন্ট্রোল প্লেন সংযোগ" : "Control Plane Link"}
+          </div>
+          <div className="mt-2 flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
             {controlPlaneHealthy === true ? (
               <>
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                <CheckCircle2 className="h-4 w-4 text-[var(--status-success)]" aria-hidden="true" />
                 <span>{bn ? "সংযুক্ত ও যাচাইকৃত" : "Connected & Verified"}</span>
               </>
             ) : controlPlaneHealthy === false ? (
               <>
-                <AlertTriangle className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                <AlertTriangle className="h-4 w-4 text-[var(--status-warning)]" aria-hidden="true" />
                 <span>{bn ? "বিচ্ছিন্ন / অফলাইন" : "Degraded / Offline"}</span>
               </>
             ) : (
               <span>{bn ? "যাচাই হচ্ছে..." : "Checking..."}</span>
             )}
           </div>
-          <div className="mt-1 text-xs text-slate-400">
+          <div className="mt-1 text-xs text-[var(--text-muted)]">
             {bn ? "PostgreSQL RLS টেন্যান্ট গার্ড সক্রিয়" : "PostgreSQL RLS tenant guard active"}
           </div>
         </div>
       </div>
 
       {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-4 text-sm text-rose-200"
-        >
-          {error}
-        </div>
+        <ConsoleErrorState
+          title={bn ? "এজেন্সি টেলিমেট্রি ত্রুটি" : "Agency Telemetry Error"}
+          message={error}
+        />
       )}
 
-      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]">
+      <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] gs-card-elevated">
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
             <ShieldAlert className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
@@ -273,8 +271,8 @@ export function AgencyWorkspaceView({
         </div>
 
         {loading ? (
-          <div className="p-6 text-sm text-[var(--text-secondary)]">
-            {bn ? "এজেন্সি অ্যালার্ট লোড হচ্ছে..." : "Loading agency alerts..."}
+          <div className="p-4">
+            <ConsoleLoadingSkeleton rows={3} />
           </div>
         ) : alerts.length === 0 ? (
           <div className="p-6 text-sm text-[var(--text-secondary)]">
@@ -290,25 +288,25 @@ export function AgencyWorkspaceView({
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+              <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--text-secondary)]">
                 <tr>
-                  <th scope="col" className="px-4 py-2.5 font-medium">{bn ? "শিরোনাম" : "Alert Title"}</th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">{bn ? "তীব্রতা" : "Severity"}</th>
-                  <th scope="col" className="px-4 py-2.5 font-medium">{bn ? "অবস্থা" : "Status"}</th>
-                  <th scope="col" className="px-4 py-2.5 font-medium text-right">{bn ? "সময়" : "Detected"}</th>
+                  <th scope="col" className="px-4 py-2.5 font-semibold">{bn ? "শিরোনাম" : "Alert Title"}</th>
+                  <th scope="col" className="px-4 py-2.5 font-semibold">{bn ? "তীব্রতা" : "Severity"}</th>
+                  <th scope="col" className="px-4 py-2.5 font-semibold">{bn ? "অবস্থা" : "Status"}</th>
+                  <th scope="col" className="px-4 py-2.5 font-semibold text-right">{bn ? "সময়" : "Detected"}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-subtle)]">
                 {alerts.slice(0, 10).map((item, idx) => (
-                  <tr key={item.alert_id ?? idx} className="hover:bg-slate-800/30">
-                    <td className="px-4 py-2.5 text-slate-200">
+                  <tr key={item.alert_id ?? idx} className="hover:bg-[var(--surface-secondary)]">
+                    <td className="px-4 py-2.5 text-[var(--text-primary)] font-medium">
                       {bn ? item.title_bn || item.title_en || "Alert" : item.title_en || "Alert"}
                     </td>
-                    <td className="px-4 py-2.5 font-mono-tabular uppercase text-slate-300">
+                    <td className="px-4 py-2.5 font-mono-tabular text-[var(--text-secondary)]">
                       {item.severity ?? "medium"}
                     </td>
-                    <td className="px-4 py-2.5 text-slate-300">{item.status ?? "open"}</td>
-                    <td className="px-4 py-2.5 text-right font-mono-tabular text-slate-400">
+                    <td className="px-4 py-2.5 text-[var(--text-secondary)]">{item.status ?? "open"}</td>
+                    <td className="px-4 py-2.5 text-right font-mono-tabular text-[var(--text-muted)]">
                       {item.detected_at ? new Date(item.detected_at).toLocaleString() : "—"}
                     </td>
                   </tr>

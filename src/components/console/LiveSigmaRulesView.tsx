@@ -165,11 +165,11 @@ export const LiveSigmaRulesView: React.FC<LiveConsoleModuleProps> = ({
                     {bn && rule.titleBn ? rule.titleBn : rule.titleEn}
                   </h3>
 
-                  <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                  <div className="text-xs font-mono text-[var(--text-muted)]">
                     Digest: {rule.ruleDigestSha256.slice(0, 20)}... · eBPF Separated: YES
                   </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-[11px]">
+                  <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)] text-xs">
                     <span className="font-mono text-[var(--accent-primary)]">
                       {rule.mitreTechniques.join(', ') || rule.mitreTactic}
                     </span>
@@ -177,7 +177,7 @@ export const LiveSigmaRulesView: React.FC<LiveConsoleModuleProps> = ({
                       type="button"
                       onClick={() => void handleValidateLive(rule)}
                       disabled={validatingId === rule.id}
-                      className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] hover:border-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] cursor-pointer disabled:opacity-50 transition-colors"
+                      className="inline-flex min-h-[30px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] hover:border-[var(--accent-primary)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] cursor-pointer disabled:opacity-50 transition-colors"
                     >
                       <ShieldCheck className="w-3 h-3 text-[var(--status-success)]" aria-hidden="true" />
                       <span>
@@ -190,7 +190,7 @@ export const LiveSigmaRulesView: React.FC<LiveConsoleModuleProps> = ({
 
                   {liveCheck && (
                     <div
-                      className={`p-2.5 rounded-md text-[11px] border ${
+                      className={`p-2.5 rounded-md text-xs border ${
                         liveCheck.valid
                           ? 'bg-[var(--status-success-bg)] border-[var(--status-success-border)] text-[var(--status-success)]'
                           : 'bg-[var(--status-danger-bg)] border-[var(--status-danger-border)] text-[var(--status-danger)]'
@@ -237,7 +237,7 @@ export const LiveSigmaRulesView: React.FC<LiveConsoleModuleProps> = ({
                 {bn ? rule.titleBn : rule.titleEn}
               </h3>
               <p className="text-xs text-[var(--text-secondary)]">{rule.description}</p>
-              <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono text-[var(--accent-primary)]">
+              <div className="pt-2 border-t border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono text-[var(--accent-primary)]">
                 <span>
                   {rule.mitreTechnique} ({rule.tactic})
                 </span>

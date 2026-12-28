@@ -95,7 +95,7 @@ export function LivePlatformStatusStrip({ locale }: { locale: SiteLocale }) {
           type="button"
           onClick={() => void load(true)}
           disabled={refreshing}
-          className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2.5 py-1 text-[11px] font-mono text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2.5 py-1 text-xs font-mono text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
         >
           <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -105,7 +105,7 @@ export function LivePlatformStatusStrip({ locale }: { locale: SiteLocale }) {
       {snapshot && state === 'LIVE' && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2">
-            <div className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+            <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
               {bn ? 'সার্ভিস' : 'Service'}
             </div>
             <div className="font-mono font-semibold text-[var(--accent-primary)] mt-0.5">
@@ -113,7 +113,7 @@ export function LivePlatformStatusStrip({ locale }: { locale: SiteLocale }) {
             </div>
           </div>
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2">
-            <div className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+            <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
               {bn ? 'প্রোফাইল' : 'Profile'}
             </div>
             <div className="font-mono font-semibold text-[var(--text-primary)] mt-0.5">
@@ -121,7 +121,7 @@ export function LivePlatformStatusStrip({ locale }: { locale: SiteLocale }) {
             </div>
           </div>
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2">
-            <div className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+            <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
               {bn ? 'SQL মাইগ্রেশন' : 'Migrations'}
             </div>
             <div className="font-mono font-semibold text-[var(--text-primary)] mt-0.5">
@@ -129,7 +129,7 @@ export function LivePlatformStatusStrip({ locale }: { locale: SiteLocale }) {
             </div>
           </div>
           <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2">
-            <div className="text-[10px] font-mono uppercase text-[var(--text-muted)]">
+            <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
               {bn ? 'Helm / অডিট' : 'Helm / Audits'}
             </div>
             <div className="font-mono font-semibold text-[var(--text-primary)] mt-0.5">

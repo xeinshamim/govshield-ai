@@ -957,7 +957,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             )}
           </div>
 
-          <div className="flex items-center justify-between px-1 text-[11px] font-semibold text-[var(--gs-text-secondary)]">
+          <div className="flex items-center justify-between px-1 text-xs font-semibold text-[var(--gs-text-secondary)]">
             <span className="truncate">{bn ? activePortal.nameBn : activePortal.nameEn}</span>
           </div>
         </div>
@@ -970,11 +970,11 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         {filteredNavGroups.map(({ group, items }) => (
           <div key={group.id} className="space-y-1">
             {!isCollapsedRail && (
-              <div className="px-2 py-1 text-[11px] font-semibold text-[var(--gs-text-muted)] flex items-center justify-between border-b border-[var(--gs-border)]">
+              <div className="px-2 py-1 text-xs font-semibold text-[var(--gs-text-muted)] flex items-center justify-between border-b border-[var(--gs-border)]">
                 <span className="truncate">
                   {group.number}. {bn ? group.titleBn : group.titleEn}
                 </span>
-                <span className="font-mono text-[10px] tabular-nums">{items.length}</span>
+                <span className="font-mono text-xs tabular-nums">{items.length}</span>
               </div>
             )}
             <div className="space-y-0.5">
@@ -1012,7 +1012,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
                     </span>
                     {!isCollapsedRail && item.code && (
                       <span
-                        className={`text-[10px] font-mono shrink-0 ${
+                        className={`text-xs font-mono shrink-0 ${
                           active ? 'text-[var(--accent-primary)]' : 'text-[var(--gs-text-muted)]'
                         }`}
                       >
@@ -1050,7 +1050,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               onSelect?.();
               onOpenCommand();
             }}
-            className="flex-1 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[11px] font-medium text-[var(--gs-text-secondary)] hover:bg-[var(--gs-bg-surface)] hover:text-[var(--gs-text-primary)] whitespace-nowrap truncate"
+            className="flex-1 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--gs-text-secondary)] hover:bg-[var(--gs-bg-surface)] hover:text-[var(--gs-text-primary)] whitespace-nowrap truncate"
           >
             <Server className="h-3.5 w-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
             <span className="truncate">{bn ? COMMAND_PORTAL_META.nameBn : COMMAND_PORTAL_META.nameEn}</span>
@@ -1116,11 +1116,11 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
                 <span className="text-sm font-bold tracking-tight text-[var(--gs-text-primary)]">
                   GovShield AI
                 </span>
-                <span className="hidden 2xl:inline-block px-1.5 py-0.5 rounded border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] font-mono text-[9px] font-medium tracking-wider text-[var(--gs-text-muted)]">
+                <span className="hidden 2xl:inline-block px-1.5 py-0.5 rounded border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] font-mono text-xs font-medium tracking-wider text-[var(--gs-text-muted)]">
                   SANDBOX
                 </span>
               </div>
-              <div className="text-[10px] font-mono text-[var(--gs-text-muted)] hidden sm:block whitespace-nowrap">
+              <div className="text-xs font-mono text-[var(--gs-text-muted)] hidden sm:block whitespace-nowrap">
                 {bn ? activePortal.shortBn : activePortal.shortEn} · {systemHealth.status === 'online' ? 'API LIVE' : systemHealth.status.toUpperCase()}
               </div>
             </div>
@@ -1184,7 +1184,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
           >
             <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
             <span className="hidden md:inline">{bn ? 'অনুসন্ধান' : 'Search'}</span>
-            <kbd className="hidden xl:inline-block rounded border border-[var(--gs-border)] px-1 font-mono text-[10px] text-[var(--gs-text-muted)]">
+            <kbd className="hidden xl:inline-block rounded border border-[var(--gs-border)] px-1 font-mono text-xs text-[var(--gs-text-muted)]">
               ⌘K
             </kbd>
           </button>
@@ -1368,10 +1368,10 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               >
                 <div className="p-3.5 border-b border-[var(--gs-border)] space-y-1">
                   <div className="font-semibold text-[var(--gs-text-primary)] truncate gs-pii">{currentSub}</div>
-                  <div className="text-[11px] text-[var(--gs-text-secondary)]">
+                  <div className="text-xs text-[var(--gs-text-secondary)]">
                     {formatRoleLabel(currentRole, bn)} ({currentRole})
                   </div>
-                  <div className="flex items-center gap-2 pt-1 text-[11px] font-mono">
+                  <div className="flex items-center gap-2 pt-1 text-xs font-mono">
                     <span className={mfaVerified ? 'text-[var(--status-success)]' : 'text-[var(--status-warning)]'}>
                       {mfaVerified ? 'MFA VERIFIED' : 'MFA CHECK PENDING'}
                     </span>

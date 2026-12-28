@@ -8,10 +8,10 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from 'recharts';
-import { Users, Banknote, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import { BUDGET_LINES, HIRING_STAGES, HiringStatus } from '../data/masterPlanData';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { useChartTheme } from './ui/PlatformPrimitives';
+import { MetricTile, useChartTheme } from './ui/PlatformPrimitives';
 
 const CHART_MARGIN = { top: 8, right: 12, left: 0, bottom: 0 };
 const BAR_RADIUS: [number, number, number, number] = [3, 3, 0, 0];
@@ -82,11 +82,11 @@ export const FinanceHiringView: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      <div className="pb-5 border-b border-slate-800">
-        <h1 className="text-2xl font-bold text-slate-100">
+      <div className="pb-5 border-b border-[var(--border-subtle)]">
+        <h1 className="text-2xl font-bold text-[var(--text-primary)]">
           {bn ? 'ইন্ডিকেটিভ বাজেট (BDT) ও টিম নিয়োগ পরিকল্পনা' : 'Indicative Budget (BDT) & Team Hiring Plan'}
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-[var(--text-secondary)] mt-1">
           {bn
             ? 'বছর ১ (১.২–১.৬ কোটি ৳) ও বছর ২ (২–৩ কোটি ৳) বাজেট ট্র্যাক করুন এবং ৫→৮+১ জন টিম স্কেলিং পরিচালনা করুন।'
             : 'Track Year 1 (1.2–1.6 Crore BDT) & Year 2 (2–3 Crore BDT) allocations alongside the 5→8+1 hiring plan.'}
@@ -95,67 +95,63 @@ export const FinanceHiringView: React.FC = () => {
 
       {/* Budget Summary Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-[#111827] border border-slate-800 rounded-lg p-5 space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>{bn ? 'বছর ১ আনুমানিক বাজেট' : 'Year 1 Indicative Range'}</span>
-            <Banknote className="w-4 h-4 text-cyan-400" />
-          </div>
-          <div className="text-2xl font-bold font-mono tabular-nums text-slate-100">
-            {bn ? '১.২–১.৬ কোটি ৳' : '120–160 Lakh BDT'}
-          </div>
-          <div className="text-xs font-mono tabular-nums text-slate-400">
-            {bn ? `খাতভিত্তিক যোগফল: ${y1MinTotal}–${y1MaxTotal} লাখ ৳` : `Line sum: ${y1MinTotal}–${y1MaxTotal} Lakh BDT`}
-          </div>
-        </div>
+        <MetricTile
+          density="executive"
+          label={bn ? 'বছর ১ আনুমানিক বাজেট' : 'Year 1 Indicative Range'}
+          value={bn ? '১.২–১.৬ কোটি ৳' : '120–160 Lakh BDT'}
+          sourceLabel={bn ? 'বাজেট লেজার' : 'Budget ledger'}
+          helper={
+            bn
+              ? `খাতভিত্তিক যোগফল: ${y1MinTotal}–${y1MaxTotal} লাখ ৳`
+              : `Line sum: ${y1MinTotal}–${y1MaxTotal} Lakh BDT`
+          }
+        />
 
-        <div className="bg-[#111827] border border-slate-800 rounded-lg p-5 space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>{bn ? 'বছর ২ আনুমানিক বাজেট' : 'Year 2 Indicative Range'}</span>
-            <Banknote className="w-4 h-4 text-emerald-400" />
-          </div>
-          <div className="text-2xl font-bold font-mono tabular-nums text-slate-100">
-            {bn ? '২.০–৩.০ কোটি ৳' : '200–300 Lakh BDT'}
-          </div>
-          <div className="text-xs font-mono tabular-nums text-slate-400">
-            {bn ? `খাতভিত্তিক যোগফল: ${y2MinTotal}–${y2MaxTotal} লাখ ৳` : `Line sum: ${y2MinTotal}–${y2MaxTotal} Lakh BDT`}
-          </div>
-        </div>
+        <MetricTile
+          density="executive"
+          label={bn ? 'বছর ২ আনুমানিক বাজেট' : 'Year 2 Indicative Range'}
+          value={bn ? '২.০–৩.০ কোটি ৳' : '200–300 Lakh BDT'}
+          sourceLabel={bn ? 'বাজেট লেজার' : 'Budget ledger'}
+          helper={
+            bn
+              ? `খাতভিত্তিক যোগফল: ${y2MinTotal}–${y2MaxTotal} লাখ ৳`
+              : `Line sum: ${y2MinTotal}–${y2MaxTotal} Lakh BDT`
+          }
+        />
 
-        <div className="bg-[#111827] border border-slate-800 rounded-lg p-5 space-y-1">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>{bn ? 'প্রকৃত / কমিটেড ব্যয় ও টিম' : 'Logged Actual Spend & Team'}</span>
-            <Users className="w-4 h-4 text-cyan-400" />
-          </div>
-          <div className="text-2xl font-bold font-mono tabular-nums text-cyan-400">
-            {totalActualLakh.toFixed(1)} {bn ? 'লাখ ৳' : 'Lakh BDT'}
-          </div>
-          <div className="text-xs font-mono tabular-nums text-slate-400">
-            {bn
+        <MetricTile
+          density="executive"
+          tone="info"
+          label={bn ? 'প্রকৃত / কমিটেড ব্যয় ও টিম' : 'Logged Actual Spend & Team'}
+          value={`${totalActualLakh.toFixed(1)} ${bn ? 'লাখ ৳' : 'Lakh BDT'}`}
+          sourceLabel={bn ? 'ওয়ার্কস্পেস প্রকৃত' : 'Workspace actuals'}
+          helper={
+            bn
               ? `নিয়োগকৃত টিম: ${hiredHeadcount}/${totalPlannedHeadcount} জন`
-              : `Hired headcount: ${hiredHeadcount}/${totalPlannedHeadcount}`}
-          </div>
-        </div>
+              : `Hired headcount: ${hiredHeadcount}/${totalPlannedHeadcount}`
+          }
+        />
       </div>
 
       {/* Budget Chart */}
-      <section className="bg-[#111827] border border-slate-800 rounded-lg p-6 space-y-4">
+      <section className="bg-[var(--surface)] border border-[var(--border-subtle)] gs-card-elevated rounded-lg p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-semibold text-slate-100">
+            <h2 className="text-lg font-semibold text-[var(--text-primary)]">
               {bn ? 'খাতভিত্তিক বাজেট তুলনা (লাখ টাকায়)' : 'Category Allocation Comparison (Lakh BDT)'}
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[var(--text-secondary)]">
               {bn
                 ? 'সংখ্যাগুলো ইন্ডিকেটিভ; নিয়োগ ও ভেন্ডর কোটেশনের ভিত্তিতে রিভাইজ করতে হবে।'
                 : 'Indicative midpoints in Lakh BDT; revise against actual hiring and vendor quotes.'}
             </p>
           </div>
-          <div className="flex items-center gap-4 text-xs text-slate-400">
-            <span className="text-cyan-400">{bn ? 'বছর ১ মধ্যমান' : 'Year 1 Mid'}</span>
+          <div className="flex items-center gap-4 text-xs text-[var(--text-secondary)]">
+            <span className="text-[var(--status-info)] font-medium">{bn ? 'বছর ১ মধ্যমান' : 'Year 1 Mid'}</span>
             <span aria-hidden="true">·</span>
-            <span className="text-slate-300">{bn ? 'বছর ২ মধ্যমান' : 'Year 2 Mid'}</span>
+            <span className="text-[var(--text-secondary)] font-medium">{bn ? 'বছর ২ মধ্যমান' : 'Year 2 Mid'}</span>
             <span aria-hidden="true">·</span>
-            <span className="text-emerald-400">{bn ? 'প্রকৃত ব্যয়' : 'Actual'}</span>
+            <span className="text-[var(--status-success)] font-medium">{bn ? 'প্রকৃত ব্যয়' : 'Actual'}</span>
           </div>
         </div>
 
@@ -175,9 +171,9 @@ export const FinanceHiringView: React.FC = () => {
       </section>
 
       {/* Budget Ledger Table */}
-      <section className="bg-[#111827] border border-slate-800 rounded-lg overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-800">
-          <h2 className="text-lg font-semibold text-slate-100">
+      <section className="bg-[var(--surface)] border border-[var(--border-subtle)] gs-card-elevated rounded-lg overflow-hidden">
+        <div className="px-6 py-4 border-b border-[var(--border-subtle)]">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">
             {bn ? 'ইন্ডিকেটিভ বাজেট লেজার ও প্রকৃত ব্যয় এন্ট্রি' : 'Indicative Budget Ledger & Actual Spend'}
           </h2>
         </div>
@@ -185,7 +181,7 @@ export const FinanceHiringView: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 text-xs text-slate-400 bg-[#0F172A]/60">
+              <tr className="border-b border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] bg-[var(--surface-secondary)]">
                 <th scope="col" className="py-3 px-6 font-semibold">{bn ? 'খাত' : 'Category'}</th>
                 <th scope="col" className="py-3 px-4 font-semibold text-right">{bn ? 'বছর ১' : 'Year 1'}</th>
                 <th scope="col" className="py-3 px-4 font-semibold text-right">{bn ? 'বছর ২' : 'Year 2'}</th>
@@ -194,19 +190,19 @@ export const FinanceHiringView: React.FC = () => {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800 text-sm">
+            <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
               {BUDGET_LINES.map((line) => {
                 const stored = budgetActuals[line.id] ?? 0;
                 const val = draftInputs[line.id] ?? String(stored);
                 return (
-                  <tr key={line.id} className="hover:bg-[#162033]/50">
-                    <td className="py-3.5 px-6 font-medium text-slate-200">
+                  <tr key={line.id} className="hover:bg-[var(--surface-secondary)]/60">
+                    <td className="py-3.5 px-6 font-medium text-[var(--text-primary)]">
                       {line.category[language]}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-300 whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap">
                       {line.year1Display[language]}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-400 whitespace-nowrap">
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
                       {line.year2Display[language]}
                     </td>
                     <td className="py-3 px-6 text-right">
@@ -225,16 +221,16 @@ export const FinanceHiringView: React.FC = () => {
                             if (e.key === 'Enter') commitBudget(line.id);
                           }}
                           aria-label={`${line.category[language]} actual spend`}
-                          className="w-24 min-h-[36px] px-2.5 py-1.5 text-right text-xs font-mono tabular-nums bg-[#0B1120] border border-slate-800 rounded text-slate-100 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500"
+                          className="w-24 min-h-[36px] px-2.5 py-1.5 text-right text-xs font-mono tabular-nums bg-[var(--surface-secondary)] border border-[var(--border-strong)] rounded text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-primary)] focus:ring-1 focus:ring-[var(--accent-primary)]"
                         />
                         <button
                           type="button"
                           onClick={() => commitBudget(line.id)}
                           title={bn ? 'সেভ করুন' : 'Save'}
                           aria-label={bn ? 'বাজেট সেভ করুন' : 'Save budget actual'}
-                          className="min-h-[36px] min-w-[36px] flex items-center justify-center p-2 rounded bg-[#162033] border border-slate-700 text-slate-300 hover:border-cyan-500 hover:text-cyan-300 cursor-pointer focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none"
+                          className="min-h-[36px] min-w-[36px] flex items-center justify-center p-2 rounded bg-[var(--surface-secondary)] border border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] cursor-pointer focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none"
                         >
-                          <Save className="w-3.5 h-3.5" />
+                          <Save className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
                       </div>
                     </td>
@@ -247,19 +243,19 @@ export const FinanceHiringView: React.FC = () => {
       </section>
 
       {/* Team & Hiring Plan */}
-      <section className="bg-[#111827] border border-slate-800 rounded-lg overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+      <section className="bg-[var(--surface)] border border-[var(--border-subtle)] gs-card-elevated rounded-lg overflow-hidden">
+        <div className="px-6 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-slate-100">
+            <h2 className="text-lg font-semibold text-[var(--text-primary)]">
               {bn ? 'টিম ও নিয়োগ রোডম্যাপ (মাস ০ → মাস ১২)' : 'Team & Hiring Roadmap (Month 0 → Month 12)'}
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-[var(--text-secondary)] mt-0.5">
               {bn
                 ? '৫ জন কোর টিম থেকে মাস ১২-এ ৮ জন + ১ জন পার্ট-টাইম কমপ্লায়েন্স অফিসার।'
                 : 'Scaling from 2 founders → 5 core squad → 8 full-time + 1 part-time compliance officer.'}
             </p>
           </div>
-          <span className="font-mono text-sm font-semibold tabular-nums text-emerald-400">
+          <span className="font-mono text-sm font-semibold tabular-nums text-[var(--status-success)] shrink-0">
             {hiredHeadcount}/{totalPlannedHeadcount} {bn ? 'নিয়োগকৃত' : 'Hired'}
           </span>
         </div>
@@ -267,45 +263,45 @@ export const FinanceHiringView: React.FC = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-800 text-xs text-slate-400 bg-[#0F172A]/60">
+              <tr className="border-b border-[var(--border-subtle)] text-xs text-[var(--text-secondary)] bg-[var(--surface-secondary)]">
                 <th scope="col" className="py-3 px-6 font-semibold w-32">{bn ? 'সময়' : 'Window'}</th>
                 <th scope="col" className="py-3 px-4 font-semibold">{bn ? 'ভূমিকা' : 'Role'}</th>
                 <th scope="col" className="py-3 px-4 font-semibold text-right w-24">{bn ? 'সংখ্যা' : 'Count'}</th>
                 <th scope="col" className="py-3 px-6 font-semibold text-right">{bn ? 'নিয়োগ স্ট্যাটাস' : 'Status'}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800 text-sm">
+            <tbody className="divide-y divide-[var(--border-subtle)] text-sm">
               {HIRING_STAGES.map((stage) => {
                 const status: HiringStatus = hiringStatuses[stage.id] ?? 'planned';
                 return (
-                  <tr key={stage.id} className="hover:bg-[#162033]/50">
-                    <td className="py-3.5 px-6 font-mono text-xs text-cyan-400 whitespace-nowrap">
+                  <tr key={stage.id} className="hover:bg-[var(--surface-secondary)]/60">
+                    <td className="py-3.5 px-6 font-mono text-xs text-[var(--accent-primary)] whitespace-nowrap">
                       {stage.timeframe[language]}
                     </td>
                     <td className="py-3.5 px-4">
-                      <div className="font-medium text-slate-100">{stage.role[language]}</div>
+                      <div className="font-medium text-[var(--text-primary)]">{stage.role[language]}</div>
                       {stage.note && (
-                        <div className="text-xs text-slate-400 mt-0.5">{stage.note[language]}</div>
+                        <div className="text-xs text-[var(--text-secondary)] mt-0.5">{stage.note[language]}</div>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-slate-200">
+                    <td className="py-3.5 px-4 text-right font-mono tabular-nums text-[var(--text-primary)]">
                       {stage.count}
                     </td>
                     <td className="py-3 px-6 text-right">
-                      <div className="inline-flex items-center gap-1 p-1 bg-[#0B1120] border border-slate-800 rounded-md">
+                      <div className="inline-flex items-center gap-1 p-1 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded-md">
                         {(['planned', 'interviewing', 'hired'] as const).map((opt) => (
                           <button
                             key={opt}
                             type="button"
                             onClick={() => void setHiringStatus(stage.id, opt)}
-                            className={`min-h-[34px] sm:min-h-0 px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none ${
+                            className={`min-h-[34px] sm:min-h-0 px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)] focus-visible:outline-none ${
                               status === opt
                                 ? opt === 'hired'
-                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                  ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]'
                                   : opt === 'interviewing'
-                                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                                    : 'bg-slate-800 text-slate-200 border border-slate-700'
-                                : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                                    ? 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]'
+                                    : 'bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-strong)]'
+                                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent'
                             }`}
                           >
                             {hiringLabel(opt)}

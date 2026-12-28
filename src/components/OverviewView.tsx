@@ -251,11 +251,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onSelectPhase, onNav
                       {phase.title[language].replace(/^ধাপ [০-৮] — |^Phase [0-8] — /, '')}
                     </span>
                   </div>
-                  <span className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)] shrink-0">
+                  <span className="text-xs font-mono tabular-nums text-[var(--text-secondary)] shrink-0">
                     {pPct}%
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] tabular-nums">
                   <span>{phase.timeframe[language]}</span>
                   <span>
                     {pDone}/{phase.tasks.length}
@@ -276,7 +276,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onSelectPhase, onNav
         <div className="hidden md:block overflow-x-auto pb-2">
           <div className="min-w-[760px] space-y-2.5">
             {/* Month Axis */}
-            <div className="grid grid-cols-[210px_1fr] gap-4 items-center text-[11px] font-mono text-[var(--text-muted)] pb-2 border-b border-[var(--border-subtle)]">
+            <div className="grid grid-cols-[210px_1fr] gap-4 items-center text-xs font-mono text-[var(--text-muted)] pb-2 border-b border-[var(--border-subtle)]">
               <span>{bn ? 'ধাপ ও সময়কাল' : 'Phase & Window'}</span>
               <div className="relative h-4">
                 {TIMELINE_TICKS.map((m) => (
@@ -315,7 +315,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({ onSelectPhase, onNav
                         {phase.title[language].replace(/^ধাপ [০-৮] — |^Phase [0-8] — /, '')}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[var(--text-muted)] font-mono tabular-nums mt-0.5">
+                    <div className="text-xs text-[var(--text-muted)] font-mono tabular-nums mt-0.5">
                       {phase.timeframe[language]} · {pDone}/{phase.tasks.length} ({pPct}%)
                     </div>
                   </div>

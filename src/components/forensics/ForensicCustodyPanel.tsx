@@ -779,7 +779,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
               <span className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-0.5 font-semibold text-[var(--status-success)]">
                 PHASE 5 · REAL PERSISTED
               </span>
@@ -846,25 +846,25 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
         {/* KPI Strip */}
         <div className="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] font-mono text-[var(--text-muted)]">
+            <div className="text-xs font-mono text-[var(--text-muted)]">
               {bn ? 'ফরেনসিক কেস' : 'FORENSIC CASES'}
             </div>
             <div className="mt-1 text-xl font-bold text-[var(--text-primary)]">{cases.length}</div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] font-mono text-[var(--text-muted)]">
+            <div className="text-xs font-mono text-[var(--text-muted)]">
               {bn ? 'সিলকৃত এভিডেন্স ম্যানিফেস্ট' : 'SEALED MANIFESTS (CASE)'}
             </div>
             <div className="mt-1 text-xl font-bold text-[var(--accent-primary)]">{evidenceManifests.length}</div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] font-mono text-[var(--text-muted)]">
+            <div className="text-xs font-mono text-[var(--text-muted)]">
               {bn ? 'কাস্টডি চেইন এন্ট্রি' : 'CUSTODY ENTRIES (CASE)'}
             </div>
             <div className="mt-1 text-xl font-bold text-[var(--status-info)]">{custodyEvents.length}</div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] font-mono text-[var(--text-muted)]">
+            <div className="text-xs font-mono text-[var(--text-muted)]">
               {bn ? 'কোর্ট-সিলকৃত ডজিয়ার' : 'COURT-SEALED DOSSIERS'}
             </div>
             <div className="mt-1 text-xl font-bold text-[var(--status-success)]">{kpiSealedCases}</div>
@@ -961,7 +961,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
               <form onSubmit={(e) => void handleCreateCase(e)} className="space-y-3">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       {bn ? 'কেস কোড' : 'Case Code'}
                     </label>
                     <input
@@ -972,7 +972,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       {bn ? 'ক্লাসিফিকেশন স্তর' : 'Classification Tier'}
                     </label>
                     <select
@@ -988,7 +988,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       {bn ? 'তীব্রতা' : 'Severity'}
                     </label>
                     <select
@@ -1007,7 +1007,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       {bn ? 'শিরোনাম (ইংরেজি)' : 'Case Title (English)'}
                     </label>
                     <input
@@ -1018,7 +1018,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       {bn ? 'শিরোনাম (বাংলা)' : 'Case Title (Bangla)'}
                     </label>
                     <input
@@ -1031,7 +1031,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       {bn ? 'লিংকড ইনসিডেন্ট আইডি (ঐচ্ছিক)' : 'Linked Incident ID (Optional)'}
                     </label>
                     <input
@@ -1042,7 +1042,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                     />
                   </div>
                   <div className="md:col-span-2">
-                    <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
                       {bn ? 'তদন্তের সারসংক্ষেপ' : 'Investigation Scope Summary'}
                     </label>
                     <input
@@ -1082,32 +1082,32 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                       {selectedCase.caseCode}
                     </span>
                     <span
-                      className={`rounded border px-2 py-0.5 text-[10px] font-mono font-semibold ${CASE_STATUS_BADGE[selectedCase.status]}`}
+                      className={`rounded border px-2 py-0.5 text-xs font-mono font-semibold ${CASE_STATUS_BADGE[selectedCase.status]}`}
                     >
                       {selectedCase.status}
                     </span>
                     <span
-                      className={`rounded border px-2 py-0.5 text-[10px] font-mono font-semibold ${CLASSIFICATION_BADGE[selectedCase.classificationTier]}`}
+                      className={`rounded border px-2 py-0.5 text-xs font-mono font-semibold ${CLASSIFICATION_BADGE[selectedCase.classificationTier]}`}
                     >
                       {selectedCase.classificationTier}
                     </span>
                     <span
-                      className={`rounded border px-2 py-0.5 text-[10px] font-mono font-semibold ${SEVERITY_BADGE[selectedCase.severity]}`}
+                      className={`rounded border px-2 py-0.5 text-xs font-mono font-semibold ${SEVERITY_BADGE[selectedCase.severity]}`}
                     >
                       {selectedCase.severity}
                     </span>
-                    <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-mono text-[var(--text-secondary)]">
+                    <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface)] px-2 py-0.5 text-xs font-mono text-[var(--text-secondary)]">
                       SIGN-OFF: {selectedCase.humanSignOffStatus}
                     </span>
                   </div>
-                  <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                  <div className="text-xs font-mono text-[var(--text-muted)]">
                     {bn ? 'এভিডেন্স:' : 'Evidence:'} {selectedCase.evidenceCount} ·{' '}
                     {bn ? 'কাস্টডি:' : 'Custody:'} {selectedCase.custodyEventCount}
                   </div>
                 </div>
                 <div className="text-xs text-[var(--text-secondary)]">{selectedCase.summary}</div>
                 {selectedCase.exportPackageSha256 && (
-                  <div className="text-[11px] font-mono text-[var(--status-success)] flex items-center gap-1.5">
+                  <div className="text-xs font-mono text-[var(--status-success)] flex items-center gap-1.5">
                     <Lock className="h-3.5 w-3.5 shrink-0" />
                     <span>Sealed Court Package SHA-256: {selectedCase.exportPackageSha256}</span>
                   </div>
@@ -1230,7 +1230,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                         <button
                           type="button"
                           onClick={() => setEvExcerpt(SAMPLE_FORENSIC_EXCERPT)}
-                          className="text-[11px] font-mono text-[var(--accent-primary)] hover:underline cursor-pointer"
+                          className="text-xs font-mono text-[var(--accent-primary)] hover:underline cursor-pointer"
                         >
                           {bn ? 'নমুনা লগ এক্সার্পট ভরুন' : 'Load Sample Forensic Excerpt'}
                         </button>
@@ -1238,7 +1238,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
 
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'এভিডেন্স কোড' : 'Evidence Code'}
                           </label>
                           <input
@@ -1249,7 +1249,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'আর্টিফ্যাক্টের ধরন' : 'Artifact Type'}
                           </label>
                           <select
@@ -1267,7 +1267,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'ক্লাসিফিকেশন স্তর' : 'Classification'}
                           </label>
                           <select
@@ -1288,7 +1288,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'লেবেল / বিবরণ' : 'Evidence Label'}
                           </label>
                           <input
@@ -1299,7 +1299,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'সভরেইন অবজেক্ট স্টোরেজ URI' : 'Sovereign Object Storage Reference'}
                           </label>
                           <input
@@ -1313,7 +1313,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
 
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'সোর্স হোস্ট' : 'Source Host'}
                           </label>
                           <input
@@ -1324,7 +1324,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'অ্যাকুইজিশন পদ্ধতি' : 'Acquisition Method'}
                           </label>
                           <input
@@ -1335,7 +1335,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'আকার (বাইট)' : 'Artifact Size (Bytes)'}
                           </label>
                           <input
@@ -1350,7 +1350,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                       </div>
 
                       <div>
-                        <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                        <label className="block text-xs text-[var(--text-secondary)] mb-1">
                           {bn
                             ? 'ঐচ্ছিক পূর্ব-গণনাকৃত বাইনারি SHA-256 (খালি রাখলে সার্ভার গণনা করবে)'
                             : 'Optional Pre-Computed Binary SHA-256 (leave blank for server-computed digest)'}
@@ -1364,7 +1364,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                       </div>
 
                       <div>
-                        <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                        <label className="block text-xs text-[var(--text-secondary)] mb-1">
                           {bn
                             ? 'ফরেনসিক এক্সার্পট / হ্যাশড সারাংশ'
                             : 'Forensic Excerpt / Artifact Summary'}
@@ -1413,25 +1413,25 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-2 py-0.5 text-[11px] font-mono font-bold text-[var(--status-info)]">
+                              <span className="rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-2 py-0.5 text-xs font-mono font-bold text-[var(--status-info)]">
                                 {ev.evidenceCode}
                               </span>
                               <span className="text-sm font-semibold text-[var(--text-primary)]">{ev.label}</span>
-                              <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2 py-0.5 text-[10px] font-mono text-[var(--text-secondary)]">
+                              <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2 py-0.5 text-xs font-mono text-[var(--text-secondary)]">
                                 {ev.artifactType}
                               </span>
                               <span
-                                className={`rounded border px-2 py-0.5 text-[10px] font-mono ${CLASSIFICATION_BADGE[ev.classificationTier]}`}
+                                className={`rounded border px-2 py-0.5 text-xs font-mono ${CLASSIFICATION_BADGE[ev.classificationTier]}`}
                               >
                                 {ev.classificationTier}
                               </span>
                             </div>
-                            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                            <span className="text-xs font-mono text-[var(--text-muted)]">
                               {formatBytes(ev.sizeBytes)} · {ev.sourceHost}
                             </span>
                           </div>
 
-                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 text-[11px] font-mono">
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 text-xs font-mono">
                             <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-secondary)] break-all">
                               <span className="text-[var(--text-muted)]">contentSha256: </span>
                               {ev.contentSha256}
@@ -1442,7 +1442,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                             </div>
                           </div>
 
-                          <div className="text-[11px] font-mono text-[var(--text-secondary)] break-all">
+                          <div className="text-xs font-mono text-[var(--text-secondary)] break-all">
                             <span className="text-[var(--text-muted)]">Object URI: </span>
                             {ev.storageRef} · <span className="text-[var(--text-muted)]">Method: </span>
                             {ev.acquisitionMethod}
@@ -1508,11 +1508,11 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                         </span>
                         <span>Verified At: {lastCustodyVerify.verifiedAt}</span>
                       </div>
-                      <div className="font-mono text-[11px] break-all">
+                      <div className="font-mono text-xs break-all">
                         custodyRootSha256: {lastCustodyVerify.custodyRootSha256}
                       </div>
                       {lastCustodyVerify.brokenSequences.length > 0 && (
-                        <ul className="list-disc pl-5 font-mono text-[11px] text-[var(--status-danger)]">
+                        <ul className="list-disc pl-5 font-mono text-xs text-[var(--status-danger)]">
                           {lastCustodyVerify.brokenSequences.map((b, idx) => (
                             <li key={idx}>
                               Seq #{b.sequence}: {b.reason}
@@ -1534,7 +1534,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                       </div>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'লক্ষ্য এভিডেন্স' : 'Target Evidence Manifest'}
                           </label>
                           <select
@@ -1551,7 +1551,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'কাস্টডি অ্যাকশন' : 'Custody Action'}
                           </label>
                           <select
@@ -1567,7 +1567,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           </select>
                         </div>
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'লোকেশন / ভল্ট রেফারেন্স' : 'Vault / Location Ref'}
                           </label>
                           <input
@@ -1581,7 +1581,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'প্রেরক কাস্টোডিয়ান' : 'From Custodian'}
                           </label>
                           <input
@@ -1592,7 +1592,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'গ্রাহক কাস্টোডিয়ান' : 'To Custodian'}
                           </label>
                           <input
@@ -1605,7 +1605,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                       </div>
 
                       <div>
-                        <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                        <label className="block text-xs text-[var(--text-secondary)] mb-1">
                           {bn ? 'হ্যান্ডঅফ নোট' : 'Custody Notes'}
                         </label>
                         <input
@@ -1639,7 +1639,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                   ) : (
                     <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]">
                       <table className="w-full text-left text-xs">
-                        <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] font-mono text-[11px] text-[var(--text-muted)]">
+                        <thead className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] font-mono text-xs text-[var(--text-muted)]">
                           <tr>
                             <th scope="col" className="px-3 py-2.5">#</th>
                             <th scope="col" className="px-3 py-2.5">{bn ? 'অ্যাকশন' : 'Action'}</th>
@@ -1655,7 +1655,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                                 #{ev.sequence}
                               </td>
                               <td className="px-3 py-2.5">
-                                <span className="rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--status-info)]">
+                                <span className="rounded border border-[var(--status-info-border)] bg-[var(--status-info-bg)] px-2 py-0.5 font-mono text-xs text-[var(--status-info)]">
                                   {ev.action}
                                 </span>
                               </td>
@@ -1666,17 +1666,17 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                                     {ev.toCustodian}
                                   </span>
                                 </div>
-                                <div className="text-[10px] font-mono text-[var(--text-muted)]">
+                                <div className="text-xs font-mono text-[var(--text-muted)]">
                                   Role: {ev.actorRole}
                                 </div>
                               </td>
                               <td className="px-3 py-2.5 text-[var(--text-secondary)] max-w-xs">
                                 <div>{ev.notes}</div>
-                                <div className="text-[10px] font-mono text-[var(--text-muted)]">
+                                <div className="text-xs font-mono text-[var(--text-muted)]">
                                   {ev.locationRef}
                                 </div>
                               </td>
-                              <td className="px-3 py-2.5 font-mono text-[10px] text-[var(--text-muted)]">
+                              <td className="px-3 py-2.5 font-mono text-xs text-[var(--text-muted)]">
                                 <div>prev: {ev.prevCustodyHash.slice(0, 14)}…</div>
                                 <div className="text-[var(--status-success)]">
                                   hash: {ev.custodyHash.slice(0, 14)}…
@@ -1725,7 +1725,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                     ) : (
                       <>
                         <div>
-                          <div className="text-[11px] font-mono text-[var(--text-muted)] mb-2">
+                          <div className="text-xs font-mono text-[var(--text-muted)] mb-2">
                             {bn
                               ? 'সিন্থেসিসে অন্তর্ভুক্ত এভিডেন্স ম্যানিফেস্ট নির্বাচন করুন:'
                               : 'SELECT EVIDENCE MANIFESTS TO GROUND AI SYNTHESIS:'}
@@ -1762,7 +1762,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           <div>
-                            <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                            <label className="block text-xs text-[var(--text-secondary)] mb-1">
                               {bn ? 'ঘোষিত ক্লাসিফিকেশন স্তর' : 'Declared Classification Tier'}
                             </label>
                             <select
@@ -1779,7 +1779,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                               ))}
                             </select>
                             {(aiClassTier === 'RESTRICTED' || aiClassTier === 'SECRET') && (
-                              <p className="mt-1 text-[11px] text-[var(--status-danger)]">
+                              <p className="mt-1 text-xs text-[var(--status-danger)]">
                                 {bn
                                   ? 'সতর্কতা: সভরেইন AI গেটওয়ে RESTRICTED/SECRET ডেটা HTTP 403 দিয়ে ব্লক করবে।'
                                   : 'Notice: Sovereign AI Gateway blocks RESTRICTED/SECRET data fail-closed (HTTP 403).'}
@@ -1787,7 +1787,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                             )}
                           </div>
                           <div className="md:col-span-2">
-                            <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                            <label className="block text-xs text-[var(--text-secondary)] mb-1">
                               {bn ? 'তদন্তকারীর প্রশ্ন / ফোকাস' : 'Investigator Analysis Focus'}
                             </label>
                             <textarea
@@ -1821,7 +1821,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                       className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-4"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
                           <span
                             className={`rounded border px-2 py-0.5 font-semibold ${
                               s.reviewStatus === 'APPROVED'
@@ -1841,14 +1841,14 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                             Hallucinated Citations Stripped: {s.hallucinatedCitationsStripped}
                           </span>
                         </div>
-                        <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                        <div className="text-xs font-mono text-[var(--text-muted)]">
                           outputSha256: {s.outputSha256.slice(0, 14)}…
                         </div>
                       </div>
 
                       {/* Bilingual Executive Summary */}
                       <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 text-xs text-[var(--text-primary)] leading-relaxed">
-                        <div className="font-mono text-[10px] text-[var(--accent-primary)] mb-1">
+                        <div className="font-mono text-xs text-[var(--accent-primary)] mb-1">
                           {bn ? 'নির্বাহী সারসংক্ষেপ (বাংলা / EN)' : 'EXECUTIVE SUMMARY'}
                         </div>
                         {bn && s.executiveSummaryBn ? s.executiveSummaryBn : s.executiveSummaryEn}
@@ -1909,7 +1909,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                       {/* Human Review Controls */}
                       {s.reviewStatus === 'PENDING_REVIEW' ? (
                         <div className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-3 space-y-2.5">
-                          <div className="text-[11px] font-mono text-[var(--status-warning)]">
+                          <div className="text-xs font-mono text-[var(--status-warning)]">
                             {bn
                               ? 'স্বাধীন মানব পর্যালোচনা (তৈরিকারী নিজে অনুমোদন করতে পারবেন না, প্ল্যাটফর্ম অ্যাডমিন ব্যতীত)'
                               : 'INDEPENDENT HUMAN REVIEW (Creator cannot self-approve unless Platform Admin)'}
@@ -1948,7 +1948,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           </div>
                         </div>
                       ) : (
-                        <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                        <div className="text-xs font-mono text-[var(--text-muted)]">
                           Reviewed by <span className="text-[var(--text-primary)]">{s.reviewedBy}</span>:{' '}
                           {s.reviewNotes}
                         </div>
@@ -1978,7 +1978,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                             : 'Merges evidence acquisition, custody transfers, linked SIEM incident telemetry, AI syntheses, human reviews, and investigator notes.'}
                         </p>
                       </div>
-                      <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2.5 py-1 text-[11px] font-mono text-[var(--accent-primary)]">
+                      <span className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2.5 py-1 text-xs font-mono text-[var(--accent-primary)]">
                         {timelineEntries.length} {bn ? 'ইভেন্ট' : 'EVENTS'}
                       </span>
                     </div>
@@ -1989,7 +1989,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                         className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end"
                       >
                         <div className="md:col-span-3">
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'ঘটনার সময় (ISO UTC)' : 'Event Timestamp (ISO)'}
                           </label>
                           <input
@@ -2000,7 +2000,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           />
                         </div>
                         <div className="md:col-span-3">
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'সংযুক্ত এভিডেন্স (ঐচ্ছিক)' : 'Linked Evidence (Optional)'}
                           </label>
                           <select
@@ -2017,7 +2017,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                           </select>
                         </div>
                         <div className="md:col-span-4">
-                          <label className="block text-[11px] text-[var(--text-secondary)] mb-1">
+                          <label className="block text-xs text-[var(--text-secondary)] mb-1">
                             {bn ? 'তদন্তকারীর পর্যবেক্ষণ' : 'Investigator Reconstruction Note'}
                           </label>
                           <input
@@ -2057,12 +2057,12 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                             key={entry.id}
                             className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 text-xs space-y-1"
                           >
-                            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
                               <div className="flex items-center gap-2">
                                 <span className="text-[var(--accent-primary)] font-semibold">
                                   {entry.occurredAtIso}
                                 </span>
-                                <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[10px] text-[var(--status-warning)]">
+                                <span className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-xs text-[var(--status-warning)]">
                                   {entry.sourceType}
                                 </span>
                               </div>
@@ -2072,7 +2072,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                             </div>
                             <div className="text-[var(--text-primary)] leading-relaxed">{entry.summary}</div>
                             {entry.artifactRef && (
-                              <div className="font-mono text-[10px] text-[var(--text-muted)] truncate">
+                              <div className="font-mono text-xs text-[var(--text-muted)] truncate">
                                 Ref: {entry.artifactRef}
                               </div>
                             )}
@@ -2221,7 +2221,7 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                               ? 'স্বাধীন মানব সাইন-অফ অনুমোদিত — কোর্ট ডজিয়ার এক্সপোর্ট প্রস্তুত'
                               : 'Independent Human Sign-Off Approved — Ready for Verifiable Court Dossier Export'}
                           </div>
-                          <div className="font-mono text-[11px] text-[var(--text-muted)]">
+                          <div className="font-mono text-xs text-[var(--text-muted)]">
                             Signed Off By: {selectedCase.signedOffBy} · Notes:{' '}
                             {selectedCase.signOffNotes}
                           </div>
@@ -2269,21 +2269,21 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                                   type="button"
                                   disabled={busy}
                                   onClick={() => void handleVerifyDossierWorm(dos.dossierId)}
-                                  className="inline-flex items-center gap-1 rounded border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-2.5 py-1 text-[11px] font-mono text-[var(--accent-primary)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                                  className="inline-flex items-center gap-1 rounded border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-2.5 py-1 text-xs font-mono text-[var(--accent-primary)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                                 >
                                   <ShieldCheck className="h-3.5 w-3.5" />
                                   {bn ? 'WORM অখণ্ডতা যাচাই' : 'Verify WORM Integrity'}
                                 </button>
                               </div>
-                              <div className="font-mono text-[11px] text-[var(--text-secondary)] break-all">
+                              <div className="font-mono text-xs text-[var(--text-secondary)] break-all">
                                 WORM URI: {dos.wormObjectUri}
                               </div>
-                              <div className="font-mono text-[11px] text-[var(--text-secondary)] break-all">
+                              <div className="font-mono text-xs text-[var(--text-secondary)] break-all">
                                 Package SHA-256: {dos.dossierSha256}
                               </div>
                               {vState && (
                                 <div
-                                  className={`rounded border px-2.5 py-1.5 text-[11px] font-mono ${
+                                  className={`rounded border px-2.5 py-1.5 text-xs font-mono ${
                                     vState.wormVerification.verified && vState.canonicalDigestMatch
                                       ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
                                       : 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]'
@@ -2316,17 +2316,17 @@ export const ForensicCustodyPanel: React.FC<ForensicCustodyPanelProps> = ({
                               lastExportPkg,
                             )
                           }
-                          className="inline-flex items-center gap-1 rounded border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-2.5 py-1 text-[11px] text-[var(--accent-primary)] hover:opacity-90 cursor-pointer"
+                          className="inline-flex items-center gap-1 rounded border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-2.5 py-1 text-xs text-[var(--accent-primary)] hover:opacity-90 cursor-pointer"
                         >
                           <Download className="h-3 w-3" />
                           Download JSON
                         </button>
                       </div>
-                      <div className="text-[11px] font-mono text-[var(--status-success)] break-all">
+                      <div className="text-xs font-mono text-[var(--status-success)] break-all">
                         packageDigestSha256: {lastExportPkg.packageDigestSha256}
                       </div>
                       {lastExportPkg.dossierRecord && (
-                        <div className="text-[11px] font-mono text-[var(--accent-primary)] break-all">
+                        <div className="text-xs font-mono text-[var(--accent-primary)] break-all">
                           WORM Vault URI: {lastExportPkg.dossierRecord.wormObjectUri}
                         </div>
                       )}

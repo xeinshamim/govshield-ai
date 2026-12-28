@@ -708,10 +708,10 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="px-2 py-0.5 text-[10px] font-mono font-semibold uppercase tracking-wider bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)] rounded">
+              <span className="px-2 py-0.5 text-xs font-mono font-semibold uppercase tracking-wider bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)] rounded">
                 PHASE 2 LIVE · REAL DATA
               </span>
-              <span className="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider bg-[var(--surface-secondary)] text-[var(--accent-primary)] border border-[var(--border-subtle)] rounded">
+              <span className="px-2 py-0.5 text-xs font-mono uppercase tracking-wider bg-[var(--surface-secondary)] text-[var(--accent-primary)] border border-[var(--border-subtle)] rounded">
                 29 CATEGORIES · FAIL-CLOSED GATE
               </span>
             </div>
@@ -759,7 +759,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
         </div>
 
         {/* Strict Separation Policy Bar */}
-        <div className="rounded-md border border-[var(--status-info-border)] bg-[var(--surface-secondary)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-secondary)]">
+        <div className="rounded-md border border-[var(--status-info-border)] bg-[var(--surface-secondary)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-secondary)]">
           <div className="flex items-center gap-2">
             <Lock className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" />
             <span>
@@ -774,7 +774,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
         {/* 4 Real KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5">
-            <div className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
+            <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
               {bn ? 'নিবন্ধিত অ্যাসেট' : 'Registered Assets'}
             </div>
             <div className="mt-1 flex items-baseline justify-between">
@@ -785,7 +785,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
             </div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5">
-            <div className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
+            <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
               {bn ? '২৯-ক্যাটাগরি কভারেজ' : '29-Category Coverage'}
             </div>
             <div className="mt-1 flex items-baseline justify-between">
@@ -796,7 +796,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
             </div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5">
-            <div className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
+            <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
               {bn ? 'অথরাইজেশন গ্র্যান্ট' : 'Authorization Grants'}
             </div>
             <div className="mt-1 flex items-baseline justify-between">
@@ -807,7 +807,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
             </div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5">
-            <div className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
+            <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
               {bn ? 'স্টেজিং ইমপোর্ট ব্যাচ' : 'Staging Import Batches'}
             </div>
             <div className="mt-1 flex items-baseline justify-between">
@@ -956,7 +956,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                       ? 'নতুন জাতীয় ডিজিটাল অ্যাসেট নিবন্ধন (CANDIDATE / DISCOVERED)'
                       : 'Register National Digital Asset Candidate (Non-Verified Entry)'}
                   </h3>
-                  <p className="text-[11px] text-[var(--text-secondary)]">
+                  <p className="text-xs text-[var(--text-secondary)]">
                     {bn
                       ? 'নতুন অ্যাসেট সর্বদা CANDIDATE বা DISCOVERED হিসেবে শুরু হয়; ভেরিফিকেশনের জন্য পৃথক রিভিউ ও প্রমাণ আবশ্যক।'
                       : 'All new records start as CANDIDATE or DISCOVERED; verification requires documented evidence and reviewer approval.'}
@@ -1070,7 +1070,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                     <select
                       value={regSourceCategory}
                       onChange={(e) => setRegSourceCategory(e.target.value as SourceCategory)}
-                      className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1.5 text-[11px] text-[var(--text-primary)]"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
                     >
                       {SOURCE_CATEGORY_VALUES.map((s) => (
                         <option key={s} value={s}>
@@ -1081,7 +1081,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                     <select
                       value={regSourceTrust}
                       onChange={(e) => setRegSourceTrust(e.target.value as SourceTrustLevel)}
-                      className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1.5 text-[11px] text-[var(--text-primary)]"
+                      className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1.5 text-xs text-[var(--text-primary)]"
                     >
                       {SOURCE_TRUST_LEVEL_VALUES.map((s) => (
                         <option key={s} value={s}>
@@ -1158,7 +1158,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 {targetNextStatus === 'VERIFIED' &&
                   selectedAssetForReview.submittedBy === session?.identity.uid &&
                   !fsAuthority.isFirestorePlatformAdmin && (
-                    <div role="alert" className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-[11px] text-[var(--status-danger)] space-y-1.5">
+                    <div role="alert" className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-xs text-[var(--status-danger)] space-y-1.5">
                       <div className="font-semibold">
                         {bn
                           ? 'ডুয়াল-কন্ট্রোল নীতিতে সেল্ফ-ভেরিফিকেশন ব্লকড (Separation of Duties)'
@@ -1169,7 +1169,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                           ? 'নিজে জমা দেওয়া অ্যাসেট নিজে VERIFIED করা অনুমোদিত নয়। অনুমোদন সম্পন্ন করতে নিচের যেকোনো একটি শর্ত পূরণ করুন:'
                           : 'Verification of a self-submitted asset requires independent four-eyes review or an active Platform Super Admin override:'}
                       </p>
-                      <ul className="list-disc pl-4 space-y-1 text-[var(--text-secondary)] text-[11px]">
+                      <ul className="list-disc pl-4 space-y-1 text-[var(--text-secondary)] text-xs">
                         <li>
                           {bn
                             ? 'দ্বিতীয় একজন ORG_ADMIN অ্যাকাউন্ট দিয়ে সাইন-ইন করে ফোর-আইজ ভেরিফিকেশন সম্পন্ন করুন।'
@@ -1187,7 +1187,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 {targetNextStatus === 'VERIFIED' &&
                   selectedAssetForReview.submittedBy === session?.identity.uid &&
                   fsAuthority.isFirestorePlatformAdmin && (
-                    <div className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-[11px] text-[var(--status-warning)]">
+                    <div className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-xs text-[var(--status-warning)]">
                       {bn
                         ? 'ডুয়াল-কন্ট্রোল সতর্কতা: আপনি এই অ্যাসেটটি জমা দিয়েছেন। সক্রিয় Platform Super Admin ওভাররাইড WORM অডিট লগে [ADMIN_SELF_OVERRIDE] হিসেবে চিহ্নিত হবে।'
                         : 'Separation-of-Duties Notice: You submitted this asset. Your active Platform Super Admin override will be explicitly tagged [ADMIN_SELF_OVERRIDE] in the WORM audit ledger.'}
@@ -1197,7 +1197,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 {targetNextStatus === 'VERIFIED' &&
                   selectedAssetForReview.submittedBy !== session?.identity.uid &&
                   !fsAuthority.isFirestoreTenantAdmin && (
-                    <div role="alert" className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-[11px] text-[var(--status-danger)]">
+                    <div role="alert" className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3.5 py-2.5 text-xs text-[var(--status-danger)]">
                       {bn
                         ? `অ্যাসেট VERIFIED করতে টেন্যান্ট ${activeTenantId}-এ আপনার সক্রিয় ORG_ADMIN অথবা PLATFORM_SUPER_ADMIN অনুমোদন থাকতে হবে।`
                         : `Active ORG_ADMIN or PLATFORM_SUPER_ADMIN authority in tenant ${activeTenantId} is required to transition an asset to VERIFIED.`}
@@ -1314,7 +1314,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
                       <th scope="col" className="px-4 py-2.5">{bn ? 'অ্যাসেট ও সংস্থা' : 'Canonical Asset & Organization'}</th>
                       <th scope="col" className="px-4 py-2.5">{bn ? '২৯ ক্যাটাগরি' : '29-Category'}</th>
                       <th scope="col" className="px-4 py-2.5">{bn ? 'ধরন / নিরাপত্তা' : 'Type / Guardrails'}</th>
@@ -1333,19 +1333,19 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                           <td className="px-4 py-3">
                             <div className="font-mono font-semibold text-[var(--accent-primary)]">{asset.canonicalIdentifier}</div>
                             <div className="text-[var(--text-primary)]">{bn && asset.organizationNameBn ? asset.organizationNameBn : asset.organizationName}</div>
-                            <div className="text-[10px] font-mono text-[var(--text-muted)]">ID: {asset.id}</div>
+                            <div className="text-xs font-mono text-[var(--text-muted)]">ID: {asset.id}</div>
                           </td>
                           <td className="px-4 py-3 text-[var(--text-secondary)] max-w-[200px]">
                             {getCategoryLabel(asset.categoryCode, bn)}
                           </td>
                           <td className="px-4 py-3 space-y-1">
-                            <div className="font-mono text-[11px] text-[var(--text-secondary)]">{asset.assetType}</div>
+                            <div className="font-mono text-xs text-[var(--text-secondary)]">{asset.assetType}</div>
                             <div className="flex flex-wrap gap-1">
-                              <span className="px-1.5 py-0.5 text-[10px] font-mono rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--text-secondary)]">
+                              <span className="px-1.5 py-0.5 text-xs font-mono rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--text-secondary)]">
                                 {asset.criticality}
                               </span>
                               {asset.otPassiveOnly && (
-                                <span className="px-1.5 py-0.5 text-[10px] font-mono rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]">
+                                <span className="px-1.5 py-0.5 text-xs font-mono rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]">
                                   OT PASSIVE ONLY
                                 </span>
                               )}
@@ -1355,7 +1355,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                             <div className="text-[var(--text-secondary)] truncate max-w-[180px]" title={asset.sourceName}>
                               {asset.sourceName}
                             </div>
-                            <div className="flex items-center gap-1.5 text-[10px] font-mono">
+                            <div className="flex items-center gap-1.5 text-xs font-mono">
                               <span className="text-[var(--accent-primary)]">{asset.provenance}</span>
                               <span className="text-[var(--text-muted)]">·</span>
                               <span className="text-[var(--text-muted)]">{asset.sourceTrustLevel}</span>
@@ -1363,13 +1363,13 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                           </td>
                           <td className="px-4 py-3 space-y-1">
                             <span
-                              className={`inline-block px-2 py-0.5 text-[10px] font-mono font-semibold rounded border ${
+                              className={`inline-block px-2 py-0.5 text-xs font-mono font-semibold rounded border ${
                                 VERIFICATION_BADGE_CLASS[asset.verificationStatus]
                               }`}
                             >
                               {asset.verificationStatus}
                             </span>
-                            <div className="text-[10px] font-mono text-[var(--text-muted)]">
+                            <div className="text-xs font-mono text-[var(--text-muted)]">
                               {activeGrantCount > 0
                                 ? `${activeGrantCount} APPROVED GRANT`
                                 : bn
@@ -1382,7 +1382,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                               <button
                                 type="button"
                                 onClick={() => openVerificationReview(asset)}
-                                className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-[11px] font-medium text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
+                                className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-xs font-medium text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
                               >
                                 {bn ? 'অবস্থা পরিবর্তন' : 'Transition'}
                               </button>
@@ -1392,7 +1392,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                                     type="button"
                                     disabled={busy}
                                     onClick={() => void handleDeleteAsset(asset)}
-                                    className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--status-danger)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                                    className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-xs font-semibold text-[var(--status-danger)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                                   >
                                     {bn ? 'নিশ্চিত করুন' : 'Confirm'}
                                   </button>
@@ -1400,7 +1400,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                                     type="button"
                                     disabled={busy}
                                     onClick={() => setConfirmDeleteAssetId(null)}
-                                    className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
+                                    className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
                                   >
                                     {bn ? 'বাতিল' : 'Cancel'}
                                   </button>
@@ -1411,7 +1411,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                                   disabled={busy}
                                   onClick={() => setConfirmDeleteAssetId(asset.id)}
                                   title={bn ? 'অ্যাসেট মুছুন' : 'Delete asset'}
-                                  className="inline-flex items-center gap-1 rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-[11px] font-medium text-[var(--status-danger)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                                  className="inline-flex items-center gap-1 rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-xs font-medium text-[var(--status-danger)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
                                 >
                                   <Trash2 className="w-3 h-3" />
                                   <span>{bn ? 'মুছুন' : 'Delete'}</span>
@@ -1449,7 +1449,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                       : 'CSV / JSON Staging Import Pipeline (Server-Validated)'}
                   </span>
                 </h3>
-                <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                   {bn
                     ? 'সকল ইমপোর্টকৃত সারি সার্ভারে ক্যানোনিকালাইজ, ডুপ্লিকেট-মুক্ত এবং SHA-256 হ্যাশ করা হয়। কোনো অ্যাসেট স্বয়ংক্রিয়ভাবে VERIFIED হয় না।'
                     : 'Every row is normalized, deduplicated, SSRF-checked, and SHA-256 hashed server-side by the staging validator. Imported rows stay DISCOVERED or CANDIDATE.'}
@@ -1463,7 +1463,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                   setImportSourceTrust('INSTITUTIONAL');
                   setRawImportPayload(SAMPLE_STAGING_CSV);
                 }}
-                className="shrink-0 rounded border border-[var(--status-info-border)] bg-[var(--accent-subtle)] px-3 py-1.5 text-[11px] font-mono font-semibold text-[var(--accent-primary)] hover:opacity-90 cursor-pointer"
+                className="shrink-0 rounded border border-[var(--status-info-border)] bg-[var(--accent-subtle)] px-3 py-1.5 text-xs font-mono font-semibold text-[var(--accent-primary)] hover:opacity-90 cursor-pointer"
               >
                 {bn ? '৩-সারির নমুনা CSV লোড করুন (UNVERIFIED)' : 'Load 3-Row Sample CSV (UNVERIFIED)'}
               </button>
@@ -1562,7 +1562,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 value={rawImportPayload}
                 onChange={(e) => setRawImportPayload(e.target.value)}
                 placeholder="organization_name,organization_name_bn,category_code,asset_type,identifier,criticality,ot_passive_only,source_url"
-                className="w-full rounded border border-[var(--border-strong)] bg-[var(--code-bg)] p-3 font-mono text-[11px] text-[var(--code-text)] focus:border-[var(--accent-primary)] focus:outline-none"
+                className="w-full rounded border border-[var(--border-strong)] bg-[var(--code-bg)] p-3 font-mono text-xs text-[var(--code-text)] focus:border-[var(--accent-primary)] focus:outline-none"
               />
             </label>
 
@@ -1609,7 +1609,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
-                      <tr className="border-b border-[var(--border-subtle)] text-[10px] font-mono uppercase text-[var(--text-muted)]">
+                      <tr className="border-b border-[var(--border-subtle)] text-xs font-mono uppercase text-[var(--text-muted)]">
                         <th scope="col" className="py-2 pr-3">Identifier</th>
                         <th scope="col" className="py-2 pr-3">Organization</th>
                         <th scope="col" className="py-2 pr-3">Category</th>
@@ -1640,7 +1640,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                     {bn ? 'প্রত্যাখ্যাত সারি (Rejections)' : 'Rejected Rows'}
                   </div>
                   {stagePreview.batch.rejections.map((r, idx) => (
-                    <div key={idx} className="text-[11px] font-mono text-[var(--status-danger)]">
+                    <div key={idx} className="text-xs font-mono text-[var(--status-danger)]">
                       Row #{r.rowNumber} ({r.rawIdentifier}): {r.reason}
                     </div>
                   ))}
@@ -1662,7 +1662,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[var(--border-subtle)] text-[10px] font-mono uppercase text-[var(--text-muted)]">
+                    <tr className="border-b border-[var(--border-subtle)] text-xs font-mono uppercase text-[var(--text-muted)]">
                       <th scope="col" className="px-4 py-2.5">Batch</th>
                       <th scope="col" className="px-4 py-2.5">Source & Provenance</th>
                       <th scope="col" className="px-4 py-2.5">Row Counts</th>
@@ -1674,18 +1674,18 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                       <tr key={b.id}>
                         <td className="px-4 py-2.5">
                           <div className="font-semibold text-[var(--text-primary)]">{b.batchLabel}</div>
-                          <div className="text-[10px] font-mono text-[var(--text-muted)]">{b.id}</div>
+                          <div className="text-xs font-mono text-[var(--text-muted)]">{b.id}</div>
                         </td>
                         <td className="px-4 py-2.5">
                           <div className="text-[var(--text-secondary)]">{b.sourceName}</div>
-                          <div className="text-[10px] font-mono text-[var(--accent-primary)]">
+                          <div className="text-xs font-mono text-[var(--accent-primary)]">
                             {b.provenance} · {b.sourceTrustLevel}
                           </div>
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                        <td className="px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)]">
                           total={b.totalRows} · ok={b.acceptedRows} · rej={b.rejectedRows} · dup={b.duplicateRows}
                         </td>
-                        <td className="px-4 py-2.5 font-mono text-[11px] text-[var(--status-success)]">
+                        <td className="px-4 py-2.5 font-mono text-xs text-[var(--status-success)]">
                           {b.manifestSha256.slice(0, 20)}...
                         </td>
                       </tr>
@@ -1716,7 +1716,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                     : 'Request Execution Authorization Grant (Time-Bounded & Scoped)'}
                 </span>
               </h3>
-              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 {bn
                   ? 'লিখিত অনুমোদন রেফারেন্স, SHA-256 ডকুমেন্ট ডাইজেস্ট, রেট লিমিট এবং সময়সীমা বাধ্যতামূলক। কেবলমাত্র VERIFIED অ্যাসেটের গ্র্যান্ট অনুমোদন করা যায়।'
                   : 'Requires written authorization reference, SHA-256 digest, explicit activity scope, rate cap, and time window. Security policy strictly blocks approving a grant unless the target asset is VERIFIED.'}
@@ -1828,7 +1828,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                       />
                       <div>
                         <div className="font-medium">{bn ? meta.bn : meta.en}</div>
-                        <div className="text-[10px] font-mono text-[var(--text-muted)]">
+                        <div className="text-xs font-mono text-[var(--text-muted)]">
                           {act} {meta.activeProbe ? '· ACTIVE PROBE' : '· PASSIVE'}
                         </div>
                       </div>
@@ -1900,15 +1900,15 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-mono font-semibold text-[var(--accent-primary)] text-xs">{grant.assetIdentifier}</span>
                           <span
-                            className={`px-2 py-0.5 text-[10px] font-mono font-semibold rounded border ${
+                            className={`px-2 py-0.5 text-xs font-mono font-semibold rounded border ${
                               GRANT_STATUS_BADGE_CLASS[grant.status]
                             }`}
                           >
                             {grant.status}
                           </span>
-                          <span className="text-[11px] font-mono text-[var(--text-muted)]">{grant.writtenAuthRef}</span>
+                          <span className="text-xs font-mono text-[var(--text-muted)]">{grant.writtenAuthRef}</span>
                         </div>
-                        <div className="text-[11px] text-[var(--text-secondary)]">
+                        <div className="text-xs text-[var(--text-secondary)]">
                           {grant.organizationName} · Cap: {grant.maxRequestsPerMinute} req/min · Desk:{' '}
                           <span className="font-mono">{grant.emergencyDeskRef}</span>
                         </div>
@@ -1916,13 +1916,13 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                           {grant.allowedActivities.map((act) => (
                             <span
                               key={act}
-                              className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-[var(--surface-secondary)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
+                              className="px-1.5 py-0.5 text-xs font-mono rounded bg-[var(--surface-secondary)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
                             >
                               {act}
                             </span>
                           ))}
                         </div>
-                        <div className="text-[10px] font-mono text-[var(--text-muted)]">
+                        <div className="text-xs font-mono text-[var(--text-muted)]">
                           SHA-256: {grant.documentSha256.slice(0, 24)}... · Window:{' '}
                           {new Date(grant.validFromMs).toLocaleString()} -&gt;{' '}
                           {new Date(grant.validUntilMs).toLocaleString()}
@@ -1999,7 +1999,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                 <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)]" />
                 <span>{bn ? 'এক্সিকিউশন-টাইম প্রি-ফ্লাইট গেট টেস্ট' : 'Execution-Time Pre-Flight Gate Evaluator'}</span>
               </h3>
-              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                 {bn
                   ? 'সার্ভার-সাইড প্রি-ফ্লাইট নীতি ইঞ্জিন কল করে রিয়েল-টাইম ALLOW/DENY ও SHA-256 ডিসিশন রসিদ যাচাই করুন।'
                   : 'Evaluates 9 fail-closed server-side authorization checks in real time and issues a cryptographic SHA-256 decision receipt.'}
@@ -2145,7 +2145,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                       >
                         DECISION: {gateResult.decision}
                       </span>
-                      <span className="px-2 py-0.5 text-[10px] font-mono rounded bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
+                      <span className="px-2 py-0.5 text-xs font-mono rounded bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
                         {gateResult.reasonCode}
                       </span>
                     </div>
@@ -2153,7 +2153,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                   </div>
                 </div>
 
-                <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 font-mono text-[11px] text-[var(--text-secondary)] space-y-1">
+                <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 font-mono text-xs text-[var(--text-secondary)] space-y-1">
                   <div>CORRELATION ID: {gateResult.correlationId}</div>
                   <div>EVALUATED AT:   {gateResult.evaluatedAt}</div>
                   <div className="break-all text-[var(--accent-primary)]">
@@ -2177,7 +2177,7 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
                           <XCircle className="w-4 h-4 text-[var(--status-danger)] shrink-0 mt-0.5" />
                         )}
                         <div className="min-w-0">
-                          <div className="font-mono text-[11px] font-semibold text-[var(--text-primary)]">{chk.code}</div>
+                          <div className="font-mono text-xs font-semibold text-[var(--text-primary)]">{chk.code}</div>
                           <div className="text-[var(--text-secondary)]">{chk.detail}</div>
                         </div>
                       </div>

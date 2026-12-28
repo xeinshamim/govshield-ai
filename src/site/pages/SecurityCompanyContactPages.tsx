@@ -112,18 +112,18 @@ export const SecurityPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) 
 
   return (
     <div>
-      {/* Dark Executive Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-medium uppercase tracking-wider text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'সিকিউরিটি ও ট্রাস্ট সেন্টার' : 'Security & Trust Center'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-[-0.025em] text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
             {bn
               ? 'যাচাইযোগ্য নিরাপত্তা কন্ট্রোল, সৎ কমপ্লায়েন্স রোডম্যাপ এবং জবাবদিহিমূলক গভর্নেন্স'
               : 'Verifiable Security Controls, Honest Compliance Roadmap & Accountable Governance'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
             {bn
               ? 'GovShield AI-এ আমরা কেবল বাস্তবে বাস্তবায়িত ও যাচাইযোগ্য নিরাপত্তা কন্ট্রোলগুলোই উপস্থাপন করি এবং যেকোনো বাহ্যিক অডিট বা সার্টিফিকেশনকে স্পষ্টভাবে পরিকল্পিত মাইলস্টোন হিসেবে চিহ্নিত করি।'
               : 'We document implemented engineering controls accurately and clearly distinguish active platform safeguards from external audits and certifications on our roadmap.'}
@@ -233,18 +233,18 @@ export const CompanyPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) =
 
   return (
     <div>
-      {/* Dark Executive Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-medium uppercase tracking-wider text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'আমাদের সম্পর্কে · GovShield AI Technologies' : 'About Us · GovShield AI Technologies'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-[-0.025em] text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
             {bn
               ? 'উচ্চ-নির্ভরযোগ্য এন্টারপ্রাইজ ও সার্বভৌম সাইবার প্রতিরক্ষা প্রকৌশল'
               : 'Engineering Sovereign, Auditable Enterprise Cyber Defense'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
             {bn
               ? 'GovShield AI Technologies একটি সাইবারসিকিউরিটি টেকনোলজি প্রতিষ্ঠান—যা থ্রেট ইন্টেলিজেন্স, সিকিউরিটি অপারেশনস, ডিজিটাল ফরেনসিক্স, ডিটেকশন ইঞ্জিনিয়ারিং এবং সাইবার রেজিলিয়েন্সের জন্য অন-প্রেমিস ও এয়ার-গ্যাপড সফটওয়্যার নির্মাণ করছে।'
               : 'GovShield AI Technologies is an enterprise cybersecurity technology company building unified on-premises and air-gapped software for security operations, threat intelligence, digital forensics, detection engineering, and cyber resilience.'}
@@ -341,16 +341,16 @@ export const ContactPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) =
 
   return (
     <div>
-      {/* Dark Executive Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-medium uppercase tracking-wider text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'যোগাযোগ ও এন্টারপ্রাইজ অনুসন্ধান' : 'Contact & Enterprise Inquiries'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-[-0.025em] text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
             {bn ? 'GovShield AI টিমের সঙ্গে যোগাযোগ করুন' : 'Connect with GovShield AI Technologies'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
             {bn
               ? 'কানেক্টেড অন-প্রেমিস বা এয়ার-গ্যাপড আর্কিটেকচার রিভিউ, প্রোডাক্ট মূল্যায়ন, লাইসেন্সিং অথবা রেসপন্সিবল ডিসক্লোজারের জন্য নিচের ফর্মটি ব্যবহার করুন।'
               : 'Use the validated inquiry form below for enterprise architecture reviews, product evaluations, licensing questions, or responsible security disclosure.'}

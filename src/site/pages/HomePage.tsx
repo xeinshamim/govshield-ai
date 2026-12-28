@@ -33,30 +33,30 @@ export const HomePage: React.FC<HomePageProps> = ({ locale, onNavigate }) => {
 
   return (
     <div>
-      {/* 1. Sovereign Deep Slate Hero Band */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 pb-16 sm:pb-24">
+      {/* 1. Sovereign Institutional Hero Band — Native Dark & Light Parity */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16 pb-14 sm:pb-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
-            <div className="lg:col-span-6 flex flex-col justify-center space-y-6 gs-reveal">
-              <div className="text-xs font-mono font-medium uppercase tracking-wider text-emerald-400">
+            <div className="lg:col-span-7 flex flex-col justify-center space-y-5 gs-reveal">
+              <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
                 {bn
                   ? 'এন্টারপ্রাইজ সাইবারসিকিউরিটি প্ল্যাটফর্ম · অন-প্রেমিস ও এয়ার-গ্যাপড'
                   : 'Enterprise Cybersecurity Platform · On-Premises & Air-Gapped'}
               </div>
 
-              <h1 className="text-[clamp(2.25rem,4vw,3.5rem)] font-bold leading-[1.1] tracking-[-0.025em] text-white text-balance">
+              <h1 className="text-[clamp(2rem,3.6vw,3.25rem)] font-bold leading-[1.12] tracking-[-0.025em] text-[var(--text-primary)] text-balance">
                 {SITE_BRAND.tagline[locale]}
               </h1>
 
-              <p className="text-base sm:text-lg text-slate-300 leading-[1.6] max-w-[65ch] text-pretty">
+              <p className="text-base sm:text-lg text-[var(--text-secondary)] leading-[1.6] max-w-[62ch] text-pretty">
                 {SITE_BRAND.supportingStatement[locale]}
               </p>
 
-              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+              <div className="flex flex-wrap items-center gap-3 pt-2">
                 <SiteLink
                   href={`${prefix}/demo`}
                   onNavigate={onNavigate}
-                  className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md bg-[#10B981] text-[#04120c] hover:bg-[#34D399] transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <span>{bn ? 'ডেমো অনুরোধ করুন' : 'Request a Demo'}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -64,15 +64,15 @@ export const HomePage: React.FC<HomePageProps> = ({ locale, onNavigate }) => {
                 <SiteLink
                   href={`${prefix}/platform`}
                   onNavigate={onNavigate}
-                  className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md border border-slate-700 bg-[#0D131F] text-white hover:border-slate-500 hover:bg-[#162033] transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <span>{bn ? 'প্ল্যাটফর্ম এক্সপ্লোর করুন' : 'Explore Platform'}</span>
                 </SiteLink>
               </div>
             </div>
 
-            <div className="lg:col-span-6 flex">
-              <div className="relative w-full aspect-16/9 lg:aspect-auto lg:h-full min-h-[300px] rounded-xl overflow-hidden border border-slate-800 bg-[#0D131F]">
+            <div className="lg:col-span-5 flex">
+              <div className="gs-dark-terminal relative w-full aspect-16/9 lg:aspect-auto lg:h-full min-h-[300px] rounded-xl overflow-hidden border">
                 {!heroImgError ? (
                   <img
                     src={SITE_BRAND.heroImage}
@@ -90,12 +90,12 @@ export const HomePage: React.FC<HomePageProps> = ({ locale, onNavigate }) => {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-[#0D131F] text-slate-300">
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-3 bg-[var(--code-header-bg)] text-slate-300">
                     <Server className="w-10 h-10 text-emerald-400" aria-hidden="true" />
                     <span className="text-xs font-mono">GovShield AI Defense Architecture</span>
                   </div>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#080C14]/90 via-[#080C14]/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
                 <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-200">
                   <span>{bn ? 'কানেক্টেড অন-প্রেমিস ও এয়ার-গ্যাপড' : 'Connected On-Premises & Air-Gapped'}</span>
                   <span className="text-emerald-400">
@@ -107,20 +107,20 @@ export const HomePage: React.FC<HomePageProps> = ({ locale, onNavigate }) => {
           </div>
 
           {/* Clean Unboxed Technical Baseline Strip */}
-          <div className="mt-12 pt-8 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-y-3 gap-x-6 text-xs sm:text-sm text-slate-300 tabular-nums">
+          <div className="mt-10 pt-7 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-y-3 gap-x-6 text-xs sm:text-sm text-[var(--text-secondary)] tabular-nums">
             <span>{bn ? 'OCSF 1.1 নরমালাইজড টেলিমেট্রি' : 'OCSF 1.1 Normalized Telemetry'}</span>
-            <span aria-hidden="true" className="text-slate-600 hidden sm:inline">·</span>
+            <span aria-hidden="true" className="text-[var(--text-muted)] hidden sm:inline">·</span>
             <span>{bn ? 'Sigma YAML ডিটেকশন ইঞ্জিন' : 'Sigma YAML Detection Engine'}</span>
-            <span aria-hidden="true" className="text-slate-600 hidden sm:inline">·</span>
+            <span aria-hidden="true" className="text-[var(--text-muted)] hidden sm:inline">·</span>
             <span>{bn ? 'SHA-256 মারকেল WORM অডিট' : 'SHA-256 Merkle WORM Audit'}</span>
-            <span aria-hidden="true" className="text-slate-600 hidden sm:inline">·</span>
+            <span aria-hidden="true" className="text-[var(--text-muted)] hidden sm:inline">·</span>
             <span>{bn ? '৪-আইস ডুয়াল-কন্ট্রোল SOAR' : 'Four-Eyes Dual-Control SOAR'}</span>
-            <span aria-hidden="true" className="text-slate-600 hidden sm:inline">·</span>
+            <span aria-hidden="true" className="text-[var(--text-muted)] hidden sm:inline">·</span>
             <span>{bn ? 'লোকাল AI (vLLM / Ollama)' : 'Local AI (vLLM / Ollama)'}</span>
           </div>
 
-          <div className="mt-8">
-            <LivePlatformStatusStrip locale={locale} variant="dark" />
+          <div className="mt-7">
+            <LivePlatformStatusStrip locale={locale} variant="surface" />
           </div>
         </div>
       </section>
@@ -457,19 +457,19 @@ export const HomePage: React.FC<HomePageProps> = ({ locale, onNavigate }) => {
         </div>
       </section>
 
-      {/* 7. Final Deep Slate Enterprise CTA Section */}
-      <section className="bg-[#080C14] text-white border-t border-slate-800/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+      {/* 7. Final Institutional Evaluation CTA Section */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-t border-[var(--border-subtle)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
           <div className="max-w-2xl space-y-3">
-            <div className="text-xs font-mono font-medium uppercase tracking-wider text-emerald-400">
+            <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
               {bn ? 'এন্টারপ্রাইজ মূল্যায়ন ও ব্রিফিং' : 'Enterprise Evaluation & Architecture Briefing'}
             </div>
-            <h2 className="text-2xl sm:text-[1.75rem] font-semibold text-white tracking-[-0.02em] text-balance">
+            <h2 className="text-2xl sm:text-[1.75rem] font-semibold text-[var(--text-primary)] tracking-[-0.02em] text-balance">
               {bn
                 ? 'আপনার প্রতিষ্ঠানের জন্য কাস্টমাইজড টেকনিক্যাল ডেমো নির্ধারণ করুন'
                 : 'Evaluate GovShield AI Against Your Security Operations Requirements'}
             </h2>
-            <p className="text-sm sm:text-base text-slate-300 leading-[1.6] max-w-[65ch] text-pretty">
+            <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-[1.6] max-w-[65ch] text-pretty">
               {bn
                 ? 'কানেক্টেড অন-প্রেমিস বা এয়ার-গ্যাপড আর্কিটেকচার রিভিউ, পাইলট স্কোপিং এবং প্রোডাক্ট ওয়াকথ্রুর জন্য আমাদের ইঞ্জিনিয়ারিং টিমের সঙ্গে কথা বলুন।'
                 : 'Connect with our engineering team for a structured walkthrough of SOC operations, digital forensics, Sigma detection engineering, and on-premises deployment profiles.'}
@@ -479,7 +479,7 @@ export const HomePage: React.FC<HomePageProps> = ({ locale, onNavigate }) => {
             <SiteLink
               href={`${prefix}/demo`}
               onNavigate={onNavigate}
-              className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md bg-[#10B981] text-[#04120c] hover:bg-[#34D399] transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer whitespace-nowrap"
             >
               <span>{bn ? 'ডেমো অনুরোধ করুন' : 'Request a Demo'}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -487,7 +487,7 @@ export const HomePage: React.FC<HomePageProps> = ({ locale, onNavigate }) => {
             <SiteLink
               href={`${prefix}/contact`}
               onNavigate={onNavigate}
-              className="inline-flex items-center px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md border border-slate-700 bg-[#0D131F] text-white hover:border-slate-500 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer whitespace-nowrap"
             >
               {bn ? 'টিমের সঙ্গে যোগাযোগ' : 'Contact Us'}
             </SiteLink>

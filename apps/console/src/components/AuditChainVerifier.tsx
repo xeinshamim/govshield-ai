@@ -18,6 +18,7 @@ import {
   type AuditLogEntry,
   type MerkleVerificationResult,
 } from "@/lib/contracts";
+import { ConsoleLoadingSkeleton } from "./ui/ConsolePrimitives";
 
 interface AuditChainVerifierProps {
   refreshSignal: number;
@@ -253,7 +254,7 @@ export function AuditChainVerifier({
               <p className="mt-1 text-xs leading-relaxed text-amber-200/80">
                 {dict.audit.forbiddenBody}
               </p>
-              <p className="font-mono-tabular mt-2 text-[11px] text-amber-300/90">
+              <p className="font-mono-tabular mt-2 text-xs text-amber-300/90">
                 {forbiddenMessage}
               </p>
             </div>
@@ -346,7 +347,7 @@ export function AuditChainVerifier({
               </div>
             </div>
 
-            <p className="mt-3 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
+            <p className="mt-3 border-t border-slate-800/80 pt-3 text-xs text-slate-400">
               {dict.audit.wormPolicyNotice}
             </p>
           </section>
@@ -440,7 +441,7 @@ export function AuditChainVerifier({
                     ? dict.audit.merkle.verifiedTitle
                     : dict.audit.merkle.unverifiedTitle}
                 </div>
-                <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-slate-300">
+                <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-300">
                   <span>
                     {dict.audit.merkle.proofValidLabel}:{" "}
                     <strong className="font-mono-tabular">
@@ -490,10 +491,8 @@ export function AuditChainVerifier({
       {!forbiddenMessage && (
         <section className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]">
           {loading ? (
-            <div className="space-y-3 p-5">
-              {[0, 1, 2, 3].map((idx) => (
-                <div key={idx} className="h-5 w-full animate-pulse rounded bg-[var(--surface-secondary)]" />
-              ))}
+            <div className="p-4">
+              <ConsoleLoadingSkeleton rows={4} />
             </div>
           ) : entries.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
@@ -507,7 +506,7 @@ export function AuditChainVerifier({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                     <th scope="col" className="px-4 py-3">{dict.audit.columns.seq}</th>
                     <th scope="col" className="px-4 py-3">{dict.audit.columns.timestamp}</th>
                     <th scope="col" className="px-4 py-3">{dict.audit.columns.actor}</th>
@@ -528,12 +527,12 @@ export function AuditChainVerifier({
                         <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-slate-400">
                           #{entry.id}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-[11px] text-slate-300">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-xs text-slate-300">
                           {formatUtc(entry.created_at)}
                         </td>
                         <td className="px-4 py-3">
                           <div className="font-mono-tabular text-slate-100">{entry.actor_sub}</div>
-                          <div className="text-[11px] text-slate-400">{entry.actor_role}</div>
+                          <div className="text-xs text-slate-400">{entry.actor_role}</div>
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-emerald-400">
                           <div>{entry.action}</div>
@@ -546,19 +545,19 @@ export function AuditChainVerifier({
                                 setMerkleResult(null);
                                 setMerkleError(null);
                               }}
-                              className="mt-1 rounded border border-emerald-500/40 bg-emerald-950/30 px-2 py-0.5 text-[10px] font-medium text-emerald-300 hover:bg-emerald-900/40"
+                              className="mt-1 rounded border border-emerald-500/40 bg-emerald-950/30 px-2 py-0.5 text-xs font-medium text-emerald-300 hover:bg-emerald-900/40"
                             >
                               {dict.audit.merkle.useAnchorButton}
                             </button>
                           )}
                         </td>
-                        <td className="px-4 py-3 font-mono-tabular text-[11px]">
+                        <td className="px-4 py-3 font-mono-tabular text-xs">
                           <div className="text-slate-200">
                             {entry.resource_type}: {entry.resource_id}
                           </div>
                           <div className="text-slate-500">req: {entry.request_id}</div>
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-[11px]">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-xs">
                           <div className="text-slate-500">prev: {shortHash(entry.prev_hash)}</div>
                           <div className="text-emerald-400">hash: {shortHash(entry.entry_hash)}</div>
                         </td>

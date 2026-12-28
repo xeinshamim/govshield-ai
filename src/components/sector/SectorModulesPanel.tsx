@@ -513,7 +513,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                 ? 'ফেজ ৮: সেক্টর মডিউল (CII · ব্যাংকিং · প্যাসিভ OT/SCADA · PQC)'
                 : 'Phase 8: Sector Modules (CII · Banking · OT/SCADA Passive · PQC)'}
             </h2>
-            <span className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-0.5 text-[10px] font-mono font-bold text-[var(--status-success)]">
+            <span className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-0.5 text-xs font-mono font-bold text-[var(--status-success)]">
               REAL · PHASE 8 ACTIVE
             </span>
           </div>
@@ -592,47 +592,47 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
-          <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+          <div className="text-xs font-mono text-[var(--text-secondary)]">
             {bn ? 'কমপ্লায়েন্স গড় স্কোর' : 'AVG COMPLIANCE SCORE'}
           </div>
           <div className="text-xl font-bold font-mono text-[var(--accent-primary)] mt-1 tabular-nums">
             {profiles.length > 0 ? `${avgComplianceScore}%` : '—'}
           </div>
-          <div className="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums">
+          <div className="text-xs text-[var(--text-muted)] mt-0.5 tabular-nums">
             {profiles.length} {bn ? 'প্রোফাইল' : 'profiles'}
           </div>
         </div>
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
-          <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+          <div className="text-xs font-mono text-[var(--text-secondary)]">
             {bn ? 'OT/SCADA প্যাসিভ লগ' : 'OT PASSIVE OBSERVATIONS'}
           </div>
           <div className="text-xl font-bold font-mono text-[var(--status-success)] mt-1 tabular-nums">
             {otObservations.length}
           </div>
-          <div className="text-[11px] text-[var(--status-warning)] mt-0.5 tabular-nums">
+          <div className="text-xs text-[var(--status-warning)] mt-0.5 tabular-nums">
             {otAnomalyCount} {bn ? 'অসঙ্গতি চিহ্নিত' : 'anomalies observed'}
           </div>
         </div>
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
-          <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+          <div className="text-xs font-mono text-[var(--text-secondary)]">
             {bn ? 'PQC ক্রিপ্টো অ্যাসেট' : 'PQC CRYPTO INVENTORY'}
           </div>
           <div className="text-xl font-bold font-mono text-[var(--text-primary)] mt-1 tabular-nums">
             {pqcAssets.length}
           </div>
-          <div className="text-[11px] text-[var(--status-success)] mt-0.5 tabular-nums">
+          <div className="text-xs text-[var(--status-success)] mt-0.5 tabular-nums">
             {pqcReadyCount} {bn ? 'হাইব্রিড/প্রস্তুত' : 'hybrid/PQC ready'}
           </div>
         </div>
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-3">
-          <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+          <div className="text-xs font-mono text-[var(--text-secondary)]">
             {bn ? 'নিরাপত্তা ইন্টারলক' : 'OT PASSIVE INTERLOCK'}
           </div>
           <div className="text-sm font-bold font-mono text-[var(--status-success)] mt-2 flex items-center gap-1.5">
             <Lock className="w-4 h-4" aria-hidden="true" />
             <span>FAIL-CLOSED ACTIVE</span>
           </div>
-          <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+          <div className="text-xs text-[var(--text-muted)] mt-0.5">
             {bn ? 'শূন্য সক্রিয় PLC রাইট' : 'Zero active PLC writes'}
           </div>
         </div>
@@ -707,14 +707,14 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => handleLoadComplianceTemplate('banking')}
-                  className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[10px] font-mono font-semibold text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
+                  className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-xs font-mono font-semibold text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
                 >
                   {bn ? 'ব্যাংকিং টেমপ্লেট' : 'Banking CBS'}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleLoadComplianceTemplate('cii')}
-                  className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[10px] font-mono font-semibold text-[var(--status-success)] hover:border-[var(--status-success)] cursor-pointer"
+                  className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-xs font-mono font-semibold text-[var(--status-success)] hover:border-[var(--status-success)] cursor-pointer"
                 >
                   {bn ? 'CII টেমপ্লেট' : 'CII Directive'}
                 </button>
@@ -723,7 +723,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">
+                <span className="text-xs text-[var(--text-secondary)]">
                   {bn ? 'সেক্টর ট্র্যাক' : 'Sector Track'}
                 </span>
                 <select
@@ -737,7 +737,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
               </label>
 
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">
+                <span className="text-xs text-[var(--text-secondary)]">
                   {bn ? 'ফ্রেমওয়ার্ক' : 'Regulatory Framework'}
                 </span>
                 <select
@@ -756,7 +756,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">
+                <span className="text-xs text-[var(--text-secondary)]">
                   {bn ? 'লক্ষ্য ডিজিটাল অ্যাসেট' : 'Target Verified Asset'}
                 </span>
                 <select
@@ -773,7 +773,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
               </label>
 
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">
+                <span className="text-xs text-[var(--text-secondary)]">
                   {bn ? 'প্রতিষ্ঠানের নাম' : 'Organization Name'}
                 </span>
                 <input
@@ -817,7 +817,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleAddControlRow}
-                  className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[11px] font-medium text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
+                  className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-xs font-medium text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
                 >
                   + {bn ? 'কন্ট্রোল যোগ করুন' : 'Add Control'}
                 </button>
@@ -914,7 +914,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="font-semibold text-[var(--text-primary)]">{p.organizationName}</div>
                       <span
-                        className={`rounded border px-2 py-0.5 text-[10px] font-mono font-bold ${
+                        className={`rounded border px-2 py-0.5 text-xs font-mono font-bold ${
                           p.status === 'VERIFIED'
                             ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
                             : p.status === 'REMEDIATION_OPEN'
@@ -925,10 +925,10 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                         {p.status} · {p.readinessScore}/100
                       </span>
                     </div>
-                    <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                    <div className="text-xs font-mono text-[var(--text-secondary)]">
                       {p.framework} · {p.targetAssetIdentifier} · {p.complianceGrade}
                     </div>
-                    <div className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+                    <div className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
                       Digest: {p.assessmentDigestSha256.slice(0, 24)}... · {formatDateTimeShort(p.updatedAtMs)}
                     </div>
                     {p.status !== 'VERIFIED' ? (
@@ -951,14 +951,14 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                           type="button"
                           disabled={busyAction === `signoff_${p.id}`}
                           onClick={() => void handleVerifyComplianceProfile(p.id)}
-                          className="inline-flex items-center gap-1 rounded bg-[var(--status-success)] px-3 py-1 text-[11px] font-bold text-[var(--status-success-fg)] hover:opacity-90 cursor-pointer disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded bg-[var(--status-success)] px-3 py-1 text-xs font-bold text-[var(--status-success-fg)] hover:opacity-90 cursor-pointer disabled:opacity-50"
                         >
                           <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>{bn ? 'ভেরিফাই করুন' : 'Admin Sign-Off'}</span>
                         </button>
                       </div>
                     ) : (
-                      <div className="text-[11px] text-[var(--status-success)] font-medium">
+                      <div className="text-xs text-[var(--status-success)] font-medium">
                         Verified by {p.approvedByUid.slice(0, 10)} · {p.signOffNotes}
                       </div>
                     )}
@@ -984,7 +984,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                     ? 'OT/SCADA প্যাসিভ-অনলি টেলিমেট্রি ক্যাপচার (SPAN / ডায়োড)'
                     : 'OT/SCADA Passive-Only Telemetry Capture (SPAN / Unidirectional Diode)'}
                 </h3>
-                <p className="text-[11px] text-[var(--status-success)] mt-0.5">
+                <p className="text-xs text-[var(--status-success)] mt-0.5">
                   {bn
                     ? 'সিস্টেমটি ডিফল্টভাবে প্যাসিভ অবস্থায় চলে; কোনো সক্রিয় PLC রাইট বা অ্যাক্টিভ পোলিং API ও ডাটাবেস রুল দ্বারা নিষিদ্ধ।'
                     : 'Hard fail-closed passive boundary enforced at both REST API and WORM Firestore security rules.'}
@@ -995,7 +995,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">
+                <span className="text-xs text-[var(--text-secondary)]">
                   {bn ? 'টার্গেট OT অ্যাসেট' : 'Target Asset'}
                 </span>
                 <select
@@ -1012,7 +1012,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
               </label>
 
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">
+                <span className="text-xs text-[var(--text-secondary)]">
                   {bn ? 'প্ল্যান্ট / সাবস্টেশন' : 'Facility / Substation'}
                 </span>
                 <input
@@ -1029,7 +1029,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">Protocol</span>
+                <span className="text-xs text-[var(--text-secondary)]">Protocol</span>
                 <select
                   value={otProtocol}
                   onChange={(e) => setOtProtocol(e.target.value as OtProtocol)}
@@ -1044,7 +1044,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
               </label>
 
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">Tap Mode</span>
+                <span className="text-xs text-[var(--text-secondary)]">Tap Mode</span>
                 <select
                   value={otTapMode}
                   onChange={(e) => setOtTapMode(e.target.value as OtTapMode)}
@@ -1059,7 +1059,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
               </label>
 
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">Observed Frame</span>
+                <span className="text-xs text-[var(--text-secondary)]">Observed Frame</span>
                 <select
                   value={otFrameAction}
                   onChange={(e) => setOtFrameAction(e.target.value as OtFrameAction)}
@@ -1076,7 +1076,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">Source Host / IP</span>
+                <span className="text-xs text-[var(--text-secondary)]">Source Host / IP</span>
                 <input
                   type="text"
                   required
@@ -1088,7 +1088,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">Destination PLC / RTU</span>
+                <span className="text-xs text-[var(--text-secondary)]">Destination PLC / RTU</span>
                 <input
                   type="text"
                   required
@@ -1103,7 +1103,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">Sensor / Telemetry Label</span>
+                <span className="text-xs text-[var(--text-secondary)]">Sensor / Telemetry Label</span>
                 <input
                   type="text"
                   required
@@ -1115,7 +1115,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">Observed Metric Value</span>
+                <span className="text-xs text-[var(--text-secondary)]">Observed Metric Value</span>
                 <input
                   type="text"
                   required
@@ -1182,20 +1182,20 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-semibold text-[var(--text-primary)]">{obs.facilityName}</span>
-                      <span className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-0.5 text-[10px] font-mono font-semibold text-[var(--status-success)]">
+                      <span className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-0.5 text-xs font-mono font-semibold text-[var(--status-success)]">
                         {obs.tapMode} · PASSIVE={String(obs.passiveOnlyEnforced)}
                       </span>
                     </div>
-                    <div className="text-[11px] font-mono text-[var(--accent-primary)]">
+                    <div className="text-xs font-mono text-[var(--accent-primary)]">
                       {obs.protocol} · {obs.observedFrameAction} · {obs.sourceIp} -&gt; {obs.destinationPlc}
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">
+                    <div className="text-xs text-[var(--text-secondary)]">
                       {obs.metricLabel}: <span className="font-mono font-semibold text-[var(--text-primary)]">{obs.metricValue}</span>
                     </div>
-                    <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] text-[var(--text-primary)]">
+                    <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]">
                       [{obs.nistStage}] {obs.recommendedHumanAction}
                     </div>
-                    <div className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+                    <div className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
                       SHA-256: {obs.observationDigestSha256.slice(0, 24)}... · {formatDateTimeShort(obs.createdAtMs)}
                     </div>
                   </div>
@@ -1223,7 +1223,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
             </h3>
 
             <label className="block space-y-1 text-xs">
-              <span className="text-[11px] text-[var(--text-secondary)]">
+              <span className="text-xs text-[var(--text-secondary)]">
                 {bn ? 'টার্গেট ডিজিটাল অ্যাসেট' : 'Target Verified Asset'}
               </span>
               <select
@@ -1241,7 +1241,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">Sector Track</span>
+                <span className="text-xs text-[var(--text-secondary)]">Sector Track</span>
                 <select
                   value={pqcTrack}
                   onChange={(e) => setPqcTrack(e.target.value as SectorTrack)}
@@ -1256,7 +1256,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
               </label>
 
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">TLS Posture</span>
+                <span className="text-xs text-[var(--text-secondary)]">TLS Posture</span>
                 <select
                   value={pqcTlsPosture}
                   onChange={(e) => setPqcTlsPosture(e.target.value as TlsPosture)}
@@ -1273,7 +1273,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">Current Algorithm</span>
+                <span className="text-xs text-[var(--text-secondary)]">Current Algorithm</span>
                 <select
                   value={pqcCurrentAlgo}
                   onChange={(e) => setPqcCurrentAlgo(e.target.value as PqcCurrentAlgorithm)}
@@ -1288,7 +1288,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
               </label>
 
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">Target PQC Standard</span>
+                <span className="text-xs text-[var(--text-secondary)]">Target PQC Standard</span>
                 <select
                   value={pqcTargetStd}
                   onChange={(e) => setPqcTargetStd(e.target.value as PqcTargetStandard)}
@@ -1305,7 +1305,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
 
             <div className="grid grid-cols-2 gap-3 text-xs items-center">
               <label className="space-y-1">
-                <span className="text-[11px] text-[var(--text-secondary)]">Data Retention (Years)</span>
+                <span className="text-xs text-[var(--text-secondary)]">Data Retention (Years)</span>
                 <input
                   type="number"
                   min={1}
@@ -1368,7 +1368,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                         {item.targetAssetIdentifier}
                       </span>
                       <span
-                        className={`rounded border px-2 py-0.5 text-[10px] font-mono font-bold ${
+                        className={`rounded border px-2 py-0.5 text-xs font-mono font-bold ${
                           item.quantumVulnerability === 'PQC_READY'
                             ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
                             : item.quantumVulnerability === 'HYBRID_TRANSITION'
@@ -1381,12 +1381,12 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                         {item.quantumVulnerability} · HNDL {item.harvestRiskScore}/100
                       </span>
                     </div>
-                    <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                    <div className="text-xs font-mono text-[var(--text-secondary)]">
                       {item.currentAlgorithm} ({item.tlsPosture}) -&gt; {item.targetPqcStandard} · Rev #{item.auditRevision}
                     </div>
-                    <div className="text-[11px] text-[var(--text-primary)]">{item.migrationGuidance}</div>
+                    <div className="text-xs text-[var(--text-primary)]">{item.migrationGuidance}</div>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                      <span className="text-xs font-mono text-[var(--text-muted)]">
                         Digest: {item.pqcDigestSha256.slice(0, 20)}...
                       </span>
                       <button
@@ -1399,7 +1399,7 @@ export const SectorModulesPanel: React.FC<SectorModulesPanelProps> = ({
                           setPqcTlsPosture('TLS_1_3_PURE_PQC');
                           setPqcTargetStd(item.targetPqcStandard);
                         }}
-                        className="rounded border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-2.5 py-0.5 text-[10px] font-mono font-semibold text-[var(--accent-primary)] hover:opacity-85 cursor-pointer"
+                        className="rounded border border-[var(--accent-primary)] bg-[var(--accent-subtle)] px-2.5 py-0.5 text-xs font-mono font-semibold text-[var(--accent-primary)] hover:opacity-85 cursor-pointer"
                       >
                         {bn ? 'ML-KEM-768 প্রোফাইল লোড' : 'Stage Upgrade -> ML_KEM_768'}
                       </button>

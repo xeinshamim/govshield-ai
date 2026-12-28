@@ -285,7 +285,7 @@ export const ForensicStudioView: React.FC = () => {
               <div className="text-xs font-semibold text-[var(--text-primary)] leading-snug">
                 {preset.label[language]}
               </div>
-              <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                 {preset.subtitle[language]}
               </p>
             </button>
@@ -342,7 +342,7 @@ export const ForensicStudioView: React.FC = () => {
               <option value="SECRET">SECRET — External Egress Blocked (HTTP 403)</option>
             </select>
             {(declaredClassification === 'RESTRICTED' || declaredClassification === 'SECRET') && (
-              <p className="text-[11px] text-[var(--status-warning)] leading-relaxed">
+              <p className="text-xs text-[var(--status-warning)] leading-relaxed">
                 {bn
                   ? 'নীতি সতর্কতা: RESTRICTED এবং SECRET ডেটা বহিরাগত AI গেটওয়েতে পাঠানো ব্লক করা আছে।'
                   : 'Policy notice: RESTRICTED and SECRET payloads are denied external AI egress by server policy (HTTP 403).'}
@@ -355,7 +355,7 @@ export const ForensicStudioView: React.FC = () => {
               <label htmlFor="forensic-context" className="text-xs font-semibold text-[var(--text-secondary)]">
                 {bn ? 'টেলিমেট্রি / লগ / থ্রেট প্রেক্ষাপট' : 'Telemetry / Log / Architecture Context'}
               </label>
-              <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+              <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
                 {contextText.length}/4000
               </span>
             </div>
@@ -487,7 +487,7 @@ export const ForensicStudioView: React.FC = () => {
               {/* Executive & Technical Summaries */}
               <div className="p-5 space-y-5">
                 {activeReport.provenance && (
-                  <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5 text-[11px] font-mono text-[var(--text-secondary)] space-y-1">
+                  <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5 text-xs font-mono text-[var(--text-secondary)] space-y-1">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[var(--status-warning)] font-semibold">
                         {activeReport.provenance.reviewStatus} · ANALYST SIGN-OFF REQUIRED

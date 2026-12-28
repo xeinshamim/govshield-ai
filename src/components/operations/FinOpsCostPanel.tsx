@@ -70,7 +70,7 @@ export const FinOpsCostPanel: React.FC<FinOpsCostPanelProps> = ({ locale = 'bn' 
         </div>
 
         <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--text-secondary)] bg-[var(--surface)] px-3 py-2 rounded-md border border-[var(--border-subtle)]">
-          <span className="px-2 py-0.5 rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning)] text-[10px]">
+          <span className="px-2 py-0.5 rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning)] text-xs">
             PROVENANCE: {finops.provenance} · {finops.source}
           </span>
           <span className="text-[var(--accent-primary)] font-semibold">{finops.monthName}</span>
@@ -94,7 +94,7 @@ export const FinOpsCostPanel: React.FC<FinOpsCostPanelProps> = ({ locale = 'bn' 
           <div className="text-2xl font-bold font-mono text-[var(--text-primary)] tabular-nums">
             {totalAllocated.toFixed(1)} {bn ? 'লাখ ৳' : 'Lakh BDT'}
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono">
+          <p className="text-xs text-[var(--text-muted)] font-mono">
             {bn ? 'বাৎসরিক বাজেট সীমা: ৩.০ কোটি ৳' : 'Annual Runway: 300 Lakh BDT'}
           </p>
         </div>
@@ -114,7 +114,7 @@ export const FinOpsCostPanel: React.FC<FinOpsCostPanelProps> = ({ locale = 'bn' 
                 style={{ width: `${Math.min(burnRatePercent, 100)}%` }}
               />
             </div>
-            <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">{burnRatePercent}%</span>
+            <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">{burnRatePercent}%</span>
           </div>
         </div>
 
@@ -126,7 +126,7 @@ export const FinOpsCostPanel: React.FC<FinOpsCostPanelProps> = ({ locale = 'bn' 
           <div className="text-2xl font-bold font-mono text-[var(--text-primary)] tabular-nums">
             {finops.gpuComputeHours} {bn ? 'ঘণ্টা' : 'Hrs'}
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono">
+          <p className="text-xs text-[var(--text-muted)] font-mono">
             {(finops.aiInferenceTokensTotal / 1000000).toFixed(2)}M {bn ? 'টোকেন অন-প্রেম প্রসেসড' : 'tokens processed'}
           </p>
         </div>
@@ -139,7 +139,7 @@ export const FinOpsCostPanel: React.FC<FinOpsCostPanelProps> = ({ locale = 'bn' 
           <div className="text-2xl font-bold font-mono text-[var(--status-success)] tabular-nums">
             ৳ {finops.avgCostPerAlertBdt.toFixed(2)}
           </div>
-          <p className="text-[11px] text-[var(--text-muted)] font-mono">
+          <p className="text-xs text-[var(--text-muted)] font-mono">
             {bn ? 'ক্লাউড ভেন্ডর সাশ্রয়: ৭২%' : 'Cloud SaaS Savings: 72%'}
           </p>
         </div>

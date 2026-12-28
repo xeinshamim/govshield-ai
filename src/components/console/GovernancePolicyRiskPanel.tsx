@@ -322,8 +322,8 @@ export const GovernancePolicyRiskPanel: React.FC<{
                 <div className="text-xs font-medium text-[var(--text-primary)]">
                   {bn ? lvl.labelBn : lvl.labelEn}
                 </div>
-                <p className="text-[11px] text-[var(--text-muted)] leading-snug">{lvl.handlingEn}</p>
-                <div className="text-[10px] font-mono text-[var(--text-secondary)] pt-1">
+                <p className="text-xs text-[var(--text-muted)] leading-snug">{lvl.handlingEn}</p>
+                <div className="text-xs font-mono text-[var(--text-secondary)] pt-1">
                   {lvl.externalAiAllowed ? 'EXT-AI: ALLOW' : 'EXT-AI: BLOCKED'} ·{' '}
                   {lvl.mfaRequiredForExport ? 'MFA EXPORT' : 'STD'}
                 </div>
@@ -413,14 +413,14 @@ export const GovernancePolicyRiskPanel: React.FC<{
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] text-[var(--text-muted)]">{r.id}</span>
+                      <span className="font-mono text-xs text-[var(--text-muted)]">{r.id}</span>
                       <span className="font-semibold text-[var(--text-primary)]">{r.title}</span>
-                      <span className="font-mono text-[11px] text-amber-600 dark:text-amber-400">
+                      <span className="font-mono text-xs text-amber-600 dark:text-amber-400">
                         {r.classification}
                       </span>
                     </div>
                     <p className="text-[var(--text-secondary)]">{r.description}</p>
-                    <div className="font-mono text-[11px] text-[var(--text-muted)]">
+                    <div className="font-mono text-xs text-[var(--text-muted)]">
                       Inherent: {r.inherentScore}/25 · Residual: {r.residualScore}/25 · Status: {r.status}
                     </div>
                   </div>
@@ -480,7 +480,7 @@ export const GovernancePolicyRiskPanel: React.FC<{
                     )}
                     <div>
                       <div className="font-semibold text-[var(--text-primary)]">{d.deviceName}</div>
-                      <div className="font-mono text-[11px] text-[var(--text-muted)]">
+                      <div className="font-mono text-xs text-[var(--text-muted)]">
                         {d.platform} · Client: {d.oidcClientId} · v{d.appVersion} · {d.trustStatus}
                       </div>
                     </div>

@@ -120,7 +120,7 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
             <Radio className="w-4 h-4" />
             <span>Z4-INCIDENT-RESPONSE · SECURE SITUATION ROOM</span>
             {commsMeta && (
-              <span className="px-2 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--accent-primary)]/40 text-[var(--accent-primary)] text-[10px]">
+              <span className="px-2 py-0.5 rounded bg-[var(--accent-subtle)] border border-[var(--accent-primary)]/40 text-[var(--accent-primary)] text-xs">
                 BULLETINS: {commsMeta.provenance} · {commsMeta.source} · {commsMeta.environment}
               </span>
             )}
@@ -155,7 +155,7 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
             <Users className="w-4 h-4 text-[var(--accent-primary)]" />
             <span>{bn ? 'অন-কল কমান্ডার ও রোস্টার' : 'On-Call Incident Commanders'}</span>
           </div>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning)]">
+          <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] text-[var(--status-warning)]">
             UNCONNECTED — {bn ? 'এন্টারপ্রাইজ ডিরেক্টরি / পেজার ফিড সংযুক্ত নয়' : 'Connect enterprise directory / Pager feed'}
           </span>
         </div>
@@ -174,16 +174,16 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                 className="p-3.5 rounded-md bg-[var(--surface-secondary)] border border-[var(--border-subtle)] space-y-1.5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono text-[var(--accent-primary)]">
+                  <span className="text-xs font-mono text-[var(--accent-primary)]">
                     {bn ? member.roleTitleBn : member.roleTitleEn}
                   </span>
-                  <span className="text-[9px] font-mono text-[var(--status-warning)] px-1.5 py-0.5 rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)]">
+                  <span className="text-xs font-mono text-[var(--status-warning)] px-1.5 py-0.5 rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)]">
                     {member.provenance}
                   </span>
                 </div>
                 <div className="text-sm font-semibold text-[var(--text-primary)]">{member.officerName}</div>
-                <div className="text-[11px] text-[var(--text-secondary)] truncate">{member.agencyOrUnit}</div>
-                <div className="pt-1 flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)] border-t border-[var(--border-subtle)]">
+                <div className="text-xs text-[var(--text-secondary)] truncate">{member.agencyOrUnit}</div>
+                <div className="pt-1 flex items-center justify-between text-xs font-mono text-[var(--text-muted)] border-t border-[var(--border-subtle)]">
                   <span>{member.shiftHours}</span>
                   <span className="text-[var(--text-secondary)]">{member.contactSecure}</span>
                 </div>
@@ -203,7 +203,7 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                 <Flame className="w-4 h-4 text-[var(--status-danger)]" />
                 <span>{bn ? 'ইনসিডেন্ট ওয়ার-রুম' : 'Incident War-Rooms'}</span>
               </div>
-              <span className="text-[10px] font-mono text-[var(--status-warning)] bg-[var(--status-warning-bg)] px-2 py-0.5 rounded border border-[var(--status-warning-border)]">
+              <span className="text-xs font-mono text-[var(--status-warning)] bg-[var(--status-warning-bg)] px-2 py-0.5 rounded border border-[var(--status-warning-border)]">
                 NO LIVE FEED
               </span>
             </div>
@@ -235,7 +235,7 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-mono font-bold text-[var(--status-danger)]">{disp.code}</span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
+                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--status-warning-bg)] text-[var(--status-warning)] border border-[var(--status-warning-border)]">
                           {disp.provenance} · {disp.status}
                         </span>
                       </div>
@@ -273,7 +273,7 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                 <Bell className="w-4 h-4 text-[var(--accent-primary)]" />
                 <span>{bn ? 'ট্যাকটিক্যাল বুলেটিন সম্প্রচার' : 'Publish Server-Backed Tactical Advisory'}</span>
               </div>
-              <span className="text-[11px] font-mono text-[var(--status-success)]">
+              <span className="text-xs font-mono text-[var(--status-success)]">
                 REAL · TENANT-SCOPED API
               </span>
             </div>
@@ -356,7 +356,7 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <span
-                          className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold border ${
+                          className={`text-xs font-mono px-2 py-0.5 rounded font-bold border ${
                             isP1
                               ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
                               : 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]'
@@ -364,11 +364,11 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                         >
                           {bulletin.priority}
                         </span>
-                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
+                        <span className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
                           {bulletin.provenance} · {bulletin.environment}
                         </span>
                       </div>
-                      <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                      <span className="text-xs font-mono text-[var(--text-muted)]">
                         {new Date(bulletin.createdAtIso).toLocaleString()}
                       </span>
                     </div>
@@ -382,7 +382,7 @@ export const SecureTeamCommsPanel: React.FC<SecureTeamCommsPanelProps> = ({ loca
                     </p>
 
                     <div className="pt-2 flex items-center justify-between text-xs text-[var(--text-muted)] border-t border-[var(--border-subtle)]">
-                      <span className="text-[11px] font-mono">
+                      <span className="text-xs font-mono">
                         {bulletin.authorOfficer} ({bulletin.department})
                       </span>
                       <button

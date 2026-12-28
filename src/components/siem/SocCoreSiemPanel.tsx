@@ -726,13 +726,13 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="rounded bg-[var(--status-success-bg)] border border-[var(--status-success-border)] px-2 py-0.5 text-[10px] font-mono font-semibold text-[var(--status-success)]">
+              <span className="rounded bg-[var(--status-success-bg)] border border-[var(--status-success-border)] px-2 py-0.5 text-xs font-mono font-semibold text-[var(--status-success)]">
                 PHASE 3 · REAL PERSISTED
               </span>
-              <span className="rounded bg-[var(--accent-subtle)] border border-[var(--status-info-border)] px-2 py-0.5 text-[10px] font-mono text-[var(--accent-primary)]">
+              <span className="rounded bg-[var(--accent-subtle)] border border-[var(--status-info-border)] px-2 py-0.5 text-xs font-mono text-[var(--accent-primary)]">
                 {OCSF_SCHEMA_VERSION.toUpperCase()}
               </span>
-              <span className="rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-2 py-0.5 text-[10px] font-mono text-[var(--text-secondary)]">
+              <span className="rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-2 py-0.5 text-xs font-mono text-[var(--text-secondary)]">
                 13 CONNECTORS · 6 CORRELATION RULES
               </span>
             </div>
@@ -782,7 +782,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
         {/* KPI Strip */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-[var(--border-subtle)]">
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] text-[var(--text-muted)] font-mono">
+            <div className="text-xs text-[var(--text-muted)] font-mono">
               {bn ? 'সক্রিয় কানেক্টর' : 'ACTIVE CONNECTORS'}
             </div>
             <div className="mt-1 flex items-baseline gap-2">
@@ -791,7 +791,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
             </div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] text-[var(--text-muted)] font-mono">
+            <div className="text-xs text-[var(--text-muted)] font-mono">
               {bn ? 'OCSF-1.1 ইভেন্ট' : 'OCSF-1.1 EVENTS'}
             </div>
             <div className="mt-1 flex items-baseline gap-2">
@@ -802,7 +802,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
             </div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] text-[var(--text-muted)] font-mono">
+            <div className="text-xs text-[var(--text-muted)] font-mono">
               {bn ? 'চলমান অ্যালার্ট' : 'ACTIVE ALERTS'}
             </div>
             <div className="mt-1 flex items-baseline gap-2">
@@ -811,7 +811,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
             </div>
           </div>
           <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3">
-            <div className="text-[11px] text-[var(--text-muted)] font-mono">
+            <div className="text-xs text-[var(--text-muted)] font-mono">
               {bn ? 'সক্রিয় ইনসিডেন্ট' : 'ACTIVE INCIDENTS'}
             </div>
             <div className="mt-1 flex items-baseline gap-2">
@@ -924,7 +924,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
               className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--surface)] p-4 grid grid-cols-1 md:grid-cols-3 gap-3"
             >
               <div className="md:col-span-2">
-                <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">
+                <label className="block text-xs font-mono text-[var(--text-muted)] mb-1">
                   {bn ? 'কানেক্টরের নাম' : 'Connector Name'}
                 </label>
                 <input
@@ -939,7 +939,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">
+                <label className="block text-xs font-mono text-[var(--text-muted)] mb-1">
                   {bn ? 'কানেক্টরের ধরন (১৩টি অনুমোদিত)' : 'Connector Type (13 Approved)'}
                 </label>
                 <select
@@ -956,7 +956,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">
+                <label className="block text-xs font-mono text-[var(--text-muted)] mb-1">
                   {bn ? 'অথেনটিকেশন মোড' : 'Authentication Mode'}
                 </label>
                 <select
@@ -973,7 +973,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">
+                <label className="block text-xs font-mono text-[var(--text-muted)] mb-1">
                   {bn ? 'রিট্রাই নীতি' : 'Retry Policy'}
                 </label>
                 <select
@@ -990,7 +990,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">
+                <label className="block text-xs font-mono text-[var(--text-muted)] mb-1">
                   {bn ? 'রেট লিমিট (ইভেন্ট/মিনিট)' : 'Rate Limit (events/min)'}
                 </label>
                 <input
@@ -1004,7 +1004,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-muted)] mb-1">
+                <label className="block text-xs font-mono text-[var(--text-muted)] mb-1">
                   {bn ? 'প্রভেন্যান্স' : 'Provenance'}
                 </label>
                 <select
@@ -1036,7 +1036,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                   </span>
                 </label>
                 {connType === 'ot_passive_tap' && (
-                  <span className="rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] px-2 py-0.5 text-[10px] font-mono text-[var(--status-warning)]">
+                  <span className="rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] px-2 py-0.5 text-xs font-mono text-[var(--status-warning)]">
                     LOCKED ON
                   </span>
                 )}
@@ -1087,7 +1087,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="text-sm font-bold text-[var(--text-primary)]">{conn.name}</span>
                           <span
-                            className={`rounded border px-1.5 py-0.5 text-[10px] font-mono font-semibold ${
+                            className={`rounded border px-1.5 py-0.5 text-xs font-mono font-semibold ${
                               conn.status === 'ACTIVE'
                                 ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]'
                                 : conn.status === 'PAUSED'
@@ -1098,34 +1098,34 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                             {conn.status}
                           </span>
                           {conn.otPassiveEnforced && (
-                            <span className="rounded bg-[var(--accent-subtle)] border border-[var(--status-info-border)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--accent-primary)]">
+                            <span className="rounded bg-[var(--accent-subtle)] border border-[var(--status-info-border)] px-1.5 py-0.5 text-xs font-mono text-[var(--accent-primary)]">
                               OT PASSIVE
                             </span>
                           )}
                         </div>
-                        <div className="mt-1 text-[11px] text-[var(--text-secondary)] font-mono">
+                        <div className="mt-1 text-xs text-[var(--text-secondary)] font-mono">
                           {bn ? CONNECTOR_TYPE_LABELS[conn.connectorType].bn : CONNECTOR_TYPE_LABELS[conn.connectorType].en} · {conn.authMode} · {conn.retryPolicy}
                         </div>
                       </div>
-                      <span className="text-[10px] font-mono text-[var(--text-muted)]">{conn.provenance}</span>
+                      <span className="text-xs font-mono text-[var(--text-muted)]">{conn.provenance}</span>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2 text-xs font-mono">
                       <div className="rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-2.5 py-1.5">
-                        <div className="text-[10px] text-[var(--text-muted)]">ACCEPTED</div>
+                        <div className="text-xs text-[var(--text-muted)]">ACCEPTED</div>
                         <div className="text-[var(--status-success)] font-bold tabular-nums">{conn.ingestedEventCount}</div>
                       </div>
                       <div className="rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-2.5 py-1.5">
-                        <div className="text-[10px] text-[var(--text-muted)]">QUARANTINED</div>
+                        <div className="text-xs text-[var(--text-muted)]">QUARANTINED</div>
                         <div className="text-[var(--status-warning)] font-bold tabular-nums">{conn.quarantinedEventCount}</div>
                       </div>
                       <div className="rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-2.5 py-1.5">
-                        <div className="text-[10px] text-[var(--text-muted)]">RATE CAP</div>
+                        <div className="text-xs text-[var(--text-muted)]">RATE CAP</div>
                         <div className="text-[var(--text-primary)] font-bold tabular-nums">{conn.rateLimitPerMin}/m</div>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 text-[11px] pt-2 border-t border-[var(--border-subtle)]">
+                    <div className="flex items-center justify-between gap-2 text-xs pt-2 border-t border-[var(--border-subtle)]">
                       <div className="flex items-center gap-1.5 font-mono">
                         <Clock className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                         {conn.lastIngestedAtMs > 0 ? (
@@ -1146,7 +1146,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                               type="button"
                               disabled={busy}
                               onClick={() => void handleConnectorStatusChange(conn, 'PAUSED')}
-                              className="inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-[10px] font-mono text-[var(--status-warning)] hover:opacity-90 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-xs font-mono text-[var(--status-warning)] hover:opacity-90 cursor-pointer"
                             >
                               <PauseCircle className="h-3 w-3" />
                               Pause
@@ -1156,7 +1156,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                               type="button"
                               disabled={busy}
                               onClick={() => void handleConnectorStatusChange(conn, 'ACTIVE')}
-                              className="inline-flex items-center gap-1 rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-1 text-[10px] font-mono text-[var(--status-success)] hover:opacity-90 cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-1 text-xs font-mono text-[var(--status-success)] hover:opacity-90 cursor-pointer"
                             >
                               <PlayCircle className="h-3 w-3" />
                               Resume
@@ -1166,7 +1166,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleConnectorStatusChange(conn, 'REVOKED')}
-                            className="inline-flex items-center gap-1 rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-[10px] font-mono text-[var(--status-danger)] hover:opacity-90 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-xs font-mono text-[var(--status-danger)] hover:opacity-90 cursor-pointer"
                           >
                             <Lock className="h-3 w-3" />
                             Revoke
@@ -1186,21 +1186,21 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
               <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-[var(--accent-primary)]">
                 {bn ? 'সক্রিয় ৬টি বেসলাইন কোরিলেশন রুল (OCSF-1.1)' : 'Active Deterministic Correlation Rules (6 Baseline Rules)'}
               </h4>
-              <span className="text-[10px] font-mono text-[var(--text-muted)]">Phase 3 Core Engine</span>
+              <span className="text-xs font-mono text-[var(--text-muted)]">Phase 3 Core Engine</span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {BASELINE_CORRELATION_RULES.map((rule) => (
                 <div key={rule.ruleId} className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 space-y-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono font-bold text-[var(--accent-primary)]">{rule.ruleId}</span>
-                    <span className={`rounded border px-1.5 py-0.5 text-[9px] font-mono ${SEVERITY_BADGE[rule.severity]}`}>
+                    <span className="text-xs font-mono font-bold text-[var(--accent-primary)]">{rule.ruleId}</span>
+                    <span className={`rounded border px-1.5 py-0.5 text-xs font-mono ${SEVERITY_BADGE[rule.severity]}`}>
                       {rule.severity}
                     </span>
                   </div>
                   <div className="text-xs font-semibold text-[var(--text-primary)]">
                     {bn ? rule.titleBn : rule.titleEn}
                   </div>
-                  <div className="text-[10px] font-mono text-[var(--text-secondary)]">
+                  <div className="text-xs font-mono text-[var(--text-secondary)]">
                     {rule.mitreTechnique} · {rule.category} · threshold={rule.thresholdCount}
                   </div>
                 </div>
@@ -1236,7 +1236,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                     setIngestProvenance('SIMULATED');
                     setRawJsonPayload(buildSampleCorrelationBurst());
                   }}
-                  className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1.5 text-[11px] font-mono font-semibold text-[var(--status-warning)] hover:opacity-90 cursor-pointer"
+                  className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1.5 text-xs font-mono font-semibold text-[var(--status-warning)] hover:opacity-90 cursor-pointer"
                 >
                   {bn ? '৫-ইভেন্ট কোরিলেশন টেস্ট লোড' : 'Load 5-Event Correlation Test Burst (SIMULATED)'}
                 </button>
@@ -1246,7 +1246,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                     setIngestProvenance('SIMULATED');
                     setRawJsonPayload(buildSampleOtPassiveBurst());
                   }}
-                  className="rounded border border-[var(--accent-primary)]/40 bg-[var(--accent-subtle)] px-2.5 py-1.5 text-[11px] font-mono font-semibold text-[var(--accent-primary)] hover:opacity-90 cursor-pointer"
+                  className="rounded border border-[var(--accent-primary)]/40 bg-[var(--accent-subtle)] px-2.5 py-1.5 text-xs font-mono font-semibold text-[var(--accent-primary)] hover:opacity-90 cursor-pointer"
                 >
                   {bn ? 'OT প্যাসিভ ট্যাপ টেস্ট' : 'Load OT Passive Burst (SIMULATED)'}
                 </button>
@@ -1255,7 +1255,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="md:col-span-2">
-                <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+                <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">
                   {bn ? 'সক্রিয় কানেক্টর নির্বাচন করুন' : 'Select Active Connector'}
                 </label>
                 <select
@@ -1282,7 +1282,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+                <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">
                   {bn ? 'টেলিমেট্রি প্রভেন্যান্স ট্যাগ' : 'Telemetry Provenance Tag'}
                 </label>
                 <select
@@ -1300,7 +1300,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
             </div>
 
             <div>
-              <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+              <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">
                 {bn ? 'JSON টেলিমেট্রি ব্যাচ (১–৫০টি ইভেন্ট)' : 'JSON Telemetry Batch (1–50 events)'}
               </label>
               <textarea
@@ -1312,7 +1312,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <span className="text-[11px] text-[var(--text-secondary)]">
+              <span className="text-xs text-[var(--text-secondary)]">
                 {bn
                   ? 'ত্রুটিপূর্ণ ইভেন্ট কখনো নীরবে মুছে ফেলা হয় না — কোয়ারেন্টাইন DLQ-তে সংরক্ষিত থাকে।'
                   : 'Malformed records are never silently dropped — they are routed to Quarantine DLQ with SHA-256 digest.'}
@@ -1335,7 +1335,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 <div className="text-xs font-mono font-bold text-[var(--status-success)]">
                   LAST PIPELINE EXECUTION · {lastIngestResult.pipeline.correlationId}
                 </div>
-                <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                <div className="text-xs font-mono text-[var(--text-secondary)]">
                   Accepted: {lastIngestResult.persistedAccepted} · Quarantined: {lastIngestResult.persistedQuarantined} · Replay Skipped: {lastIngestResult.skippedExistingDuplicates} · New Alerts: {lastIngestResult.persistedAlerts}
                 </div>
               </div>
@@ -1343,13 +1343,13 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 {lastIngestResult.pipeline.pipelineStages.map((st) => (
                   <div
                     key={st.stage}
-                    className={`rounded border p-2.5 text-[11px] space-y-1 ${
+                    className={`rounded border p-2.5 text-xs space-y-1 ${
                       st.status === 'WARNING'
                         ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]'
                         : 'border-[var(--border-subtle)] bg-[var(--surface-secondary)]'
                     }`}
                   >
-                    <div className="font-mono font-bold text-[var(--text-primary)] text-[10px]">{st.stage}</div>
+                    <div className="font-mono font-bold text-[var(--text-primary)] text-xs">{st.stage}</div>
                     <div className="text-[var(--text-secondary)] leading-snug">{st.detail}</div>
                   </div>
                 ))}
@@ -1405,7 +1405,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[var(--border-subtle)] text-[10px] font-mono uppercase text-[var(--text-secondary)]">
+                  <thead className="border-b border-[var(--border-subtle)] text-xs font-mono uppercase text-[var(--text-secondary)]">
                     <tr>
                       <th scope="col" className="py-2 pr-3">Status / Sev</th>
                       <th scope="col" className="py-2 pr-3">Category / Action</th>
@@ -1419,26 +1419,26 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                       <tr key={ev.id} className="hover:bg-[var(--surface-secondary)] align-top">
                         <td className="py-2.5 pr-3 whitespace-nowrap space-y-1">
                           <div>
-                            <span className={`rounded border px-1.5 py-0.5 text-[10px] font-mono ${SEVERITY_BADGE[ev.severity]}`}>
+                            <span className={`rounded border px-1.5 py-0.5 text-xs font-mono ${SEVERITY_BADGE[ev.severity]}`}>
                               {ev.severity}
                             </span>
                           </div>
                           {ev.quarantineStatus === 'QUARANTINED' && (
                             <div>
-                              <span className="rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] px-1.5 py-0.5 text-[9px] font-mono text-[var(--status-warning)]">
+                              <span className="rounded bg-[var(--status-warning-bg)] border border-[var(--status-warning-border)] px-1.5 py-0.5 text-xs font-mono text-[var(--status-warning)]">
                                 QUARANTINED DLQ
                               </span>
                             </div>
                           )}
                         </td>
                         <td className="py-2.5 pr-3 font-mono">
-                          <div className="text-[var(--accent-primary)] text-[11px]">{ev.category}</div>
+                          <div className="text-[var(--accent-primary)] text-xs">{ev.category}</div>
                           <div className="text-[var(--text-primary)]">{ev.action}</div>
-                          <div className="text-[10px] text-[var(--text-muted)]">{ev.outcome}</div>
+                          <div className="text-xs text-[var(--text-muted)]">{ev.outcome}</div>
                         </td>
                         <td className="py-2.5 pr-3 font-mono">
                           <div className="text-[var(--text-primary)]">{ev.targetAsset}</div>
-                          <div className="text-[10px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-[var(--text-secondary)]">
                             {ev.actorLabel} @ {ev.sourceHost}
                             {ev.sourceIp ? ` (${ev.sourceIp})` : ''}
                           </div>
@@ -1446,7 +1446,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                         <td className="py-2.5 pr-3 max-w-md">
                           <div className="text-[var(--text-primary)]">{ev.summary}</div>
                           {ev.quarantineReason && (
-                            <div className="mt-1 text-[11px] text-[var(--status-warning)] font-mono">
+                            <div className="mt-1 text-xs text-[var(--status-warning)] font-mono">
                               DLQ Reason: {ev.quarantineReason}
                             </div>
                           )}
@@ -1455,7 +1455,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                               {ev.mitreTechniques.map((m) => (
                                 <span
                                   key={m}
-                                  className="rounded bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--status-danger)]"
+                                  className="rounded bg-[var(--status-danger-bg)] border border-[var(--status-danger-border)] px-1.5 py-0.5 text-xs font-mono text-[var(--status-danger)]"
                                 >
                                   {m}
                                 </span>
@@ -1463,7 +1463,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                             </div>
                           )}
                         </td>
-                        <td className="py-2.5 font-mono text-[10px] text-[var(--text-secondary)] whitespace-nowrap">
+                        <td className="py-2.5 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
                           <div>key:{ev.idempotencyKey.slice(0, 12)}…</div>
                           <div>sha:{ev.rawDigestSha256.slice(0, 12)}…</div>
                           <div className="text-[var(--text-muted)]">{ev.provenance}</div>
@@ -1550,7 +1550,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
           >
             {selectedAlert && (
               <div className="space-y-4">
-                <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2 text-[11px] font-mono text-[var(--text-secondary)]">
+                <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2 text-xs font-mono text-[var(--text-secondary)]">
                   Target: {selectedAlert.targetAsset} · Triggering Events: {selectedAlert.eventIds.join(', ')}
                 </div>
 
@@ -1607,7 +1607,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                       </div>
                     ) : (
                       <>
-                        <p className="text-[11px] text-[var(--text-secondary)]">
+                        <p className="text-xs text-[var(--text-secondary)]">
                           {bn
                             ? 'একটি নতুন SecurityIncident তৈরি করবে, এই অ্যালার্টকে ESCALATED অবস্থায় লিংক করবে এবং WORM অডিট লগ করবে।'
                             : 'Creates a linked SecurityIncident with triggering event evidence, escalates this alert, and records WORM audit provenance.'}
@@ -1657,22 +1657,22 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className={`rounded border px-1.5 py-0.5 text-[10px] font-mono font-bold ${SEVERITY_BADGE[al.severity]}`}>
+                      <span className={`rounded border px-1.5 py-0.5 text-xs font-mono font-bold ${SEVERITY_BADGE[al.severity]}`}>
                         {al.severity}
                       </span>
-                      <span className={`rounded border px-1.5 py-0.5 text-[10px] font-mono ${ALERT_STATUS_BADGE[al.status]}`}>
+                      <span className={`rounded border px-1.5 py-0.5 text-xs font-mono ${ALERT_STATUS_BADGE[al.status]}`}>
                         {al.status}
                       </span>
-                      <span className="text-[11px] font-mono text-[var(--accent-primary)]">{al.ruleId}</span>
-                      <span className="text-[11px] font-mono text-[var(--status-danger)]">{al.mitreTechnique}</span>
-                      <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                      <span className="text-xs font-mono text-[var(--accent-primary)]">{al.ruleId}</span>
+                      <span className="text-xs font-mono text-[var(--status-danger)]">{al.mitreTechnique}</span>
+                      <span className="text-xs font-mono text-[var(--text-muted)]">
                         conf:{al.confidence}% · {al.provenance}
                       </span>
                     </div>
                     <div className="text-sm font-semibold text-[var(--text-primary)]">
                       {bn ? al.titleBn : al.titleEn}
                     </div>
-                    <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                    <div className="text-xs font-mono text-[var(--text-secondary)]">
                       Target: {al.targetAsset} · Events: {al.eventIds.length}
                       {al.incidentId ? ` · Linked Incident: ${al.incidentId}` : ''}
                     </div>
@@ -1725,7 +1725,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
               className="rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] p-4 grid grid-cols-1 md:grid-cols-2 gap-3"
             >
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">Title (English)</label>
+                <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">Title (English)</label>
                 <input
                   type="text"
                   required
@@ -1737,7 +1737,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">শিরোনাম (বাংলা)</label>
+                <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">শিরোনাম (বাংলা)</label>
                 <input
                   type="text"
                   value={incTitleBn}
@@ -1748,7 +1748,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
               </div>
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">Severity</label>
+                  <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">Severity</label>
                   <select
                     value={incSeverity}
                     onChange={(e) => setIncSeverity(e.target.value as SiemSeverity)}
@@ -1762,7 +1762,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">Priority</label>
+                  <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">Priority</label>
                   <select
                     value={incPriority}
                     onChange={(e) => setIncPriority(e.target.value as IncidentPriority)}
@@ -1776,7 +1776,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">Provenance</label>
+                  <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">Provenance</label>
                   <select
                     value={incProvenance}
                     onChange={(e) => setIncProvenance(e.target.value as SiemProvenance)}
@@ -1791,7 +1791,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+                <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">
                   Related Assets (comma-separated)
                 </label>
                 <input
@@ -1803,7 +1803,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+                <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">
                   Initial Evidence Refs (comma-separated)
                 </label>
                 <input
@@ -1815,7 +1815,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">Analyst Notes</label>
+                <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">Analyst Notes</label>
                 <input
                   type="text"
                   value={incNotesInput}
@@ -1865,7 +1865,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
               <div className="space-y-3">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">Next Lifecycle Stage</label>
+                    <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">Next Lifecycle Stage</label>
                     <select
                       value={incEditStatus}
                       onChange={(e) => setIncEditStatus(e.target.value as IncidentStatus)}
@@ -1880,7 +1880,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">Priority</label>
+                    <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">Priority</label>
                     <select
                       value={incEditPriority}
                       onChange={(e) => setIncEditPriority(e.target.value as IncidentPriority)}
@@ -1894,7 +1894,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">Attach Evidence Ref</label>
+                    <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">Attach Evidence Ref</label>
                     <input
                       type="text"
                       value={incEditNewEvidence}
@@ -1906,7 +1906,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">Analyst Investigation Notes</label>
+                  <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">Analyst Investigation Notes</label>
                   <textarea
                     rows={2}
                     value={incEditNotes}
@@ -1916,7 +1916,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono text-[var(--text-secondary)] mb-1">
+                  <label className="block text-xs font-mono text-[var(--text-secondary)] mb-1">
                     Post-Incident Closure Summary {incEditStatus === 'CLOSED' && <span className="text-[var(--status-warning)]">(REQUIRED ≥ 8 chars)</span>}
                   </label>
                   <textarea
@@ -1962,16 +1962,16 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                   <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="rounded bg-[var(--surface-secondary)] border border-[var(--border-strong)] px-1.5 py-0.5 text-[10px] font-mono font-bold text-[var(--text-primary)]">
+                        <span className="rounded bg-[var(--surface-secondary)] border border-[var(--border-strong)] px-1.5 py-0.5 text-xs font-mono font-bold text-[var(--text-primary)]">
                           {inc.priority}
                         </span>
-                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-mono font-bold ${SEVERITY_BADGE[inc.severity]}`}>
+                        <span className={`rounded border px-1.5 py-0.5 text-xs font-mono font-bold ${SEVERITY_BADGE[inc.severity]}`}>
                           {inc.severity}
                         </span>
-                        <span className={`rounded border px-1.5 py-0.5 text-[10px] font-mono font-semibold ${INCIDENT_STATUS_BADGE[inc.status]}`}>
+                        <span className={`rounded border px-1.5 py-0.5 text-xs font-mono font-semibold ${INCIDENT_STATUS_BADGE[inc.status]}`}>
                           {inc.status}
                         </span>
-                        <span className="text-[10px] font-mono text-[var(--text-muted)]">{inc.id} · {inc.provenance}</span>
+                        <span className="text-xs font-mono text-[var(--text-muted)]">{inc.id} · {inc.provenance}</span>
                       </div>
                       <div className="text-sm font-bold text-[var(--text-primary)]">
                         {bn && inc.titleBn ? inc.titleBn : inc.titleEn}
@@ -1987,14 +1987,14 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                         {bn ? 'লাইফসাইকেল আপডেট' : 'Advance Lifecycle'}
                       </button>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[var(--status-success)]">
+                      <span className="inline-flex items-center gap-1 text-xs font-mono text-[var(--status-success)]">
                         <ShieldCheck className="h-3.5 w-3.5" />
                         CLOSED
                       </span>
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-[11px] font-mono">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs font-mono">
                     <div className="rounded bg-[var(--surface-secondary)] border border-[var(--border-subtle)] px-2.5 py-1.5">
                       <span className="text-[var(--text-muted)]">Linked Alerts: </span>
                       <span className="text-[var(--text-primary)]">{inc.linkedAlertIds.length > 0 ? inc.linkedAlertIds.join(', ') : 'None'}</span>
@@ -2011,14 +2011,14 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
 
                   {inc.analystNotes && (
                     <div className="text-xs text-[var(--text-secondary)]">
-                      <span className="font-mono text-[10px] text-[var(--text-muted)] uppercase mr-1.5">Notes:</span>
+                      <span className="font-mono text-xs text-[var(--text-muted)] uppercase mr-1.5">Notes:</span>
                       {inc.analystNotes}
                     </div>
                   )}
 
                   {inc.postIncidentSummary && (
                     <div className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-3 py-2 text-xs text-[var(--status-success)]">
-                      <span className="font-mono text-[10px] uppercase mr-1.5 font-bold">
+                      <span className="font-mono text-xs uppercase mr-1.5 font-bold">
                         Post-Incident Summary:
                       </span>
                       {inc.postIncidentSummary}
@@ -2049,7 +2049,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                 </p>
               </div>
               {mitreCoverage && (
-                <div className="flex items-center gap-2 text-[11px] font-mono">
+                <div className="flex items-center gap-2 text-xs font-mono">
                   <span className="rounded bg-[var(--status-success-bg)] border border-[var(--status-success-border)] px-2 py-1 text-[var(--status-success)]">
                     DETECTED: {mitreCoverage.summary.detectedTechniquesCount}/{mitreCoverage.summary.totalMappedTechniques}
                   </span>
@@ -2078,7 +2078,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-mono font-bold text-[var(--accent-primary)]">{tech.techniqueId}</span>
                       <span
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-mono font-semibold ${
+                        className={`rounded border px-1.5 py-0.5 text-xs font-mono font-semibold ${
                           tech.coverageStatus === 'DETECTED'
                             ? 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
                             : 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border-subtle)]'
@@ -2088,10 +2088,10 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                       </span>
                     </div>
                     <div className="text-xs font-semibold text-[var(--text-primary)]">{tech.tactic}</div>
-                    <div className="text-[11px] text-[var(--text-secondary)] line-clamp-2">
+                    <div className="text-xs text-[var(--text-secondary)] line-clamp-2">
                       {tech.ruleTitles.join(' · ') || 'Observed in telemetry'}
                     </div>
-                    <div className="flex items-center justify-between text-[10px] font-mono pt-1 border-t border-[var(--border-subtle)] text-[var(--text-secondary)]">
+                    <div className="flex items-center justify-between text-xs font-mono pt-1 border-t border-[var(--border-subtle)] text-[var(--text-secondary)]">
                       <span>Active Alerts: <strong className="text-[var(--status-danger)]">{tech.activeAlertCount}</strong></span>
                       <span>Events: <strong className="text-[var(--accent-primary)]">{tech.matchedEventCount}</strong></span>
                       <span className={`rounded border px-1 ${SEVERITY_BADGE[tech.maxSeverity]}`}>{tech.maxSeverity}</span>
@@ -2113,7 +2113,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
               </div>
               {auditTrail && (
                 <span
-                  className={`rounded border px-2.5 py-1 text-[11px] font-mono font-semibold ${
+                  className={`rounded border px-2.5 py-1 text-xs font-mono font-semibold ${
                     auditTrail.chainVerification.status === 'VERIFIED'
                       ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]'
                       : 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]'
@@ -2131,7 +2131,7 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[var(--border-subtle)] text-[10px] font-mono uppercase text-[var(--text-secondary)]">
+                  <thead className="border-b border-[var(--border-subtle)] text-xs font-mono uppercase text-[var(--text-secondary)]">
                     <tr>
                       <th scope="col" className="py-2 pr-3">Seq</th>
                       <th scope="col" className="py-2 pr-3">Action / Target</th>
@@ -2146,14 +2146,14 @@ export const SocCoreSiemPanel: React.FC<SocCoreSiemPanelProps> = ({
                         <td className="py-2 pr-3 font-mono text-[var(--accent-primary)]">#{entry.sequence}</td>
                         <td className="py-2 pr-3 font-mono">
                           <div className="text-[var(--text-primary)]">{entry.action}</div>
-                          <div className="text-[10px] text-[var(--text-muted)]">{entry.targetType}:{entry.targetId}</div>
+                          <div className="text-xs text-[var(--text-muted)]">{entry.targetType}:{entry.targetId}</div>
                         </td>
-                        <td className="py-2 pr-3 font-mono text-[11px] text-[var(--text-secondary)]">
+                        <td className="py-2 pr-3 font-mono text-xs text-[var(--text-secondary)]">
                           <div>{entry.actorUid}</div>
-                          <div className="text-[10px] text-[var(--text-muted)]">{entry.actorRole}</div>
+                          <div className="text-xs text-[var(--text-muted)]">{entry.actorRole}</div>
                         </td>
                         <td className="py-2 pr-3 text-[var(--text-primary)] max-w-md">{entry.summary}</td>
-                        <td className="py-2 font-mono text-[10px] text-[var(--text-secondary)] whitespace-nowrap">
+                        <td className="py-2 font-mono text-xs text-[var(--text-secondary)] whitespace-nowrap">
                           <div>hash:{entry.entryHash.slice(0, 12)}…</div>
                           <div className="text-[var(--text-muted)]">prev:{entry.prevHash.slice(0, 12)}…</div>
                         </td>

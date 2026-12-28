@@ -294,7 +294,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
               </span>
             </div>
             {!runtimeProbe.allBackendsAvailable && (
-              <p className="text-[11px] opacity-90">
+              <p className="text-xs opacity-90">
                 {bn ? 'অনুপস্থিত Python প্যাকেজ: ' : 'Missing isolated Python packages: '}
                 <span className="font-mono">{runtimeProbe.missingPackages.join(', ')}</span>.{' '}
                 {bn
@@ -307,7 +307,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
             type="button"
             onClick={() => void loadWorkspace()}
             disabled={loading || busy}
-            className="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded border border-current px-3 py-1.5 text-[11px] font-mono hover:opacity-80 cursor-pointer shrink-0"
+            className="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1.5 rounded border border-current px-3 py-1.5 text-xs font-mono hover:opacity-80 cursor-pointer shrink-0"
           >
             <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
             {bn ? 'ওয়ার্কার পুনরায় যাচাই' : 'Re-Probe Worker'}
@@ -368,7 +368,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
           </label>
 
           {selectedRule && (
-            <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-2.5 text-[11px] font-mono space-y-1">
+            <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-2.5 text-xs font-mono space-y-1">
               <div className="text-[var(--accent-primary)]">
                 Digest: {selectedRule.ruleDigestSha256.slice(0, 24)}…
               </div>
@@ -387,7 +387,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
 
           {/* P1 Targets */}
           <div className="space-y-2">
-            <div className="text-[11px] font-mono font-semibold text-[var(--accent-primary)] uppercase">
+            <div className="text-xs font-mono font-semibold text-[var(--accent-primary)] uppercase">
               {bn
                 ? 'অগ্রাধিকার ১ ব্যাকএন্ড (Splunk · Sentinel KQL · Elastic)'
                 : 'Priority 1 Backends (Splunk · Sentinel KQL · Elastic)'}
@@ -416,7 +416,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
                         <div className="font-semibold text-[var(--text-primary)]">
                           {t.siemVendor} — <span className="font-mono">{t.queryLanguage}</span>
                         </div>
-                        <div className="text-[10px] font-mono text-[var(--text-muted)]">
+                        <div className="text-xs font-mono text-[var(--text-muted)]">
                           {t.pysigmaPackage} ({t.pysigmaLicense})
                         </div>
                       </div>
@@ -433,7 +433,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
 
           {/* P2 Targets */}
           <div className="space-y-2">
-            <div className="text-[11px] font-mono font-semibold text-[var(--text-secondary)] uppercase">
+            <div className="text-xs font-mono font-semibold text-[var(--text-secondary)] uppercase">
               {bn
                 ? 'অগ্রাধিকার ২ ব্যাকএন্ড (IBM QRadar AQL · Google SecOps YARA-L)'
                 : 'Priority 2 Backends (IBM QRadar AQL · Google SecOps YARA-L)'}
@@ -462,7 +462,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
                         <div className="font-semibold text-[var(--text-primary)]">
                           {t.siemVendor} — <span className="font-mono">{t.queryLanguage}</span>
                         </div>
-                        <div className="text-[10px] font-mono text-[var(--text-muted)]">
+                        <div className="text-xs font-mono text-[var(--text-muted)]">
                           {t.pysigmaPackage} ({t.maintenanceStatus})
                         </div>
                       </div>
@@ -505,7 +505,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
               rows={3}
               value={overridesJson}
               onChange={(e) => setOverridesJson(e.target.value)}
-              className="w-full rounded border border-[var(--border-strong)] bg-[var(--code-bg)] p-2 font-mono text-[11px] text-[var(--code-text)]"
+              className="w-full rounded border border-[var(--border-strong)] bg-[var(--code-bg)] p-2 font-mono text-xs text-[var(--code-text)]"
             />
           </label>
 
@@ -525,7 +525,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
             <div className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 text-xs space-y-1.5 text-[var(--status-danger)]">
               <div className="font-semibold">Backend Rejection / Unsupported Construct Report:</div>
               {failedTargets.map((f) => (
-                <div key={f.targetKey} className="font-mono text-[11px]">
+                <div key={f.targetKey} className="font-mono text-xs">
                   • {f.targetKey}: [{f.errorCode}] {f.message}
                 </div>
               ))}
@@ -579,7 +579,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
                       <div className="text-xs font-medium text-[var(--text-primary)]">
                         {art.parentRuleCode} v{art.parentRuleVersion}
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
                         {art.versionDriftDetected && (
                           <StatusBadge label="VERSION DRIFT" tone="critical" />
                         )}
@@ -609,7 +609,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
                       <span className="font-mono">{selectedArtifact.targetKey}</span>
                     </span>
                   </div>
-                  <div className="text-[11px] font-mono text-[var(--text-muted)] mt-0.5">
+                  <div className="text-xs font-mono text-[var(--text-muted)] mt-0.5">
                     Parent Digest: {selectedArtifact.parentRuleDigestSha256.slice(0, 20)}… · Pipeline:{' '}
                     {selectedArtifact.pipelineKey} · Backend: {selectedArtifact.backendPackage} ({selectedArtifact.backendVersion})
                   </div>
@@ -625,7 +625,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
                   <GitCompare className="h-4 w-4 shrink-0 mt-0.5" />
                   <div>
                     <div className="font-semibold">Parent Sigma Rule Version Drift Detected</div>
-                    <p className="text-[11px]">
+                    <p className="text-xs">
                       This query was transpiled from version <span className="font-mono">{selectedArtifact.parentRuleVersion}</span>,
                       whereas the live rule is now <span className="font-mono">{selectedArtifact.liveParentRuleVersion || 'missing'}</span>.
                       Re-transpile from the updated Sigma YAML before submitting or deploying.
@@ -652,13 +652,13 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
                   </span>
                 </div>
                 {selectedArtifact.semanticGaps.length === 0 ? (
-                  <p className="text-[11px] text-[var(--status-success)]">
+                  <p className="text-xs text-[var(--status-success)]">
                     {bn
                       ? 'কোনো আনম্যাপড ফিল্ড বা উচ্চ-ঝুঁকিপূর্ণ কাঠামোগত গ্যাপ পাওয়া যায়নি; ডিপ্লয়ের আগে ভেন্ডর টেবিল/ইনডেক্স সামঞ্জস্য যাচাই করুন।'
                       : 'No unmapped fields or high-risk structural caveats detected; still verify vendor table/index alignment prior to deploy.'}
                   </p>
                 ) : (
-                  <ul className="space-y-1 text-[11px]">
+                  <ul className="space-y-1 text-xs">
                     {selectedArtifact.semanticGaps.map((g, i) => (
                       <li key={i} className="text-[var(--status-warning)]">
                         <span className="font-mono font-semibold">[{g.severity} · {g.code}]</span> {g.message}
@@ -667,7 +667,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
                   </ul>
                 )}
                 {selectedArtifact.warnings.length > 0 && (
-                  <ul className="space-y-0.5 text-[11px] text-[var(--text-muted)] border-t border-[var(--border-subtle)] pt-1.5">
+                  <ul className="space-y-0.5 text-xs text-[var(--text-muted)] border-t border-[var(--border-subtle)] pt-1.5">
                     {selectedArtifact.warnings.map((w, i) => (
                       <li key={i}>• {w}</li>
                     ))}
@@ -704,7 +704,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
                   {selectedArtifact.approvalStatus === 'PENDING_APPROVAL' && (
                     <div className="w-full space-y-2">
                       {selectedArtifact.authorUid === actorUid && (
-                        <div className="text-[11px] text-[var(--status-warning)]">
+                        <div className="text-xs text-[var(--status-warning)]">
                           {bn
                             ? '৪-চোখের নীতি: আপনি এই আর্টিফ্যাক্ট তৈরি করেছেন; দ্বিতীয় ডিটেকশন ইঞ্জিনিয়ারের রিভিউ আবশ্যক।'
                             : 'Four-Eyes Policy: You authored this transpiled artifact; a second detection engineer must review it.'}
@@ -769,7 +769,7 @@ export const MultiSiemTranspilerPanel: React.FC<MultiSiemTranspilerPanelProps> =
                   ? `ট্রান্সপিলেশন WORM অডিট লগ (সর্বশেষ ${Math.min(5, auditEvents.length)})`
                   : `Transpilation WORM Audit Log (Latest ${Math.min(5, auditEvents.length)})`}
               </div>
-              <div className="space-y-1 text-[11px] font-mono">
+              <div className="space-y-1 text-xs font-mono">
                 {auditEvents.slice(0, 5).map((ev) => (
                   <div key={ev.id} className="flex flex-wrap justify-between gap-2 border-b border-[var(--border-subtle)] pb-1">
                     <span className="text-[var(--accent-primary)]">{ev.eventType}</span>

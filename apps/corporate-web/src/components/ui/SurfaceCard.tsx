@@ -10,7 +10,7 @@ export function SurfaceCard({ children, className = '', as = 'div' }: SurfaceCar
   const Tag = as;
   return (
     <Tag
-      className={`bg-[#111827] border border-slate-800 rounded-lg p-6 transition-colors duration-200 hover:border-slate-700 ${className}`}
+      className={`bg-[var(--surface)] border border-[var(--border-subtle)] gs-card-elevated rounded-lg p-6 transition-colors duration-[var(--duration-base)] hover:border-[var(--border-strong)] ${className}`}
     >
       {children}
     </Tag>

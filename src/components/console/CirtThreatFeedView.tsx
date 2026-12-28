@@ -333,7 +333,7 @@ export const CirtThreatFeedView: React.FC<LiveConsoleModuleProps> = ({
           rows={5}
           value={stixInput}
           onChange={(e) => setStixInput(e.target.value)}
-          className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-3 font-mono text-[11px] text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+          className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-3 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
         />
       </div>
 
@@ -391,7 +391,7 @@ export const CirtThreatFeedView: React.FC<LiveConsoleModuleProps> = ({
                   <div className="font-mono font-bold text-[var(--accent-primary)]">
                     {ioc.iocType} · {ioc.canonicalValue}
                   </div>
-                  <div className="text-[11px] text-[var(--text-muted)] flex flex-wrap items-center gap-2 mt-0.5">
+                  <div className="text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-2 mt-0.5">
                     <span>
                       {ioc.tlpLevel} · Confidence {ioc.confidence}% · SHA256: {ioc.dedupKeySha256.slice(0, 12)}
                     </span>
@@ -404,7 +404,7 @@ export const CirtThreatFeedView: React.FC<LiveConsoleModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => void handleToggleIocBlock(ioc)}
-                  className={`min-h-[32px] px-2.5 py-1 rounded-md text-[11px] font-semibold cursor-pointer transition-colors ${
+                  className={`min-h-[32px] px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
                     ioc.status === 'REVOKED'
                       ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]'
                       : 'border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]'

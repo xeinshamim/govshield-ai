@@ -247,7 +247,7 @@ export const DeepfakeRadarView: React.FC<LiveConsoleModuleProps> = ({
               )}
               <span className="text-sm font-bold text-[var(--text-primary)]">Verdict: {result.verdict}</span>
             </div>
-            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+            <span className="text-xs font-mono text-[var(--text-muted)]">
               {result.aiGovernance.modelId} · Output SHA256: {result.aiGovernance.outputSha256.slice(0, 14)}
             </span>
           </div>

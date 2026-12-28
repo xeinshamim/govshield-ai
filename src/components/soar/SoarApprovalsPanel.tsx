@@ -681,7 +681,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
       {/* Header & Provenance Banner */}
       <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--text-secondary)]">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[var(--text-secondary)]">
             <span className="text-[var(--status-success)] font-semibold">PHASE 7 LIVE · REAL</span>
             <span aria-hidden="true">·</span>
             <span>SOAR PLAYBOOKS &amp; 4-EYES DUAL-CONTROL APPROVALS</span>
@@ -744,7 +744,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-3">
-          <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+          <div className="text-xs font-mono text-[var(--text-secondary)]">
             {bn ? 'সক্রিয় প্লেবুক' : 'ACTIVE PLAYBOOKS'}
           </div>
           <div className="mt-1 text-xl font-bold font-mono text-[var(--text-primary)] tabular-nums">
@@ -752,7 +752,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
           </div>
         </div>
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-3">
-          <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+          <div className="text-xs font-mono text-[var(--text-secondary)]">
             {bn ? 'অপেক্ষমান ৪-আইজ অনুমোদন' : 'PENDING 4-EYES TICKETS'}
           </div>
           <div className="mt-1 text-xl font-bold font-mono text-[var(--status-warning)] tabular-nums">
@@ -760,7 +760,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
           </div>
         </div>
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-3">
-          <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+          <div className="text-xs font-mono text-[var(--text-secondary)]">
             {bn ? 'নিয়ন্ত্রিত লাইভ রান' : 'CONTROLLED EXECUTIONS'}
           </div>
           <div className="mt-1 text-xl font-bold font-mono text-[var(--accent-primary)] tabular-nums">
@@ -768,7 +768,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
           </div>
         </div>
         <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-3">
-          <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+          <div className="text-xs font-mono text-[var(--text-secondary)]">
             {bn ? 'রিভার্সিবল রোলব্যাক' : 'VERIFIED ROLLBACKS'}
           </div>
           <div className="mt-1 text-xl font-bold font-mono text-[var(--status-success)] tabular-nums">
@@ -888,7 +888,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                 <h3 className="text-sm font-semibold text-[var(--text-primary)]">
                   {bn ? 'নিবন্ধিত SOAR প্লেবুক ক্যাটালগ' : 'Registered SOAR Playbook Catalog'}
                 </h3>
-                <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
                   {playbooks.length} {bn ? 'টি' : 'saved'}
                 </span>
               </div>
@@ -914,7 +914,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                           <div className="text-sm font-semibold text-[var(--text-primary)]">
                             {bn && pb.titleBn ? pb.titleBn : pb.titleEn}
                           </div>
-                          <div className="text-[11px] font-mono text-[var(--text-secondary)] flex flex-wrap items-center gap-2">
+                          <div className="text-xs font-mono text-[var(--text-secondary)] flex flex-wrap items-center gap-2">
                             <span>{pb.id}</span>
                             <span aria-hidden="true">·</span>
                             <span>{pb.stepCount} {bn ? 'ধাপ' : 'steps'}</span>
@@ -924,12 +924,12 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`rounded border px-2 py-0.5 text-[10px] font-mono font-semibold ${RISK_TIER_BADGE[pb.riskTier]}`}
+                            className={`rounded border px-2 py-0.5 text-xs font-mono font-semibold ${RISK_TIER_BADGE[pb.riskTier]}`}
                           >
                             {pb.riskTier}
                           </span>
                           <span
-                            className={`rounded border px-2 py-0.5 text-[10px] font-mono font-semibold ${PLAYBOOK_STATUS_BADGE[pb.status]}`}
+                            className={`rounded border px-2 py-0.5 text-xs font-mono font-semibold ${PLAYBOOK_STATUS_BADGE[pb.status]}`}
                           >
                             {pb.status}
                           </span>
@@ -938,7 +938,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
 
                       <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{pb.description}</p>
 
-                      <div className="text-[11px] font-mono text-[var(--text-muted)] space-y-1">
+                      <div className="text-xs font-mono text-[var(--text-muted)] space-y-1">
                         <div>
                           SHA-256: <span className="text-[var(--text-primary)]">{pb.definitionDigestSha256.slice(0, 24)}...</span>
                           {pb.requiresDualControl && (
@@ -958,7 +958,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                               setSimPlaybookId(pb.id);
                               setSubTab('dryrun_execute');
                             }}
-                            className="inline-flex items-center gap-1 rounded bg-[var(--accent-subtle)] border border-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-primary)] hover:opacity-85 cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded bg-[var(--accent-subtle)] border border-[var(--accent-primary)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-primary)] hover:opacity-85 cursor-pointer"
                           >
                             <Play className="w-3 h-3" aria-hidden="true" />
                             {bn ? 'ড্রাই-রান চালান' : 'Run Dry-Run'}
@@ -969,7 +969,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                             type="button"
                             disabled={busyAction === `pb_${pb.id}`}
                             onClick={() => void handleChangePlaybookStatus(pb.id, 'ACTIVE')}
-                            className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--status-success)] hover:opacity-85 cursor-pointer disabled:opacity-50"
+                            className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--status-success)] hover:opacity-85 cursor-pointer disabled:opacity-50"
                           >
                             {bn ? 'অ্যাক্টিভ করুন' : 'Activate'}
                           </button>
@@ -979,7 +979,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                             type="button"
                             disabled={busyAction === `pb_${pb.id}`}
                             onClick={() => void handleChangePlaybookStatus(pb.id, 'SUSPENDED')}
-                            className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--status-warning)] hover:opacity-85 cursor-pointer disabled:opacity-50"
+                            className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--status-warning)] hover:opacity-85 cursor-pointer disabled:opacity-50"
                           >
                             {bn ? 'স্থগিত করুন' : 'Suspend'}
                           </button>
@@ -989,7 +989,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                             type="button"
                             disabled={busyAction === `pb_${pb.id}`}
                             onClick={() => void handleChangePlaybookStatus(pb.id, 'DEPRECATED')}
-                            className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-1 text-[11px] font-semibold text-[var(--status-danger)] hover:opacity-85 cursor-pointer disabled:opacity-50"
+                            className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--status-danger)] hover:opacity-85 cursor-pointer disabled:opacity-50"
                           >
                             {bn ? 'অবসর দিন' : 'Deprecate'}
                           </button>
@@ -1126,7 +1126,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                     type="button"
                     disabled={pbSteps.length >= 8}
                     onClick={handleAddStep}
-                    className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[11px] font-medium text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-xs font-medium text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-40"
                   >
                     <Plus className="w-3 h-3" aria-hidden="true" />
                     {bn ? 'ধাপ যোগ' : 'Add Step'}
@@ -1140,7 +1140,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                       className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-2.5 space-y-2 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-[11px] text-[var(--accent-primary)] font-semibold">
+                        <span className="font-mono text-xs text-[var(--accent-primary)] font-semibold">
                           STEP #{step.stepOrder}
                         </span>
                         <div className="flex items-center gap-2">
@@ -1152,7 +1152,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                                 actionType: e.target.value as SoarActionType,
                               })
                             }
-                            className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-[11px] font-mono text-[var(--text-primary)]"
+                            className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2 py-1 text-xs font-mono text-[var(--text-primary)]"
                           >
                             {SOAR_ACTION_TYPES.map((act) => (
                               <option key={act} value={act}>
@@ -1164,7 +1164,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                             <button
                               type="button"
                               onClick={() => handleRemoveStep(idx)}
-                              className="text-[var(--status-danger)] hover:opacity-80 text-[11px] font-medium cursor-pointer"
+                              className="text-[var(--status-danger)] hover:opacity-80 text-xs font-medium cursor-pointer"
                             >
                               {bn ? 'মুছুন' : 'Remove'}
                             </button>
@@ -1300,7 +1300,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                 ))}
               </select>
               {assets.length === 0 && (
-                <p className="text-[11px] text-[var(--status-warning)]">
+                <p className="text-xs text-[var(--status-warning)]">
                   {bn
                     ? 'ফেজ ২ রেজিস্ট্রিতে কোনো অ্যাসেট নেই। আগে ফেজ ২ ট্যাবে একটি অ্যাসেট নিবন্ধন করুন।'
                     : 'No Digital Assets found. Register an asset in Phase 2 Registry before running SOAR.'}
@@ -1324,7 +1324,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                     </option>
                   ))}
                 </select>
-                <span className="block text-[10px] text-[var(--text-muted)]">
+                <span className="block text-xs text-[var(--text-muted)]">
                   {bn
                     ? 'AI_AUTONOMOUS সার্ভার দ্বারা কঠোরভাবে নিষিদ্ধ (পলিসি টেস্টের জন্য চেষ্টা করে দেখতে পারেন)।'
                     : 'AI_AUTONOMOUS is fail-closed denied by server policy (selectable to verify guard).'}
@@ -1382,7 +1382,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-4 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                    <div className="text-xs font-mono text-[var(--text-muted)]">
                       DRY-RUN DIGEST: {simResult.dryRunDigestSha256.slice(0, 24)}...
                     </div>
                     <h4 className="text-sm font-semibold text-[var(--text-primary)] mt-0.5">
@@ -1390,7 +1390,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                     </h4>
                   </div>
                   <span
-                    className={`rounded border px-2.5 py-0.5 text-[11px] font-mono font-bold ${
+                    className={`rounded border px-2.5 py-0.5 text-xs font-mono font-bold ${
                       simResult.canProceedToLive
                         ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
                         : 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]'
@@ -1418,16 +1418,16 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                         <span className="font-mono font-semibold text-[var(--accent-primary)]">
                           #{sp.stepOrder} · {sp.actionType}
                         </span>
-                        <span className="text-[11px] text-[var(--status-success)] font-mono font-semibold">
+                        <span className="text-xs text-[var(--status-success)] font-mono font-semibold">
                           REVERSIBLE
                         </span>
                       </div>
                       <div className="text-[var(--text-primary)] mt-0.5">{sp.projectedEffect}</div>
-                      <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                      <div className="text-xs text-[var(--text-secondary)] mt-0.5">
                         Rollback: {sp.rollbackAction}
                       </div>
                       {sp.blockedReason && (
-                        <div className="text-[11px] text-[var(--status-danger)] font-semibold mt-1">
+                        <div className="text-xs text-[var(--status-danger)] font-semibold mt-1">
                           {sp.blockedReason}
                         </div>
                       )}
@@ -1459,7 +1459,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                       />
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <label className="space-y-1">
-                          <span className="text-[11px] text-[var(--text-secondary)]">
+                          <span className="text-xs text-[var(--text-secondary)]">
                             {bn ? 'মেয়াদ (ঘণ্টা)' : 'TTL (Hours)'}
                           </span>
                           <input
@@ -1472,7 +1472,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                           />
                         </label>
                         <label className="space-y-1">
-                          <span className="text-[11px] text-[var(--text-secondary)]">
+                          <span className="text-xs text-[var(--text-secondary)]">
                             {bn ? 'ফেজ ২ গ্রান্ট' : 'Phase 2 Grant'}
                           </span>
                           <select
@@ -1517,7 +1517,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                       </div>
 
                       <label className="block space-y-1 text-xs">
-                        <span className="text-[11px] text-[var(--text-secondary)]">
+                        <span className="text-xs text-[var(--text-secondary)]">
                           {bn
                             ? 'অনুমোদিত ৪-আইজ টিকিট'
                             : 'Approved 4-Eyes Ticket'}
@@ -1545,7 +1545,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                       </label>
 
                       <label className="block space-y-1 text-xs">
-                        <span className="text-[11px] text-[var(--text-secondary)]">
+                        <span className="text-xs text-[var(--text-secondary)]">
                           {bn
                             ? 'ফেজ ২ অথরাইজেশন গ্রান্ট'
                             : 'Phase 2 Authorization Grant'}
@@ -1611,7 +1611,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                   : 'Strict separation of duties enforced: requesters can never self-approve their own SOAR tickets (no role exemption). Decisions lock permanently once recorded.'}
               </p>
             </div>
-            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+            <span className="text-xs font-mono text-[var(--text-muted)]">
               UID: {session?.identity.uid.slice(0, 12) || '—'}
             </span>
           </div>
@@ -1644,7 +1644,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                         <div className="text-sm font-semibold text-[var(--text-primary)]">
                           {apr.playbookTitle}
                         </div>
-                        <div className="text-[11px] font-mono text-[var(--text-secondary)] flex flex-wrap gap-2">
+                        <div className="text-xs font-mono text-[var(--text-secondary)] flex flex-wrap gap-2">
                           <span>ID: {apr.id}</span>
                           <span>·</span>
                           <span>TARGET: {apr.targetAssetIdentifier}</span>
@@ -1654,12 +1654,12 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                       </div>
                       <div className="flex items-center gap-2">
                         <span
-                          className={`rounded border px-2 py-0.5 text-[10px] font-mono font-semibold ${RISK_TIER_BADGE[apr.riskTier]}`}
+                          className={`rounded border px-2 py-0.5 text-xs font-mono font-semibold ${RISK_TIER_BADGE[apr.riskTier]}`}
                         >
                           {apr.riskTier}
                         </span>
                         <span
-                          className={`rounded border px-2 py-0.5 text-[10px] font-mono font-semibold ${
+                          className={`rounded border px-2 py-0.5 text-xs font-mono font-semibold ${
                             apr.status === 'APPROVED'
                               ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
                               : apr.status === 'REJECTED' || apr.status === 'EXPIRED'
@@ -1674,13 +1674,13 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                       <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface)] p-2.5 space-y-1">
-                        <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                        <div className="text-xs font-mono text-[var(--text-muted)]">
                           {bn ? 'ব্লাস্ট রেডিয়াস ও ন্যায্যতা' : 'Blast Radius & Justification'}
                         </div>
                         <p className="text-[var(--text-primary)]">{apr.blastRadiusSummary}</p>
                         <p className="text-[var(--text-secondary)]">Justification: {apr.justification}</p>
                       </div>
-                      <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface)] p-2.5 space-y-1 font-mono text-[11px]">
+                      <div className="rounded border border-[var(--border-subtle)] bg-[var(--surface)] p-2.5 space-y-1 font-mono text-xs">
                         <div className="text-[var(--text-primary)]">Requested By: {apr.requestedByUid}</div>
                         <div className="text-[var(--text-muted)] flex items-center gap-1">
                           <Clock className="w-3 h-3" aria-hidden="true" />
@@ -1733,7 +1733,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[11px] font-mono text-[var(--status-warning)] px-2">
+                          <span className="text-xs font-mono text-[var(--status-warning)] px-2">
                             {bn
                               ? 'সেপারেশন-অব-ডিউটিস: ভিন্ন অ্যাডমিন অনুমোদন দেবেন'
                               : '4-Eyes Lock: Independent Tenant Admin required'}
@@ -1779,12 +1779,12 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                         <div className="text-sm font-semibold text-[var(--text-primary)]">
                           {ex.playbookTitle}
                         </div>
-                        <div className="text-[11px] font-mono text-[var(--text-secondary)]">
+                        <div className="text-xs font-mono text-[var(--text-secondary)]">
                           {ex.id} · {ex.targetAssetIdentifier} · {ex.executionMode} · {ex.triggerSource}
                         </div>
                       </div>
                       <span
-                        className={`rounded border px-2 py-0.5 text-[10px] font-mono font-bold ${
+                        className={`rounded border px-2 py-0.5 text-xs font-mono font-bold ${
                           ex.status === 'EXECUTED'
                             ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
                             : ex.status === 'ROLLED_BACK'
@@ -1796,7 +1796,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                       </span>
                     </div>
 
-                    <div className="text-[11px] font-mono text-[var(--text-secondary)] space-y-0.5">
+                    <div className="text-xs font-mono text-[var(--text-secondary)] space-y-0.5">
                       <div>Plan SHA-256: {ex.executionPlanDigestSha256.slice(0, 24)}...</div>
                       <div>Idempotency Key: {ex.idempotencyKeySha256.slice(0, 24)}...</div>
                       {ex.approvalRequestId && <div>Approval ID: {ex.approvalRequestId}</div>}
@@ -1876,7 +1876,7 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono font-semibold text-[var(--accent-primary)]">{rb.id}</span>
-                      <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                      <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
                         {formatDateTimeShort(rb.createdAtMs)}
                       </span>
                     </div>
@@ -1884,12 +1884,12 @@ export const SoarApprovalsPanel: React.FC<SoarApprovalsPanelProps> = ({
                       Target: <span className="font-mono">{rb.targetAssetIdentifier}</span>
                     </div>
                     <div className="text-[var(--text-secondary)]">Reason: {rb.rollbackReason}</div>
-                    <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                    <div className="text-xs font-mono text-[var(--text-muted)]">
                       Digest: {rb.rollbackDigestSha256.slice(0, 28)}...
                     </div>
                     <div className="space-y-1 pt-1 border-t border-[var(--border-subtle)]">
                       {rb.reversedSteps.map((rs) => (
-                        <div key={rs.originalStepOrder} className="text-[11px] text-[var(--status-success)] font-mono">
+                        <div key={rs.originalStepOrder} className="text-xs text-[var(--status-success)] font-mono">
                           ↺ Step #{rs.originalStepOrder} ({rs.actionType}): {rs.rollbackAction}
                         </div>
                       ))}

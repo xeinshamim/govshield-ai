@@ -61,18 +61,18 @@ export const SolutionsPage: React.FC<SolutionsPageProps> = ({ locale, onNavigate
 
   return (
     <div>
-      {/* Dark Executive Header */}
-      <section className="bg-[#080C14] text-white border-b border-slate-800/80">
+      {/* Executive Page Header */}
+      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-medium uppercase tracking-wider text-emerald-400">
+          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
             {bn ? 'সলিউশন ও ডুয়াল ডিপ্লয়মেন্ট' : 'Solutions & Dual Deployment Architecture'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white max-w-3xl tracking-[-0.025em] text-balance">
+          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
             {bn
               ? 'একই প্রোডাক্ট কোডবেসে কানেক্টেড অন-প্রেমিস ও এয়ার-গ্যাপড সলিউশন'
               : 'Connected On-Premises & Air-Gapped Solutions from One Codebase'}
           </h1>
-          <p className="text-base text-slate-300 max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
             {bn
               ? 'নিয়ন্ত্রিত আর্থিক ও সরকারি নেটওয়ার্কের জন্য দুটি আনুষ্ঠানিক ডিপ্লয়মেন্ট প্রোফাইল, কাঠামোবদ্ধ পাইলট মূল্যায়ন এবং স্বচ্ছ এন্টারপ্রাইজ এনগেজমেন্ট মডেল।'
               : 'Two formal deployment profiles, structured pilot evaluation pathways, and transparent enterprise engagement models built for regulated networks.'}

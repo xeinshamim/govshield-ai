@@ -17,6 +17,7 @@ import {
   type PilotExecutiveReport,
   type PilotTrack,
 } from "@/lib/contracts";
+import { ConsoleLoadingSkeleton } from "./ui/ConsolePrimitives";
 
 interface PilotReportViewProps {
   refreshSignal: number;
@@ -208,7 +209,7 @@ export function PilotReportView({
               <p className="mt-1 text-xs leading-relaxed text-amber-200/80">
                 {dict.pilots.forbiddenBody}
               </p>
-              <p className="font-mono-tabular mt-2 text-[11px] text-amber-300/90">
+              <p className="font-mono-tabular mt-2 text-xs text-amber-300/90">
                 {forbiddenMessage}
               </p>
             </div>
@@ -227,11 +228,7 @@ export function PilotReportView({
       )}
 
       {loading && !forbiddenMessage && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]" />
-          ))}
-        </div>
+        <ConsoleLoadingSkeleton rows={6} />
       )}
 
       {!loading && report && (
@@ -328,7 +325,7 @@ export function PilotReportView({
                   {kpi.value}
                 </div>
                 {kpi.sublabel && (
-                  <div className="mt-1 text-[11px] text-[var(--text-muted)]">{kpi.sublabel}</div>
+                  <div className="mt-1 text-xs text-[var(--text-muted)]">{kpi.sublabel}</div>
                 )}
               </div>
             ))}
@@ -364,7 +361,7 @@ export function PilotReportView({
                           {locale === "bn" ? check.label_bn : check.label_en}
                         </div>
                         {check.actual && (
-                          <div className="font-mono-tabular mt-0.5 text-[11px] text-slate-400">
+                          <div className="font-mono-tabular mt-0.5 text-xs text-slate-400">
                             {check.actual}
                           </div>
                         )}
@@ -396,7 +393,7 @@ export function PilotReportView({
               </ul>
 
               {report.gate_g6_readiness.hmac_sha256_signature && (
-                <div className="mt-4 border-t border-slate-800 pt-3 text-[11px] text-slate-400">
+                <div className="mt-4 border-t border-slate-800 pt-3 text-xs text-slate-400">
                   <div>HMAC-SHA256 Attestation Signature</div>
                   <div className="font-mono-tabular mt-1 break-all text-slate-300">
                     {report.gate_g6_readiness.hmac_sha256_signature}
@@ -419,7 +416,7 @@ export function PilotReportView({
               </ul>
 
               {auditHash && (
-                <div className="border-t border-slate-800 pt-3 text-[11px] text-slate-400">
+                <div className="border-t border-slate-800 pt-3 text-xs text-slate-400">
                   <div>{dict.pilots.auditExportReceipt}</div>
                   <div className="font-mono-tabular mt-1 break-all text-emerald-400">
                     {auditHash}

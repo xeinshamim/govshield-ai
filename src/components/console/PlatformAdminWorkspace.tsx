@@ -841,7 +841,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
             <li>OCSF alert ingestion and WORM forensic custody remain active</li>
             <li>Human-led SOC investigation continues without AI dependency</li>
           </ul>
-          <p className="text-[11px] text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]">
+          <p className="text-xs text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]">
             Deterministic fallback never claims equivalence to AI synthesis. Active AI jobs:{' '}
             <span className="font-mono tabular-nums text-[var(--text-primary)]">
               {ksData?.activeJobsCount ?? 0}
@@ -915,10 +915,10 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                 <div key={key} className="py-2 flex items-center justify-between gap-2">
                   <div>
                     <div className="font-mono text-[var(--text-primary)]">{key}</div>
-                    <div className="text-[11px] text-[var(--text-muted)]">{entry.reason}</div>
+                    <div className="text-xs text-[var(--text-muted)]">{entry.reason}</div>
                   </div>
                   <span
-                    className={`font-mono text-[11px] font-semibold ${
+                    className={`font-mono text-xs font-semibold ${
                       entry.disabled ? 'text-red-500' : 'text-emerald-600 dark:text-emerald-400'
                     }`}
                   >
@@ -948,7 +948,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                     <div className="font-medium text-[var(--text-primary)] truncate">
                       {bn ? feat.bn : feat.en}
                     </div>
-                    <div className="font-mono text-[11px] text-[var(--text-muted)]">{feat.key}</div>
+                    <div className="font-mono text-xs text-[var(--text-muted)]">{feat.key}</div>
                   </div>
                   <button
                     type="button"
@@ -1107,7 +1107,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                 : 'Explicitly bind operators to authorized portals and granular modules with optional temporary TTL expiry, emergency ticket tracking, and immediate session revocation.'}
             </p>
           </div>
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">
+          <span className="text-xs font-mono text-[var(--text-muted)]">
             {isPlatformAdmin
               ? bn
                 ? 'প্ল্যাটফর্ম সুপার-অ্যাডমিন অনুমোদিত'
@@ -1146,7 +1146,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                 key={stat.label}
                 className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)]/60 px-3 py-2.5"
               >
-                <div className="text-[11px] text-[var(--text-muted)]">{stat.label}</div>
+                <div className="text-xs text-[var(--text-muted)]">{stat.label}</div>
                 <div className={`text-lg font-semibold font-mono tabular-nums ${stat.tone}`}>
                   {stat.value}
                 </div>
@@ -1306,7 +1306,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                     ? `${PORTAL_DISPLAY_NAMES[paPortalId].bn} — অনুমোদিত মডিউল (${paSelectedModules.length}/${PORTAL_OWNED_MODULES[paPortalId].length})`
                     : `${PORTAL_DISPLAY_NAMES[paPortalId].en} — Authorized Modules (${paSelectedModules.length}/${PORTAL_OWNED_MODULES[paPortalId].length})`}
                 </div>
-                <div className="text-[11px] text-[var(--text-muted)]">
+                <div className="text-xs text-[var(--text-muted)]">
                   {bn
                     ? 'ব্যবহারকারী শুধুমাত্র নির্বাচিত মডিউলগুলো দেখতে ও API কল করতে পারবেন।'
                     : 'Only checked modules are exposed in navigation and permitted by backend authorization.'}
@@ -1316,14 +1316,14 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                 <button
                   type="button"
                   onClick={() => setPaSelectedModules([...PORTAL_OWNED_MODULES[paPortalId]])}
-                  className="px-2.5 py-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] text-[11px] font-medium text-[var(--text-primary)] cursor-pointer"
+                  className="px-2.5 py-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] cursor-pointer"
                 >
                   {bn ? 'সব নির্বাচন' : 'Select All'}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPaSelectedModules([])}
-                  className="px-2.5 py-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] text-[11px] font-medium text-[var(--text-primary)] cursor-pointer"
+                  className="px-2.5 py-1 rounded border border-[var(--border-strong)] bg-[var(--surface)] text-xs font-medium text-[var(--text-primary)] cursor-pointer"
                 >
                   {bn ? 'পরিষ্কার করুন' : 'Clear'}
                 </button>
@@ -1348,7 +1348,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                       onChange={() => togglePortalModule(modKey)}
                       className="h-3.5 w-3.5 rounded border-[var(--border-strong)] accent-[var(--accent-primary)]"
                     />
-                    <span className="font-mono text-[11px] truncate" title={modKey}>
+                    <span className="font-mono text-xs truncate" title={modKey}>
                       {modKey}
                     </span>
                   </label>
@@ -1363,7 +1363,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
               <span>{bn ? 'পোর্টাল অ্যাসাইনমেন্ট লেজার' : 'Portal Assignment Ledger'}</span>
-              <span className="font-mono text-[11px] font-normal text-[var(--text-muted)] tabular-nums">
+              <span className="font-mono text-xs font-normal text-[var(--text-muted)] tabular-nums">
                 ({portalAssignments.length})
               </span>
             </div>
@@ -1415,7 +1415,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                 <option value="TEMPORARY">TEMPORARY</option>
                 <option value="EMERGENCY">EMERGENCY</option>
               </select>
-              <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] cursor-pointer whitespace-nowrap">
+              <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer whitespace-nowrap">
                 <input
                   type="checkbox"
                   checked={paCrossTenantScope}
@@ -1436,7 +1436,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
               placeholder={bn ? 'বাতিল/নবায়নের কারণ (৬+ অক্ষর)...' : 'Revoke/renew reason (6+ chars)...'}
               className="min-h-[32px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-xs text-[var(--text-primary)]"
             />
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
+            <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
               <span>{bn ? 'নবায়ন TTL:' : 'Renew TTL:'}</span>
               <input
                 type="number"
@@ -1449,7 +1449,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
               />
               <span>m</span>
             </label>
-            <label className="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)] cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)] cursor-pointer">
               <input
                 type="checkbox"
                 checked={paRevokeSessions}
@@ -1492,7 +1492,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                       <td className="py-2.5 pr-3 align-top">
                         <div className="font-mono text-[var(--text-primary)]">{item.uid}</div>
                         {(item.grantedByUid || item.reason) && (
-                          <div className="text-[10px] text-[var(--text-muted)] max-w-[220px] truncate" title={item.reason || ''}>
+                          <div className="text-xs text-[var(--text-muted)] max-w-[220px] truncate" title={item.reason || ''}>
                             {item.grantedByUid ? `by ${item.grantedByUid}` : ''}
                             {item.grantedByUid && item.reason ? ' · ' : ''}
                             {item.reason || ''}
@@ -1506,17 +1506,17 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                       <td className="py-2.5 pr-3 align-top font-mono text-[var(--text-secondary)]">
                         <div>{item.scopeType}</div>
                         {item.incidentTicketRef && (
-                          <div className="text-[10px] text-amber-600 dark:text-amber-400">
+                          <div className="text-xs text-amber-600 dark:text-amber-400">
                             ref {item.incidentTicketRef}
                           </div>
                         )}
                         {item.expiresAtIso && (
-                          <div className="text-[10px] text-[var(--text-muted)]">
+                          <div className="text-xs text-[var(--text-muted)]">
                             exp {item.expiresAtIso.slice(0, 16).replace('T', ' ')}
                           </div>
                         )}
                       </td>
-                      <td className="py-2.5 pr-3 align-top text-[11px] text-[var(--text-secondary)] max-w-xs truncate" title={item.authorizedModules.join(', ')}>
+                      <td className="py-2.5 pr-3 align-top text-xs text-[var(--text-secondary)] max-w-xs truncate" title={item.authorizedModules.join(', ')}>
                         {item.authorizedModules.length} ({item.authorizedModules.slice(0, 3).join(', ')}
                         {item.authorizedModules.length > 3 ? '…' : ''})
                       </td>
@@ -1533,7 +1533,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                           {item.status}
                         </span>
                         {item.revokedByUid && (
-                          <div className="text-[10px] text-[var(--text-muted)]">
+                          <div className="text-xs text-[var(--text-muted)]">
                             rev by {item.revokedByUid}
                           </div>
                         )}
@@ -1572,7 +1572,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
           </div>
 
           {portalAssignments.length > 50 && (
-            <div className="flex items-center justify-between pt-1 text-[11px] text-[var(--text-muted)]">
+            <div className="flex items-center justify-between pt-1 text-xs text-[var(--text-muted)]">
               <span className="tabular-nums">
                 {paShowAllAssignments
                   ? bn
@@ -1609,7 +1609,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
               <button
                 type="button"
                 onClick={() => setPaAuditFilter('all')}
-                className={`px-2.5 py-1 rounded border text-[11px] font-medium cursor-pointer ${
+                className={`px-2.5 py-1 rounded border text-xs font-medium cursor-pointer ${
                   paAuditFilter === 'all'
                     ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--text-primary)]'
                     : 'border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-secondary)]'
@@ -1620,7 +1620,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
               <button
                 type="button"
                 onClick={() => setPaAuditFilter('denials')}
-                className={`px-2.5 py-1 rounded border text-[11px] font-medium cursor-pointer ${
+                className={`px-2.5 py-1 rounded border text-xs font-medium cursor-pointer ${
                   paAuditFilter === 'denials'
                     ? 'border-red-500 bg-red-500/15 text-red-600 dark:text-red-300'
                     : 'border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-secondary)]'
@@ -1643,7 +1643,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                 <div key={ev.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <span
-                      className={`font-mono text-[11px] font-semibold mr-2 ${
+                      className={`font-mono text-xs font-semibold mr-2 ${
                         ev.eventType.endsWith('_DENIED')
                           ? 'text-red-600 dark:text-red-400'
                           : 'text-blue-600 dark:text-blue-400'
@@ -1653,7 +1653,7 @@ export const PlatformAdminWorkspace: React.FC<LiveConsoleModuleProps> = ({
                     </span>
                     <span className="text-[var(--text-secondary)]">{ev.detail}</span>
                   </div>
-                  <span className="font-mono text-[10px] text-[var(--text-muted)] shrink-0">
+                  <span className="font-mono text-xs text-[var(--text-muted)] shrink-0">
                     {ev.actorUid} → {ev.targetUid} · {ev.timestampIso.slice(0, 19).replace('T', ' ')}
                   </span>
                 </div>

@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  AlertOctagon,
   AlertTriangle,
   CheckCircle2,
   Cpu,
@@ -13,6 +12,11 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useConsoleSession } from "@/context/ConsoleSessionContext";
+import {
+  ConsoleErrorState,
+  ConsoleLoadingSkeleton,
+  ConsoleSeverityBadge,
+} from "@/components/ui/ConsolePrimitives";
 import type {
   AiForensicBrief,
   AlertRecord,
@@ -46,15 +50,15 @@ const TRIAGE_OPTIONS: TriageTargetStatus[] = [
 function severityAccent(severity: AlertSeverity): string {
   switch (severity) {
     case "critical":
-      return "text-rose-400";
+      return "text-[var(--status-danger)]";
     case "high":
-      return "text-orange-400";
+      return "text-[var(--status-high)]";
     case "medium":
-      return "text-amber-300";
+      return "text-[var(--status-warning)]";
     case "low":
-      return "text-emerald-400";
+      return "text-[var(--status-success)]";
     default:
-      return "text-slate-400";
+      return "text-[var(--text-muted)]";
   }
 }
 
@@ -328,17 +332,17 @@ export function AlertsWorkbench({
           <span aria-hidden="true">·</span>
           <span>
             {dict.statuses.open}:{" "}
-            <strong className="font-mono-tabular text-emerald-500 dark:text-emerald-400">{severityCounts.open}</strong>
+            <strong className="font-mono-tabular text-[var(--status-success)]">{severityCounts.open}</strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>
             {dict.severities.critical}:{" "}
-            <strong className="font-mono-tabular text-rose-500 dark:text-rose-400">{severityCounts.critical}</strong>
+            <strong className="font-mono-tabular text-[var(--status-danger)]">{severityCounts.critical}</strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>
             {dict.severities.high}:{" "}
-            <strong className="font-mono-tabular text-orange-500 dark:text-orange-400">{severityCounts.high}</strong>
+            <strong className="font-mono-tabular text-[var(--status-high)]">{severityCounts.high}</strong>
           </span>
         </div>
       </div>
@@ -406,32 +410,23 @@ export function AlertsWorkbench({
       </div>
 
       {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-3 rounded-lg border border-rose-500/40 bg-rose-950/25 p-4 text-xs text-rose-200"
-        >
-          <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
-          <div>
-            <div className="font-semibold">{dict.alerts.errorTitle}</div>
-            <p className="mt-0.5 text-rose-200/85">{error}</p>
-          </div>
-        </div>
+        <ConsoleErrorState
+          title={dict.alerts.errorTitle}
+          message={error}
+          onRetry={() => void loadAlerts()}
+          retryLabel={locale === "bn" ? "পুনরায় চেষ্টা" : "Retry"}
+        />
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <section className="lg:col-span-7 overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)]">
           {loading ? (
-            <div className="divide-y divide-[var(--border-subtle)] p-4 space-y-3">
-              {[0, 1, 2, 3].map((row) => (
-                <div key={row} className="pt-3 first:pt-0">
-                  <div className="h-4 w-3/4 animate-pulse rounded bg-[var(--surface-secondary)]" />
-                  <div className="mt-2 h-3 w-1/2 animate-pulse rounded bg-[var(--surface-secondary)]" />
-                </div>
-              ))}
+            <div className="p-4">
+              <ConsoleLoadingSkeleton rows={4} />
             </div>
           ) : filteredAlerts.length === 0 ? (
             <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-              <ShieldCheck className="h-8 w-8 text-slate-500" aria-hidden="true" />
+              <ShieldCheck className="h-8 w-8 text-[var(--text-muted)]" aria-hidden="true" />
               <h2 className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
                 {alerts.length === 0 && statusFilter === "all" && severityFilter === "all" && !searchQuery.trim()
                   ? dict.alerts.noAlertsIngestedTitle
@@ -471,28 +466,25 @@ export function AlertsWorkbench({
                       aria-pressed={selected}
                       className={`w-full min-h-[44px] p-3.5 text-left space-y-1.5 transition-colors cursor-pointer ${
                         selected
-                          ? "bg-emerald-500/10 border-l-2 border-l-[var(--accent-primary)]"
+                          ? "bg-[var(--accent-subtle)] ring-1 ring-inset ring-[var(--accent-primary)]/40"
                           : "hover:bg-[var(--surface-secondary)]"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className={`inline-flex items-center gap-1.5 font-semibold ${severityAccent(alert.severity)}`}>
-                          <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                          {dict.severities[alert.severity]}
-                        </span>
-                        <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                        <ConsoleSeverityBadge severity={alert.severity} label={dict.severities[alert.severity]} />
+                        <span className="text-xs font-medium text-[var(--text-secondary)]">
                           {dict.statuses[alert.status]}
                         </span>
                       </div>
                       <div className="text-xs font-semibold text-[var(--text-primary)] leading-snug">
                         {primaryTitle}
                       </div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono-tabular text-[var(--text-muted)]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono-tabular text-[var(--text-muted)]">
                         <span className="truncate">{alert.rule_id}</span>
                         <span>{formatUtc(alert.detected_at)}</span>
                       </div>
                       {alert.mitre_techniques.length > 0 && (
-                        <div className="font-mono-tabular text-[11px] text-emerald-600 dark:text-emerald-400">
+                        <div className="font-mono-tabular text-xs text-[var(--accent-primary)]">
                           {alert.mitre_techniques.join(", ")}
                         </div>
                       )}
@@ -505,12 +497,12 @@ export function AlertsWorkbench({
               <div className="hidden md:block overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                      <th scope="col" className="px-4 py-3">{dict.alerts.columns.severity}</th>
-                      <th scope="col" className="px-4 py-3">{dict.alerts.columns.alertTitle}</th>
-                      <th scope="col" className="px-4 py-3">{dict.alerts.columns.mitre}</th>
-                      <th scope="col" className="px-4 py-3">{dict.alerts.columns.status}</th>
-                      <th scope="col" className="px-4 py-3">{dict.alerts.columns.detectedAt}</th>
+                    <tr className="border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-xs font-semibold text-[var(--text-secondary)]">
+                      <th scope="col" className="px-4 py-2.5">{dict.alerts.columns.severity}</th>
+                      <th scope="col" className="px-4 py-2.5">{dict.alerts.columns.alertTitle}</th>
+                      <th scope="col" className="px-4 py-2.5">{dict.alerts.columns.mitre}</th>
+                      <th scope="col" className="px-4 py-2.5">{dict.alerts.columns.status}</th>
+                      <th scope="col" className="px-4 py-2.5">{dict.alerts.columns.detectedAt}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -531,29 +523,29 @@ export function AlertsWorkbench({
                           }}
                           className={`cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--accent-primary)] ${
                             selected
-                              ? "bg-emerald-500/10"
+                              ? "bg-[var(--accent-subtle)]"
                               : "hover:bg-[var(--surface-secondary)]"
                           }`}
                         >
-                          <td className="whitespace-nowrap px-4 py-3 font-semibold">
+                          <td className="whitespace-nowrap px-4 py-2.5 font-semibold">
                             <span className={`inline-flex items-center gap-1.5 ${severityAccent(alert.severity)}`}>
                               <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                               {dict.severities[alert.severity]}
                             </span>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-2.5">
                             <div className="font-medium text-[var(--text-primary)]">{primaryTitle}</div>
-                            <div className="font-mono-tabular mt-0.5 text-[11px] text-[var(--text-muted)]">
+                            <div className="font-mono-tabular mt-0.5 text-xs text-[var(--text-muted)]">
                               {alert.rule_id}
                             </div>
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-[11px] text-emerald-600 dark:text-emerald-400">
+                          <td className="whitespace-nowrap px-4 py-2.5 font-mono-tabular text-xs text-[var(--accent-primary)]">
                             {alert.mitre_techniques.join(", ") || "—"}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-[var(--text-secondary)]">
+                          <td className="whitespace-nowrap px-4 py-2.5 text-[var(--text-secondary)]">
                             {dict.statuses[alert.status]}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                          <td className="whitespace-nowrap px-4 py-2.5 font-mono-tabular text-xs text-[var(--text-muted)]">
                             {formatUtc(alert.detected_at)}
                           </td>
                         </tr>
@@ -579,7 +571,7 @@ export function AlertsWorkbench({
                   <span className={`font-semibold ${severityAccent(selectedAlert.severity)}`}>
                     {dict.severities[selectedAlert.severity]}
                   </span>
-                  <span className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
+                  <span className="font-mono-tabular text-xs text-[var(--text-secondary)]">
                     {dict.statuses[selectedAlert.status]}
                   </span>
                 </div>
@@ -609,13 +601,13 @@ export function AlertsWorkbench({
                 </div>
                 <div className="sm:col-span-2">
                   <dt className="text-[var(--text-muted)]">{dict.alerts.columns.mitre}</dt>
-                  <dd className="font-mono-tabular mt-0.5 text-emerald-600 dark:text-emerald-400">
+                  <dd className="font-mono-tabular mt-0.5 text-[var(--accent-primary)]">
                     {selectedAlert.mitre_techniques.join(" · ") || "—"}
                   </dd>
                 </div>
                 <div className="sm:col-span-2">
                   <dt className="text-[var(--text-muted)]">{dict.alerts.sourceEventsLabel}</dt>
-                  <dd className="font-mono-tabular mt-1 space-y-1 text-[11px] text-[var(--text-secondary)] break-all">
+                  <dd className="font-mono-tabular mt-1 space-y-1 text-xs text-[var(--text-secondary)] break-all">
                     {selectedAlert.source_event_ids.map((eid) => (
                       <div key={eid}>{eid}</div>
                     ))}
@@ -623,15 +615,15 @@ export function AlertsWorkbench({
                 </div>
               </dl>
 
-              <div className="flex items-start gap-2 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-3 py-2.5 text-[11px] text-emerald-800 dark:text-emerald-200">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <div className="flex items-start gap-2 rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-3 py-2.5 text-xs text-[var(--status-success)]">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{dict.alerts.aiAdvisoryNotice}</span>
               </div>
 
               <div className="border-t border-[var(--border-subtle)] pt-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-                    <Cpu className="h-3.5 w-3.5 text-emerald-500" aria-hidden="true" />
+                  <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+                    <Cpu className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
                     <span>{dict.alerts.ai.heading}</span>
                   </h3>
                   {capabilities?.canAnalyzeAi && (
@@ -639,7 +631,7 @@ export function AlertsWorkbench({
                       type="button"
                       onClick={() => void handleGenerateAiBrief()}
                       disabled={aiLoading}
-                      className="min-h-[38px] sm:min-h-[30px] rounded-md border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 transition-colors hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+                      className="min-h-[38px] sm:min-h-[32px] rounded-md border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-success)] transition-colors hover:bg-[var(--accent-subtle)] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                     >
                       {aiLoading
                         ? dict.alerts.ai.generatingButton
@@ -653,19 +645,16 @@ export function AlertsWorkbench({
                 )}
 
                 {aiError && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-950/25 px-3 py-2.5 text-xs text-rose-200"
-                  >
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" aria-hidden="true" />
-                    <span>{aiError}</span>
-                  </div>
+                  <ConsoleErrorState
+                    title={locale === "bn" ? "AI বিশ্লেষণ ত্রুটি" : "AI Analysis Error"}
+                    message={aiError}
+                  />
                 )}
 
                 {aiResult && (
                   <div className="space-y-3 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3.5 text-xs">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--text-secondary)]">
-                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--text-secondary)]">
+                      <span className="font-semibold text-[var(--accent-primary)]">
                         {dict.alerts.ai.modeLabels[aiResult.brief.inference_mode]}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -675,7 +664,7 @@ export function AlertsWorkbench({
                     </div>
 
                     {aiResult.brief.fallback_used && (
-                      <div className="rounded border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-800 dark:text-amber-200">
+                      <div className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2.5 py-2 text-xs text-[var(--status-warning)]">
                         {dict.alerts.ai.fallbackNoticePrefix}
                         {aiResult.brief.fallback_reason
                           ? `: ${aiResult.brief.fallback_reason}`
@@ -684,8 +673,8 @@ export function AlertsWorkbench({
                     )}
 
                     {aiResult.brief.guardrails.prompt_injection_detected && (
-                      <div className="flex items-start gap-2 rounded border border-rose-500/40 bg-rose-500/10 px-2.5 py-2 text-[11px] text-rose-800 dark:text-rose-200">
-                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" aria-hidden="true" />
+                      <div className="flex items-start gap-2 rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-2 text-xs text-[var(--status-danger)]">
+                        <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <div>
                           <div className="font-semibold">
                             {dict.alerts.ai.injectionWarningTitle}
@@ -698,7 +687,7 @@ export function AlertsWorkbench({
                     )}
 
                     <div>
-                      <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                      <div className="text-xs font-medium text-[var(--text-muted)]">
                         {dict.alerts.ai.summaryLabel}
                       </div>
                       <p className="mt-1 leading-relaxed text-[var(--text-primary)]">
@@ -709,7 +698,7 @@ export function AlertsWorkbench({
                     </div>
 
                     <div>
-                      <div className="text-[11px] font-medium text-[var(--text-muted)]">
+                      <div className="text-xs font-medium text-[var(--text-muted)]">
                         {dict.alerts.ai.actionsLabel}
                       </div>
                       <ol className="mt-1 list-decimal space-y-1 pl-4 text-[var(--text-primary)]">
@@ -724,15 +713,15 @@ export function AlertsWorkbench({
                       </ol>
                     </div>
 
-                    <div className="border-t border-[var(--border-subtle)] pt-2.5 text-[11px] text-[var(--text-secondary)]">
+                    <div className="border-t border-[var(--border-subtle)] pt-2.5 text-xs text-[var(--text-secondary)]">
                       <div>
                         {dict.alerts.ai.citationsLabel}:{" "}
-                        <span className="font-mono-tabular text-emerald-600 dark:text-emerald-400">
+                        <span className="font-mono-tabular text-[var(--accent-primary)]">
                           {aiResult.brief.cited_event_ids.join(", ") || "—"}
                         </span>
                       </div>
                       {aiResult.auditHash && (
-                        <div className="font-mono-tabular mt-1 break-all text-emerald-600 dark:text-emerald-400">
+                        <div className="font-mono-tabular mt-1 break-all text-[var(--accent-primary)]">
                           {dict.alerts.ai.auditCommittedLabel}: {aiResult.auditHash}
                         </div>
                       )}
@@ -742,13 +731,13 @@ export function AlertsWorkbench({
               </div>
 
               <div className="border-t border-[var(--border-subtle)] pt-4">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
                   {dict.alerts.triageHeading}
                 </h3>
 
                 {!capabilities?.canTriageAlerts ? (
                   <div className="mt-3 flex items-start gap-2.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-3 text-xs text-[var(--text-secondary)]">
-                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+                    <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-warning)]" aria-hidden="true" />
                     <p className="leading-relaxed">{dict.alerts.triageReadOnlyNotice}</p>
                   </div>
                 ) : (
@@ -797,26 +786,26 @@ export function AlertsWorkbench({
                         role="status"
                         className={`rounded-md border px-3 py-2.5 text-xs ${
                           triageFeedback.type === "success"
-                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
-                            : "border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-200"
+                            ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]"
+                            : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]"
                         }`}
                       >
                         <div className="flex items-start gap-2">
                           {triageFeedback.type === "success" ? (
                             <CheckCircle2
-                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500"
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0"
                               aria-hidden="true"
                             />
                           ) : (
                             <AlertTriangle
-                              className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500"
+                              className="mt-0.5 h-3.5 w-3.5 shrink-0"
                               aria-hidden="true"
                             />
                           )}
                           <div className="min-w-0">
                             <p>{triageFeedback.message}</p>
                             {triageFeedback.auditHash && (
-                              <p className="font-mono-tabular mt-1 break-all text-[11px] text-emerald-600 dark:text-emerald-300">
+                              <p className="font-mono-tabular mt-1 break-all text-xs">
                                 {dict.alerts.auditHashLabel}: {triageFeedback.auditHash}
                               </p>
                             )}

@@ -171,19 +171,19 @@ export const BgpDnsSentinelView: React.FC<LiveConsoleModuleProps> = ({
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-2 font-mono text-[11px]">
+              <div className="grid grid-cols-1 gap-2 font-mono text-xs">
                 <div className="p-3 rounded-md bg-[var(--surface-secondary)] border border-[var(--border-subtle)]">
-                  <span className="text-[var(--text-muted)] block text-[10px] uppercase">A (IPv4)</span>
+                  <span className="text-[var(--text-muted)] block text-xs uppercase">A (IPv4)</span>
                   <span className="text-[var(--text-primary)]">{dnsResult.dns.ipv4.join(', ') || 'None'}</span>
                 </div>
                 <div className="p-3 rounded-md bg-[var(--surface-secondary)] border border-[var(--border-subtle)]">
-                  <span className="text-[var(--text-muted)] block text-[10px] uppercase">Authoritative NS</span>
+                  <span className="text-[var(--text-muted)] block text-xs uppercase">Authoritative NS</span>
                   <span className="text-[var(--accent-primary)] font-semibold">
                     {dnsResult.dns.nameservers.join(', ') || 'None'}
                   </span>
                 </div>
                 <div className="p-3 rounded-md bg-[var(--surface-secondary)] border border-[var(--border-subtle)] space-y-1.5">
-                  <span className="text-[var(--text-muted)] block text-[10px] uppercase">SPF / DMARC</span>
+                  <span className="text-[var(--text-muted)] block text-xs uppercase">SPF / DMARC</span>
                   <div className="text-[var(--status-success)] break-all">
                     {dnsResult.dns.spfRecord || 'No SPF TXT'}
                   </div>
@@ -257,10 +257,10 @@ export const BgpDnsSentinelView: React.FC<LiveConsoleModuleProps> = ({
                 />
               </div>
               <div className="p-3 rounded-md bg-[var(--surface-secondary)] border border-[var(--border-subtle)] max-h-40 overflow-y-auto">
-                <div className="text-[10px] font-semibold text-[var(--text-muted)] uppercase mb-1.5">
+                <div className="text-xs font-semibold text-[var(--text-muted)] uppercase mb-1.5">
                   Sample Announced Prefixes ({asnResult.source})
                 </div>
-                <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
+                <div className="flex flex-wrap gap-1.5 font-mono text-xs">
                   {asnResult.samplePrefixes.map((px) => (
                     <span
                       key={px}

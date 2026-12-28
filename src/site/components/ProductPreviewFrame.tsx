@@ -38,14 +38,14 @@ export const ProductPreviewFrame: React.FC<ProductPreviewFrameProps> = ({
             <div className="text-xs font-semibold truncate text-[var(--text-primary)]">
               {product.name[locale]}
             </div>
-            <div className="text-[11px] truncate text-[var(--text-muted)]">
+            <div className="text-xs truncate text-[var(--text-muted)]">
               {bn
                 ? 'যাচাইকৃত মডিউল কাঠামো · অথেনটিকেটেড পোর্টাল'
                 : 'Verified Module Structure · Authenticated Portal'}
             </div>
           </div>
         </div>
-        <span className="text-[11px] font-mono whitespace-nowrap shrink-0 flex items-center gap-1 text-[var(--accent-primary)]">
+        <span className="text-xs font-mono whitespace-nowrap shrink-0 flex items-center gap-1 text-[var(--accent-primary)]">
           <Lock className="w-3 h-3" aria-hidden="true" />
           <span>{bn ? 'সুরক্ষিত পোর্টাল' : 'Authenticated Portal'}</span>
         </span>
@@ -59,7 +59,7 @@ export const ProductPreviewFrame: React.FC<ProductPreviewFrameProps> = ({
               key={idx}
               className="p-3.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] space-y-1.5"
             >
-              <div className="text-[11px] font-mono font-medium text-[var(--accent-primary)]">
+              <div className="text-xs font-mono font-medium text-[var(--accent-primary)]">
                 {mod.tag}
               </div>
               <div className="text-xs font-semibold text-[var(--text-primary)]">

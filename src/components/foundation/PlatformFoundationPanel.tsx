@@ -760,7 +760,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                   <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     {bn ? 'সার্ভার-যাচাইকৃত অপারেটর সেশন' : 'Server-Verified Operator Identity'}
                   </h2>
-                  <span className="text-[11px] font-mono text-[var(--status-success)]">REAL</span>
+                  <span className="text-xs font-mono text-[var(--status-success)]">REAL</span>
                 </div>
                 <dl className="space-y-2.5 text-xs">
                   <div className="flex items-center justify-between gap-4 py-1 border-b border-[var(--border-subtle)]">
@@ -778,7 +778,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                             })
                             .catch(() => undefined);
                         }}
-                        className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 text-[11px] font-mono text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 text-xs font-mono text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer shrink-0"
                       >
                         <Copy className="h-3 w-3" />
                         <span>{copiedSessionUid ? (bn ? 'কপি হয়েছে' : 'Copied') : bn ? 'কপি' : 'Copy'}</span>
@@ -816,7 +816,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                   </div>
                 </dl>
                 <div className="pt-2 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] text-[var(--text-muted)]">
+                  <span className="text-xs text-[var(--text-muted)]">
                     {bn
                       ? 'নতুন রোল চাইতে বা পেন্ডিং রিকোয়েস্ট অনুমোদন করতে RBAC প্যানেল খুলুন।'
                       : 'Submit a role request or approve pending team requests in Admin RBAC & Approvals.'}
@@ -837,7 +837,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                   <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     {bn ? 'ফেজ ১ নিরাপত্তা নিয়ন্ত্রণ ও গেট স্ট্যাটাস' : 'Phase 1 Controls & Roadmap Gates'}
                   </h2>
-                  <span className="text-[11px] font-mono text-[var(--status-info)]">
+                  <span className="text-xs font-mono text-[var(--status-info)]">
                     {readiness?.aiProviderConfigured ? 'AI KEY ACTIVE' : 'AI KEY NOT SET'}
                   </span>
                 </div>
@@ -849,9 +849,9 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                     >
                       <div>
                         <div className="font-mono text-[var(--text-primary)]">{ctrl.id}</div>
-                        <div className="text-[var(--text-secondary)] text-[11px] mt-0.5">{ctrl.detail}</div>
+                        <div className="text-[var(--text-secondary)] text-xs mt-0.5">{ctrl.detail}</div>
                       </div>
-                      <span className="font-mono text-[11px] text-[var(--status-success)] shrink-0">
+                      <span className="font-mono text-xs text-[var(--status-success)] shrink-0">
                         {ctrl.status}
                       </span>
                     </div>
@@ -868,11 +868,11 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                           ? 'সভরেন আর্কিটেকচার স্ট্যাক (লাইভ রানটাইম বনাম অন-প্রেম আর্টিফ্যাক্ট)'
                           : 'Sovereign Architecture Stack (Live Runtime vs On-Premises Artifacts)'}
                       </h2>
-                      <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 font-mono">
+                      <p className="text-xs text-[var(--text-secondary)] mt-0.5 font-mono">
                         AI Mode: {runtimeStack.activeRuntime.aiProviderMode} ({runtimeStack.activeRuntime.aiModel}) · DB: {runtimeStack.activeRuntime.databaseEngine}
                       </p>
                     </div>
-                    <span className="text-[11px] font-mono text-[var(--status-info)]">
+                    <span className="text-xs font-mono text-[var(--status-info)]">
                       {bn ? 'রিয়েল ডিস্ক ও রানটাইম ইন্সপেকশন' : 'VERIFIED STACK MATRIX'}
                     </span>
                   </div>
@@ -887,7 +887,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                             {bn ? layer.titleBn : layer.titleEn}
                           </span>
                           <span
-                            className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${
+                            className={`text-xs font-mono px-1.5 py-0.5 rounded border shrink-0 ${
                               layer.status === 'LIVE_ACTIVE'
                                 ? 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]'
                                 : layer.status === 'REPO_ARTIFACTS_READY'
@@ -898,15 +898,15 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                             {layer.status}
                           </span>
                         </div>
-                        <div className="text-[11px] text-[var(--text-secondary)]">
+                        <div className="text-xs text-[var(--text-secondary)]">
                           <span className="font-mono text-[var(--text-muted)]">RUNTIME: </span>
                           {layer.activeStackSummary}
                         </div>
-                        <div className="text-[11px] text-[var(--text-secondary)]">
+                        <div className="text-xs text-[var(--text-secondary)]">
                           <span className="font-mono text-[var(--text-muted)]">ON-PREM REPO: </span>
                           {layer.repoArtifactsSummary}
                         </div>
-                        <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+                        <div className="text-xs font-mono text-[var(--text-muted)] truncate">
                           {layer.verifiedPaths.join(' · ')}
                         </div>
                       </div>
@@ -1033,7 +1033,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                         placeholder="Sector"
                         className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
                       />
-                      <label className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] shrink-0 cursor-pointer">
+                      <label className="inline-flex items-center gap-1 text-xs text-[var(--text-secondary)] shrink-0 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={orgIsCii}
@@ -1079,7 +1079,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                             <td className="py-3 pr-4 font-mono text-[var(--accent-primary)]">{org.code}</td>
                             <td className="py-3 pr-4">
                               <div className="font-medium text-[var(--text-primary)]">{bn ? org.nameBn : org.nameEn}</div>
-                              <div className="text-[11px] text-[var(--text-muted)]">{bn ? org.nameEn : org.nameBn}</div>
+                              <div className="text-xs text-[var(--text-muted)]">{bn ? org.nameEn : org.nameBn}</div>
                             </td>
                             <td className="py-3 pr-4 font-mono text-[var(--text-secondary)]">
                               {org.orgType} · {org.sector} {org.isCii ? '· CII' : ''}
@@ -1106,7 +1106,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                       type="button"
                                       disabled={busyAction === `org_${org.id}`}
                                       onClick={() => void handleUpdateOrgStatus(org, 'VERIFIED')}
-                                      className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-1 text-[11px] font-medium text-[var(--status-success)] hover:opacity-85 cursor-pointer"
+                                      className="rounded border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2 py-1 text-xs font-medium text-[var(--status-success)] hover:opacity-85 cursor-pointer"
                                     >
                                       {bn ? 'যাচাইকৃত' : 'Verify'}
                                     </button>
@@ -1116,7 +1116,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                       type="button"
                                       disabled={busyAction === `org_${org.id}`}
                                       onClick={() => void handleUpdateOrgStatus(org, 'DISPUTED')}
-                                      className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-[11px] font-medium text-[var(--status-warning)] hover:opacity-85 cursor-pointer"
+                                      className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-1 text-xs font-medium text-[var(--status-warning)] hover:opacity-85 cursor-pointer"
                                     >
                                       {bn ? 'বিতর্কিত' : 'Dispute'}
                                     </button>
@@ -1127,7 +1127,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                         type="button"
                                         disabled={busyAction === `org_${org.id}`}
                                         onClick={() => void handleDeleteOrganization(org)}
-                                        className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-[11px] font-semibold text-[var(--status-danger)] hover:opacity-85 disabled:opacity-50 cursor-pointer"
+                                        className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-xs font-semibold text-[var(--status-danger)] hover:opacity-85 disabled:opacity-50 cursor-pointer"
                                       >
                                         {bn ? 'নিশ্চিত করুন' : 'Confirm'}
                                       </button>
@@ -1135,7 +1135,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                         type="button"
                                         disabled={busyAction === `org_${org.id}`}
                                         onClick={() => setConfirmDeleteOrgId(null)}
-                                        className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] disabled:opacity-50 cursor-pointer"
+                                        className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 text-xs font-medium text-[var(--text-secondary)] hover:border-[var(--accent-primary)] disabled:opacity-50 cursor-pointer"
                                       >
                                         {bn ? 'বাতিল' : 'Cancel'}
                                       </button>
@@ -1146,7 +1146,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                       disabled={busyAction === `org_${org.id}`}
                                       onClick={() => setConfirmDeleteOrgId(org.id)}
                                       title={bn ? 'সংস্থা মুছুন' : 'Delete organization'}
-                                      className="inline-flex items-center gap-1 rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-[11px] font-medium text-[var(--status-danger)] hover:opacity-85 disabled:opacity-50 cursor-pointer"
+                                      className="inline-flex items-center gap-1 rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-1 text-xs font-medium text-[var(--status-danger)] hover:opacity-85 disabled:opacity-50 cursor-pointer"
                                     >
                                       <Trash2 className="w-3 h-3" />
                                       <span>{bn ? 'মুছুন' : 'Delete'}</span>
@@ -1266,7 +1266,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                   type="button"
                                   disabled={busyAction === `revoke_${m.memberUid}` || m.memberUid === sessionInfo?.identity.uid}
                                   onClick={() => void handleRevokeMember(m)}
-                                  className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:border-[var(--status-warning)] hover:text-[var(--status-warning)] disabled:opacity-40 cursor-pointer"
+                                  className="rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:border-[var(--status-warning)] hover:text-[var(--status-warning)] disabled:opacity-40 cursor-pointer"
                                 >
                                   {m.status === 'ACTIVE' ? (bn ? 'বাতিল' : 'Revoke') : bn ? 'পুনঃসক্রিয়' : 'Reinstate'}
                                 </button>
@@ -1376,9 +1376,9 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                         ? `VERIFIED · ${auditVerify.checkedCount} sequential entries unbroken`
                         : `TAMPER_DETECTED · ${auditVerify.brokenSequences.length} integrity violation(s)`}
                     </span>
-                    <span className="tabular-nums text-[11px] opacity-80">{auditVerify.correlationId}</span>
+                    <span className="tabular-nums text-xs opacity-80">{auditVerify.correlationId}</span>
                   </div>
-                  <div className="font-mono text-[11px] opacity-90 break-all">
+                  <div className="font-mono text-xs opacity-90 break-all">
                     Checkpoint Root SHA-256: {auditVerify.checkpointRootSha256}
                   </div>
                   {auditVerify.brokenSequences.length > 0 && (
@@ -1393,13 +1393,13 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
 
                   {auditVerify.forensicDiffs && auditVerify.forensicDiffs.length > 0 && (
                     <div className="pt-2 border-t border-[var(--status-danger-border)]/50 space-y-3">
-                      <div className="font-mono text-[11px] font-semibold uppercase tracking-wide">
+                      <div className="font-mono text-xs font-semibold uppercase tracking-wide">
                         Forensic Diff Snapshot (Read-Only · Historical WORM Rows Preserved)
                       </div>
                       {auditVerify.forensicDiffs.map((diff, idx) => (
                         <div
                           key={`${diff.sequence}-${idx}`}
-                          className="rounded border border-[var(--status-danger-border)]/60 bg-[var(--surface)] p-3 text-[11px] font-mono text-[var(--text-primary)] space-y-1.5"
+                          className="rounded border border-[var(--status-danger-border)]/60 bg-[var(--surface)] p-3 text-xs font-mono text-[var(--text-primary)] space-y-1.5"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="font-semibold text-[var(--status-danger)]">
@@ -1416,7 +1416,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                                   })
                                   .catch(() => undefined);
                               }}
-                              className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 text-[10px] text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
+                              className="inline-flex items-center gap-1 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-0.5 text-xs text-[var(--accent-primary)] hover:border-[var(--accent-primary)] cursor-pointer"
                             >
                               <Copy className="h-3 w-3" />
                               <span>
@@ -1424,7 +1424,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                               </span>
                             </button>
                           </div>
-                          <div className="font-sans text-[11px] text-[var(--text-secondary)]">
+                          <div className="font-sans text-xs text-[var(--text-secondary)]">
                             {diff.driftHint}
                           </div>
                           <div className="break-all">
@@ -1451,7 +1451,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                             <pre
                               tabIndex={0}
                               aria-label="Canonical hashed payload"
-                              className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all rounded bg-[var(--surface-secondary)] p-2 text-[10px] text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
+                              className="mt-1.5 overflow-x-auto whitespace-pre-wrap break-all rounded bg-[var(--surface-secondary)] p-2 text-xs text-[var(--text-secondary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-primary)]"
                             >
                               {diff.canonicalPayload}
                             </pre>
@@ -1480,7 +1480,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                         <th scope="col" className="py-2">Entry Hash (SHA-256)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[var(--border-subtle)] font-mono text-[11px]">
+                    <tbody className="divide-y divide-[var(--border-subtle)] font-mono text-xs">
                       {[...auditEvents].reverse().map((ev) => (
                         <tr key={ev.id} className="hover:bg-[var(--surface-secondary)]">
                           <td className="py-2.5 pr-3 tabular-nums text-[var(--text-muted)]">#{ev.sequence}</td>
@@ -1569,7 +1569,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                           </span>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] font-mono text-[var(--text-muted)]">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs font-mono text-[var(--text-muted)]">
                           <div className="truncate">Model: {inv.modelId} ({inv.promptVersion})</div>
                           <div className="truncate">Input SHA-256: {inv.inputSha256}</div>
                           <div className="truncate">Output SHA-256: {inv.outputSha256}</div>
@@ -1614,7 +1614,7 @@ export const PlatformFoundationPanel: React.FC<PlatformFoundationPanelProps> = (
                             </button>
                           </div>
                         ) : (
-                          <div className="text-[11px] text-[var(--status-warning)] pt-2 border-t border-[var(--border-subtle)]">
+                          <div className="text-xs text-[var(--status-warning)] pt-2 border-t border-[var(--border-subtle)]">
                             {bn
                               ? 'ফোর-আইজ নীতি: নিজের তৈরি AI আউটপুট অন্য একজন অনুমোদিত অ্যানালিস্ট দ্বারা রিভিউ করতে হবে।'
                               : 'Four-eyes separation: another authorized reviewer must approve this invocation.'}

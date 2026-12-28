@@ -59,6 +59,7 @@ SERVICES=(
   "govshield-console|apps/console/Dockerfile|apps/console"
   "govshield-corporate-web|apps/corporate-web/Dockerfile|apps/corporate-web"
   "govshield-linux-agent|agents/linux-endpoint/Dockerfile|agents/linux-endpoint"
+  "govshield-dr-tools|infrastructure/dr/Dockerfile|infrastructure/dr"
 )
 
 echo "=== GovShield AI Harbor On-Premises Release Pipeline ==="

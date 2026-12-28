@@ -10,7 +10,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
-import { listAiInvocations, listAuditEvents, verifyTenantAuditChain } from '../../lib/foundationStore';
+import { listAiInvocations, listRawAuditEvents, verifyTenantAuditChain } from '../../lib/foundationStore';
 import { listDigitalAssets } from '../../lib/registryStore';
 import { listSecurityAlerts } from '../../lib/siemStore';
 import { listDetectionRules } from '../../lib/detectionStore';
@@ -90,7 +90,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
           listDetectionRules(tid),
           listVulnerabilityFindings(tid),
           listAiInvocations(tid),
-          listAuditEvents(tid),
+          listRawAuditEvents(tid),
           listSectorComplianceProfiles(tid),
           listPqcCryptoAssets(tid),
           listOtPassiveObservations(tid),
@@ -99,7 +99,9 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
           listGovernanceAttestations(tid).catch(() => []),
         ]);
 
-      const auditVerify = await verifyTenantAuditChain(tid, auditList);
+      const auditVerify = await verifyTenantAuditChain(tid, auditList).catch(() => ({
+        status: 'UNVERIFIED' as const,
+      }));
       setProfiles(secProfiles);
       setServerSummary(liveSummary);
       setGovernanceAttestations(attList);
@@ -438,7 +440,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                         >
                           <div className="min-w-0">
                             <div className="font-medium text-[var(--text-primary)]">{gate.title}</div>
-                            <div className="font-mono text-[11px] text-[var(--text-muted)] mt-0.5">
+                            <div className="font-mono text-xs text-[var(--text-muted)] mt-0.5">
                               {gate.actual}
                             </div>
                           </div>
@@ -472,7 +474,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                           : `Platform Health Score Sub-Checks (${serverSummary.overallHealthScore}%)`}
                       </h3>
                     </div>
-                    <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                    <span className="font-mono text-xs text-[var(--text-muted)]">
                       /api/v1/governance/executive-summary
                     </span>
                   </div>
@@ -485,7 +487,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-medium text-[var(--text-primary)]">
                             {pillar.label}{' '}
-                            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                            <span className="font-mono text-xs text-[var(--text-muted)]">
                               ({pillar.score}%)
                             </span>
                           </span>
@@ -503,7 +505,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                           />
                         </div>
                         {pillar.failingSubChecks.length > 0 && (
-                          <div className="text-[11px] text-[var(--text-secondary)]">
+                          <div className="text-xs text-[var(--text-secondary)]">
                             {pillar.failingSubChecks.join(' · ')}
                           </div>
                         )}
@@ -559,7 +561,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                     {prof.readinessScore}/100 ({prof.complianceGrade})
                   </span>
                 </div>
-                <div className="text-[11px] text-[var(--text-secondary)] flex items-center justify-between gap-2">
+                <div className="text-xs text-[var(--text-secondary)] flex items-center justify-between gap-2">
                   <span>
                     {prof.framework} · {prof.targetAssetIdentifier}
                   </span>
@@ -584,7 +586,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                 {bn ? 'সার্ভার-যাচাইকৃত জাতীয় সাইবার স্বাস্থ্য মেট্রিক্স (Cross-Portal)' : 'Authoritative Cross-Portal Operations Summary (Z1–Z4)'}
               </h3>
             </div>
-            <span className="font-mono text-[11px] text-[var(--text-muted)]">
+            <span className="font-mono text-xs text-[var(--text-muted)]">
               Computed:{' '}
               {serverSummary.generatedAt
                 ? new Date(serverSummary.generatedAt).toLocaleTimeString()
@@ -594,37 +596,37 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             <div className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)]">
-              <div className="text-[11px] text-[var(--text-secondary)]">SOC Telemetry</div>
+              <div className="text-xs text-[var(--text-secondary)]">SOC Telemetry</div>
               <div className="text-sm font-bold text-[var(--text-primary)] mt-1 font-mono">
                 {serverSummary.soc?.activeConnectors ?? 0} Taps · {serverSummary.soc?.openAlerts ?? 0} Open Alerts
               </div>
-              <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
+              <div className="text-xs text-[var(--text-muted)] mt-0.5">
                 {serverSummary.soc?.openIncidents ?? 0} Active Incidents · {serverSummary.soc?.ingestedEvents ?? 0} Events
               </div>
             </div>
 
             <div className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)]">
-              <div className="text-[11px] text-[var(--text-secondary)]">Digital Forensics</div>
+              <div className="text-xs text-[var(--text-secondary)]">Digital Forensics</div>
               <div className="text-sm font-bold text-[var(--text-primary)] mt-1 font-mono">
                 {serverSummary.forensics?.sealedCases ?? 0} Sealed · {serverSummary.forensics?.totalCases ?? 0} Cases
               </div>
-              <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
+              <div className="text-xs text-[var(--text-muted)] mt-0.5">
                 {serverSummary.forensics?.totalEvidenceArtifacts ?? 0} WORM Custody Artifacts
               </div>
             </div>
 
             <div className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)]">
-              <div className="text-[11px] text-[var(--text-secondary)]">Detection Engineering</div>
+              <div className="text-xs text-[var(--text-secondary)]">Detection Engineering</div>
               <div className="text-sm font-bold text-[var(--text-primary)] mt-1 font-mono">
                 {serverSummary.detections?.deployedSignedRules ?? 0} Deployed · {serverSummary.detections?.totalRules ?? 0} Rules
               </div>
-              <div className="text-[10px] text-[var(--text-muted)] mt-0.5">
+              <div className="text-xs text-[var(--text-muted)] mt-0.5">
                 {serverSummary.detections?.passingTestRuns ?? 0} Passing Test Runs
               </div>
             </div>
 
             <div className="p-3.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-subtle)]">
-              <div className="text-[11px] text-[var(--text-secondary)]">Sovereign Resilience</div>
+              <div className="text-xs text-[var(--text-secondary)]">Sovereign Resilience</div>
               <div
                 className={`text-sm font-bold mt-1 font-mono ${
                   (serverSummary.resilience?.verifiedBackups ?? 0) > 0
@@ -637,7 +639,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                   : `${serverSummary.resilience?.verifiedBackups ?? 0}/${serverSummary.resilience?.totalBackups ?? 0} Backups Verified`}
               </div>
               <div
-                className={`text-[10px] mt-0.5 ${
+                className={`text-xs mt-0.5 ${
                   serverSummary.soc?.auditChainStatus === 'TAMPER_DETECTED'
                     ? 'text-[var(--status-danger)]'
                     : (serverSummary.soc?.auditEventsCount ?? 0) === 0
@@ -665,7 +667,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
               <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 {bn ? 'HMAC-SHA256 WORM স্বাক্ষরিত গভর্ন্যান্স এটেস্টেশন লেজার' : 'HMAC-SHA256 WORM Sovereign Attestation Ledger'}
               </h3>
-              <p className="text-[11px] text-[var(--text-muted)] mt-0.5">
+              <p className="text-xs text-[var(--text-muted)] mt-0.5">
                 {bn
                   ? 'সার্বভৌম আইনি ও বোর্ড পর্যালোচনার জন্য WORM অবজেক্ট স্টোরেজে সংরক্ষিত এটেস্টেশন।'
                   : 'Immutable cryptographic attestations signed with SHA-256 HMAC and stored under sovereign WORM lock.'}
@@ -696,7 +698,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
           <form onSubmit={handleSignAttestation} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="space-y-1">
-                <label htmlFor="ciso-sign-framework" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                <label htmlFor="ciso-sign-framework" className="block text-xs font-semibold text-[var(--text-secondary)]">
                   {bn ? 'ফ্রেমওয়ার্ক' : 'Compliance Framework'}
                 </label>
                 <select
@@ -714,7 +716,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                 </select>
               </div>
               <div className="space-y-1">
-                <label htmlFor="ciso-sign-title" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+                <label htmlFor="ciso-sign-title" className="block text-xs font-semibold text-[var(--text-secondary)]">
                   {bn ? 'শিরোনাম' : 'Attestation Title'}
                 </label>
                 <input
@@ -729,7 +731,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
               </div>
             </div>
             <div className="space-y-1">
-              <label htmlFor="ciso-sign-notes" className="block text-[11px] font-semibold text-[var(--text-secondary)]">
+              <label htmlFor="ciso-sign-notes" className="block text-xs font-semibold text-[var(--text-secondary)]">
                 {bn ? 'বিবরণ ও নোট' : 'Attestation Scope & Executive Notes'}
               </label>
               <textarea
@@ -786,7 +788,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <div className="font-bold text-[var(--text-primary)] text-sm">{att.title}</div>
-                      <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                      <div className="text-xs text-[var(--text-secondary)] mt-0.5">
                         <span className="font-mono text-[var(--accent-primary)] font-semibold">{att.framework}</span> · Score:{' '}
                         <span className="font-mono text-[var(--status-success)] font-bold">{att.readinessScore}/100</span> · Issued:{' '}
                         <span className="text-[var(--text-primary)]">{new Date(att.createdAtIso).toLocaleString()}</span>
@@ -798,7 +800,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                         type="button"
                         onClick={() => void handleVerifyAttestation(att.id)}
                         disabled={isVerifying}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] hover:border-[var(--accent-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[var(--border-strong)] bg-[var(--surface)] hover:border-[var(--accent-primary)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] cursor-pointer disabled:opacity-50"
                       >
                         <RefreshCw className={`h-3 w-3 ${isVerifying ? 'animate-spin' : ''}`} aria-hidden="true" />
                         <span>{bn ? 'WORM যাচাই' : 'Verify WORM'}</span>
@@ -806,9 +808,9 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                     </div>
                   </div>
 
-                  {att.notes && <p className="text-[11px] text-[var(--text-secondary)] italic">{att.notes}</p>}
+                  {att.notes && <p className="text-xs text-[var(--text-secondary)] italic">{att.notes}</p>}
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[10px] font-mono text-[var(--text-secondary)] pt-2 border-t border-[var(--border-subtle)]">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs font-mono text-[var(--text-secondary)] pt-2 border-t border-[var(--border-subtle)]">
                     <div>
                       <span className="text-[var(--text-muted)]">HMAC-SHA256: </span>
                       <span className="text-[var(--status-success)]">{att.hmacSha256Signature.slice(0, 36)}...</span>
@@ -822,7 +824,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                   {verifyRes && (
                     <div
                       role="status"
-                      className={`p-2.5 rounded-md text-[11px] flex flex-wrap items-center justify-between gap-2 border ${
+                      className={`p-2.5 rounded-md text-xs flex flex-wrap items-center justify-between gap-2 border ${
                         verifyRes.verified
                           ? 'bg-[var(--status-success-bg)] border-[var(--status-success-border)] text-[var(--status-success)]'
                           : 'bg-[var(--status-danger-bg)] border-[var(--status-danger-border)] text-[var(--status-danger)]'
@@ -836,7 +838,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
                         )}
                         <span>{verifyRes.message}</span>
                       </div>
-                      <span className="font-mono text-[10px] text-[var(--text-secondary)]">
+                      <span className="font-mono text-xs text-[var(--text-secondary)]">
                         SHA256 Match: {String(verifyRes.payloadSha256Match)} · HMAC: {String(verifyRes.hmacValid)} · WORM:{' '}
                         {String(verifyRes.wormIntegrityValid)}
                       </span>
@@ -860,7 +862,7 @@ export const CisoExecutiveView: React.FC<LiveConsoleModuleProps> = ({
           </div>
           <div className="flex items-center gap-2">
             <StatusBadge label="HMAC-SHA256" tone="nominal" />
-            <span className="font-mono text-[11px] text-[var(--text-secondary)]">{attestation.issuedAt}</span>
+            <span className="font-mono text-xs text-[var(--text-secondary)]">{attestation.issuedAt}</span>
           </div>
         </div>
       )}

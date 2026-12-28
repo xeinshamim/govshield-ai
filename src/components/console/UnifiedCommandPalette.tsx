@@ -357,7 +357,7 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
             }
             className="flex-1 bg-transparent text-sm text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:outline-none"
           />
-          <kbd className="hidden sm:inline-block rounded border border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--gs-text-muted)]">
+          <kbd className="hidden sm:inline-block rounded border border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-1.5 py-0.5 font-mono text-xs text-[var(--gs-text-muted)]">
             ESC
           </kbd>
           <button
@@ -419,18 +419,18 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-semibold truncate">{item.title}</span>
-                        <span className="text-[11px] text-[var(--gs-text-muted)] truncate hidden sm:inline">
+                        <span className="text-xs text-[var(--gs-text-muted)] truncate hidden sm:inline">
                           · {item.category}
                         </span>
                       </div>
-                      <div className="text-[11px] text-[var(--gs-text-secondary)] truncate mt-0.5">
+                      <div className="text-xs text-[var(--gs-text-secondary)] truncate mt-0.5">
                         {item.subtitle}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {item.code && (
-                      <span className="font-mono text-[10px] text-[var(--gs-text-muted)]">
+                      <span className="font-mono text-xs text-[var(--gs-text-muted)]">
                         {item.code}
                       </span>
                     )}
@@ -442,7 +442,7 @@ export const UnifiedCommandPalette: React.FC<UnifiedCommandPaletteProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-4 py-2 text-[11px] text-[var(--gs-text-muted)]">
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-4 py-2 text-xs text-[var(--gs-text-muted)]">
           <span>
             {bn
               ? '↑↓ নেভিগেট · Enter খুলুন · আপনার নির্ধারিত পোর্টাল ও যাচাইকৃত ভূমিকা অনুযায়ী ফিল্টারকৃত'

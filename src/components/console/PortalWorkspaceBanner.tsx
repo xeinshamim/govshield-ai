@@ -288,39 +288,68 @@ export const PortalWorkspaceBanner: React.FC<PortalWorkspaceBannerProps> = ({
     ];
   })();
 
+  const portalDensity =
+    portal.id === 'soc'
+      ? ('compact' as const)
+      : portal.id === 'executive'
+        ? ('executive' as const)
+        : ('standard' as const);
+
   return (
     <section
       aria-label={bn ? portal.nameBn : portal.nameEn}
-      className="space-y-3"
+      className={portal.id === 'executive' ? 'space-y-4' : 'space-y-3'}
     >
-      {/* Portal Header Strip */}
-      <div className="rounded-lg border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] gs-card-elevated px-4 py-3.5">
+      {/* Portal-Adaptive Header Strip */}
+      <div
+        className={`rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] gs-card-elevated ${
+          portal.id === 'soc'
+            ? 'px-3.5 py-2.5'
+            : portal.id === 'executive'
+              ? 'px-5 py-4.5'
+              : 'px-4 py-3.5'
+        }`}
+      >
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0">
-            <div className="h-9 w-9 rounded-md border border-[var(--border-strong)] bg-[var(--accent-subtle)] text-[var(--accent-primary)] flex items-center justify-center shrink-0 mt-0.5">
+            <div
+              className={`${
+                portal.id === 'executive' ? 'h-10 w-10' : 'h-9 w-9'
+              } rounded-md border border-[var(--border-strong)] bg-[var(--accent-subtle)] text-[var(--accent-primary)] flex items-center justify-center shrink-0 mt-0.5`}
+            >
               <PortalIcon className="h-4 w-4" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-[var(--gs-text-primary)]">
+                <h1
+                  className={`${
+                    portal.id === 'executive' ? 'text-lg' : 'text-base'
+                  } font-bold tracking-tight text-[var(--text-primary)]`}
+                >
                   {bn ? portal.nameBn : portal.nameEn}
                 </h1>
                 {activeModule && (
                   <>
-                    <span aria-hidden="true" className="text-[var(--gs-text-muted)]">/</span>
+                    <span aria-hidden="true" className="text-[var(--text-muted)]">/</span>
                     <span className="text-xs font-semibold text-[var(--accent-primary)]">
                       {bn ? activeModule.labelBn : activeModule.labelEn}
                     </span>
                   </>
                 )}
               </div>
-              <p className="mt-0.5 text-xs text-[var(--gs-text-secondary)]">
-                {activeModule ? (bn ? activeModule.summaryBn : activeModule.summaryEn) : bn ? portal.missionBn : portal.missionEn}
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                {activeModule
+                  ? bn
+                    ? activeModule.summaryBn
+                    : activeModule.summaryEn
+                  : bn
+                    ? portal.missionBn
+                    : portal.missionEn}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--gs-text-muted)] shrink-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)] shrink-0">
             <span className="font-mono truncate max-w-[200px]" title={tenantName}>
               {tenantName}
             </span>
@@ -341,9 +370,9 @@ export const PortalWorkspaceBanner: React.FC<PortalWorkspaceBannerProps> = ({
               onClick={onRefreshSummary}
               disabled={summaryLoading || !tenantId}
               aria-label={bn ? 'পোর্টাল সারাংশ রিফ্রেশ করুন' : 'Refresh portal summary'}
-              className="inline-flex items-center gap-1 rounded border border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-2 py-1 text-[11px] font-medium text-[var(--gs-text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--accent-primary)] disabled:opacity-50 cursor-pointer whitespace-nowrap transition-colors"
             >
-              <RefreshCw className={`h-3 w-3 ${summaryLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw className={`h-3.5 w-3.5 ${summaryLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span>{bn ? 'সিঙ্ক' : 'Sync'}</span>
             </button>
           </div>
@@ -354,7 +383,7 @@ export const PortalWorkspaceBanner: React.FC<PortalWorkspaceBannerProps> = ({
           <div
             role="tablist"
             aria-label={bn ? 'পোর্টাল উপ-মডিউল' : 'Portal sub-modules'}
-            className="mt-3 pt-2.5 border-t border-[var(--gs-border)] flex items-center gap-1 overflow-x-auto"
+            className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center gap-1 overflow-x-auto"
           >
             {quickTabs.map((tab, idx) => {
               const active = tab.id === activeSection;
@@ -371,10 +400,10 @@ export const PortalWorkspaceBanner: React.FC<PortalWorkspaceBannerProps> = ({
                   type="button"
                   onClick={() => onSelectSection(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                  className={`relative px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                  className={`relative min-h-[36px] px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                     active
                       ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
-                      : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-secondary)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)]'
                   }`}
                 >
                   {bn ? tab.labelBn : tab.labelEn}
@@ -391,8 +420,12 @@ export const PortalWorkspaceBanner: React.FC<PortalWorkspaceBannerProps> = ({
         )}
       </div>
 
-      {/* Real-Data KPI Strip (Zero Fabricated Telemetry) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* Portal-Specific KPI Strip (Real Backend Telemetry Only) */}
+      <div
+        className={`grid grid-cols-2 lg:grid-cols-4 ${
+          portal.id === 'executive' ? 'gap-4' : portal.id === 'soc' ? 'gap-2.5' : 'gap-3'
+        }`}
+      >
         {tiles.map((tile) => (
           <MetricTile
             key={tile.label}
@@ -402,74 +435,83 @@ export const PortalWorkspaceBanner: React.FC<PortalWorkspaceBannerProps> = ({
             unavailableLabel={unavailableText}
             tone={tile.tone}
             helper={tile.helper}
+            density={portalDensity}
           />
         ))}
       </div>
 
-      {/* Clear Workflow Guidance per Portal */}
-      <WorkflowGuidanceBanner
-        collapsible
-        defaultExpanded={false}
-        title={
-          portal.id === 'soc'
-            ? bn
-              ? 'SOC অপারেশন ওয়ার্কফ্লো'
-              : 'SOC Operations Workflow'
-            : portal.id === 'forensics'
-              ? bn
-                ? 'ডিজিটাল ফরেনসিক ও চেইন-অব-কাস্টডি ওয়ার্কফ্লো'
-                : 'Digital Forensics & Chain-of-Custody Workflow'
-              : portal.id === 'rules'
-                ? bn
-                  ? 'ডিটেকশন ইঞ্জিনিয়ারিং ওয়ার্কফ্লো'
-                  : 'Detection Engineering Workflow'
-                : bn
-                  ? 'এক্সিকিউটিভ গভর্নেন্স ও অনুমোদন ওয়ার্কফ্লো'
-                  : 'Executive Governance & Oversight Workflow'
-        }
-        description={bn ? portal.missionBn : portal.missionEn}
-        steps={
-          portal.id === 'soc'
-            ? bn
-              ? ['টেন্যান্ট ও কানেক্টর যাচাই', 'OCSF ইভেন্ট ও অ্যালার্ট ট্রায়াজ', 'ইনসিডেন্ট ও SOAR অনুমোদন']
-              : ['Select Tenant & Connectors', 'Triage OCSF Events & Alerts', 'Escalate Incident / SOAR']
-            : portal.id === 'forensics'
-              ? bn
-                ? ['কেস নির্বাচন ও আর্টিফ্যাক্ট সিলিং', 'SHA-256 হ্যাশ ও WORM যাচাই', 'হিউম্যান সাইন-অফ ও ডসিয়ার']
-                : ['Open Case & Seal Evidence', 'Verify SHA-256 & WORM Chain', 'Analyst Sign-off & Dossier']
-              : portal.id === 'rules'
-                ? bn
-                  ? ['ড্রাফট Sigma রুল তৈরি', 'পজিটিভ/নেগেটিভ ফিক্সচার টেস্ট', '৪-আইজ স্বাক্ষর ও প্রকাশ']
-                  : ['Author Draft Sigma Rule', 'Validate Fixture Tests', '4-Eyes Sign & Publish']
-                : bn
-                  ? ['CISO ঝুঁকি সূচক পর্যালোচনা', 'RBAC ও কমপ্লায়েন্স যাচাই', 'পাইলট রেডিনেস অনুমোদন']
-                  : ['Review CISO Risk KPIs', 'Audit RBAC & Compliance', 'Approve Pilot Readiness']
-        }
-      />
+      {/* Portal-Differentiated Operational Context Bar */}
+      {portal.id === 'forensics' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div className="rounded-lg border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-4 py-2.5 flex items-start gap-2.5">
+            <FileCheck2 className="h-4 w-4 text-[var(--status-success)] shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <div className="font-semibold text-[var(--text-primary)]">
+                {bn ? 'যাচাইকৃত ক্রিপ্টোগ্রাফিক প্রমাণ (WORM · SHA-256)' : 'Verified Cryptographic Evidence (WORM · SHA-256)'}
+              </div>
+              <p className="mt-0.5 text-[var(--text-secondary)]">
+                {bn
+                  ? 'সিলকৃত এভিডেন্স ও কাস্টডি চেইন অপরিবর্তনীয় এবং আদালত-গ্রহণযোগ্য।'
+                  : 'Sealed artifacts and custody ledger entries are immutable and hash-verified.'}
+              </p>
+            </div>
+          </div>
+          <div className="rounded-lg border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-4 py-2.5 flex items-start gap-2.5">
+            <ShieldCheck className="h-4 w-4 text-[var(--status-warning)] shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <div className="font-semibold text-[var(--text-primary)]">
+                {bn ? 'AI অনুমান ও মানব সাইন-অফ সীমানা' : 'AI Hypothesis & Human Sign-Off Boundary'}
+              </div>
+              <p className="mt-0.5 text-[var(--text-secondary)]">
+                {bn
+                  ? 'AI বিশ্লেষণ কেবল সহায়ক অনুমান হিসেবে চিহ্নিত — চূড়ান্ত ফরেনসিক সিদ্ধান্তে বিশ্লেষকের সাইন-অফ বাধ্যতামূলক।'
+                  : 'AI-assisted findings remain clearly separated from verified facts and require human investigator sign-off.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
-      {/* Mandatory Human-Governance Notice for AI Forensic Studio & AI Rule Builder */}
-      {(portal.id === 'forensics' || portal.id === 'rules') && (
-        <div className="rounded-lg border border-[var(--gs-border)] bg-[var(--gs-bg-secondary)] px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--gs-text-secondary)]">
-          <div className="flex items-center gap-2">
-            {portal.id === 'forensics' ? (
-              <FileCheck2 className="h-3.5 w-3.5 text-[var(--status-success)] shrink-0" aria-hidden="true" />
-            ) : (
-              <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
-            )}
-            <span>
-              {portal.id === 'forensics'
-                ? bn
-                  ? 'ফরেনসিক গভর্নেন্স: WORM এভিডেন্স ও SHA-256 কাস্টডি অপরিবর্তনীয়; AI অনুমান যাচাইকৃত প্রমাণ থেকে পৃথক এবং মানব অনুমোদন বাধ্যতামূলক।'
-                  : 'Forensic Governance: WORM evidence & SHA-256 custody are immutable; AI hypotheses are separated from verified facts and require human sign-off.'
-                : bn
-                  ? 'ডিটেকশন গভর্নেন্স: AI কেবল ড্রাফট রুল তৈরি করে — ফিক্সচার টেস্ট পাস এবং ৪-আইজ মানব অনুমোদন ছাড়া প্রোডাকশনে প্রকাশ নিষিদ্ধ।'
-                  : 'Detection Governance: AI drafts rules only — positive/negative fixture validation and four-eyes human approval are mandatory before publishing.'}
+      {portal.id === 'rules' && (
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <ShieldCheck className="h-4 w-4 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+            <span className="text-[var(--text-secondary)]">
+              {bn
+                ? 'ডিটেকশন গেট: ১. Sigma YAML ড্রাফট → ২. পজিটিভ/নেগেটিভ ফিক্সচার টেস্ট → ৩. ৪-আইজ মানব স্বাক্ষর ও প্রকাশ'
+                : 'Detection Gate: 1. Draft Sigma YAML → 2. Positive/Negative Fixture Validation → 3. Four-Eyes Human Sign & Publish'}
             </span>
           </div>
-          <span className="font-mono text-[11px] text-[var(--gs-text-muted)]">
-            {portal.id === 'forensics' ? 'WORM · SHA-256' : '4-EYES · SIGNED'}
+          <span className="font-mono text-xs font-medium text-[var(--accent-primary)] shrink-0">
+            4-Eyes · Signed
           </span>
         </div>
+      )}
+
+      {portal.id !== 'forensics' && portal.id !== 'rules' && (
+        <WorkflowGuidanceBanner
+          collapsible
+          defaultExpanded={false}
+          title={
+            portal.id === 'soc'
+              ? bn
+                ? 'SOC ট্রায়াজ ও ইনসিডেন্ট ওয়ার্কফ্লো'
+                : 'SOC Triage & Incident Workflow'
+              : bn
+                ? 'এক্সিকিউটিভ গভর্নেন্স ও বোর্ডরুম রিপোর্টিং'
+                : 'Executive Governance & Boardroom Reporting'
+          }
+          description={bn ? portal.missionBn : portal.missionEn}
+          steps={
+            portal.id === 'soc'
+              ? bn
+                ? ['টেন্যান্ট ও কানেক্টর যাচাই', 'OCSF ইভেন্ট ও অ্যালার্ট ট্রায়াজ', 'ইনসিডেন্ট ও SOAR অনুমোদন']
+                : ['Verify Tenant & Connectors', 'Triage OCSF Events & Alerts', 'Escalate Incident / SOAR']
+              : bn
+                ? ['CISO ঝুঁকি সূচক পর্যালোচনা', 'RBAC ও ISO কমপ্লায়েন্স যাচাই', 'পাইলট রেডিনেস অনুমোদন']
+                : ['Review Sovereign Health KPIs', 'Audit RBAC & ISO Attestation', 'Approve Pilot Readiness']
+          }
+        />
       )}
     </section>
   );

@@ -497,7 +497,7 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
                     <StatusBadge label={pb.status} tone={pb.status === 'ACTIVE' ? 'info' : 'neutral'} />
                     {pb.requiresDualControl && <StatusBadge label="4-EYES REQUIRED" tone="warning" />}
                   </div>
-                  <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                  <span className="text-xs font-mono text-[var(--text-muted)]">
                     {pb.steps.length} steps
                   </span>
                 </div>
@@ -514,7 +514,7 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 font-mono font-bold text-[11px] text-[var(--status-info)]">
+                      <span className="inline-flex items-center gap-1.5 font-mono font-bold text-xs text-[var(--status-info)]">
                         <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>SIMULATION ONLY — NO LIVE STATE CHANGED</span>
                       </span>
@@ -523,20 +523,20 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
                         tone={dryRun.simulation.canProceedToLive ? 'info' : 'critical'}
                       />
                     </div>
-                    <div className="text-[11px] text-[var(--text-primary)]">
+                    <div className="text-xs text-[var(--text-primary)]">
                       Target: <span className="font-mono font-semibold">{dryRun.targetAssetIdentifier}</span> · Digest:{' '}
                       <span className="font-mono">{dryRun.simulation.dryRunDigestSha256.slice(0, 16)}…</span>
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">
+                    <div className="text-xs text-[var(--text-secondary)]">
                       {dryRun.simulation.blastRadiusSummary}
                     </div>
                     {!dryRun.simulation.canProceedToLive && (
-                      <div className="text-[11px] text-[var(--status-danger)] font-semibold">
+                      <div className="text-xs text-[var(--status-danger)] font-semibold">
                         Blocked: {dryRun.simulation.blockingReasons.join(' | ')}
                       </div>
                     )}
                     {!dryRunMatchesAsset && (
-                      <div className="text-[11px] text-[var(--status-warning)] font-medium">
+                      <div className="text-xs text-[var(--status-warning)] font-medium">
                         Target asset changed — re-run Dry-Run Simulation for the newly selected asset.
                       </div>
                     )}
@@ -645,7 +645,7 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
                         }
                       />
                     </div>
-                    <div className="text-[11px] text-[var(--text-secondary)]">
+                    <div className="text-xs text-[var(--text-secondary)]">
                       Target: {ex.targetAssetIdentifier} · SHA256: {ex.executionPlanDigestSha256.slice(0, 14)}
                       {!isSimulation ? ' · External firewall/EDR/IAM connector: NOT ATTACHED' : ''}
                     </div>
@@ -655,23 +655,23 @@ export const SoarPlaybooksView: React.FC<LiveConsoleModuleProps> = ({
                       type="button"
                       disabled={busy}
                       onClick={() => void handleRollback(ex)}
-                      className="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1 rounded-md bg-[var(--status-warning)] hover:opacity-90 px-3 py-1.5 text-[11px] font-semibold text-[var(--status-warning-fg)] cursor-pointer disabled:opacity-50 transition-opacity"
+                      className="inline-flex min-h-[44px] sm:min-h-[34px] items-center gap-1 rounded-md bg-[var(--status-warning)] hover:opacity-90 px-3 py-1.5 text-xs font-semibold text-[var(--status-warning-fg)] cursor-pointer disabled:opacity-50 transition-opacity"
                     >
                       <RotateCcw className="w-3 h-3" aria-hidden="true" />
                       <span>{bn ? 'রোলব্যাক' : 'Rollback'}</span>
                     </button>
                   ) : isFailedOrBlocked ? (
-                    <span className="inline-flex items-center gap-1 text-[var(--status-danger)] font-mono text-[11px] font-semibold">
+                    <span className="inline-flex items-center gap-1 text-[var(--status-danger)] font-mono text-xs font-semibold">
                       <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{ex.status}</span>
                     </span>
                   ) : isSimulation ? (
-                    <span className="inline-flex items-center gap-1 text-[var(--status-info)] font-mono text-[11px] font-semibold">
+                    <span className="inline-flex items-center gap-1 text-[var(--status-info)] font-mono text-xs font-semibold">
                       <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>SIMULATED</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-mono text-[11px] font-semibold">
+                    <span className="inline-flex items-center gap-1 text-[var(--status-success)] font-mono text-xs font-semibold">
                       <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{ex.status}</span>
                     </span>

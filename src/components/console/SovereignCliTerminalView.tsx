@@ -3,7 +3,7 @@ import { Terminal } from 'lucide-react';
 import { authFetch } from '../../lib/firebase';
 import {
   fetchPlatformReadiness,
-  listAuditEvents,
+  listRawAuditEvents,
   parseApiError,
   recordAiInvocation,
   verifyTenantAuditChain,
@@ -150,7 +150,7 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
           ...iocs.slice(0, 8).map((i) => `  IOC: ${i.iocType} ${i.canonicalValue} | ${i.severity} | ${i.status} | actor=${i.threatActor}`),
         ];
       } else if (verb === 'verify-worm' || verb === 'worm') {
-        const events = await listAuditEvents(tenantId);
+        const events = await listRawAuditEvents(tenantId);
         const verify = await verifyTenantAuditChain(tenantId, events);
         outputLines = [
           `[+] Verified ${verify.checkedCount} WORM audit events for tenant ${tenantId}`,
@@ -160,6 +160,9 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
           ...(verify.brokenSequences.length > 0
             ? verify.brokenSequences.map((b) => `  [!] Seq #${b.sequence}: ${b.reason}`)
             : ['[+] Zero chain breaks or tampering detected.']),
+          ...(verify.forensicDiffs && verify.forensicDiffs.length > 0
+            ? verify.forensicDiffs.slice(0, 5).map((d) => `  [DIAG] Seq #${d.sequence} (${d.diagnosticVerdict}): ${d.driftHint}`)
+            : []),
         ];
       } else if (verb === 'dns' || verb === 'tls' || verb === 'surface') {
         const target = arg.trim();
@@ -301,7 +304,7 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
               type="button"
               disabled={running}
               onClick={() => void executeCommand(c)}
-              className="min-h-[30px] px-2.5 py-1 rounded-md bg-[var(--surface-secondary)] border border-[var(--border-strong)] text-[11px] font-mono text-[var(--accent-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
+              className="min-h-[30px] px-2.5 py-1 rounded-md bg-[var(--surface-secondary)] border border-[var(--border-strong)] text-xs font-mono text-[var(--accent-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
             >
               $ {c}
             </button>
@@ -310,8 +313,8 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
       </div>
 
       {/* Interactive CLI terminal intentionally maintains dark console contrast in both Light and Dark themes */}
-      <div className="gs-dark-terminal rounded-lg border border-[var(--border-strong)] bg-[#070B14] text-slate-100 shadow-lg overflow-hidden font-mono text-xs">
-        <div className="gs-dark-terminal flex items-center justify-between px-4 py-2.5 bg-[#0D1426] border-b border-slate-800">
+      <div className="gs-dark-terminal rounded-lg border border-[var(--border-strong)] bg-[var(--code-bg)] text-[var(--code-fg)] shadow-lg overflow-hidden font-mono text-xs">
+        <div className="gs-dark-terminal flex items-center justify-between px-4 py-2.5 bg-[var(--code-header-bg)] border-b border-slate-800">
           <div className="flex items-center gap-2 min-w-0">
             <Terminal className="h-3.5 w-3.5 text-cyan-400 shrink-0" aria-hidden="true" />
             <span className="text-xs text-slate-200 truncate">
@@ -333,7 +336,7 @@ export const SovereignCliTerminalView: React.FC<LiveConsoleModuleProps> = ({
               <div className="flex items-center gap-2 text-cyan-400">
                 <span className="text-emerald-400 font-bold">govshield@live:~$</span>
                 <span className="text-slate-100 font-semibold">{item.command}</span>
-                <span className="text-[10px] text-slate-400 ml-auto">{item.timestamp}</span>
+                <span className="text-xs text-slate-400 ml-auto">{item.timestamp}</span>
               </div>
               <div
                 className={`pl-4 space-y-0.5 leading-relaxed whitespace-pre-wrap break-all ${
