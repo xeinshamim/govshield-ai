@@ -471,7 +471,7 @@ export function AlertsWorkbench({
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <ConsoleSeverityBadge severity={alert.severity} label={dict.severities[alert.severity]} />
+                        <ConsoleSeverityBadge level={alert.severity} label={dict.severities[alert.severity]} bn={locale === "bn"} />
                         <span className="text-xs font-medium text-[var(--text-secondary)]">
                           {dict.statuses[alert.status]}
                         </span>

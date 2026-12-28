@@ -215,7 +215,7 @@ export function AgencyWorkspaceView({
         <ConsoleMetricTile
           label={bn ? "ক্রিটিক্যাল অগ্রাধিকার" : "Critical Priority"}
           value={loading ? "—" : criticalCount}
-          tone={criticalCount > 0 ? "danger" : "default"}
+          tone={criticalCount > 0 ? "critical" : "neutral"}
           helper={
             criticalCount === 0
               ? bn

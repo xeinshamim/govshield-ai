@@ -54,18 +54,21 @@ const SEVERITY_META: Record<
 
 export function ConsoleSeverityBadge({
   level,
+  label,
   bn = false,
 }: {
-  level: ConsoleSeverity;
+  level: ConsoleSeverity | Lowercase<ConsoleSeverity>;
+  label?: string;
   bn?: boolean;
 }) {
-  const meta = SEVERITY_META[level] ?? SEVERITY_META.INFO;
+  const normalized = level.toUpperCase() as ConsoleSeverity;
+  const meta = SEVERITY_META[normalized] ?? SEVERITY_META.INFO;
   return (
     <span
       className={`inline-flex items-center gap-1.5 text-xs font-semibold tabular-nums whitespace-nowrap ${meta.textClass}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${meta.dotClass}`} aria-hidden="true" />
-      <span>{bn ? meta.bn : meta.en}</span>
+      <span>{label ?? (bn ? meta.bn : meta.en)}</span>
     </span>
   );
 }
