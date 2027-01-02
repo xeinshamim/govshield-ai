@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  ClipboardList,
   Cpu,
   Info,
   Lock,
@@ -23,6 +24,7 @@ import type {
   AlertSeverity,
   AlertStatus,
   AuditLogEntry,
+  ShiftHandoverRecord,
   TriageTargetStatus,
 } from "@/lib/contracts";
 
@@ -100,6 +102,20 @@ export function AlertsWorkbench({
     auditHash?: string;
   } | null>(null);
 
+  const [shiftsOpen, setShiftsOpen] = useState(false);
+  const [shifts, setShifts] = useState<ShiftHandoverRecord[]>([]);
+  const [shiftsLoading, setShiftsLoading] = useState(false);
+  const [shiftsError, setShiftsError] = useState<string | null>(null);
+  const [shiftCode, setShiftCode] = useState("ALPHA-DAY");
+  const [incomingAnalyst, setIncomingAnalyst] = useState("");
+  const [handoverNotes, setHandoverNotes] = useState("");
+  const [shiftSaving, setShiftSaving] = useState(false);
+  const [shiftFeedback, setShiftFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+    entryHash?: string;
+  } | null>(null);
+
   const loadAlerts = useCallback(async () => {
     if (!activeTenantId) {
       setAlerts([]);
@@ -155,6 +171,101 @@ export function AlertsWorkbench({
   useEffect(() => {
     void loadAlerts();
   }, [loadAlerts, refreshSignal]);
+
+  const loadShiftHandovers = useCallback(async () => {
+    if (!activeTenantId) return;
+    setShiftsLoading(true);
+    setShiftsError(null);
+    try {
+      const res = await fetch(
+        `/api/console/siem/shifts?tenant_id=${encodeURIComponent(activeTenantId)}`,
+        {
+          method: "GET",
+          headers: authHeaders(),
+          cache: "no-store",
+        }
+      );
+      if (res.status === 401) {
+        signOut();
+        return;
+      }
+      const payload = (await res.json().catch(() => null)) as {
+        handovers?: ShiftHandoverRecord[];
+        detail?: string;
+      } | null;
+      if (!res.ok) {
+        setShiftsError(payload?.detail || `HTTP ${res.status}`);
+        return;
+      }
+      setShifts(Array.isArray(payload?.handovers) ? payload.handovers : []);
+    } catch {
+      setShiftsError("Network failure while loading Track A shift handovers.");
+    } finally {
+      setShiftsLoading(false);
+    }
+  }, [activeTenantId, authHeaders, signOut]);
+
+  useEffect(() => {
+    if (shiftsOpen) {
+      void loadShiftHandovers();
+    }
+  }, [shiftsOpen, loadShiftHandovers, refreshSignal]);
+
+  async function handleRecordShiftHandover(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!activeTenantId) return;
+    setShiftSaving(true);
+    setShiftFeedback(null);
+    try {
+      const res = await fetch("/api/console/siem/shifts", {
+        method: "POST",
+        headers: {
+          ...authHeaders(),
+          "Content-Type": "application/json",
+          "X-Request-Id": crypto.randomUUID(),
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+        body: JSON.stringify({
+          tenant_id: activeTenantId,
+          shift_code: shiftCode.trim(),
+          incoming_analyst: incomingAnalyst.trim(),
+          open_critical_count: severityCounts.critical,
+          open_high_count: severityCounts.high,
+          handover_notes: handoverNotes.trim(),
+        }),
+      });
+      if (res.status === 401) {
+        signOut();
+        return;
+      }
+      const payload = (await res.json().catch(() => null)) as {
+        handover?: ShiftHandoverRecord;
+        detail?: string;
+      } | null;
+      if (!res.ok || !payload?.handover) {
+        setShiftFeedback({
+          type: "error",
+          message: payload?.detail || `Shift handover rejected (HTTP ${res.status}).`,
+        });
+        return;
+      }
+      setShifts((prev) => [payload.handover!, ...prev]);
+      setIncomingAnalyst("");
+      setHandoverNotes("");
+      setShiftFeedback({
+        type: "success",
+        message: dict.alerts.shifts.recordedSuccess,
+        entryHash: payload.handover.entry_hash,
+      });
+    } catch {
+      setShiftFeedback({
+        type: "error",
+        message: "Network failure while recording Track A shift handover.",
+      });
+    } finally {
+      setShiftSaving(false);
+    }
+  }
 
   const filteredAlerts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -324,7 +435,7 @@ export function AlertsWorkbench({
           <p className="mt-1 text-sm text-[var(--text-secondary)]">{dict.alerts.subtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-secondary)]">
           <span>
             {dict.alerts.countLabel}:{" "}
             <strong className="font-mono-tabular text-[var(--text-primary)]">{alerts.length}</strong>
@@ -344,8 +455,184 @@ export function AlertsWorkbench({
             {dict.severities.high}:{" "}
             <strong className="font-mono-tabular text-[var(--status-high)]">{severityCounts.high}</strong>
           </span>
+          <button
+            type="button"
+            onClick={() => setShiftsOpen((prev) => !prev)}
+            aria-expanded={shiftsOpen}
+            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] cursor-pointer"
+          >
+            <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{shiftsOpen ? dict.alerts.shifts.toggleHide : dict.alerts.shifts.toggleShow}</span>
+          </button>
         </div>
       </div>
+
+      {shiftsOpen && (
+        <section
+          aria-label={dict.alerts.shifts.heading}
+          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4"
+        >
+          <div className="flex flex-col gap-1 border-b border-[var(--border-subtle)] pb-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                {dict.alerts.shifts.heading}
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+                {dict.alerts.shifts.subtitle}
+              </p>
+            </div>
+            <span className="text-xs text-[var(--text-muted)]">
+              {dict.alerts.shifts.wormChainNotice}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              {!capabilities?.canTriageAlerts ? (
+                <div className="flex items-start gap-2.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] p-3 text-xs text-[var(--text-secondary)]">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-warning)]" aria-hidden="true" />
+                  <p className="leading-relaxed">{dict.alerts.shifts.readOnlyNotice}</p>
+                </div>
+              ) : (
+                <form onSubmit={handleRecordShiftHandover} className="space-y-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="shift-code-input" className="mb-1 block text-xs font-medium text-[var(--text-primary)]">
+                        {dict.alerts.shifts.shiftCodeLabel}
+                      </label>
+                      <input
+                        id="shift-code-input"
+                        type="text"
+                        required
+                        minLength={2}
+                        maxLength={32}
+                        value={shiftCode}
+                        onChange={(e) => setShiftCode(e.target.value)}
+                        className="w-full min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs font-mono-tabular text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="incoming-analyst-input" className="mb-1 block text-xs font-medium text-[var(--text-primary)]">
+                        {dict.alerts.shifts.incomingAnalystLabel}
+                      </label>
+                      <input
+                        id="incoming-analyst-input"
+                        type="text"
+                        required
+                        minLength={2}
+                        maxLength={128}
+                        value={incomingAnalyst}
+                        onChange={(e) => setIncomingAnalyst(e.target.value)}
+                        placeholder="analyst.sultana"
+                        className="w-full min-h-[38px] rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-[var(--text-secondary)]">
+                    <span>
+                      {dict.alerts.shifts.criticalCountLabel}:{" "}
+                      <strong className="font-mono-tabular text-[var(--status-danger)]">{severityCounts.critical}</strong>
+                    </span>
+                    <span>
+                      {dict.alerts.shifts.highCountLabel}:{" "}
+                      <strong className="font-mono-tabular text-[var(--status-high)]">{severityCounts.high}</strong>
+                    </span>
+                  </div>
+
+                  <div>
+                    <label htmlFor="shift-notes-input" className="mb-1 block text-xs font-medium text-[var(--text-primary)]">
+                      {dict.alerts.shifts.notesLabel}
+                    </label>
+                    <textarea
+                      id="shift-notes-input"
+                      rows={3}
+                      required
+                      minLength={5}
+                      maxLength={1000}
+                      value={handoverNotes}
+                      onChange={(e) => setHandoverNotes(e.target.value)}
+                      placeholder={dict.alerts.shifts.notesPlaceholder}
+                      className="w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+                    />
+                  </div>
+
+                  {shiftFeedback && (
+                    <div
+                      role="status"
+                      className={`rounded-md border px-3 py-2 text-xs ${
+                        shiftFeedback.type === "success"
+                          ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]"
+                          : "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]"
+                      }`}
+                    >
+                      <p>{shiftFeedback.message}</p>
+                      {shiftFeedback.entryHash && (
+                        <p className="mt-1 break-all font-mono-tabular">
+                          {shiftFeedback.entryHash}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={shiftSaving}
+                    className="w-full min-h-[38px] rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
+                  >
+                    {shiftSaving ? dict.alerts.shifts.submittingButton : dict.alerts.shifts.submitButton}
+                  </button>
+                </form>
+              )}
+            </div>
+
+            <div className="lg:col-span-7">
+              {shiftsLoading ? (
+                <ConsoleLoadingSkeleton rows={3} />
+              ) : shiftsError ? (
+                <ConsoleErrorState
+                  title={dict.alerts.shifts.heading}
+                  message={shiftsError}
+                  onRetry={() => void loadShiftHandovers()}
+                />
+              ) : shifts.length === 0 ? (
+                <div className="flex min-h-36 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-6 text-center text-xs text-[var(--text-secondary)]">
+                  {dict.alerts.shifts.emptyText}
+                </div>
+              ) : (
+                <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                  {shifts.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 text-xs space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono-tabular font-semibold text-[var(--text-primary)]">
+                          {item.shift_code} · {item.outgoing_operator} → {item.incoming_analyst}
+                        </span>
+                        <span className="font-mono-tabular text-[var(--text-muted)]">
+                          {formatUtc(item.recorded_at)}
+                        </span>
+                      </div>
+                      <p className="leading-relaxed text-[var(--text-secondary)]">
+                        {item.handover_notes}
+                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono-tabular text-[var(--text-muted)]">
+                        <span>
+                          CRIT:{item.open_critical_count} · HIGH:{item.open_high_count}
+                        </span>
+                        <span className="truncate max-w-xs text-[var(--accent-primary)]">
+                          sha256:{item.entry_hash.slice(0, 16)}…
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div

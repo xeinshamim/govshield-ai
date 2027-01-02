@@ -3,10 +3,16 @@ import test from "node:test";
 import {
   AnalyzeAlertRequestSchema,
   ComplianceRegionSchema,
+  CreateApprovalRequestSchema,
+  CreateShiftHandoverRequestSchema,
+  DecideApprovalRequestSchema,
+  ExecuteApprovalRequestSchema,
   PilotTrackSchema,
   ROLE_CAPABILITIES,
   TriageRequestSchema,
   UuidSchema,
+  ValidateRuleFixturesRequestSchema,
+  VerifyCustodyHashRequestSchema,
   VerifyLicenseRequestSchema,
   VerifyMerkleProofRequestSchema,
   normalizeUnifiedPilotReport,
@@ -540,6 +546,163 @@ test("Gate G6 Unified Report: normalizeUnifiedPilotReport eliminates WORM and AI
     "4/4 reviewed"
   );
 });
+
+test("Four-Eyes Approvals Zod contracts enforce strict categories, justification length, and anti-extra-field rules", () => {
+  assert.equal(
+    CreateApprovalRequestSchema.safeParse({
+      tenant_id: "11111111-1111-4111-8111-111111111111",
+      category: "incident_response",
+      action_name: "quarantine_subnet",
+      target_resource: "subnet:10.42.0.0/24",
+      justification: "INC-2026-091 confirmed lateral movement from compromised jump host.",
+      ttl_minutes: 60,
+    }).success,
+    true
+  );
+
+  // Reject short justification, invalid category, or extra unknown properties
+  assert.equal(
+    CreateApprovalRequestSchema.safeParse({
+      category: "incident_response",
+      action_name: "quarantine",
+      target_resource: "host-1",
+      justification: "short",
+    }).success,
+    false
+  );
+  assert.equal(
+    CreateApprovalRequestSchema.safeParse({
+      category: "auto_execute",
+      action_name: "quarantine",
+      target_resource: "host-1",
+      justification: "Valid length justification message here.",
+    }).success,
+    false
+  );
+  assert.equal(
+    DecideApprovalRequestSchema.safeParse({
+      decision: "approved",
+      note: "Verified ticket and forensic digest.",
+    }).success,
+    true
+  );
+  assert.equal(
+    DecideApprovalRequestSchema.safeParse({
+      decision: "force_approve",
+      note: "Invalid decision",
+    }).success,
+    false
+  );
+  assert.equal(
+    ExecuteApprovalRequestSchema.safeParse({
+      expected_category: "privileged_operation",
+    }).success,
+    true
+  );
+  assert.equal(
+    ExecuteApprovalRequestSchema.safeParse({
+      expected_category: "privileged_operation",
+      unexpected: true,
+    }).success,
+    false
+  );
+});
+
+test("Phase 1 Core Hardening: Shift Handover, Rule Validation, and Custody Digest contracts & BFF routes", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+
+  // Shift handover Zod contract
+  assert.equal(
+    CreateShiftHandoverRequestSchema.safeParse({
+      tenant_id: "11111111-1111-4111-8111-111111111111",
+      shift_code: "ALPHA-NIGHT",
+      incoming_analyst: "analyst.rahman",
+      open_critical_count: 1,
+      open_high_count: 4,
+      handover_notes: "Ongoing containment ticket #INC-101 handed over cleanly.",
+    }).success,
+    true
+  );
+  assert.equal(
+    CreateShiftHandoverRequestSchema.safeParse({
+      shift_code: "bad code!",
+      incoming_analyst: "a",
+      handover_notes: "ok",
+    }).success,
+    false
+  );
+
+  // Rule fixture validation Zod contract
+  assert.equal(
+    ValidateRuleFixturesRequestSchema.safeParse({
+      positive_event: { event_type: "process_exec", payload: { cmdline: "nc -e /bin/sh" } },
+      negative_event: { event_type: "process_exec", payload: { cmdline: "ls -la" } },
+    }).success,
+    true
+  );
+  assert.equal(
+    ValidateRuleFixturesRequestSchema.safeParse({
+      positive_event: { event_type: "process_exec" },
+      extra_field: "blocked",
+    }).success,
+    false
+  );
+
+  // Custody SHA-256 verification Zod contract
+  assert.equal(
+    VerifyCustodyHashRequestSchema.safeParse({
+      evidence_id: "ev-bd-001",
+      payload_utf8: "forensic-evidence-payload",
+      expected_sha256: "a".repeat(64),
+      prev_custody_hash: "b".repeat(64),
+    }).success,
+    true
+  );
+  assert.equal(
+    VerifyCustodyHashRequestSchema.safeParse({
+      evidence_id: "ev-bd-001",
+      payload_utf8: "x",
+      expected_sha256: "NOT_HEX_64",
+    }).success,
+    false
+  );
+
+  // Bilingual BN/EN keys parity for Phase 1 Console additions
+  for (const group of [
+    ["alerts.shifts", CONSOLE_DICTIONARY.en.alerts.shifts, CONSOLE_DICTIONARY.bn.alerts.shifts],
+    ["rules.validator", CONSOLE_DICTIONARY.en.rules.validator, CONSOLE_DICTIONARY.bn.rules.validator],
+    ["audit.custody", CONSOLE_DICTIONARY.en.audit.custody, CONSOLE_DICTIONARY.bn.audit.custody],
+  ] as const) {
+    const [, enObj, bnObj] = group;
+    assert.deepEqual(Object.keys(enObj).sort(), Object.keys(bnObj).sort());
+  }
+
+  // BFF proxy routes enforce CSRF origin verification, Bearer session auth, and Track A upstream paths
+  const bffChecks = [
+    [
+      "../src/app/api/console/siem/shifts/route.ts",
+      ["verifyConsoleMutationOrigin(request)", "requireConsoleBearer(request)", "/api/v1/siem/shifts/handover"],
+    ],
+    [
+      "../src/app/api/console/rules/[ruleId]/validate/route.ts",
+      ["verifyConsoleMutationOrigin(request)", "requireConsoleBearer(request)", "/api/v1/rules/"],
+    ],
+    [
+      "../src/app/api/console/forensics/verify-hash/route.ts",
+      ["verifyConsoleMutationOrigin(request)", "requireConsoleBearer(request)", "/api/v1/forensics/custody/verify-hash"],
+    ],
+  ] as const;
+
+  for (const [relPath, markers] of bffChecks) {
+    const full = path.resolve(import.meta.dirname, relPath);
+    const src = fs.readFileSync(full, "utf8");
+    for (const marker of markers) {
+      assert.ok(src.includes(marker), `${relPath} missing expected security marker: ${marker}`);
+    }
+  }
+});
+
 
 
 

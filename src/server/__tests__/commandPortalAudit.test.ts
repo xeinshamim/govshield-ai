@@ -127,30 +127,57 @@ test('Command Portal maintains separate Z4 shell, assigned-portal gating, dedica
 
 test('Backend privileged Command Portal routes enforce server-side auth, admin RBAC, portal assignment, and MFA step-up', () => {
   const routerSrc = fs.readFileSync(path.join(ROOT, 'src/server/v1Router.ts'), 'utf8');
+  const opsRouterSrc = fs.readFileSync(path.join(ROOT, 'src/server/routers/operationsVaultRoutes.ts'), 'utf8');
+  const idGovRouterSrc = fs.readFileSync(
+    path.join(ROOT, 'src/server/routers/identityGovernanceAdminRoutes.ts'),
+    'utf8',
+  );
+  const cmdRouterSrc = fs.readFileSync(
+    path.join(ROOT, 'src/server/routers/commandReadinessRoutes.ts'),
+    'utf8',
+  );
 
   // Verify privileged backup creation enforces auth + MFA step-up + tenant role authorization
-  const backupPostIdx = routerSrc.indexOf("'/operations/backups',\n  requireVerifiedAuth,\n  requirePrivilegedMfa");
-  assert.ok(backupPostIdx > 0, 'POST /operations/backups must enforce requireVerifiedAuth and requirePrivilegedMfa');
+  assert.ok(
+    /['"]\/operations\/backups['"],\s*requireVerifiedAuth,\s*requirePrivilegedMfa/.test(opsRouterSrc) &&
+      routerSrc.includes('registerOperationsVaultRoutes(v1Router)'),
+    'POST /operations/backups must enforce requireVerifiedAuth and requirePrivilegedMfa',
+  );
+  assert.ok(
+    routerSrc.includes('registerIdentityGovernanceAdminRoutes(v1Router)') &&
+      routerSrc.includes('registerCommandReadinessRoutes(v1Router)'),
+    'v1Router.ts must register identityGovernanceAdminRoutes and commandReadinessRoutes',
+  );
 
   // Verify role grant/revoke & break-glass enforce auth + platform admin + MFA step-up
   assert.ok(
-    routerSrc.includes("'/admin/roles/grant',\n  requireVerifiedAuth,\n  requirePlatformAdmin,\n  requirePrivilegedMfa"),
+    /['"]\/admin\/roles\/grant['"],\s*requireVerifiedAuth,\s*requirePlatformAdmin,\s*requirePrivilegedMfa/.test(
+      idGovRouterSrc,
+    ),
     'POST /admin/roles/grant must enforce auth + platform admin + MFA',
   );
   assert.ok(
-    routerSrc.includes("'/admin/roles/revoke',\n  requireVerifiedAuth,\n  requirePlatformAdmin,\n  requirePrivilegedMfa"),
+    /['"]\/admin\/roles\/revoke['"],\s*requireVerifiedAuth,\s*requirePlatformAdmin,\s*requirePrivilegedMfa/.test(
+      idGovRouterSrc,
+    ),
     'POST /admin/roles/revoke must enforce auth + platform admin + MFA',
   );
   assert.ok(
-    routerSrc.includes("'/admin/break-glass',\n  requireVerifiedAuth,\n  requirePlatformAdmin,\n  requirePrivilegedMfa"),
+    /['"]\/admin\/break-glass['"],\s*requireVerifiedAuth,\s*requirePlatformAdmin,\s*requirePrivilegedMfa/.test(
+      idGovRouterSrc,
+    ),
     'POST /admin/break-glass must enforce auth + platform admin + MFA',
   );
   assert.ok(
-    routerSrc.includes("'/admin/portal-assignments',\n  requireVerifiedAuth,\n  requirePlatformAdmin,\n  requirePrivilegedMfa"),
+    /['"]\/admin\/portal-assignments['"],\s*requireVerifiedAuth,\s*requirePlatformAdmin,\s*requirePrivilegedMfa/.test(
+      idGovRouterSrc,
+    ),
     'POST /admin/portal-assignments must enforce auth + platform admin + MFA',
   );
   assert.ok(
-    routerSrc.includes("'/command/overview',\n  requireVerifiedAuth,\n  requirePortalAccess('command')"),
+    /['"]\/command\/overview['"],\s*requireVerifiedAuth,\s*requirePortalAccess\('command'\)/.test(
+      cmdRouterSrc,
+    ),
     'GET /command/overview must enforce requireVerifiedAuth and command portal assignment',
   );
 });
@@ -181,18 +208,21 @@ test('Firestore tenant scoping avoids unauthorized auditEvents queries and prese
 });
 
 test('Role request and four-eyes approval routes enforce verified auth, Platform Admin, and MFA step-up', () => {
-  const routerSrc = fs.readFileSync(path.join(ROOT, 'src/server/v1Router.ts'), 'utf8');
+  const idGovRouterSrc = fs.readFileSync(
+    path.join(ROOT, 'src/server/routers/identityGovernanceAdminRoutes.ts'),
+    'utf8',
+  );
   assert.ok(
-    routerSrc.includes("v1Router.get('/roles/requests', requireVerifiedAuth"),
+    idGovRouterSrc.includes("router.get('/roles/requests', requireVerifiedAuth"),
     'GET /roles/requests must enforce requireVerifiedAuth',
   );
   assert.ok(
-    routerSrc.includes("v1Router.post('/roles/requests', requireVerifiedAuth"),
+    idGovRouterSrc.includes("router.post('/roles/requests', requireVerifiedAuth"),
     'POST /roles/requests must enforce requireVerifiedAuth',
   );
   assert.ok(
-    routerSrc.includes(
-      "'/admin/roles/requests/:id/decision',\n  requireVerifiedAuth,\n  requirePlatformAdmin,\n  requirePrivilegedMfa",
+    /['"]\/admin\/roles\/requests\/:id\/decision['"],\s*requireVerifiedAuth,\s*requirePlatformAdmin,\s*requirePrivilegedMfa/.test(
+      idGovRouterSrc,
     ),
     'POST /admin/roles/requests/:id/decision must enforce auth + platform admin + MFA step-up',
   );

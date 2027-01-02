@@ -51,7 +51,48 @@
       { "name": "soc_lead", "description": "SOC Lead with rule approval & forensic sign-off (MFA mandatory)" },
       { "name": "soc_analyst", "description": "SOC Analyst for alert triage and evidence review" },
       { "name": "auditor_readonly", "description": "Read-only compliance auditor for WORM logs and reports (MFA mandatory)" },
-      { "name": "agent_ingestor", "description": "Machine role scoped to event ingestion" }
+      { "name": "agent_ingestor", "description": "Machine role scoped to event ingestion" },
+      { "name": "gov_ncgb_chair", "description": "RL-N01: NCGB Member / Chair (MFA mandatory, SECRET)" },
+      { "name": "gov_nca_commander", "description": "RL-N02: National Command Authority Commander (MFA mandatory, TOP_SECRET)" },
+      { "name": "gov_platform_owner", "description": "RL-N03: Government Platform Owner (MFA mandatory, SECRET)" },
+      { "name": "gov_system_owner", "description": "RL-N04: Government System Owner / CAB Chair (MFA mandatory, SECRET)" },
+      { "name": "gov_giso", "description": "RL-N05: Government Information Security Officer (MFA mandatory, TOP_SECRET)" },
+      { "name": "gov_data_governance", "description": "RL-N06: Government Data Governance Authority (MFA mandatory, SECRET)" },
+      { "name": "gov_procurement_officer", "description": "RL-N07: Government Procurement & Contract Manager (MFA mandatory)" },
+      { "name": "gov_infra_ops", "description": "RL-N08: Government Infrastructure & DC Operator (MFA mandatory)" },
+      { "name": "gov_audit_authority", "description": "RL-N09: Government Audit & Compliance Authority (MFA mandatory, SECRET)" },
+      { "name": "gov_bcdr_authority", "description": "RL-N10: Government Business Continuity & DR Authority (MFA mandatory)" },
+      { "name": "agency_head", "description": "RL-A01: Agency Head / Authorized Representative (MFA mandatory)" },
+      { "name": "agency_ciso", "description": "RL-A02: Agency CISO (MFA mandatory, SECRET)" },
+      { "name": "agency_security_officer", "description": "RL-A03: Agency Security Officer (MFA mandatory)" },
+      { "name": "agency_admin", "description": "RL-A04: Agency Tenant Administrator (MFA mandatory)" },
+      { "name": "agency_soc_manager", "description": "RL-A05: Agency SOC Manager (MFA mandatory)" },
+      { "name": "agency_soc_analyst_l1", "description": "RL-A06: Agency SOC Analyst L1" },
+      { "name": "agency_soc_analyst_l2", "description": "RL-A07: Agency SOC Analyst L2 (MFA mandatory)" },
+      { "name": "agency_incident_commander", "description": "RL-A08: Agency Incident Commander (MFA mandatory, SECRET)" },
+      { "name": "agency_forensic_investigator", "description": "RL-A09: Agency Forensic Investigator (MFA mandatory, SECRET)" },
+      { "name": "agency_evidence_custodian", "description": "RL-A10: Agency Evidence Custodian & Legal Liaison (MFA mandatory, SECRET)" },
+      { "name": "nsoc_director", "description": "RL-S01: National SOC Director (MFA mandatory, TOP_SECRET)" },
+      { "name": "nsoc_manager", "description": "RL-S02: National SOC Manager (MFA mandatory, SECRET)" },
+      { "name": "nsoc_analyst_l1", "description": "RL-S03: National SOC L1 Analyst (MFA mandatory)" },
+      { "name": "nsoc_analyst_l2", "description": "RL-S04: National SOC L2 Analyst (MFA mandatory)" },
+      { "name": "nsoc_analyst_l3", "description": "RL-S05: National SOC L3 Threat Hunter (MFA mandatory, SECRET)" },
+      { "name": "nsoc_threat_intel", "description": "RL-S06: National Threat Intelligence Analyst (MFA mandatory)" },
+      { "name": "nsoc_incident_coordinator", "description": "RL-S07: National Incident Coordinator (MFA mandatory)" },
+      { "name": "nsoc_incident_commander", "description": "RL-S08: National Incident Commander (MFA mandatory, TOP_SECRET)" },
+      { "name": "nsoc_detection_lead", "description": "RL-S09: National Detection Engineering Lead (MFA mandatory)" },
+      { "name": "nsoc_platform_operator", "description": "RL-S10: National SOC Platform Operator (MFA mandatory)" },
+      { "name": "vendor_exec_sponsor", "description": "RL-V01: Vendor Executive Sponsor (org_type=vendor, zero prod admin)" },
+      { "name": "vendor_sdm", "description": "RL-V02: Vendor Service Delivery Manager (org_type=vendor, zero prod admin)" },
+      { "name": "vendor_devsecops", "description": "RL-V03: Vendor DevSecOps Engineer JIT (org_type=vendor)" },
+      { "name": "vendor_app_engineer", "description": "RL-V04: Vendor Application Engineer Non-Prod/JIT (org_type=vendor)" },
+      { "name": "vendor_db_infra_engineer", "description": "RL-V05: Vendor DB/Infra Engineer JIT (org_type=vendor)" },
+      { "name": "vendor_security_engineer", "description": "RL-V06: Vendor Security Engineer (org_type=vendor)" },
+      { "name": "vendor_soc_surge_engineer", "description": "RL-V07: Vendor SOC/IR Surge Engineer Scoped (org_type=vendor)" },
+      { "name": "vendor_release_manager", "description": "RL-V08: Vendor Release Manager (org_type=vendor)" },
+      { "name": "ind_vapt_assessor", "description": "RL-I01: Independent Accredited VAPT Assessor (read-only, MFA mandatory)" },
+      { "name": "ind_security_auditor", "description": "RL-I02: Independent Security & ISO 27001 Auditor (read-only, MFA mandatory)" },
+      { "name": "ind_dr_witness", "description": "RL-I03: Independent DR & Compliance Witness (read-only, MFA mandatory)" }
     ]
   },
   "clients": [
@@ -118,6 +159,58 @@
             "multivalued": "true",
             "id.token.claim": "true",
             "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "governance-role-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "governance_role",
+            "claim.name": "governance_role",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "org-type-abac-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "org_type",
+            "claim.name": "org_type",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "clearance-tier-abac-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "clearance_tier",
+            "claim.name": "clearance_tier",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "sovereign-enclave-abac-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "config": {
+            "user.attribute": "sovereign_enclave",
+            "claim.name": "sovereign_enclave",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
           }
         }
       ]

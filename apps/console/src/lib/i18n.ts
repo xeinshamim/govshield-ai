@@ -10,6 +10,7 @@ export interface ConsoleDictionary {
   };
   nav: {
     alerts: string;
+    approvals: string;
     rules: string;
     audit: string;
     pilots: string;
@@ -99,6 +100,24 @@ export interface ConsoleDictionary {
       citationsLabel: string;
       auditCommittedLabel: string;
     };
+    shifts: {
+      toggleShow: string;
+      toggleHide: string;
+      heading: string;
+      subtitle: string;
+      shiftCodeLabel: string;
+      incomingAnalystLabel: string;
+      criticalCountLabel: string;
+      highCountLabel: string;
+      notesLabel: string;
+      notesPlaceholder: string;
+      submitButton: string;
+      submittingButton: string;
+      emptyText: string;
+      wormChainNotice: string;
+      recordedSuccess: string;
+      readOnlyNotice: string;
+    };
   };
   rules: {
     heading: string;
@@ -113,9 +132,25 @@ export interface ConsoleDictionary {
       severity: string;
       mitre: string;
       state: string;
+      actions: string;
     };
     emptyTitle: string;
     emptyBody: string;
+    validator: {
+      openButton: string;
+      closeButton: string;
+      heading: string;
+      subtitle: string;
+      positiveLabel: string;
+      negativeLabel: string;
+      submitButton: string;
+      submittingButton: string;
+      passedTitle: string;
+      failedTitle: string;
+      positiveResultLabel: string;
+      negativeResultLabel: string;
+      invalidJsonError: string;
+    };
   };
   audit: {
     heading: string;
@@ -164,6 +199,22 @@ export interface ConsoleDictionary {
       anchorAuditIdLabel: string;
       yesLabel: string;
       noLabel: string;
+    };
+    custody: {
+      toggleShow: string;
+      toggleHide: string;
+      heading: string;
+      subtitle: string;
+      evidenceIdLabel: string;
+      payloadLabel: string;
+      expectedSha256Label: string;
+      prevCustodyHashLabel: string;
+      submitButton: string;
+      submittingButton: string;
+      validTitle: string;
+      invalidTitle: string;
+      computedShaLabel: string;
+      linkHashLabel: string;
     };
   };
   session: {
@@ -246,6 +297,7 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
     },
     nav: {
       alerts: "এসওসি অ্যালার্ট ট্রায়াজ",
+      approvals: "ফোর-আইজ অনুমোদন কেন্দ্র",
       rules: "ডিটেকশন রুলস",
       audit: "অপরিবর্তনীয় অডিট চেইন",
       pilots: "পাইলট রিপোর্ট ও প্রস্তুতি",
@@ -343,6 +395,24 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
         citationsLabel: "যাচাইকৃত সোর্স ইভেন্ট উদ্ধৃতি",
         auditCommittedLabel: "এআই বিশ্লেষণ WORM অডিট হ্যাশ",
       },
+      shifts: {
+        toggleShow: "শিফট হ্যান্ডওভার (WORM)",
+        toggleHide: "শিফট হ্যান্ডওভার বন্ধ করুন",
+        heading: "SOC শিফট হ্যান্ডওভার লগ (CR-UIUX-06 · WORM)",
+        subtitle: "প্রতিটি শিফট পরিবর্তনের অপরিবর্তনীয় SHA-256 হ্যাশ-চেইনড রেকর্ড",
+        shiftCodeLabel: "শিফট কোড",
+        incomingAnalystLabel: "পরবর্তী অ্যানালিস্ট",
+        criticalCountLabel: "খোলা ক্রিটিক্যাল",
+        highCountLabel: "খোলা উচ্চ",
+        notesLabel: "হ্যান্ডওভার নোট",
+        notesPlaceholder: "চলমান ইনসিডেন্ট, কন্টেইনমেন্ট টিকিট ও পর্যবেক্ষণ উল্লেখ করুন...",
+        submitButton: "হ্যান্ডওভার সংরক্ষণ ও চেইন করুন",
+        submittingButton: "সংরক্ষণ হচ্ছে...",
+        emptyText: "এই টেন্যান্টে এখনো কোনো SOC শিফট হ্যান্ডওভার রেকর্ড হয়নি।",
+        wormChainNotice: "প্রতিটি হ্যান্ডওভার SHA-256 WORM চেইনে সংরক্ষিত থাকে এবং মুছে ফেলা যায় না।",
+        recordedSuccess: "শিফট হ্যান্ডওভার WORM লেজারে যুক্ত হয়েছে",
+        readOnlyNotice: "শিফট হ্যান্ডওভার সংরক্ষণের জন্য soc_analyst বা soc_lead ভূমিকা প্রয়োজন।",
+      },
     },
     rules: {
       heading: "সোভেরেইন সিগমা ডিটেকশন রুলস",
@@ -357,9 +427,25 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
         severity: "তীব্রতা",
         mitre: "MITRE কৌশল",
         state: "অবস্থা",
+        actions: "যাচাই",
       },
       emptyTitle: "কোনো ডিটেকশন রুল পাওয়া যায়নি",
       emptyBody: "বর্তমান সার্চ ফিল্টারের সাথে কোনো রুল মেলেনি।",
+      validator: {
+        openButton: "ফিক্সচার টেস্ট",
+        closeButton: "টেস্ট প্যানেল বন্ধ",
+        heading: "সিগমা রুল ফিক্সচার ভ্যালিডেশন (ড্রাই-রান)",
+        subtitle: "পজিটিভ ম্যাচ ও নেগেটিভ নন-ম্যাচ OCSF ইভেন্ট ফিক্সচার দিয়ে নির্ধারিত যাচাই চালান।",
+        positiveLabel: "পজিটিভ ফিক্সচার ইভেন্ট (ম্যাচ হওয়া আবশ্যক)",
+        negativeLabel: "নেগেটিভ ফিক্সচার ইভেন্ট (ঐচ্ছিক, ম্যাচ না হওয়া আবশ্যক)",
+        submitButton: "ফিক্সচার যাচাই চালান",
+        submittingButton: "যাচাই চলছে...",
+        passedTitle: "সকল রুল ফিক্সচার উত্তীর্ণ হয়েছে",
+        failedTitle: "রুল ফিক্সচার যাচাই ব্যর্থ হয়েছে",
+        positiveResultLabel: "পজিটিভ ফিক্সচার",
+        negativeResultLabel: "নেগেটিভ ফিক্সচার",
+        invalidJsonError: "পজিটিভ ও নেগেটিভ ফিক্সচার অবশ্যই বৈধ JSON অবজেক্ট হতে হবে।",
+      },
     },
     audit: {
       heading: "অপরিবর্তনীয় WORM অডিট লেজার ও চেইন যাচাই",
@@ -414,6 +500,22 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
         anchorAuditIdLabel: "অ্যাঙ্কর অডিট ID",
         yesLabel: "বৈধ",
         noLabel: "অবৈধ / অনুপস্থিত",
+      },
+      custody: {
+        toggleShow: "কাস্টডি ডাইজেস্ট যাচাই",
+        toggleHide: "কাস্টডি যাচাইকারী বন্ধ",
+        heading: "ফরেনসিক কাস্টডি SHA-256 ডাইজেস্ট যাচাইকারী",
+        subtitle: "ধ্রুব-সময় SHA-256 তুলনা এবং কাস্টডি চেইন লিংক হ্যাশ গণনা করুন।",
+        evidenceIdLabel: "এভিডেন্স আইডি",
+        payloadLabel: "এভিডেন্স পেলোড (UTF-8)",
+        expectedSha256Label: "প্রত্যাশিত SHA-256 (৬৪-হেক্স)",
+        prevCustodyHashLabel: "পূর্ববর্তী কাস্টডি হ্যাশ (ঐচ্ছিক, ৬৪-হেক্স)",
+        submitButton: "ডাইজেস্ট যাচাই করুন",
+        submittingButton: "যাচাই হচ্ছে...",
+        validTitle: "ফরেনসিক এভিডেন্স SHA-256 ডাইজেস্ট মিলেছে",
+        invalidTitle: "সতর্কতা: SHA-256 ডাইজেস্ট মেলেনি (সম্ভাব্য পরিবর্তন)",
+        computedShaLabel: "গণনাকৃত SHA-256",
+        linkHashLabel: "কাস্টডি লিংক হ্যাশ",
       },
     },
     session: {
@@ -517,6 +619,7 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
     },
     nav: {
       alerts: "SOC Alert Triage",
+      approvals: "Four-Eyes Approvals",
       rules: "Detection Rules",
       audit: "WORM Audit Chain",
       pilots: "Pilot Readiness",
@@ -614,6 +717,24 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
         citationsLabel: "Verified Evidence Citations",
         auditCommittedLabel: "AI Analysis WORM Audit Hash",
       },
+      shifts: {
+        toggleShow: "Shift Handovers (WORM)",
+        toggleHide: "Hide Shift Handovers",
+        heading: "SOC Shift Handover Log (CR-UIUX-06 · WORM)",
+        subtitle: "Immutable SHA-256 hash-chained operational briefings across shift rotations",
+        shiftCodeLabel: "Shift Code",
+        incomingAnalystLabel: "Incoming Analyst",
+        criticalCountLabel: "Open Critical",
+        highCountLabel: "Open High",
+        notesLabel: "Handover Notes",
+        notesPlaceholder: "Document active incidents, containment tickets, and pending actions...",
+        submitButton: "Record & Hash-Chain Handover",
+        submittingButton: "Recording handover...",
+        emptyText: "No SOC shift handovers have been recorded for this tenant yet.",
+        wormChainNotice: "Every shift handover is SHA-256 WORM hash-chained and cannot be altered or deleted.",
+        recordedSuccess: "Shift handover committed to Track A WORM ledger",
+        readOnlyNotice: "Recording shift handovers requires soc_analyst or soc_lead privileges.",
+      },
     },
     rules: {
       heading: "Sovereign Sigma Detection Rules",
@@ -628,9 +749,25 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
         severity: "Severity",
         mitre: "MITRE Techniques",
         state: "State",
+        actions: "Validate",
       },
       emptyTitle: "No matching detection rules",
       emptyBody: "Adjust your search filter to inspect active rules in the detection engine.",
+      validator: {
+        openButton: "Test Fixtures",
+        closeButton: "Close Tester",
+        heading: "Sigma Rule Fixture Validation (Dry-Run)",
+        subtitle: "Deterministically test positive match and negative non-match OCSF event fixtures against the backend rule engine.",
+        positiveLabel: "Positive Event Fixture (Expected Match)",
+        negativeLabel: "Negative Event Fixture (Optional Non-Match)",
+        submitButton: "Run Fixture Validation",
+        submittingButton: "Validating fixtures...",
+        passedTitle: "All Rule Fixtures Passed",
+        failedTitle: "Rule Fixture Validation Failed",
+        positiveResultLabel: "Positive Fixture",
+        negativeResultLabel: "Negative Fixture",
+        invalidJsonError: "Positive and negative fixtures must be valid JSON objects.",
+      },
     },
     audit: {
       heading: "WORM Audit Ledger & Chain Verification",
@@ -685,6 +822,22 @@ export const CONSOLE_DICTIONARY: Record<ConsoleLocale, ConsoleDictionary> = {
         anchorAuditIdLabel: "Anchor Audit ID",
         yesLabel: "Valid",
         noLabel: "Invalid / Missing",
+      },
+      custody: {
+        toggleShow: "Verify Custody Hash",
+        toggleHide: "Hide Custody Verifier",
+        heading: "Forensic Custody SHA-256 Digest Verifier",
+        subtitle: "Perform constant-time SHA-256 integrity verification and compute deterministic custody link hashes.",
+        evidenceIdLabel: "Evidence Identifier",
+        payloadLabel: "Evidence Payload (UTF-8)",
+        expectedSha256Label: "Expected SHA-256 (64-hex)",
+        prevCustodyHashLabel: "Previous Custody Hash (Optional, 64-hex)",
+        submitButton: "Verify Custody Digest",
+        submittingButton: "Verifying digest...",
+        validTitle: "Forensic Evidence SHA-256 Digest Verified",
+        invalidTitle: "Alert: SHA-256 Digest Mismatch Detected",
+        computedShaLabel: "Computed SHA-256",
+        linkHashLabel: "Custody Link Hash",
       },
     },
     session: {

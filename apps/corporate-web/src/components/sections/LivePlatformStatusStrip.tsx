@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Activity, AlertTriangle, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import type { SiteLocale } from '@/lib/i18n';
 
 interface CorporateLiveSnapshot {
@@ -61,84 +61,79 @@ export function LivePlatformStatusStrip({ locale }: { locale: SiteLocale }) {
     return () => window.clearInterval(id);
   }, [load]);
 
+  const statusDot =
+    state === 'LIVE'
+      ? 'bg-[var(--status-success)]'
+      : state === 'UNAVAILABLE'
+        ? 'bg-[var(--status-warning)]'
+        : 'bg-[var(--text-muted)]';
+
   return (
     <div
-      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 sm:p-5 gs-card-elevated"
+      className="border-y border-[var(--border-subtle)] py-4"
       role="status"
       aria-live="polite"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <div className="flex items-center gap-2 text-xs font-mono">
-          {state === 'LIVE' ? (
-            <Activity className="w-4 h-4 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
-          ) : state === 'UNAVAILABLE' ? (
-            <AlertTriangle className="w-4 h-4 text-[var(--status-warning)] shrink-0" aria-hidden="true" />
-          ) : (
-            <RefreshCw className="w-4 h-4 text-[var(--text-muted)] animate-spin shrink-0" aria-hidden="true" />
-          )}
-          <span className="font-semibold text-[var(--text-primary)]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5 text-xs">
+          <span className={`w-2 h-2 rounded-full shrink-0 ${statusDot}`} aria-hidden="true" />
+          <span className="font-medium text-[var(--text-primary)]">
             {state === 'LIVE'
               ? bn
-                ? 'লাইভ ওয়েব ও রিপোজিটরি অবস্থা (সার্ভার-যাচাইকৃত)'
-                : 'Live Web & Repository Status (Server-Verified)'
+                ? 'সার্ভার-যাচাইকৃত লাইভ অবস্থা'
+                : 'Server-Verified Runtime Status'
               : state === 'LOADING'
                 ? bn
                   ? 'লাইভ অবস্থা যাচাই হচ্ছে...'
                   : 'Checking live status...'
                 : bn
-                  ? 'লাইভ স্ট্যাটাস অনুপলব্ধ — কোনো ডেমো ডেটা দেখানো হচ্ছে না'
-                  : 'Live status unavailable — no simulated data displayed'}
+                  ? 'লাইভ স্ট্যাটাস অনুপলব্ধ'
+                  : 'Live status unavailable'}
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void load(true)}
-          disabled={refreshing}
-          className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-2.5 py-1 text-xs font-mono text-[var(--text-primary)] hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
-          <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
-        </button>
-      </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs tabular-nums">
+          {snapshot && state === 'LIVE' && (
+            <>
+              <div className="flex items-baseline gap-2">
+                <span className="text-[var(--text-muted)]">{bn ? 'সার্ভিস' : 'Service'}</span>
+                <span className="font-mono font-medium text-[var(--text-primary)]">
+                  {snapshot.status.toUpperCase()} · {formatUptime(snapshot.uptimeSeconds)}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-[var(--text-muted)]">{bn ? 'প্রোফাইল' : 'Profile'}</span>
+                <span className="font-mono font-medium text-[var(--text-primary)]">
+                  {snapshot.deploymentProfile.toUpperCase()}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-[var(--text-muted)]">{bn ? 'SQL মাইগ্রেশন' : 'Migrations'}</span>
+                <span className="font-mono font-medium text-[var(--text-primary)]">
+                  {snapshot.repositoryFacts.postgresMigrationsCount ?? 'N/A'}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-[var(--text-muted)]">{bn ? 'Helm / অডিট' : 'Helm / Audits'}</span>
+                <span className="font-mono font-medium text-[var(--text-primary)]">
+                  {snapshot.repositoryFacts.helmOverlaysCount ?? 'N/A'} /{' '}
+                  {snapshot.repositoryFacts.auditReportsCount ?? 'N/A'}
+                </span>
+              </div>
+            </>
+          )}
 
-      {snapshot && state === 'LIVE' && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2">
-            <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
-              {bn ? 'সার্ভিস' : 'Service'}
-            </div>
-            <div className="font-mono font-semibold text-[var(--accent-primary)] mt-0.5">
-              {snapshot.status.toUpperCase()} · {formatUptime(snapshot.uptimeSeconds)}
-            </div>
-          </div>
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2">
-            <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
-              {bn ? 'প্রোফাইল' : 'Profile'}
-            </div>
-            <div className="font-mono font-semibold text-[var(--text-primary)] mt-0.5">
-              {snapshot.deploymentProfile.toUpperCase()}
-            </div>
-          </div>
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2">
-            <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
-              {bn ? 'SQL মাইগ্রেশন' : 'Migrations'}
-            </div>
-            <div className="font-mono font-semibold text-[var(--text-primary)] mt-0.5">
-              {snapshot.repositoryFacts.postgresMigrationsCount ?? 'N/A'}
-            </div>
-          </div>
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2">
-            <div className="text-xs font-mono uppercase text-[var(--text-muted)]">
-              {bn ? 'Helm / অডিট' : 'Helm / Audits'}
-            </div>
-            <div className="font-mono font-semibold text-[var(--text-primary)] mt-0.5">
-              {snapshot.repositoryFacts.helmOverlaysCount ?? 'N/A'} /{' '}
-              {snapshot.repositoryFacts.auditReportsCount ?? 'N/A'}
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => void load(true)}
+            disabled={refreshing}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+            <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
+          </button>
         </div>
-      )}
+      </div>
     </div>
   );
 }

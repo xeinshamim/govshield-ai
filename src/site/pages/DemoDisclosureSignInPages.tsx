@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BookOpen, Check, Lock, Server, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import { SITE_BRAND, SiteLocale } from '../../localization/siteContent';
 import { ContactForm } from '../components/ContactForm';
 
@@ -14,6 +14,7 @@ export const DemoPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }) 
   const agendaItems = [
     {
       id: 'walkthrough',
+      index: '01',
       label: { bn: 'পোর্টাল ওয়াকথ্রু', en: 'Portal Walkthrough' },
       title: { bn: 'চারটি সমন্বিত পোর্টাল ওয়াকথ্রু', en: 'Four-Portal Operational Walkthrough' },
       detail: {
@@ -23,6 +24,7 @@ export const DemoPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }) 
     },
     {
       id: 'architecture',
+      index: '02',
       label: { bn: 'আর্কিটেকচার রিভিউ', en: 'Architecture Review' },
       title: { bn: 'অন-প্রেমিস ও এয়ার-গ্যাপড আর্কিটেকচার রিভিউ', en: 'On-Premises & Air-Gapped Architecture Review' },
       detail: {
@@ -32,6 +34,7 @@ export const DemoPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }) 
     },
     {
       id: 'scoping',
+      index: '03',
       label: { bn: 'পাইলট স্কোপিং', en: 'Pilot Scoping' },
       title: { bn: 'নিয়ন্ত্রিত ল্যাব / পাইলট স্কোপিং', en: 'Controlled Lab & Pilot Scoping' },
       detail: {
@@ -42,19 +45,19 @@ export const DemoPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }) 
   ];
 
   return (
-    <div>
-      {/* Executive Page Header */}
-      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
+    <div className="bg-[var(--background)]">
+      {/* Editorial Page Header */}
+      <section className="bg-[var(--surface)] border-b border-[var(--border-subtle)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-5">
+          <div className="text-xs font-medium text-[var(--text-muted)]">
             {bn ? 'টেকনিক্যাল ডেমো ও মূল্যায়ন' : 'Technical Demo & Evaluation'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
+          <h1 className="text-3xl sm:text-5xl font-semibold text-[var(--text-primary)] max-w-4xl tracking-[-0.03em] leading-[1.08] text-balance">
             {bn
               ? 'আপনার সিকিউরিটি টিমের জন্য GovShield AI ডেমো নির্ধারণ করুন'
-              : 'Request a Tailored GovShield AI Platform Demonstration'}
+              : 'Request a tailored GovShield AI platform demonstration.'}
           </h1>
-          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[64ch] leading-[1.65] text-pretty">
             {bn
               ? 'কোনো বিক্রয় চমক নয়—আমাদের প্রকৌশলীদের সঙ্গে সরাসরি প্ল্যাটফর্মের যাচাইকৃত সক্ষমতা, আর্কিটেকচার ও ডিপ্লয়মেন্ট প্রোফাইল পর্যালোচনা করুন।'
               : 'Walk through verified platform capabilities, architecture boundaries, and on-premises or air-gapped deployment options directly with our engineering team.'}
@@ -63,47 +66,44 @@ export const DemoPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }) 
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 space-y-5">
-            <div className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 space-y-5">
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-                {bn ? 'ডেমো সেশনে যা অন্তর্ভুক্ত থাকবে' : 'What the Technical Walkthrough Covers'}
-              </h2>
-              <div className="space-y-4">
-                {agendaItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="space-y-1.5 pt-4 first:pt-0 border-t first:border-t-0 border-[var(--border-subtle)]"
-                  >
-                    <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
-                      {item.label[locale]}
-                    </div>
-                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                      {item.title[locale]}
-                    </h3>
-                    <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
-                      {item.detail[locale]}
-                    </p>
-                  </div>
-                ))}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div className="lg:col-span-5 space-y-8">
+            <div className="border-y border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
+              <div className="py-5">
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">
+                  {bn ? 'ডেমো সেশনে যা অন্তর্ভুক্ত থাকবে' : 'What the Technical Walkthrough Covers'}
+                </h2>
               </div>
+              {agendaItems.map((item) => (
+                <div key={item.id} className="py-5 space-y-1.5">
+                  <div className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
+                    {item.index} · {item.label[locale]}
+                  </div>
+                  <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                    {item.title[locale]}
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
+                    {item.detail[locale]}
+                  </p>
+                </div>
+              ))}
             </div>
 
-            <div className="bg-[var(--surface)] gs-card-elevated border border-[var(--accent-primary)]/40 rounded-xl p-6 space-y-3">
-              <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
+            <div className="space-y-3 pt-2">
+              <div className="text-xs font-mono text-[var(--text-muted)]">
                 {bn ? 'ডেটা ও প্রাইভেসি অঙ্গীকার' : 'Evaluation Privacy Assurance'}
               </div>
-              <ul className="space-y-2 text-xs text-[var(--text-secondary)]">
-                <li className="flex items-start gap-2">
-                  <Check className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0 mt-0.5" aria-hidden="true" />
+              <ul className="space-y-2 text-xs text-[var(--text-secondary)] leading-[1.6]">
+                <li className="flex items-start gap-2.5">
+                  <span className="text-[var(--text-muted)] font-mono shrink-0" aria-hidden="true">—</span>
                   <span>
                     {bn
                       ? 'প্রাথমিক ডেমো সেশনে কোনো গ্রাহক টেলিমেট্রি বা প্রোডাকশন ডেটা প্রয়োজন হয় না।'
                       : 'No customer telemetry or production credentials are required for an initial demonstration.'}
                   </span>
                 </li>
-                <li className="flex items-start gap-2">
-                  <Check className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0 mt-0.5" aria-hidden="true" />
+                <li className="flex items-start gap-2.5">
+                  <span className="text-[var(--text-muted)] font-mono shrink-0" aria-hidden="true">—</span>
                   <span>
                     {bn
                       ? 'প্রতিটি পাইলট মূল্যায়ন লিখিত NDA ও অনুমোদিত স্কোপের অধীনে পরিচালিত হয়।'
@@ -135,19 +135,19 @@ export const ResponsibleDisclosurePage: React.FC<SupportingPageProps> = ({
   const bn = locale === 'bn';
 
   return (
-    <div>
-      {/* Executive Page Header */}
-      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
+    <div className="bg-[var(--background)]">
+      {/* Editorial Page Header */}
+      <section className="bg-[var(--surface)] border-b border-[var(--border-subtle)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-5">
+          <div className="text-xs font-medium text-[var(--text-muted)]">
             {bn ? 'রেসপন্সিবল ডিসক্লোজার পলিসি' : 'Responsible Disclosure Policy'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
+          <h1 className="text-3xl sm:text-5xl font-semibold text-[var(--text-primary)] max-w-4xl tracking-[-0.03em] leading-[1.08] text-balance">
             {bn
               ? 'সমন্বিত নিরাপত্তা দুর্বলতা রিপোর্টিং ও নিরাপদ গবেষণা নীতিমালা'
-              : 'Coordinated Vulnerability Reporting & Security Research Guidelines'}
+              : 'Coordinated vulnerability reporting & security research guidelines.'}
           </h1>
-          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[64ch] leading-[1.65] text-pretty">
             {bn
               ? 'আমরা স্বাধীন নিরাপত্তা গবেষকদের দায়িত্বশীল প্রতিবেদনকে স্বাগত জানাই। আমাদের ওয়েব প্রোপার্টি বা সফটওয়্যার উপাদানে সম্ভাব্য নিরাপত্তা ঝুঁকি শনাক্ত করলে নিচের নির্দেশনা অনুসরণ করে রিপোর্ট করুন।'
               : 'We welcome responsible reports from independent security researchers. If you discover a potential vulnerability in our web properties or software components, please report it using the guidelines below.'}
@@ -156,32 +156,31 @@ export const ResponsibleDisclosurePage: React.FC<SupportingPageProps> = ({
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-5 space-y-5">
-            <div className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 space-y-4">
-              <div className="flex items-center gap-2 text-xs font-mono font-semibold text-[var(--accent-primary)]">
-                <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{bn ? 'অনুমোদিত গবেষণার নিয়ম' : 'Good-Faith Research Boundaries'}</span>
-              </div>
-              <ul className="space-y-2.5 text-sm text-[var(--text-secondary)] leading-[1.6]">
-                <li className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div className="lg:col-span-5 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+            <div className="py-6 space-y-4">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                {bn ? 'অনুমোদিত গবেষণার নিয়ম' : 'Good-Faith Research Boundaries'}
+              </h2>
+              <ul className="space-y-3 text-sm text-[var(--text-secondary)] leading-[1.6]">
+                <li className="flex items-start gap-3">
+                  <span className="text-[var(--text-muted)] font-mono shrink-0" aria-hidden="true">01</span>
                   <span>
                     {bn
                       ? 'গ্রাহক বা অন্য ব্যবহারকারীর ডেটা অ্যাক্সেস, পরিবর্তন বা মুছে ফেলা থেকে বিরত থাকুন।'
                       : 'Never access, modify, or exfiltrate customer, agency, or other users’ data.'}
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5" aria-hidden="true" />
+                <li className="flex items-start gap-3">
+                  <span className="text-[var(--text-muted)] font-mono shrink-0" aria-hidden="true">02</span>
                   <span>
                     {bn
                       ? 'ডিনায়াল-অফ-সার্ভিস (DoS), ভলিউমেট্রিক স্ট্রেস টেস্ট বা সোশ্যাল ইঞ্জিনিয়ারিং চালাবেন না।'
                       : 'Do not perform denial-of-service testing, automated volume floods, or social engineering.'}
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5" aria-hidden="true" />
+                <li className="flex items-start gap-3">
+                  <span className="text-[var(--text-muted)] font-mono shrink-0" aria-hidden="true">03</span>
                   <span>
                     {bn
                       ? 'পুনরুৎপাদনের স্পষ্ট ধাপ, প্রভাবিত URL/কম্পোনেন্ট এবং প্রভাবের বিবরণ যুক্ত করুন।'
@@ -189,18 +188,18 @@ export const ResponsibleDisclosurePage: React.FC<SupportingPageProps> = ({
                   </span>
                 </li>
               </ul>
+            </div>
 
-              <div className="pt-4 border-t border-[var(--border-subtle)] text-xs space-y-1">
-                <div className="text-[var(--text-muted)]">
-                  {bn ? 'ডিসক্লোজার ইমেইল চ্যানেল:' : 'Direct Security Contact:'}
-                </div>
-                <a
-                  href={`mailto:${SITE_BRAND.securityEmail}`}
-                  className="font-mono text-[var(--accent-primary)] font-semibold hover:underline"
-                >
-                  {SITE_BRAND.securityEmail}
-                </a>
+            <div className="py-5 text-xs space-y-1">
+              <div className="text-[var(--text-muted)]">
+                {bn ? 'ডিসক্লোজার ইমেইল চ্যানেল' : 'Direct Security Contact'}
               </div>
+              <a
+                href={`mailto:${SITE_BRAND.securityEmail}`}
+                className="font-mono text-sm text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors"
+              >
+                {SITE_BRAND.securityEmail}
+              </a>
             </div>
           </div>
 
@@ -222,17 +221,17 @@ export const SignInPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }
   const bn = locale === 'bn';
 
   return (
-    <div>
-      {/* Executive Page Header */}
-      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
+    <div className="bg-[var(--background)]">
+      {/* Editorial Page Header */}
+      <section className="bg-[var(--surface)] border-b border-[var(--border-subtle)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-5">
+          <div className="text-xs font-medium text-[var(--text-muted)]">
             {bn ? 'সিকিউর অ্যাপ্লিকেশন গেটওয়ে · বিচ্ছিন্ন পরিবেশ' : 'Secure Application Gateway · Isolated Boundary'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
-            {bn ? 'GovShield AI সিকিউর পোর্টালে সাইন ইন করুন' : 'Sign In to the GovShield AI Secure Platform'}
+          <h1 className="text-3xl sm:text-5xl font-semibold text-[var(--text-primary)] max-w-4xl tracking-[-0.03em] leading-[1.08] text-balance">
+            {bn ? 'GovShield AI সিকিউর পোর্টালে সাইন ইন করুন' : 'Sign in to the GovShield AI secure platform.'}
           </h1>
-          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[64ch] leading-[1.65] text-pretty">
             {bn
               ? 'কর্পোরেট ওয়েবসাইট এবং অনুমোদিত অপারেশনাল অ্যাপ্লিকেশন সম্পূর্ণ পৃথক নিরাপত্তা বাউন্ডারিতে পরিচালিত হয়। আপনার নির্ধারিত রোল অনুযায়ী নিচের পোর্টালটি নির্বাচন করুন।'
               : 'The public corporate website is strictly isolated from authenticated security operations. Select your authorized workspace below to proceed to identity verification.'}
@@ -240,36 +239,33 @@ export const SignInPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-10">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-px bg-[var(--border-subtle)] border border-[var(--border-subtle)]">
           {/* Enterprise Console Gateway */}
-          <article className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-[var(--accent-primary)] font-semibold">
-                  Z2 · Operational Workspace
-                </span>
-                <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+          <article className="bg-[var(--surface)] p-8 sm:p-10 flex flex-col justify-between space-y-8">
+            <div className="space-y-4">
+              <div className="text-xs font-mono text-[var(--text-muted)]">
+                Z2 · Operational Workspace
               </div>
-              <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] tracking-[-0.02em]">
                 {bn ? 'এন্টারপ্রাইজ অপারেশনস কনসোল' : 'Enterprise Operations Console'}
               </h2>
-              <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
+              <p className="text-sm text-[var(--text-secondary)] leading-[1.65] text-pretty">
                 {bn
                   ? 'SOC Analyst Console, AI Forensic Studio, AI Rule Builder এবং Executive CISO & Governance পোর্টালের জন্য অনুমোদিত লগইন গেটওয়ে।'
                   : 'Authenticated sign-in gateway for SOC Analyst Console, AI Forensic Studio, AI Rule Builder, and Executive CISO & Governance portals.'}
               </p>
-              <ul className="space-y-2 pt-3 border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
-                <li className="flex items-center gap-2">
-                  <Lock className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+              <ul className="space-y-2 pt-4 border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
+                <li className="flex items-start gap-2.5">
+                  <span className="text-[var(--text-muted)] font-mono shrink-0" aria-hidden="true">—</span>
                   <span>
                     {bn
                       ? 'সার্ভার-যাচাইকৃত সেশন ও রোল-ভিত্তিক প্রবেশাধিকার (RBAC)'
                       : 'Server-verified session authentication and RBAC portal access'}
                   </span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <Lock className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+                <li className="flex items-start gap-2.5">
+                  <span className="text-[var(--text-muted)] font-mono shrink-0" aria-hidden="true">—</span>
                   <span>
                     {bn
                       ? 'টেন্যান্ট-বিচ্ছিন্ন অ্যালার্ট, ফরেনসিক ও গভর্নেন্স ডেটা'
@@ -290,33 +286,30 @@ export const SignInPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }
           </article>
 
           {/* Privileged Command Portal Gateway */}
-          <article className="bg-[var(--surface)] gs-card-elevated border border-[var(--accent-primary)]/45 rounded-xl p-6 sm:p-8 flex flex-col justify-between space-y-6">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-[var(--accent-primary)] font-semibold">
-                  Z4 · Privileged Governance
-                </span>
-                <Server className="w-4 h-4 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+          <article className="bg-[var(--surface)] p-8 sm:p-10 flex flex-col justify-between space-y-8">
+            <div className="space-y-4">
+              <div className="text-xs font-mono text-[var(--text-muted)]">
+                Z4 · Privileged Governance
               </div>
-              <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
+              <h2 className="text-2xl font-semibold text-[var(--text-primary)] tracking-[-0.02em]">
                 {bn ? 'প্রিভিলেজড কমান্ড পোর্টাল' : 'Privileged Command Portal'}
               </h2>
-              <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
+              <p className="text-sm text-[var(--text-secondary)] leading-[1.65] text-pretty">
                 {bn
                   ? 'এক্সিকিউটিভ গভর্নেন্স, ৪-আইস অ্যাপ্রুভাল সেন্টার, রিস্ক রেজিস্টার এবং প্রিভিলেজড অপারেশনাল অ্যাডমিনিস্ট্রেটরদের জন্য পৃথক কমান্ড পোর্টাল।'
                   : 'Dedicated command and governance environment for privileged administrators, four-eyes approvals, risk oversight, and resilience operations.'}
               </p>
-              <ul className="space-y-2 pt-3 border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
-                <li className="flex items-center gap-2">
-                  <Lock className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+              <ul className="space-y-2 pt-4 border-t border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
+                <li className="flex items-start gap-2.5">
+                  <span className="text-[var(--text-muted)] font-mono shrink-0" aria-hidden="true">—</span>
                   <span>
                     {bn
                       ? 'প্রিভিলেজড অ্যাকশনের জন্য MFA স্টেপ-আপ ও প্ল্যাটফর্ম অ্যাডমিন যাচাই'
                       : 'Platform admin authorization and MFA step-up for privileged actions'}
                   </span>
                 </li>
-                <li className="flex items-center gap-2">
-                  <Lock className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+                <li className="flex items-start gap-2.5">
+                  <span className="text-[var(--text-muted)] font-mono shrink-0" aria-hidden="true">—</span>
                   <span>
                     {bn
                       ? 'প্রতিটি প্রিভিলেজড অপারেশন WORM অডিট লেজারে সংরক্ষিত'
@@ -329,7 +322,7 @@ export const SignInPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }
             <button
               type="button"
               onClick={() => onNavigate('/command')}
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 min-h-[44px] text-sm font-medium rounded-md border border-[var(--border-strong)] bg-[var(--background)] text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors cursor-pointer"
             >
               <span>{bn ? 'Command Portal-এ সাইন ইন করুন' : 'Continue to Command Portal'}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -337,8 +330,8 @@ export const SignInPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }
           </article>
         </div>
 
-        {/* Documentation & Support Note */}
-        <div className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Documentation & Support Row */}
+        <div className="pt-6 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <h3 className="text-sm font-semibold text-[var(--text-primary)]">
               {bn ? 'অ্যাক্সেস বা অনবোর্ডিং সহায়তা প্রয়োজন?' : 'Need Access Provisioning or Operator Documentation?'}
@@ -356,9 +349,9 @@ export const SignInPage: React.FC<SupportingPageProps> = ({ locale, onNavigate }
               e.preventDefault();
               onNavigate(`/${locale}/docs`);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-xs font-semibold rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2.5 min-h-[44px] text-xs font-medium rounded-md border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <BookOpen className="w-4 h-4 text-[var(--accent-primary)]" aria-hidden="true" />
+            <BookOpen className="w-4 h-4 text-[var(--text-muted)]" aria-hidden="true" />
             <span>{bn ? 'ডকুমেন্টেশন দেখুন' : 'Open Documentation'}</span>
           </a>
         </div>

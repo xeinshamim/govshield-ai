@@ -4,13 +4,20 @@ export type SitePageKey =
   | 'home'
   | 'platform'
   | 'solutions'
+  | 'products'
+  | 'capabilities'
   | 'technology'
   | 'industries'
   | 'security'
+  | 'resources'
+  | 'docs'
   | 'company'
   | 'contact'
+  | 'demo'
   | 'privacy'
-  | 'terms';
+  | 'terms'
+  | 'responsible-disclosure'
+  | 'sign-in';
 
 export interface BiText {
   bn: string;
@@ -30,8 +37,11 @@ export const SITE_BRAND = {
   },
   email: 'info@govshield.ai',
   securityEmail: 'security@govshield.ai',
-  heroImage: '/images/hero-sovereign-defense.webp',
-  airgapImage: '/images/airgap-vault-topology.webp',
+  heroImage: '/images/sovereign_ops_center_1798671903632.jpg',
+  airgapImage: '/images/sovereign_datacenter_hall_1798671906023.jpg',
+  forensicLabImage: '/images/sovereign_forensic_lab_1798782360500.jpg',
+  gridInfrastructureImage: '/images/sovereign_grid_infrastructure_1798782361257.jpg',
+  vaultHardwareImage: '/images/sovereign_vault_hardware_1798782360696.jpg',
   ogImage: '/images/og-govshield-hero.jpg',
 } as const;
 
@@ -134,6 +144,76 @@ export const ROUTE_SEO: Record<SitePageKey, { title: BiText; description: BiText
     description: {
       bn: 'GovShield AI Technologies কর্পোরেট ওয়েবসাইট ও এন্টারপ্রাইজ তথ্য ব্যবহারের শর্তাবলি।',
       en: 'Terms of Service governing access to the GovShield AI Technologies corporate website and technical documentation.',
+    },
+  },
+  products: {
+    title: {
+      bn: 'প্রোডাক্ট স্যুট — GovShield AI Technologies',
+      en: 'Product Suite — GovShield AI Technologies',
+    },
+    description: {
+      bn: 'SOC Analyst Console, AI Forensic Studio, AI Rule Builder এবং Executive CISO & Governance পোর্টাল স্পেসিফিকেশন।',
+      en: 'Explore SOC Analyst Console, AI Forensic Studio, AI Rule Builder, and Executive CISO & Governance workspaces.',
+    },
+  },
+  capabilities: {
+    title: {
+      bn: 'প্ল্যাটফর্ম সক্ষমতাসমূহ — GovShield AI Technologies',
+      en: 'Platform Capabilities — GovShield AI Technologies',
+    },
+    description: {
+      bn: 'SOC, থ্রেট ইন্টেলিজেন্স, ফরেনসিক্স, ডিটেকশন ইঞ্জিনিয়ারিং, ASM/FIM, প্যাসিভ OT/PQC এবং ৫-স্তরের AI কিল সুইচ।',
+      en: 'Eight core defense capabilities spanning SOC operations, threat intelligence, forensics, detection engineering, ASM/FIM, PQC, and SOAR.',
+    },
+  },
+  resources: {
+    title: {
+      bn: 'রিসোর্স ও আর্কিটেকচার ডকুমেন্ট — GovShield AI Technologies',
+      en: 'Resources & Technical Briefs — GovShield AI Technologies',
+    },
+    description: {
+      bn: 'ডাউনলোডযোগ্য আর্কিটেকচার হোয়াইটপেপার PDF, ডিপ্লয়মেন্ট তুলনা, Sigma গাইড এবং সিকিউরিটি নীতিমালা।',
+      en: 'Downloadable Architecture Whitepaper PDF, deployment profile guides, Sigma lifecycle notes, and governance briefs.',
+    },
+  },
+  docs: {
+    title: {
+      bn: 'টেকনিক্যাল ডকুমেন্টেশন পোর্টাল — GovShield AI Technologies',
+      en: 'Technical Documentation Portal — GovShield AI Technologies',
+    },
+    description: {
+      bn: 'আর্কিটেকচার স্পেসিফিকেশন, অপারেটর পোর্টাল গাইড, AI সেফটি গার্ডরেইল, কমপ্লায়েন্স অ্যাল্যালাইনমেন্ট ও ADR রেফারেন্স।',
+      en: 'Repository-backed architecture specs, portal operator guides, AI safety guardrails, compliance mappings, and ADRs.',
+    },
+  },
+  demo: {
+    title: {
+      bn: 'টেকনিক্যাল ডেমো ও পাইলট অনুরোধ — GovShield AI Technologies',
+      en: 'Request a Technical Demo — GovShield AI Technologies',
+    },
+    description: {
+      bn: 'আপনার সিকিউরিটি টিমের জন্য অন-প্রেমিস ও এয়ার-গ্যাপড GovShield AI প্ল্যাটফর্ম ওয়াকথ্রু এবং পাইলট স্কোপিং নির্ধারণ করুন।',
+      en: 'Schedule an engineering-led GovShield AI walkthrough and 30–60 day controlled pilot scoping session.',
+    },
+  },
+  'responsible-disclosure': {
+    title: {
+      bn: 'রেসপন্সিবল ডিসক্লোজার পলিসি — GovShield AI Technologies',
+      en: 'Responsible Disclosure Policy — GovShield AI Technologies',
+    },
+    description: {
+      bn: 'স্বাধীন নিরাপত্তা গবেষকদের জন্য সমন্বিত দুর্বলতা রিপোর্টিং, নিরাপদ গবেষণার সীমা এবং প্রতিক্রিয়া প্রোটোকল।',
+      en: 'Coordinated vulnerability reporting guidelines, safe-harbor research boundaries, and security contact channels.',
+    },
+  },
+  'sign-in': {
+    title: {
+      bn: 'সিকিউর পোর্টাল সাইন ইন — GovShield AI Technologies',
+      en: 'Secure Platform Sign In — GovShield AI Technologies',
+    },
+    description: {
+      bn: 'পাবলিক ওয়েব থেকে বিচ্ছিন্ন Enterprise Operations Console (Z2) এবং Privileged Command Portal (Z4) গেটওয়ে।',
+      en: 'Isolated sign-in gateway for the Enterprise Operations Console (Z2) and Privileged Command Portal (Z4).',
     },
   },
 };

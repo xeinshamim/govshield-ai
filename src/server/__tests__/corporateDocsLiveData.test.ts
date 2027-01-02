@@ -94,14 +94,23 @@ describe('Corporate Website & Docs Portal — Real-Time Data & Zero-Fake Contrac
 
   it('HelpCenterPortal embeds LivePlatformStatusStrip and removes demo/sample/overstated copy', () => {
     const portal = readText('src/components/docs/HelpCenterPortal.tsx');
+    const articles = [
+      'src/components/docs/helpCenterArticles.tsx',
+      'src/components/docs/articles/deploymentAndInfraArticles.tsx',
+      'src/components/docs/articles/socForensicsOperationsArticles.tsx',
+      'src/components/docs/articles/governanceAndPlatformArticles.tsx',
+    ]
+      .map((rel) => readText(rel))
+      .join('\n');
+    const combined = `${portal}\n${articles}`;
     assert.match(portal, /<LivePlatformStatusStrip/);
-    assert.match(portal, /PLAN_APPROVED_NO_CONNECTOR/);
-    assert.doesNotMatch(portal, /asset-demo-01/);
-    assert.doesNotMatch(portal, /REAL vs\. DEMO/);
-    assert.doesNotMatch(portal, /DEMO ট্যাগে/);
-    assert.doesNotMatch(portal, /<SAMPLE_CANDIDATE>/);
-    assert.doesNotMatch(portal, /evidence_media_sample\.mp4/);
-    assert.doesNotMatch(portal, /100% On-Premises Data Residency/);
+    assert.match(combined, /PLAN_APPROVED_NO_CONNECTOR/);
+    assert.doesNotMatch(combined, /asset-demo-01/);
+    assert.doesNotMatch(combined, /REAL vs\. DEMO/);
+    assert.doesNotMatch(combined, /DEMO ট্যাগে/);
+    assert.doesNotMatch(combined, /<SAMPLE_CANDIDATE>/);
+    assert.doesNotMatch(combined, /evidence_media_sample\.mp4/);
+    assert.doesNotMatch(combined, /100% On-Premises Data Residency/);
   });
 
   it('MasterDocsReader supports real-time disk refresh and toggleable Live Sync polling', () => {
@@ -143,6 +152,15 @@ describe('Corporate Website & Docs Portal — Real-Time Data & Zero-Fake Contrac
     const trackBSite = readText('src/localization/siteContent.ts');
     const trackASite = readText('apps/corporate-web/src/content/siteContent.ts');
     const portal = readText('src/components/docs/HelpCenterPortal.tsx');
+    const articles = [
+      'src/components/docs/helpCenterArticles.tsx',
+      'src/components/docs/articles/deploymentAndInfraArticles.tsx',
+      'src/components/docs/articles/socForensicsOperationsArticles.tsx',
+      'src/components/docs/articles/governanceAndPlatformArticles.tsx',
+    ]
+      .map((rel) => readText(rel))
+      .join('\n');
+    const combinedPortalDocs = `${portal}\n${articles}`;
 
     for (const token of [
       'Multi-SIEM',
@@ -175,7 +193,7 @@ describe('Corporate Website & Docs Portal — Real-Time Data & Zero-Fake Contrac
       'federated-benchmarking-guide',
       'sovereign-backups-devices-guide',
     ]) {
-      assert.ok(portal.includes(`id: '${guideId}'`), `Missing Docs Portal guide ${guideId}`);
+      assert.ok(combinedPortalDocs.includes(`id: '${guideId}'`), `Missing Docs Portal guide ${guideId}`);
     }
 
     const publicSetMatch = portal.match(/const PUBLIC_DOC_CATEGORIES = new Set<GuideCategory>\(\[([^\]]+)\]\)/);

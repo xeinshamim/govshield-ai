@@ -341,12 +341,16 @@ test('Frontend fail-closed navigation contracts & zero All-Modules exposure inva
   assert.equal(consoleSrc.includes('sidebarScope'), false);
   assert.ok(consoleSrc.includes('PermissionDeniedState'));
 
-  // CommandPortal & v1Router invariants
+  // CommandPortal & modular v1Router invariants
   const routerSrc = fs.readFileSync(path.join(ROOT, 'src/server/v1Router.ts'), 'utf8');
-  assert.ok(routerSrc.includes("v1Router.get('/navigation', requireVerifiedAuth"));
-  assert.ok(routerSrc.includes("'/admin/portal-assignments'"));
-  assert.ok(routerSrc.includes('requirePortalAccess'));
-  assert.ok(routerSrc.includes('requireAnyPortalAccess'));
+  const cmdRouterSrc = fs.readFileSync(path.join(ROOT, 'src/server/routers/commandReadinessRoutes.ts'), 'utf8');
+  const idGovRouterSrc = fs.readFileSync(path.join(ROOT, 'src/server/routers/identityGovernanceAdminRoutes.ts'), 'utf8');
+  assert.ok(routerSrc.includes('registerCommandReadinessRoutes(v1Router)'));
+  assert.ok(routerSrc.includes('registerIdentityGovernanceAdminRoutes(v1Router)'));
+  assert.ok(cmdRouterSrc.includes("router.get('/navigation', requireVerifiedAuth"));
+  assert.ok(idGovRouterSrc.includes("'/admin/portal-assignments'"));
+  assert.ok(cmdRouterSrc.includes('requirePortalAccess'));
+  assert.ok(idGovRouterSrc.includes('requireAnyPortalAccess'));
   assert.ok(PORTAL_OWNED_MODULES.command.includes('cmd_privileged_approvals'));
 });
 
@@ -1095,8 +1099,8 @@ test('Phase 3 Track B Frontend: expiry helpers, safe loading/denied shells, gate
 
 test('Phase 6 Platform Admin: OpenAPI renew path, status/scopeType filters & summary KPIs, and workspace security/UX invariants', async () => {
   // 1. OpenAPI specification documents /admin/portal-assignments/{id}/renew
-  const routerSrc = fs.readFileSync(path.join(ROOT, 'src/server/v1Router.ts'), 'utf8');
-  assert.ok(routerSrc.includes("'/admin/portal-assignments/{id}/renew'"));
+  const openApiSrc = fs.readFileSync(path.join(ROOT, 'src/server/routers/openapiV1Spec.ts'), 'utf8');
+  assert.ok(openApiSrc.includes("'/admin/portal-assignments/{id}/renew'"));
 
   // 2. Live HTTP verification of GET /admin/portal-assignments?status=...&scopeType=... & summary counts
   const p6Suffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -1168,6 +1172,14 @@ test('Phase 6 Platform Admin: OpenAPI renew path, status/scopeType filters & sum
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api/v1`;
 
   try {
+    const baselineWildcards = identityGovernance.listPortalAssignments({
+      tenantId: `__wildcard_probe__${p6Suffix}`,
+    });
+    const baselineActive = baselineWildcards.filter((a) => a.status === 'ACTIVE').length;
+    const baselineExpired = baselineWildcards.filter((a) => a.status === 'EXPIRED').length;
+    const baselineRevoked = baselineWildcards.filter((a) => a.status === 'REVOKED').length;
+    const baselineEmergency = baselineWildcards.filter((a) => a.scopeType === 'EMERGENCY').length;
+
     const fullRes = await fetch(`${baseUrl}/admin/portal-assignments?tenantId=${tenantId}`);
     assert.equal(fullRes.status, 200);
     const fullBody = (await fullRes.json()) as {
@@ -1182,12 +1194,12 @@ test('Phase 6 Platform Admin: OpenAPI renew path, status/scopeType filters & sum
       };
       assignments: Array<{ id: string; status: string; scopeType: string }>;
     };
-    assert.equal(fullBody.summary.total, 3);
-    assert.equal(fullBody.summary.active, 2);
+    assert.equal(fullBody.summary.total, 3 + baselineWildcards.length);
+    assert.equal(fullBody.summary.active, 2 + baselineActive);
     assert.equal(fullBody.summary.expiringSoon24h, 1);
-    assert.equal(fullBody.summary.expired, 0);
-    assert.equal(fullBody.summary.revoked, 1);
-    assert.equal(fullBody.summary.emergency, 1);
+    assert.equal(fullBody.summary.expired, baselineExpired);
+    assert.equal(fullBody.summary.revoked, 1 + baselineRevoked);
+    assert.equal(fullBody.summary.emergency, 1 + baselineEmergency);
     assert.equal(typeof fullBody.summary.denialEvents, 'number');
 
     const activeTempRes = await fetch(
@@ -1198,7 +1210,7 @@ test('Phase 6 Platform Admin: OpenAPI renew path, status/scopeType filters & sum
       assignments: Array<{ id: string; status: string; scopeType: string }>;
       summary: { total: number };
     };
-    assert.equal(activeTempBody.summary.total, 3);
+    assert.equal(activeTempBody.summary.total, 3 + baselineWildcards.length);
     assert.deepEqual(
       activeTempBody.assignments.map((a) => a.id),
       [tempSoon.id],

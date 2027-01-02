@@ -84,44 +84,89 @@ service cloud.firestore {
       );
     }
 
-    // Pillar 5: Bounded string array guards
+    // Pillar 5: Bounded string array guards (validates every element index, not only [0])
+    function isStrItemOrOutOfBounds(arr, idx, minLen, maxLen) {
+      return arr.size() <= idx ||
+        (arr[idx] is string && arr[idx].size() >= minLen && arr[idx].size() <= maxLen);
+    }
+
+    function isValidActivityOrOutOfBounds(arr, idx) {
+      return arr.size() <= idx ||
+        (
+          arr[idx] is string &&
+          arr[idx].size() >= 3 &&
+          arr[idx].size() <= 40 &&
+          arr[idx] in [
+            'PASSIVE_DNS_TLS',
+            'PASSIVE_CERT_TRANSPARENCY',
+            'PASSIVE_OT_TELEMETRY',
+            'PASSIVE_VULN_FINGERPRINT',
+            'FIM_AGENT_MONITOR',
+            'AUTHORIZED_ACTIVE_SCAN',
+            'CONTROLLED_PENTEST'
+          ]
+        );
+    }
+
     function isValidStringArray(arr) {
       return arr is list &&
         arr.size() <= 12 &&
-        (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 400));
+        isStrItemOrOutOfBounds(arr, 0, 0, 400) &&
+        isStrItemOrOutOfBounds(arr, 1, 0, 400) &&
+        isStrItemOrOutOfBounds(arr, 2, 0, 400) &&
+        isStrItemOrOutOfBounds(arr, 3, 0, 400) &&
+        isStrItemOrOutOfBounds(arr, 4, 0, 400) &&
+        isStrItemOrOutOfBounds(arr, 5, 0, 400) &&
+        isStrItemOrOutOfBounds(arr, 6, 0, 400) &&
+        isStrItemOrOutOfBounds(arr, 7, 0, 400) &&
+        isStrItemOrOutOfBounds(arr, 8, 0, 400) &&
+        isStrItemOrOutOfBounds(arr, 9, 0, 400) &&
+        isStrItemOrOutOfBounds(arr, 10, 0, 400) &&
+        isStrItemOrOutOfBounds(arr, 11, 0, 400);
     }
 
     function isValidBoundedNonEmptyIds(arr) {
       return arr is list &&
         arr.size() >= 1 &&
         arr.size() <= 12 &&
-        arr[0] is string &&
-        arr[0].size() >= 1 &&
-        arr[0].size() <= 128;
+        isStrItemOrOutOfBounds(arr, 0, 1, 128) &&
+        isStrItemOrOutOfBounds(arr, 1, 1, 128) &&
+        isStrItemOrOutOfBounds(arr, 2, 1, 128) &&
+        isStrItemOrOutOfBounds(arr, 3, 1, 128) &&
+        isStrItemOrOutOfBounds(arr, 4, 1, 128) &&
+        isStrItemOrOutOfBounds(arr, 5, 1, 128) &&
+        isStrItemOrOutOfBounds(arr, 6, 1, 128) &&
+        isStrItemOrOutOfBounds(arr, 7, 1, 128) &&
+        isStrItemOrOutOfBounds(arr, 8, 1, 128) &&
+        isStrItemOrOutOfBounds(arr, 9, 1, 128) &&
+        isStrItemOrOutOfBounds(arr, 10, 1, 128) &&
+        isStrItemOrOutOfBounds(arr, 11, 1, 128);
     }
 
     function isValidMitreArray(arr) {
       return arr is list &&
         arr.size() <= 8 &&
-        (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 2 && arr[0].size() <= 32));
+        isStrItemOrOutOfBounds(arr, 0, 2, 32) &&
+        isStrItemOrOutOfBounds(arr, 1, 2, 32) &&
+        isStrItemOrOutOfBounds(arr, 2, 2, 32) &&
+        isStrItemOrOutOfBounds(arr, 3, 2, 32) &&
+        isStrItemOrOutOfBounds(arr, 4, 2, 32) &&
+        isStrItemOrOutOfBounds(arr, 5, 2, 32) &&
+        isStrItemOrOutOfBounds(arr, 6, 2, 32) &&
+        isStrItemOrOutOfBounds(arr, 7, 2, 32);
     }
 
     function isValidActivityArray(arr) {
       return arr is list &&
         arr.size() >= 1 &&
         arr.size() <= 7 &&
-        arr[0] is string &&
-        arr[0].size() >= 3 &&
-        arr[0].size() <= 40 &&
-        arr[0] in [
-          'PASSIVE_DNS_TLS',
-          'PASSIVE_CERT_TRANSPARENCY',
-          'PASSIVE_OT_TELEMETRY',
-          'PASSIVE_VULN_FINGERPRINT',
-          'FIM_AGENT_MONITOR',
-          'AUTHORIZED_ACTIVE_SCAN',
-          'CONTROLLED_PENTEST'
-        ];
+        isValidActivityOrOutOfBounds(arr, 0) &&
+        isValidActivityOrOutOfBounds(arr, 1) &&
+        isValidActivityOrOutOfBounds(arr, 2) &&
+        isValidActivityOrOutOfBounds(arr, 3) &&
+        isValidActivityOrOutOfBounds(arr, 4) &&
+        isValidActivityOrOutOfBounds(arr, 5) &&
+        isValidActivityOrOutOfBounds(arr, 6);
     }
 
     // --- Validation Blueprints (Pillar 2: Anti-Update-Gap) ---

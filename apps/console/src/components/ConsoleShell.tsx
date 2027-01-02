@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import {
   Building2,
+  CheckSquare,
   ClipboardCheck,
   Eye,
   EyeOff,
@@ -107,6 +108,7 @@ export function ConsoleShell({
     icon: React.ComponentType<{ className?: string }>;
   }> = [
     { id: "alerts", label: dict.nav.alerts, icon: ShieldAlert },
+    { id: "approvals", label: dict.nav.approvals, icon: CheckSquare },
     { id: "rules", label: dict.nav.rules, icon: FileCode2 },
     { id: "audit", label: dict.nav.audit, icon: Link2 },
     { id: "pilots", label: dict.nav.pilots, icon: ClipboardCheck },
@@ -229,21 +231,15 @@ export function ConsoleShell({
                 title={item.label}
                 aria-label={item.label}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex w-full min-h-[44px] items-center justify-center lg:justify-start gap-3 rounded-md px-2 lg:px-3 py-2.5 text-left text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] cursor-pointer ${
+                className={`flex w-full min-h-[40px] items-center justify-center lg:justify-start gap-3 rounded-md px-2 lg:px-3 py-2 text-left text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-primary)] cursor-pointer ${
                   active
-                    ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] border border-[var(--border-strong)]"
-                    : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
+                    ? "bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold"
+                    : "text-[var(--text-secondary)] hover:bg-[var(--surface-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-y-2 left-0 w-0.5 rounded-r bg-[var(--accent-primary)]"
-                  />
-                )}
                 <Icon
                   className={`h-4 w-4 shrink-0 ${
-                    active ? "text-[var(--accent-primary)]" : "text-[var(--text-muted)]"
+                    active ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"
                   }`}
                   aria-hidden="true"
                 />

@@ -370,10 +370,13 @@ test('OperationsVaultService rejects path traversal in tenantId and download rou
     });
     assert.equal(drill.passed, true);
 
-    // Verify v1Router sanitizes Content-Disposition filenames on evidence and export pack downloads
-    const v1Src = fs.readFileSync(path.join(ROOT, 'src/server/v1Router.ts'), 'utf8');
-    assert.ok(v1Src.includes('safeEvidenceFilename'));
-    assert.ok(v1Src.includes('safePackFilename'));
+    // Verify assurance router sanitizes Content-Disposition filenames on evidence and export pack downloads
+    const assuranceRouterSrc = fs.readFileSync(
+      path.join(ROOT, 'src/server/routers/assuranceEvidenceRoutes.ts'),
+      'utf8',
+    );
+    assert.ok(assuranceRouterSrc.includes('safeEvidenceFilename'));
+    assert.ok(assuranceRouterSrc.includes('safePackFilename'));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -382,7 +385,12 @@ test('OperationsVaultService rejects path traversal in tenantId and download rou
 test('Audit WORM chain verification & reconciliation allow full 500-event (>128KB) payloads with auth-gated 2mb parser', async () => {
   const serverSrc = fs.readFileSync(path.join(ROOT, 'server.ts'), 'utf8');
   const v1Src = fs.readFileSync(path.join(ROOT, 'src/server/v1Router.ts'), 'utf8');
+  const auditRouterSrc = fs.readFileSync(path.join(ROOT, 'src/server/routers/auditWormChainRoutes.ts'), 'utf8');
 
+  assert.ok(
+    v1Src.includes('registerAuditWormChainRoutes(v1Router)'),
+    'v1Router.ts must register modular auditWormChainRoutes',
+  );
   assert.ok(
     serverSrc.includes("'/api/v1/audit/verify-jobs'"),
     'server.ts UPLOAD_JSON_ROUTES must exempt /api/v1/audit/verify-jobs from the 128kb default parser',
@@ -392,12 +400,12 @@ test('Audit WORM chain verification & reconciliation allow full 500-event (>128K
     'server.ts UPLOAD_JSON_ROUTES must exempt /api/v1/audit/reconcile-chain from the 128kb default parser',
   );
   assert.match(
-    v1Src,
+    auditRouterSrc,
     /\/audit\/verify-jobs[\s\S]{0,120}requireVerifiedAuth[\s\S]{0,80}expressJson\(\{\s*limit:\s*'2mb'\s*\}\)/,
     '/audit/verify-jobs must attach auth-gated 2mb JSON parser after requireVerifiedAuth',
   );
   assert.match(
-    v1Src,
+    auditRouterSrc,
     /\/audit\/reconcile-chain[\s\S]{0,120}requireVerifiedAuth[\s\S]{0,80}expressJson\(\{\s*limit:\s*'2mb'\s*\}\)/,
     '/audit/reconcile-chain must attach auth-gated 2mb JSON parser after requireVerifiedAuth',
   );

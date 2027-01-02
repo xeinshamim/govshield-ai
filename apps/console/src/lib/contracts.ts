@@ -86,6 +86,169 @@ export const VerifyMerkleProofRequestSchema = z
   .strict();
 export type VerifyMerkleProofRequest = z.infer<typeof VerifyMerkleProofRequestSchema>;
 
+export const CreateShiftHandoverRequestSchema = z
+  .object({
+    tenant_id: UuidSchema.optional(),
+    shift_code: z
+      .string()
+      .trim()
+      .min(2, "Shift code must be at least 2 characters.")
+      .max(32, "Shift code must not exceed 32 characters.")
+      .regex(/^[A-Za-z0-9._:-]+$/, "Shift code contains unsupported characters."),
+    incoming_analyst: z
+      .string()
+      .trim()
+      .min(2, "Incoming analyst identifier is required.")
+      .max(128, "Incoming analyst identifier must not exceed 128 characters."),
+    open_critical_count: z.number().int().min(0).max(100000).default(0),
+    open_high_count: z.number().int().min(0).max(100000).default(0),
+    handover_notes: z
+      .string()
+      .trim()
+      .min(5, "Handover notes must be at least 5 characters.")
+      .max(1000, "Handover notes must not exceed 1000 characters."),
+  })
+  .strict();
+export type CreateShiftHandoverRequest = z.infer<typeof CreateShiftHandoverRequestSchema>;
+
+export interface ShiftHandoverRecord {
+  id: string;
+  tenant_id: string;
+  shift_code: string;
+  outgoing_operator: string;
+  incoming_analyst: string;
+  open_critical_count: number;
+  open_high_count: number;
+  handover_notes: string;
+  recorded_at: string;
+  prev_hash: string;
+  entry_hash: string;
+}
+
+export const ValidateRuleFixturesRequestSchema = z
+  .object({
+    tenant_id: UuidSchema.optional(),
+    positive_event: z.record(z.string(), z.unknown()),
+    negative_event: z.record(z.string(), z.unknown()).nullable().optional(),
+  })
+  .strict();
+export type ValidateRuleFixturesRequest = z.infer<typeof ValidateRuleFixturesRequestSchema>;
+
+export interface RuleFixtureEvalSummary {
+  matched: boolean;
+  event_type_match: boolean;
+  selection_match: boolean;
+  excluded: boolean;
+  expected: boolean;
+  passed: boolean;
+}
+
+export interface RuleFixtureValidationResult {
+  provenance: string;
+  rule_id: string;
+  version: string;
+  severity: AlertSeverity;
+  event_type: string;
+  validated: boolean;
+  positive_fixture: RuleFixtureEvalSummary;
+  negative_fixture: RuleFixtureEvalSummary | null;
+  validated_by: string;
+  validated_at: string;
+}
+
+export const VerifyCustodyHashRequestSchema = z
+  .object({
+    tenant_id: UuidSchema.optional(),
+    evidence_id: z
+      .string()
+      .trim()
+      .min(2, "Evidence ID must be at least 2 characters.")
+      .max(128, "Evidence ID must not exceed 128 characters.")
+      .regex(/^[A-Za-z0-9._:-]+$/, "Evidence ID contains unsupported characters."),
+    payload_utf8: z
+      .string()
+      .min(1, "Payload text is required.")
+      .max(65536, "Payload text must not exceed 65536 characters."),
+    expected_sha256: Sha256HexSchema,
+    prev_custody_hash: Sha256HexSchema.nullable().optional(),
+  })
+  .strict();
+export type VerifyCustodyHashRequest = z.infer<typeof VerifyCustodyHashRequestSchema>;
+
+export interface VerifyCustodyHashResult {
+  provenance: string;
+  tenant_id: string;
+  evidence_id: string;
+  computed_sha256: string;
+  expected_sha256: string;
+  digest_valid: boolean;
+  prev_custody_hash: string | null;
+  custody_link_hash: string | null;
+  verified_by: string;
+  verified_at: string;
+}
+
+export const ApprovalCategorySchema = z.enum([
+  "production_deploy",
+  "privileged_operation",
+  "incident_response",
+]);
+export type ApprovalCategory = z.infer<typeof ApprovalCategorySchema>;
+
+export const ApprovalDecisionSchema = z.enum(["approved", "rejected"]);
+export type ApprovalDecision = z.infer<typeof ApprovalDecisionSchema>;
+
+export const CreateApprovalRequestSchema = z
+  .object({
+    tenant_id: UuidSchema.optional(),
+    category: ApprovalCategorySchema,
+    action_name: z.string().trim().min(1, "Action name is required.").max(80),
+    target_resource: z.string().trim().min(1, "Target resource is required.").max(160),
+    justification: z
+      .string()
+      .trim()
+      .min(8, "Justification must be at least 8 characters.")
+      .max(500),
+    ttl_minutes: z.number().int().min(5).max(1440).default(120),
+  })
+  .strict();
+export type CreateApprovalRequest = z.infer<typeof CreateApprovalRequestSchema>;
+
+export const DecideApprovalRequestSchema = z
+  .object({
+    tenant_id: UuidSchema.optional(),
+    decision: ApprovalDecisionSchema,
+    note: z.string().trim().max(500).default(""),
+  })
+  .strict();
+export type DecideApprovalRequest = z.infer<typeof DecideApprovalRequestSchema>;
+
+export const ExecuteApprovalRequestSchema = z
+  .object({
+    tenant_id: UuidSchema.optional(),
+    expected_category: ApprovalCategorySchema,
+  })
+  .strict();
+export type ExecuteApprovalRequest = z.infer<typeof ExecuteApprovalRequestSchema>;
+
+export interface ApprovalRecord {
+  approval_id: string;
+  tenant_id: string;
+  category: ApprovalCategory;
+  action_name: string;
+  target_resource: string;
+  justification: string;
+  status: "pending" | "approved" | "rejected" | "executed" | "expired";
+  requested_by: string;
+  approved_by?: string | null;
+  decision_note?: string | null;
+  created_at?: string;
+  expires_at?: string;
+  decided_at?: string | null;
+  executed_at?: string | null;
+  audit_entry_hash?: string | null;
+}
+
 export type ConsoleRole =
   | "platform_superadmin"
   | "tenant_admin"
@@ -166,6 +329,7 @@ export type ConsolePortalId = "soc" | "forensics" | "rules" | "executive" | "com
 
 export type ConsoleSectionKey =
   | "alerts"
+  | "approvals"
   | "rules"
   | "audit"
   | "pilots"
@@ -235,6 +399,7 @@ export const CONSOLE_SECTION_PORTAL: Record<
   { portalId: Exclude<ConsolePortalId, "command">; moduleId: string }
 > = {
   alerts: { portalId: "soc", moduleId: "alerts" },
+  approvals: { portalId: "soc", moduleId: "soar_approvals" },
   audit: { portalId: "forensics", moduleId: "audit" },
   rules: { portalId: "rules", moduleId: "rules" },
   pilots: { portalId: "executive", moduleId: "pilots" },
@@ -246,6 +411,7 @@ export const CONSOLE_SECTION_PORTAL: Record<
 
 const CONSOLE_SECTION_ORDER: ConsoleSectionKey[] = [
   "alerts",
+  "approvals",
   "audit",
   "rules",
   "compliance",
@@ -715,6 +881,10 @@ export interface PrincipalDisplayClaims {
   mfaVerified: boolean;
   issuer: string | null;
   expiresAt: number;
+  governanceRole?: string | null;
+  orgType?: string;
+  clearanceTier?: string;
+  sovereignEnclave?: string;
 }
 
 export type JwtParseResult =
@@ -729,6 +899,50 @@ const KNOWN_ROLES = new Set<ConsoleRole>([
   "auditor_readonly",
   "agent_ingestor",
 ]);
+
+const GOVERNANCE_ROLE_TO_CONSOLE_ROLE: Record<string, ConsoleRole> = {
+  gov_ncgb_chair: "auditor_readonly",
+  gov_nca_commander: "platform_superadmin",
+  gov_platform_owner: "platform_superadmin",
+  gov_system_owner: "platform_superadmin",
+  gov_giso: "platform_superadmin",
+  gov_data_governance: "auditor_readonly",
+  gov_procurement_officer: "auditor_readonly",
+  gov_infra_ops: "tenant_admin",
+  gov_audit_authority: "auditor_readonly",
+  gov_bcdr_authority: "auditor_readonly",
+  agency_head: "auditor_readonly",
+  agency_ciso: "tenant_admin",
+  agency_security_officer: "tenant_admin",
+  agency_admin: "tenant_admin",
+  agency_soc_manager: "soc_lead",
+  agency_soc_analyst_l1: "soc_analyst",
+  agency_soc_analyst_l2: "soc_analyst",
+  agency_incident_commander: "soc_lead",
+  agency_forensic_investigator: "soc_lead",
+  agency_evidence_custodian: "auditor_readonly",
+  nsoc_director: "soc_lead",
+  nsoc_manager: "soc_lead",
+  nsoc_analyst_l1: "soc_analyst",
+  nsoc_analyst_l2: "soc_analyst",
+  nsoc_analyst_l3: "soc_lead",
+  nsoc_threat_intel: "soc_analyst",
+  nsoc_incident_coordinator: "soc_analyst",
+  nsoc_incident_commander: "soc_lead",
+  nsoc_detection_lead: "soc_lead",
+  nsoc_platform_operator: "soc_analyst",
+  vendor_exec_sponsor: "auditor_readonly",
+  vendor_sdm: "auditor_readonly",
+  vendor_devsecops: "soc_analyst",
+  vendor_app_engineer: "soc_analyst",
+  vendor_db_infra_engineer: "soc_analyst",
+  vendor_security_engineer: "auditor_readonly",
+  vendor_soc_surge_engineer: "soc_analyst",
+  vendor_release_manager: "auditor_readonly",
+  ind_vapt_assessor: "auditor_readonly",
+  ind_security_auditor: "auditor_readonly",
+  ind_dr_witness: "auditor_readonly",
+};
 
 function decodeBase64UrlToUtf8(segment: string): string {
   const normalized = segment.replace(/-/g, "+").replace(/_/g, "/");
@@ -789,15 +1003,46 @@ export function parseJwtDisplayClaims(
   const directRole = typeof payload.role === "string" ? payload.role : null;
 
   const candidateRoles = [...realmRoles, ...(directRole ? [directRole] : [])];
-  const matchedRole = candidateRoles.find((r): r is ConsoleRole =>
+  let matchedRole = candidateRoles.find((r): r is ConsoleRole =>
     KNOWN_ROLES.has(r as ConsoleRole)
   );
+  const explicitGovRole =
+    typeof payload.governance_role === "string" && payload.governance_role.trim()
+      ? payload.governance_role.trim()
+      : candidateRoles.find((r) => Object.prototype.hasOwnProperty.call(GOVERNANCE_ROLE_TO_CONSOLE_ROLE, r)) ??
+        null;
+
+  if (!matchedRole && explicitGovRole) {
+    matchedRole = GOVERNANCE_ROLE_TO_CONSOLE_ROLE[explicitGovRole];
+  }
+
   if (!matchedRole) {
     return {
       ok: false,
       error: "Token does not contain a recognized GovShield RBAC role claim.",
     };
   }
+
+  const orgType =
+    typeof payload.org_type === "string" && payload.org_type.trim()
+      ? payload.org_type.trim().toLowerCase()
+      : "government";
+
+  if (orgType === "vendor" && matchedRole === "platform_superadmin") {
+    return {
+      ok: false,
+      error: "ABAC sovereign boundary: vendor principal cannot hold standing platform_superadmin role.",
+    };
+  }
+
+  const clearanceTier =
+    typeof payload.clearance_tier === "string" && payload.clearance_tier.trim()
+      ? payload.clearance_tier.trim().toUpperCase()
+      : "RESTRICTED";
+  const sovereignEnclave =
+    typeof payload.sovereign_enclave === "string" && payload.sovereign_enclave.trim()
+      ? payload.sovereign_enclave.trim()
+      : "bd-sovereign-primary";
 
   const tenantId =
     typeof payload.tenant_id === "string" && UUID_PATTERN.test(payload.tenant_id)
@@ -825,6 +1070,10 @@ export function parseJwtDisplayClaims(
       mfaVerified,
       issuer,
       expiresAt: exp,
+      governanceRole: explicitGovRole,
+      orgType,
+      clearanceTier,
+      sovereignEnclave,
     },
   };
 }

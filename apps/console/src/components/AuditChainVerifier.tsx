@@ -13,10 +13,12 @@ import {
 } from "lucide-react";
 import { useConsoleSession } from "@/context/ConsoleSessionContext";
 import {
+  VerifyCustodyHashRequestSchema,
   VerifyMerkleProofRequestSchema,
   type AuditChainResult,
   type AuditLogEntry,
   type MerkleVerificationResult,
+  type VerifyCustodyHashResult,
 } from "@/lib/contracts";
 import { ConsoleLoadingSkeleton } from "./ui/ConsolePrimitives";
 
@@ -58,6 +60,15 @@ export function AuditChainVerifier({
   const [merkleBusy, setMerkleBusy] = useState(false);
   const [merkleError, setMerkleError] = useState<string | null>(null);
   const [merkleResult, setMerkleResult] = useState<MerkleVerificationResult | null>(null);
+
+  const [custodyOpen, setCustodyOpen] = useState(false);
+  const [evidenceId, setEvidenceId] = useState("ev-bd-001");
+  const [payloadUtf8, setPayloadUtf8] = useState("");
+  const [expectedSha256, setExpectedSha256] = useState("");
+  const [prevCustodyHash, setPrevCustodyHash] = useState("");
+  const [custodyBusy, setCustodyBusy] = useState(false);
+  const [custodyError, setCustodyError] = useState<string | null>(null);
+  const [custodyResult, setCustodyResult] = useState<VerifyCustodyHashResult | null>(null);
 
   const loadAudit = useCallback(async () => {
     if (!activeTenantId) {
@@ -204,6 +215,69 @@ export function AuditChainVerifier({
     }
   }
 
+  async function handleVerifyCustodyHash(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeTenantId) return;
+
+    setCustodyError(null);
+    setCustodyResult(null);
+
+    const candidate = VerifyCustodyHashRequestSchema.safeParse({
+      tenant_id: activeTenantId,
+      evidence_id: evidenceId.trim(),
+      payload_utf8: payloadUtf8,
+      expected_sha256: expectedSha256.trim().toLowerCase(),
+      prev_custody_hash: prevCustodyHash.trim() ? prevCustodyHash.trim().toLowerCase() : null,
+    });
+    if (!candidate.success) {
+      setCustodyError(
+        candidate.error.issues[0]?.message || "Invalid forensic custody hash verification payload."
+      );
+      return;
+    }
+
+    setCustodyBusy(true);
+    try {
+      const res = await fetch("/api/console/forensics/verify-hash", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...authHeaders(),
+          "X-Request-Id": crypto.randomUUID(),
+        },
+        body: JSON.stringify(candidate.data),
+        cache: "no-store",
+      });
+
+      if (res.status === 401) {
+        signOut();
+        return;
+      }
+
+      const payload = (await res.json().catch(() => null)) as
+        | (VerifyCustodyHashResult & { detail?: string })
+        | { detail?: string }
+        | null;
+
+      if (!res.ok) {
+        setCustodyError(
+          payload && "detail" in payload && payload.detail
+            ? payload.detail
+            : `Custody digest verification failed (HTTP ${res.status}).`
+        );
+        return;
+      }
+
+      if (payload && "digest_valid" in payload) {
+        setCustodyResult(payload);
+      }
+    } catch {
+      setCustodyError("Network failure while verifying forensic custody SHA-256 digest.");
+    } finally {
+      setCustodyBusy(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 border-b border-slate-800 pb-5 sm:flex-row sm:items-end sm:justify-between">
@@ -216,26 +290,42 @@ export function AuditChainVerifier({
 
         <div className="flex flex-wrap items-center gap-2">
           {!forbiddenMessage && (
-            <button
-              type="button"
-              onClick={() => setMerkleOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]"
-            >
-              <span>
-                {merkleOpen ? dict.audit.merkle.toggleHide : dict.audit.merkle.toggleShow}
-              </span>
-              {merkleOpen ? (
-                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-              )}
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setCustodyOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] cursor-pointer"
+              >
+                <span>
+                  {custodyOpen ? dict.audit.custody.toggleHide : dict.audit.custody.toggleShow}
+                </span>
+                {custodyOpen ? (
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMerkleOpen((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] cursor-pointer"
+              >
+                <span>
+                  {merkleOpen ? dict.audit.merkle.toggleHide : dict.audit.merkle.toggleShow}
+                </span>
+                {merkleOpen ? (
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </>
           )}
           <button
             type="button"
             onClick={() => void loadAudit()}
             disabled={loading}
-            className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
           >
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>{loading ? dict.audit.verifyingButton : dict.audit.verifyButton}</span>
@@ -280,7 +370,7 @@ export function AuditChainVerifier({
             aria-live="polite"
             className={`rounded-lg border p-5 ${
               isEmptyLedger
-                ? "border-slate-700 bg-slate-900/70"
+                ? "border-[var(--border-subtle)] bg-[var(--surface-secondary)]"
                 : isVerifiedNonEmpty
                   ? "border-emerald-500/35 bg-emerald-950/20"
                   : "border-rose-500/45 bg-rose-950/25"
@@ -353,6 +443,144 @@ export function AuditChainVerifier({
           </section>
         );
       })()}
+
+      {!forbiddenMessage && custodyOpen && (
+        <section
+          aria-label={dict.audit.custody.heading}
+          className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5"
+        >
+          <div className="mb-4">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+              {dict.audit.custody.heading}
+            </h2>
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+              {dict.audit.custody.subtitle}
+            </p>
+          </div>
+
+          <form onSubmit={handleVerifyCustodyHash} className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="custody-evidence-id"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  {dict.audit.custody.evidenceIdLabel}
+                </label>
+                <input
+                  id="custody-evidence-id"
+                  type="text"
+                  required
+                  value={evidenceId}
+                  onChange={(e) => setEvidenceId(e.target.value)}
+                  className="font-mono-tabular mt-1.5 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="custody-expected-sha"
+                  className="block text-xs font-medium text-[var(--text-secondary)]"
+                >
+                  {dict.audit.custody.expectedSha256Label}
+                </label>
+                <input
+                  id="custody-expected-sha"
+                  type="text"
+                  required
+                  value={expectedSha256}
+                  onChange={(e) => setExpectedSha256(e.target.value)}
+                  placeholder="64-character lowercase SHA-256 hex digest"
+                  className="font-mono-tabular mt-1.5 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="custody-payload-utf8"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
+              >
+                {dict.audit.custody.payloadLabel}
+              </label>
+              <textarea
+                id="custody-payload-utf8"
+                rows={3}
+                required
+                value={payloadUtf8}
+                onChange={(e) => setPayloadUtf8(e.target.value)}
+                className="font-mono-tabular mt-1.5 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[var(--accent-primary)] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="custody-prev-hash"
+                className="block text-xs font-medium text-[var(--text-secondary)]"
+              >
+                {dict.audit.custody.prevCustodyHashLabel}
+              </label>
+              <input
+                id="custody-prev-hash"
+                type="text"
+                value={prevCustodyHash}
+                onChange={(e) => setPrevCustodyHash(e.target.value)}
+                placeholder="Optional 64-hex previous custody link hash"
+                className="font-mono-tabular mt-1.5 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
+              />
+            </div>
+
+            {custodyError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-md border border-rose-500/40 bg-rose-950/25 px-3 py-2 text-xs text-rose-200"
+              >
+                <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+                <span>{custodyError}</span>
+              </div>
+            )}
+
+            {custodyResult && (
+              <div
+                aria-live="polite"
+                className={`rounded-md border p-3.5 text-xs space-y-1.5 ${
+                  custodyResult.digest_valid
+                    ? "border-emerald-500/40 bg-emerald-950/20 text-emerald-200"
+                    : "border-rose-500/40 bg-rose-950/25 text-rose-200"
+                }`}
+              >
+                <div className="font-semibold">
+                  {custodyResult.digest_valid
+                    ? dict.audit.custody.validTitle
+                    : dict.audit.custody.invalidTitle}
+                </div>
+                <div className="font-mono-tabular break-all text-slate-300">
+                  {dict.audit.custody.computedShaLabel}: {custodyResult.computed_sha256}
+                </div>
+                {custodyResult.custody_link_hash && (
+                  <div className="font-mono-tabular break-all text-emerald-300">
+                    {dict.audit.custody.linkHashLabel}: {custodyResult.custody_link_hash}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={custodyBusy}
+                className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] transition-colors hover:bg-[var(--accent-primary-hover)] disabled:opacity-60 cursor-pointer"
+              >
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {custodyBusy
+                    ? dict.audit.custody.submittingButton
+                    : dict.audit.custody.submitButton}
+                </span>
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
 
       {!forbiddenMessage && merkleOpen && (
         <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5">

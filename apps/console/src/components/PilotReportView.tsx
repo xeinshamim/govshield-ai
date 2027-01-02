@@ -248,8 +248,8 @@ export function PilotReportView({
           </div>
 
           {isEmptyTelemetry && (
-            <div className="flex items-start gap-2.5 rounded-lg border border-slate-700 bg-slate-900/70 px-4 py-3 text-xs text-slate-300">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+            <div className="flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-4 py-3 text-xs text-[var(--text-secondary)]">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" aria-hidden="true" />
               <span>{dict.pilots.emptyTelemetryNotice}</span>
             </div>
           )}

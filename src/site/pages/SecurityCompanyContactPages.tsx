@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, Check, ShieldCheck } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import {
   LEADERSHIP_ROLES,
   SITE_BRAND,
@@ -111,19 +111,19 @@ export const SecurityPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) 
   ];
 
   return (
-    <div>
-      {/* Executive Page Header */}
-      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
+    <div className="bg-[var(--background)]">
+      {/* Editorial Page Header */}
+      <section className="bg-[var(--surface)] border-b border-[var(--border-subtle)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-5">
+          <div className="text-xs font-medium text-[var(--text-muted)]">
             {bn ? 'সিকিউরিটি ও ট্রাস্ট সেন্টার' : 'Security & Trust Center'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
+          <h1 className="text-3xl sm:text-5xl font-semibold text-[var(--text-primary)] max-w-4xl tracking-[-0.03em] leading-[1.08] text-balance">
             {bn
               ? 'যাচাইযোগ্য নিরাপত্তা কন্ট্রোল, সৎ কমপ্লায়েন্স রোডম্যাপ এবং জবাবদিহিমূলক গভর্নেন্স'
-              : 'Verifiable Security Controls, Honest Compliance Roadmap & Accountable Governance'}
+              : 'Verifiable security controls, honest compliance posture & accountable governance.'}
           </h1>
-          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[64ch] leading-[1.65] text-pretty">
             {bn
               ? 'GovShield AI-এ আমরা কেবল বাস্তবে বাস্তবায়িত ও যাচাইযোগ্য নিরাপত্তা কন্ট্রোলগুলোই উপস্থাপন করি এবং যেকোনো বাহ্যিক অডিট বা সার্টিফিকেশনকে স্পষ্টভাবে পরিকল্পিত মাইলস্টোন হিসেবে চিহ্নিত করি।'
               : 'We document implemented engineering controls accurately and clearly distinguish active platform safeguards from external audits and certifications on our roadmap.'}
@@ -131,29 +131,27 @@ export const SecurityPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) 
         </div>
       </section>
 
-      {/* Verified Security Controls */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
+      {/* Live Status Strip + Verified Security Controls */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-12">
         <LivePlatformStatusStrip locale={locale} variant="surface" />
+
         <div className="space-y-2 max-w-2xl">
-          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
+          <div className="text-xs font-medium text-[var(--accent-primary)]">
             {bn ? 'বাস্তবায়িত নিরাপত্তা আর্কিটেকচার' : 'Implemented Security Architecture'}
           </div>
-          <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
+          <h2 className="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] tracking-[-0.025em]">
             {bn ? 'প্ল্যাটফর্ম সিকিউরিটি কন্ট্রোলসমূহ' : 'Core Platform Security Controls'}
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-px bg-[var(--border-subtle)] border border-[var(--border-subtle)]">
           {securityControls.map((ctrl, idx) => (
-            <div
-              key={idx}
-              className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 space-y-2.5"
-            >
-              <div className="flex items-center gap-2 text-[var(--accent-primary)] text-xs font-mono font-semibold">
-                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <div key={idx} className="bg-[var(--surface)] p-6 space-y-3">
+              <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] tabular-nums">
                 <span>{ctrl.domain[locale]}</span>
+                <span>{String(idx + 1).padStart(2, '0')}</span>
               </div>
-              <h3 className="text-base font-semibold text-[var(--text-primary)]">
+              <h3 className="text-base font-semibold text-[var(--text-primary)] leading-snug">
                 {ctrl.title[locale]}
               </h3>
               <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
@@ -166,27 +164,22 @@ export const SecurityPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) 
 
       {/* Transparent Compliance Roadmap */}
       <section className="bg-[var(--surface)] border-y border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
           <div className="space-y-2 max-w-3xl">
-            <div className="text-xs font-mono font-semibold text-[var(--status-warning)]">
+            <div className="text-xs font-medium text-[var(--status-warning)]">
               {bn
                 ? 'স্বচ্ছ কমপ্লায়েন্স অবস্থান (অপ্রমাণিত সার্টিফিকেশন দাবি করা হয় না)'
                 : 'Transparent Compliance Posture (No Unverified Certification Claims)'}
             </div>
-            <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] tracking-[-0.025em]">
               {bn ? 'স্বাধীন অডিট ও সার্টিফিকেশন রোডম্যাপ' : 'Independent Audit & Certification Schedule'}
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[var(--border-subtle)] border border-[var(--border-subtle)]">
             {complianceRoadmap.map((c) => (
-              <div
-                key={c.name}
-                className="bg-[var(--surface-secondary)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 space-y-2.5"
-              >
-                <div className="text-xs font-mono font-semibold text-[var(--status-warning)]">
-                  {c.status}
-                </div>
+              <div key={c.name} className="bg-[var(--background)] p-6 space-y-3">
+                <div className="text-xs font-mono text-[var(--status-warning)]">{c.status}</div>
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">{c.name}</h3>
                 <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
                   {c.note}
@@ -200,13 +193,13 @@ export const SecurityPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) 
       {/* Responsible Disclosure Callout */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
-          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
+          <div className="text-xs font-medium text-[var(--accent-primary)]">
             {bn ? 'রেসপন্সিবল ডিসক্লোজার' : 'Responsible Disclosure'}
           </div>
-          <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
+          <h2 className="text-2xl font-semibold text-[var(--text-primary)] tracking-[-0.02em]">
             {bn ? 'সম্ভাব্য নিরাপত্তা দুর্বলতা রিপোর্ট করুন' : 'Report a Potential Security Vulnerability'}
           </h2>
-          <p className="text-sm text-[var(--text-secondary)] leading-[1.6] max-w-[65ch] text-pretty">
+          <p className="text-sm text-[var(--text-secondary)] leading-[1.6] max-w-[64ch] text-pretty">
             {bn
               ? `আমাদের ওয়েব প্রোপার্টি বা সফটওয়্যারে সম্ভাব্য নিরাপত্তা ত্রুটি শনাক্ত করলে আমাদের রেসপন্সিবল ডিসক্লোজার নীতিমালা অনুসরণ করে ${SITE_BRAND.securityEmail}-এ যোগাযোগ করুন।`
               : `If you identify a potential security issue in our web properties or software, please follow our Responsible Disclosure Policy and contact ${SITE_BRAND.securityEmail}.`}
@@ -232,19 +225,19 @@ export const CompanyPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) =
   const prefix = `/${locale}`;
 
   return (
-    <div>
-      {/* Executive Page Header */}
-      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
-            {bn ? 'আমাদের সম্পর্কে · GovShield AI Technologies' : 'About Us · GovShield AI Technologies'}
+    <div className="bg-[var(--background)]">
+      {/* Editorial Page Header */}
+      <section className="bg-[var(--surface)] border-b border-[var(--border-subtle)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-5">
+          <div className="text-xs font-medium text-[var(--text-muted)]">
+            {bn ? 'আমাদের সম্পর্কে · GovShield AI Technologies' : 'About · GovShield AI Technologies'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
+          <h1 className="text-3xl sm:text-5xl font-semibold text-[var(--text-primary)] max-w-4xl tracking-[-0.03em] leading-[1.08] text-balance">
             {bn
               ? 'উচ্চ-নির্ভরযোগ্য এন্টারপ্রাইজ ও সার্বভৌম সাইবার প্রতিরক্ষা প্রকৌশল'
-              : 'Engineering Sovereign, Auditable Enterprise Cyber Defense'}
+              : 'Engineering sovereign, auditable enterprise cyber defense.'}
           </h1>
-          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[64ch] leading-[1.65] text-pretty">
             {bn
               ? 'GovShield AI Technologies একটি সাইবারসিকিউরিটি টেকনোলজি প্রতিষ্ঠান—যা থ্রেট ইন্টেলিজেন্স, সিকিউরিটি অপারেশনস, ডিজিটাল ফরেনসিক্স, ডিটেকশন ইঞ্জিনিয়ারিং এবং সাইবার রেজিলিয়েন্সের জন্য অন-প্রেমিস ও এয়ার-গ্যাপড সফটওয়্যার নির্মাণ করছে।'
               : 'GovShield AI Technologies is an enterprise cybersecurity technology company building unified on-premises and air-gapped software for security operations, threat intelligence, digital forensics, detection engineering, and cyber resilience.'}
@@ -253,28 +246,25 @@ export const CompanyPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) =
       </section>
 
       {/* Leadership & Engineering Organization */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
         <div className="space-y-2 max-w-2xl">
-          <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
+          <div className="text-xs font-medium text-[var(--accent-primary)]">
             {bn ? 'নেতৃত্ব ও প্রকৌশল কাঠামো' : 'Leadership & Engineering Structure'}
           </div>
-          <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
+          <h2 className="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] tracking-[-0.025em]">
             {bn ? 'শৃঙ্খলাবদ্ধ গভর্নেন্স ও ইঞ্জিনিয়ারিং দায়িত্ব' : 'Disciplined Governance & Engineering Ownership'}
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[var(--border-subtle)] border border-[var(--border-subtle)]">
           {LEADERSHIP_ROLES.map((leader, idx) => (
-            <div
-              key={idx}
-              className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 space-y-3"
-            >
+            <div key={idx} className="bg-[var(--surface)] p-6 sm:p-7 space-y-3">
+              <div className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
+                {String(idx + 1).padStart(2, '0')} · {leader.focus[locale]}
+              </div>
               <h3 className="text-base font-semibold text-[var(--text-primary)]">
                 {leader.role[locale]}
               </h3>
-              <p className="text-xs font-mono text-[var(--accent-primary)]">
-                {leader.focus[locale]}
-              </p>
               <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
                 {leader.summary[locale]}
               </p>
@@ -283,28 +273,33 @@ export const CompanyPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) =
         </div>
       </section>
 
-      {/* Principles */}
+      {/* Engineering Principles */}
       <section className="bg-[var(--surface)] border-y border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-10">
           <div className="space-y-2 max-w-2xl">
-            <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
+            <div className="text-xs font-medium text-[var(--accent-primary)]">
               {bn ? 'প্রকৌশল ও নৈতিক মানদণ্ড' : 'Engineering & Ethical Standards'}
             </div>
-            <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] tracking-[-0.025em]">
               {bn ? 'আমরা যে মূলনীতি মেনে প্ল্যাটফর্ম নির্মাণ করি' : 'The Principles Guiding Our Platform'}
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="border-y border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)]">
             {TRUST_PILLARS.map((pillar) => (
               <div
                 key={pillar.index}
-                className="bg-[var(--surface-secondary)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 space-y-2.5"
+                className="py-6 grid grid-cols-1 md:grid-cols-12 gap-4 items-baseline"
               >
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                  {pillar.title[locale]}
-                </h3>
-                <p className="text-sm text-[var(--text-secondary)] leading-[1.6] max-w-[65ch] text-pretty">
+                <div className="md:col-span-5 flex items-baseline gap-4">
+                  <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
+                    {pillar.index}
+                  </span>
+                  <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                    {pillar.title[locale]}
+                  </h3>
+                </div>
+                <p className="md:col-span-7 text-sm text-[var(--text-secondary)] leading-[1.65] max-w-[65ch] text-pretty">
                   {pillar.description[locale]}
                 </p>
               </div>
@@ -324,7 +319,7 @@ export const CompanyPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) =
               <SiteLink
                 href={`${prefix}/contact`}
                 onNavigate={onNavigate}
-                className="inline-flex items-center px-5 py-3 min-h-[44px] text-sm font-semibold rounded-md border border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] transition-colors cursor-pointer"
+                className="inline-flex items-center px-5 py-3 min-h-[44px] text-sm font-medium rounded-md border border-[var(--border-strong)] bg-[var(--background)] text-[var(--text-primary)] hover:border-[var(--text-primary)] transition-colors cursor-pointer"
               >
                 {bn ? 'যোগাযোগ করুন' : 'Contact Team'}
               </SiteLink>
@@ -340,17 +335,17 @@ export const ContactPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) =
   const bn = locale === 'bn';
 
   return (
-    <div>
-      {/* Executive Page Header */}
-      <section className="bg-[var(--surface)] text-[var(--text-primary)] border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-18 space-y-4">
-          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
+    <div className="bg-[var(--background)]">
+      {/* Editorial Page Header */}
+      <section className="bg-[var(--surface)] border-b border-[var(--border-subtle)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-5">
+          <div className="text-xs font-medium text-[var(--text-muted)]">
             {bn ? 'যোগাযোগ ও এন্টারপ্রাইজ অনুসন্ধান' : 'Contact & Enterprise Inquiries'}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold text-[var(--text-primary)] max-w-3xl tracking-[-0.025em] text-balance">
-            {bn ? 'GovShield AI টিমের সঙ্গে যোগাযোগ করুন' : 'Connect with GovShield AI Technologies'}
+          <h1 className="text-3xl sm:text-5xl font-semibold text-[var(--text-primary)] max-w-4xl tracking-[-0.03em] leading-[1.08] text-balance">
+            {bn ? 'GovShield AI টিমের সঙ্গে যোগাযোগ করুন' : 'Connect with GovShield AI Technologies.'}
           </h1>
-          <p className="text-base text-[var(--text-secondary)] max-w-[65ch] leading-[1.6] text-pretty">
+          <p className="text-base text-[var(--text-secondary)] max-w-[64ch] leading-[1.65] text-pretty">
             {bn
               ? 'কানেক্টেড অন-প্রেমিস বা এয়ার-গ্যাপড আর্কিটেকচার রিভিউ, প্রোডাক্ট মূল্যায়ন, লাইসেন্সিং অথবা রেসপন্সিবল ডিসক্লোজারের জন্য নিচের ফর্মটি ব্যবহার করুন।'
               : 'Use the validated inquiry form below for enterprise architecture reviews, product evaluations, licensing questions, or responsible security disclosure.'}
@@ -359,35 +354,35 @@ export const ContactPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) =
       </section>
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-7">
             <ContactForm locale={locale} onNavigate={onNavigate} />
           </div>
 
-          <aside className="lg:col-span-5 space-y-5">
-            <div className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 space-y-4">
-              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+          <aside className="lg:col-span-5 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+            <div className="py-6 space-y-4">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                 {bn ? 'সরাসরি যোগাযোগ চ্যানেল' : 'Direct Communication Channels'}
               </h2>
               <div className="space-y-3 text-sm text-[var(--text-secondary)]">
                 <div>
                   <div className="text-xs text-[var(--text-muted)]">
-                    {bn ? 'এন্টারপ্রাইজ ও সাধারণ:' : 'Enterprise & General:'}
+                    {bn ? 'এন্টারপ্রাইজ ও সাধারণ' : 'Enterprise & General'}
                   </div>
                   <a
                     href={`mailto:${SITE_BRAND.email}`}
-                    className="font-mono text-[var(--accent-primary)] hover:underline"
+                    className="font-mono text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors"
                   >
                     {SITE_BRAND.email}
                   </a>
                 </div>
                 <div className="pt-3 border-t border-[var(--border-subtle)]">
                   <div className="text-xs text-[var(--text-muted)]">
-                    {bn ? 'রেসপন্সিবল ডিসক্লোজার:' : 'Responsible Disclosure:'}
+                    {bn ? 'রেসপন্সিবল ডিসক্লোজার' : 'Responsible Disclosure'}
                   </div>
                   <a
                     href={`mailto:${SITE_BRAND.securityEmail}`}
-                    className="font-mono text-[var(--accent-primary)] hover:underline"
+                    className="font-mono text-[var(--text-primary)] hover:text-[var(--accent-primary)] transition-colors"
                   >
                     {SITE_BRAND.securityEmail}
                   </a>
@@ -395,29 +390,29 @@ export const ContactPage: React.FC<PageLocaleProps> = ({ locale, onNavigate }) =
               </div>
             </div>
 
-            <div className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 space-y-3">
-              <h2 className="text-base font-semibold text-[var(--text-primary)]">
+            <div className="py-6 space-y-3">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                 {bn ? 'এন্টারপ্রাইজ মূল্যায়ন প্রক্রিয়া' : 'Enterprise Evaluation Process'}
               </h2>
               <ul className="space-y-2.5 text-sm text-[var(--text-secondary)] leading-[1.6]">
-                <li className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5" aria-hidden="true" />
+                <li className="flex items-start gap-3">
+                  <span className="text-[var(--text-muted)] font-mono shrink-0" aria-hidden="true">01</span>
                   <span>
                     {bn
                       ? 'পারস্পরিক NDA এবং আর্কিটেকচার চাহিদা পর্যালোচনা'
                       : 'Mutual NDA and sovereign architecture discovery'}
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5" aria-hidden="true" />
+                <li className="flex items-start gap-3">
+                  <span className="text-[var(--text-muted)] font-mono shrink-0" aria-hidden="true">02</span>
                   <span>
                     {bn
                       ? 'ডিপ্লয়মেন্ট প্রোফাইল নির্ধারণ (কানেক্টেড বা এয়ার-গ্যাপড)'
                       : 'Deployment profile scoping (Connected vs. Air-Gapped)'}
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
-                  <Check className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5" aria-hidden="true" />
+                <li className="flex items-start gap-3">
+                  <span className="text-[var(--text-muted)] font-mono shrink-0" aria-hidden="true">03</span>
                   <span>
                     {bn
                       ? 'লিখিত অনুমোদন সাপেক্ষে নিয়ন্ত্রিত ল্যাব বা পাইলট পরিকল্পনা'
@@ -441,18 +436,18 @@ export const LegalPage: React.FC<{ locale: SiteLocale; type: 'privacy' | 'terms'
 
   if (type === 'privacy') {
     return (
-      <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
-        <div className="space-y-2 pb-6 border-b border-[var(--border-subtle)]">
-          <div className="text-xs font-mono font-semibold text-[var(--accent-primary)] tabular-nums">
+      <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-8">
+        <div className="space-y-3 pb-6 border-b border-[var(--border-subtle)]">
+          <div className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
             {bn ? 'আইনি নথি · সর্বশেষ হালনাগাদ: ১৬ ডিসেম্বর ২০২৬' : 'Legal Notice · Last Updated: 16 December 2026'}
           </div>
-          <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-[-0.02em]">
+          <h1 className="text-3xl sm:text-4xl font-semibold text-[var(--text-primary)] tracking-[-0.025em]">
             {bn ? 'প্রাইভেসি পলিসি (Privacy Policy)' : 'Privacy Policy'}
           </h1>
         </div>
 
-        <div className="space-y-6 text-sm sm:text-base text-[var(--text-secondary)] leading-[1.6] bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 sm:p-8 text-pretty">
-          <section className="space-y-2">
+        <div className="space-y-6 text-sm sm:text-base text-[var(--text-secondary)] leading-[1.7] text-pretty divide-y divide-[var(--border-subtle)]">
+          <section className="space-y-2 pb-6">
             <h2 className="text-lg font-semibold text-[var(--text-primary)]">
               {bn ? '১. ডেটা মিনিমাইজেশন ও শূন্য বিজ্ঞাপন ট্র্যাকিং' : '1. Data Minimization & Zero Third-Party Ad Tracking'}
             </h2>
@@ -463,7 +458,7 @@ export const LegalPage: React.FC<{ locale: SiteLocale; type: 'privacy' | 'terms'
             </p>
           </section>
 
-          <section className="space-y-2 pt-4 border-t border-[var(--border-subtle)]">
+          <section className="space-y-2 py-6">
             <h2 className="text-lg font-semibold text-[var(--text-primary)]">
               {bn ? '২. যোগাযোগ ও ডেমো ফর্মের তথ্য প্রক্রিয়াকরণ' : '2. Contact & Demo Form Information Handling'}
             </h2>
@@ -474,7 +469,7 @@ export const LegalPage: React.FC<{ locale: SiteLocale; type: 'privacy' | 'terms'
             </p>
           </section>
 
-          <section className="space-y-2 pt-4 border-t border-[var(--border-subtle)]">
+          <section className="space-y-2 pt-6">
             <h2 className="text-lg font-semibold text-[var(--text-primary)]">
               {bn ? '৩. তথ্য প্রবেশাধিকার ও মুছে ফেলার অনুরোধ' : '3. Data Access & Deletion Requests'}
             </h2>
@@ -490,18 +485,18 @@ export const LegalPage: React.FC<{ locale: SiteLocale; type: 'privacy' | 'terms'
   }
 
   return (
-    <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-8">
-      <div className="space-y-2 pb-6 border-b border-[var(--border-subtle)]">
-        <div className="text-xs font-mono font-semibold text-[var(--accent-primary)] tabular-nums">
+    <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-8">
+      <div className="space-y-3 pb-6 border-b border-[var(--border-subtle)]">
+        <div className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
           {bn ? 'আইনি নথি · সর্বশেষ হালনাগাদ: ১৬ ডিসেম্বর ২০২৬' : 'Legal Notice · Last Updated: 16 December 2026'}
         </div>
-        <h1 className="text-3xl font-bold text-[var(--text-primary)] tracking-[-0.02em]">
+        <h1 className="text-3xl sm:text-4xl font-semibold text-[var(--text-primary)] tracking-[-0.025em]">
           {bn ? 'ব্যবহারের শর্তাবলি (Terms of Service)' : 'Terms of Service'}
         </h1>
       </div>
 
-      <div className="space-y-6 text-sm sm:text-base text-[var(--text-secondary)] leading-[1.6] bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 sm:p-8 text-pretty">
-        <section className="space-y-2">
+      <div className="space-y-6 text-sm sm:text-base text-[var(--text-secondary)] leading-[1.7] text-pretty divide-y divide-[var(--border-subtle)]">
+        <section className="space-y-2 pb-6">
           <h2 className="text-lg font-semibold text-[var(--text-primary)]">
             {bn ? '১. তথ্যমূলক পরিধি ও স্বচ্ছ উপস্থাপন' : '1. Informational Scope & Honest Representation'}
           </h2>
@@ -512,7 +507,7 @@ export const LegalPage: React.FC<{ locale: SiteLocale; type: 'privacy' | 'terms'
           </p>
         </section>
 
-        <section className="space-y-2 pt-4 border-t border-[var(--border-subtle)]">
+        <section className="space-y-2 py-6">
           <h2 className="text-lg font-semibold text-[var(--text-primary)]">
             {bn ? '২. গ্রহণযোগ্য ব্যবহার ও নিরাপত্তা সীমা' : '2. Acceptable Use & Security Boundaries'}
           </h2>
@@ -523,7 +518,7 @@ export const LegalPage: React.FC<{ locale: SiteLocale; type: 'privacy' | 'terms'
           </p>
         </section>
 
-        <section className="space-y-2 pt-4 border-t border-[var(--border-subtle)]">
+        <section className="space-y-2 pt-6">
           <h2 className="text-lg font-semibold text-[var(--text-primary)]">
             {bn ? '৩. মেধাস্বত্ব (Intellectual Property)' : '3. Intellectual Property'}
           </h2>

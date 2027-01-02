@@ -8,6 +8,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
+from app.core.governance_rbac import (
+    INDEPENDENT_PROHIBITED_MUTATIONS,
+    VENDOR_PROHIBITED_PERMISSIONS,
+    is_clearance_sufficient,
+    resolve_governance_role,
+)
+
 PortalId = Literal["soc", "forensics", "rules", "executive", "command"]
 ALL_PORTAL_IDS: tuple[PortalId, ...] = ("soc", "forensics", "rules", "executive", "command")
 
@@ -48,8 +55,26 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "events:read",
             "alerts:read",
             "rules:manage",
+            "rules:approve",
             "audit_logs:read",
             "licensing:verify",
+            "governance:policy:publish",
+            "governance:policy:read",
+            "governance:risk:accept",
+            "cross_agency:authorize",
+            "cross_agency:approve",
+            "cross_agency:read",
+            "forensics:legal_hold:create",
+            "forensics:legal_hold:lift",
+            "forensics:legal_hold:read",
+            "incidents:declare_sev1",
+            "incidents:declare_agency",
+            "incidents:read",
+            "incidents:transition",
+            "assurance:read",
+            "assurance:grant:manage",
+            "assurance:vapt:manage",
+            "ai:killswitch:global",
         }
     ),
     "tenant_admin": frozenset(
@@ -60,6 +85,15 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "rules:manage",
             "audit_logs:read",
             "licensing:verify",
+            "governance:policy:read",
+            "governance:risk:accept",
+            "incidents:declare_agency",
+            "incidents:read",
+            "incidents:transition",
+            "forensics:legal_hold:create",
+            "forensics:legal_hold:read",
+            "assurance:read",
+            "assurance:vapt:manage",
         }
     ),
     "soc_lead": frozenset(
@@ -68,8 +102,16 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "alerts:read",
             "alerts:triage",
             "rules:manage",
+            "rules:approve",
             "ai:analyze",
             "audit_logs:read",
+            "governance:policy:read",
+            "incidents:declare_agency",
+            "incidents:read",
+            "incidents:transition",
+            "forensics:legal_hold:create",
+            "forensics:legal_hold:read",
+            "assurance:read",
         }
     ),
     "soc_analyst": frozenset(
@@ -78,6 +120,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "alerts:read",
             "alerts:triage",
             "ai:analyze",
+            "incidents:read",
         }
     ),
     "auditor_readonly": frozenset(
@@ -86,6 +129,11 @@ ROLE_PERMISSIONS: dict[str, frozenset[str]] = {
             "alerts:read",
             "audit_logs:read",
             "licensing:verify",
+            "governance:policy:read",
+            "forensics:legal_hold:read",
+            "cross_agency:read",
+            "incidents:read",
+            "assurance:read",
         }
     ),
     "agent_ingestor": frozenset({"events:ingest"}),
@@ -95,7 +143,9 @@ MFA_MANDATORY_ROLES = frozenset(
     {"platform_superadmin", "tenant_admin", "soc_lead", "auditor_readonly"}
 )
 
-WORM_PROHIBITED_PERMISSIONS = frozenset({"audit_logs:delete", "audit_logs:update"})
+WORM_PROHIBITED_PERMISSIONS = frozenset(
+    {"audit_logs:delete", "audit_logs:update", "forensics:evidence:delete"}
+)
 
 
 @dataclass(frozen=True)
@@ -107,6 +157,10 @@ class ActorPrincipal:
     jti: str | None = None
     sid: str | None = None
     iat: float | None = None
+    governance_role: str | None = None
+    org_type: str = "government"
+    clearance_tier: str = "RESTRICTED"
+    sovereign_enclave: str = "bd-sovereign-primary"
 
 
 class AuthorizationError(PermissionError):
@@ -764,26 +818,78 @@ def resolve_authorized_navigation(
     }
 
 
+def resolve_effective_permissions(actor: ActorPrincipal) -> frozenset[str]:
+    base = ROLE_PERMISSIONS.get(actor.role)
+    if base is None:
+        return frozenset()
+    effective = set(base)
+    gov_spec = resolve_governance_role(actor.governance_role)
+    if gov_spec is not None:
+        effective.update(gov_spec.extra_permissions)
+    if actor.org_type == "vendor":
+        effective.difference_update(VENDOR_PROHIBITED_PERMISSIONS)
+    if actor.org_type == "independent":
+        effective.difference_update(INDEPENDENT_PROHIBITED_MUTATIONS)
+    return frozenset(effective)
+
+
 def authorize_action(
     actor: ActorPrincipal,
     permission: str,
     target_tenant_id: str | None = None,
+    *,
+    require_mfa: bool = False,
+    required_clearance: str | None = None,
+    min_clearance: str | None = None,
+    target_enclave: str | None = None,
+    required_enclave: str | None = None,
+    allow_cross_tenant_grant: bool = False,
 ) -> None:
     if permission in WORM_PROHIBITED_PERMISSIONS:
-        raise AuthorizationError("WORM invariant violation: audit logs are immutable.")
+        raise AuthorizationError("WORM invariant violation: audit logs and forensic records are immutable.")
 
-    allowed_perms = ROLE_PERMISSIONS.get(actor.role)
-    if allowed_perms is None or permission not in allowed_perms:
+    # ABAC fail-closed: Vendor principals cannot perform sovereign-only actions (CCR-02)
+    if actor.org_type == "vendor" and permission in VENDOR_PROHIBITED_PERMISSIONS:
         raise AuthorizationError(
-            f"Role '{actor.role}' is not permitted to perform '{permission}'."
+            f"ABAC sovereign boundary: vendor principal '{actor.sub}' is prohibited from '{permission}'."
         )
 
-    if actor.role in MFA_MANDATORY_ROLES and not actor.mfa_verified:
+    # ABAC fail-closed: Independent assessors/auditors are strictly read-only
+    if actor.org_type == "independent" and permission in INDEPENDENT_PROHIBITED_MUTATIONS:
         raise AuthorizationError(
-            f"MFA verification is mandatory for role '{actor.role}'."
+            f"ABAC independence boundary: independent assessor '{actor.sub}' is strictly read-only."
         )
 
-    if actor.role != "platform_superadmin":
+    allowed_perms = resolve_effective_permissions(actor)
+    if not allowed_perms or permission not in allowed_perms:
+        raise AuthorizationError(
+            f"Role '{actor.governance_role or actor.role}' is not permitted to perform '{permission}'."
+        )
+
+    gov_spec = resolve_governance_role(actor.governance_role)
+    mfa_required = (
+        require_mfa
+        or actor.role in MFA_MANDATORY_ROLES
+        or (gov_spec is not None and gov_spec.mfa_mandatory)
+    )
+    if mfa_required and not actor.mfa_verified:
+        raise AuthorizationError(
+            f"MFA verification is mandatory for role '{actor.governance_role or actor.role}'."
+        )
+
+    effective_clearance = required_clearance or min_clearance
+    if effective_clearance and not is_clearance_sufficient(actor.clearance_tier, effective_clearance):
+        raise AuthorizationError(
+            f"ABAC clearance denied: requires '{effective_clearance}', actor holds '{actor.clearance_tier}'."
+        )
+
+    effective_enclave = target_enclave or required_enclave
+    if effective_enclave and actor.sovereign_enclave and actor.sovereign_enclave != effective_enclave:
+        raise AuthorizationError(
+            f"ABAC enclave mismatch: actor enclave '{actor.sovereign_enclave}' cannot access '{effective_enclave}'."
+        )
+
+    if actor.role != "platform_superadmin" and not allow_cross_tenant_grant:
         if not actor.tenant_id:
             raise AuthorizationError("Scoped role requires a verified tenant_id claim.")
         if target_tenant_id is not None and actor.tenant_id != target_tenant_id:

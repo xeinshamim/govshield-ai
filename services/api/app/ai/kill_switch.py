@@ -8,10 +8,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
+import threading
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any
+
+logger = logging.getLogger("govshield.ai.kill_switch")
 
 
 VALID_FEATURES = frozenset(
@@ -62,16 +66,33 @@ class AiKillSwitchRegistry:
         }
     )
 
+    _redis_client: Any | None = field(default=None, init=False, repr=False)
+    _redis_client_url: str = field(default="", init=False, repr=False)
+    _redis_lock: threading.Lock = field(default_factory=threading.Lock, init=False, repr=False)
+    _redis_degraded: bool = field(default=False, init=False, repr=False)
+
     def _get_redis(self) -> Any | None:
         url = (self.redis_url or os.getenv("REDIS_URL") or "").strip()
         if not url:
             return None
-        try:
-            import redis  # type: ignore
+        with self._redis_lock:
+            if self._redis_client is not None and self._redis_client_url == url:
+                return self._redis_client
+            try:
+                import redis  # type: ignore
 
-            return redis.Redis.from_url(url, socket_connect_timeout=1.5, socket_timeout=1.5)
-        except Exception:
-            return None
+                self._redis_client = redis.Redis.from_url(
+                    url,
+                    socket_connect_timeout=1.5,
+                    socket_timeout=1.5,
+                    health_check_interval=30,
+                )
+                self._redis_client_url = url
+                return self._redis_client
+            except Exception as exc:
+                self._redis_degraded = True
+                logger.warning("Failed to initialize pooled Redis client for AI kill switch: %s", exc)
+                return None
 
     def _sync_from_redis(self) -> None:
         client = self._get_redis()
@@ -79,6 +100,7 @@ class AiKillSwitchRegistry:
             return
         try:
             raw = client.get(self._redis_key)
+            self._redis_degraded = False
             if not raw:
                 return
             parsed = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else str(raw))
@@ -86,8 +108,9 @@ class AiKillSwitchRegistry:
                 self._state.get("config_version", 0)
             ):
                 self._state = parsed
-        except Exception:
-            return
+        except Exception as exc:
+            self._redis_degraded = True
+            logger.warning("AI kill switch Redis sync failed (degraded=true): %s", exc)
 
     def _push_to_redis(self) -> None:
         client = self._get_redis()
@@ -95,8 +118,10 @@ class AiKillSwitchRegistry:
             return
         try:
             client.set(self._redis_key, json.dumps(self._state))
-        except Exception:
-            return
+            self._redis_degraded = False
+        except Exception as exc:
+            self._redis_degraded = True
+            logger.error("AI kill switch Redis push failed (replica split-brain risk): %s", exc)
 
     def _append_audit(
         self,
@@ -137,7 +162,13 @@ class AiKillSwitchRegistry:
             "entry_hash": entry_hash,
         }
         audit_log.append(entry)
+        # Preserve cryptographic anchor hash before bounding in-memory buffer (F-06)
         if len(audit_log) > 1000:
+            archived_head = audit_log[-501]["entry_hash"]
+            self._state["audit_checkpoint_hash"] = archived_head
+            self._state["audit_archived_count"] = int(self._state.get("audit_archived_count", 0)) + (
+                len(audit_log) - 500
+            )
             del audit_log[:-500]
         return entry
 
@@ -152,6 +183,18 @@ class AiKillSwitchRegistry:
     ) -> KillSwitchDecision:
         self._sync_from_redis()
         cfg_ver = int(self._state.get("config_version", 1))
+
+        # Fail closed in production when distributed Redis sync is unavailable (prevents split-brain)
+        is_prod = os.getenv("GOVSHIELD_ENV", "").strip().lower() == "production"
+        if self._redis_degraded and is_prod and (self.redis_url or os.getenv("REDIS_URL", "").strip()):
+            return KillSwitchDecision(
+                allowed=False,
+                blocked_by_scope="GLOBAL",
+                blocked_target="redis_sync_degraded",
+                reason="AI Kill Switch distributed sync unavailable in production; fail-closed enforced.",
+                deterministic_fallback_active=True,
+                config_version=cfg_ver,
+            )
 
         if os.getenv("GOVSHIELD_AI_KILL_SWITCH", "").strip().lower() == "true":
             return KillSwitchDecision(

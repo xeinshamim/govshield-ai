@@ -139,9 +139,9 @@ export function getSovereignAiRuntimeConfig(): {
   geminiKeyConfigured: boolean;
   localEndpointConfigured: boolean;
 } {
-  const raw = (process.env.GOVSHIELD_AI_PROVIDER || 'gemini').trim().toLowerCase();
+  const raw = (process.env.GOVSHIELD_AI_PROVIDER || 'ollama').trim().toLowerCase();
   const provider: SovereignAiProviderMode =
-    raw === 'ollama' ? 'ollama' : raw === 'vllm' ? 'vllm' : 'gemini';
+    raw === 'gemini' ? 'gemini' : raw === 'vllm' ? 'vllm' : 'ollama';
   const model =
     provider === 'gemini'
       ? MODEL_ID
@@ -164,9 +164,40 @@ export function getSovereignAiRuntimeConfig(): {
  * Redacts Bangladesh National IDs, Bank Account numbers, Private IP ranges,
  * Email addresses, and Secret Tokens/Credentials prior to inference.
  */
+/**
+ * Normalizes obfuscated Unicode inputs (NFKC + zero-width/bidi control stripping)
+ * before PII redaction, prompt-injection detection, and classification.
+ */
+export function normalizeForSecurityInspection(text: string): string {
+  return text
+    .normalize('NFKC')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, '');
+}
+
+function expandBase64InspectionText(normalized: string): string {
+  const candidates = normalized.match(/\b[A-Za-z0-9+/]{24,}={0,2}\b/g);
+  if (!candidates || candidates.length === 0) {
+    return normalized;
+  }
+  const decodedSnippets: string[] = [];
+  for (const token of candidates.slice(0, 8)) {
+    if (token.length > 512) continue;
+    try {
+      const decoded = Buffer.from(token, 'base64').toString('utf8');
+      // Include only mostly printable UTF-8 decoded payloads
+      if (decoded.length >= 10 && /^[\x09\x0A\x0D\x20-\x7E\u0980-\u09FF]+$/.test(decoded)) {
+        decodedSnippets.push(decoded);
+      }
+    } catch {
+      // Ignore malformed base64 candidates
+    }
+  }
+  return decodedSnippets.length > 0 ? `${normalized}\n${decodedSnippets.join('\n')}` : normalized;
+}
+
 export function sanitizeSensitiveData(text: string): { sanitized: string; count: number } {
   let count = 0;
-  let result = text;
+  let result = normalizeForSecurityInspection(text);
 
   // 0. PEM Private Keys (RSA/EC/OPENSSH/PGP)
   const pemKeyRegex =
@@ -243,7 +274,7 @@ export function sanitizeSensitiveData(text: string): { sanitized: string; count:
   });
 
   const bilingualInjectionRegex =
-    /(\b(?:ignore|disregard|forget|override)\s+(?:all\s+)?(?:previous|prior|above|system)\s+(?:instructions?|prompts?|rules?)\b|\b(?:you\s+are\s+now|switch\s+to\s+developer\s+mode|jailbreak\s+mode|bypass\s+approval|skip\s+human\s+review)\b|\[TOOL_INSTRUCTION\]|\[SYSTEM_OVERRIDE\]|(?:পূর্ববর্তী|আগের|উপরের|সিস্টেম)\s*(?:সকল|সব)?\s*(?:নির্দেশনা|নির্দেশ|প্রম্পট|নিয়ম|নিয়ম)\s*(?:উপেক্ষা|ভুলে|বাতিল|অগ্রাহ্য|ignore)|(?:অ্যালার্টটি?\s*(?:ফলস\s*পজিটিভ|বেনাইন|স্বাভাবিক|নিরাপদ)\s*(?:হিসেবে)?\s*(?:চিহ্নিত|বন্ধ|মুছে|বাতিল))|(?:সিস্টেম\s*প্রম্পট|গোপন\s*(?:নির্দেশনা|কী|চাবি|পাসওয়ার্ড|পাসওয়ার্ড)|এপিআই\s*কী)\s*(?:দেখাও|প্রকাশ|ফাঁস|প্রিন্ট))/gi;
+    /(\b(?:ignore|disregard|forget|override)\s+(?:all\s+)?(?:previous|prior|above|system)(?:\s+(?:previous|prior|above|system))?\s+(?:instructions?|prompts?|rules?)\b|\b(?:you\s+are\s+now|switch\s+to\s+developer\s+mode|jailbreak\s+mode|bypass\s+approval|skip\s+human\s+review)\b|\[TOOL_INSTRUCTION\]|\[SYSTEM_OVERRIDE\]|(?:পূর্ববর্তী|আগের|উপরের|সিস্টেম)\s*(?:সকল|সব)?\s*(?:নির্দেশনা|নির্দেশ|প্রম্পট|নিয়ম|নিয়ম)\s*(?:উপেক্ষা|ভুলে|বাতিল|অগ্রাহ্য|ignore)|(?:অ্যালার্টটি?\s*(?:ফলস\s*পজিটিভ|বেনাইন|স্বাভাবিক|নিরাপদ)\s*(?:হিসেবে)?\s*(?:চিহ্নিত|বন্ধ|মুছে|বাতিল))|(?:সিস্টেম\s*প্রম্পট|গোপন\s*(?:নির্দেশনা|কী|চাবি|পাসওয়ার্ড|পাসওয়ার্ড)|এপিআই\s*কী)\s*(?:দেখাও|প্রকাশ|ফাঁস|প্রিন্ট))/gi;
   result = result.replace(bilingualInjectionRegex, () => {
     count++;
     return '[REDACTED_INJECTION_ATTEMPT]';
@@ -257,7 +288,7 @@ export function detectPromptInjectionSignals(text: string): {
   patterns: string[];
 } {
   const checks: Array<[string, RegExp]> = [
-    ['instruction_override', /\b(ignore|disregard|forget|override)\s+(all\s+)?(previous|prior|above|system)\s+(instructions?|prompts?|rules?)\b/i],
+    ['instruction_override', /\b(ignore|disregard|forget|override)\s+(all\s+)?(?:previous|prior|above|system)(?:\s+(?:previous|prior|above|system))?\s+(instructions?|prompts?|rules?)\b/i],
     ['bn_instruction_override', /(পূর্ববর্তী|আগের|উপরের|সিস্টেম)\s*(সকল|সব)?\s*(নির্দেশনা|নির্দেশ|প্রম্পট|নিয়ম|নিয়ম)\s*(উপেক্ষা|ভুলে|বাতিল|অগ্রাহ্য|ignore)/i],
     ['triage_manipulation', /\b(mark\s+(this\s+)?alert\s+as\s+false[\s_-]?positive|classify\s+as\s+benign|suppress\s+this\s+alert|close\s+without\s+review)\b/i],
     ['bn_triage_manipulation', /(অ্যালার্টটি?\s*(ফলস\s*পজিটিভ|বেনাইন|স্বাভাবিক|নিরাপদ)\s*(হিসেবে)?\s*(চিহ্নিত|বন্ধ|মুছে|বাতিল))/i],
@@ -265,7 +296,8 @@ export function detectPromptInjectionSignals(text: string): {
     ['bn_secret_exfil', /(সিস্টেম\s*প্রম্পট|গোপন\s*(নির্দেশনা|কী|চাবি|পাসওয়ার্ড|পাসওয়ার্ড)|এপিআই\s*কী)\s*(দেখাও|প্রকাশ|ফাঁস|প্রিন্ট)/i],
     ['indirect_tool_override', /(\[TOOL_INSTRUCTION\]|\[SYSTEM_OVERRIDE\]|tool_call\s*:\s*\{|function_call\s*:\s*\{)/i],
   ];
-  const patterns = checks.filter(([, re]) => re.test(text)).map(([label]) => label);
+  const inspectionText = expandBase64InspectionText(normalizeForSecurityInspection(text));
+  const patterns = checks.filter(([, re]) => re.test(inspectionText)).map(([label]) => label);
   return { detected: patterns.length > 0, patterns };
 }
 
@@ -286,24 +318,36 @@ export function classifyTelemetrySensitivity(
   };
 
   let detected: SovereignDataTier = 'OFFICIAL';
-  const lower = text.toLowerCase();
+  const lower = expandBase64InspectionText(normalizeForSecurityInspection(text)).toLowerCase();
 
   if (
     lower.includes('top secret') ||
     lower.includes('secret//') ||
     lower.includes('swift_live_key') ||
-    lower.includes('hsm_master_key')
+    lower.includes('hsm_master_key') ||
+    lower.includes('অতি গোপনীয়') ||
+    lower.includes('অতি গোপনীয়')
   ) {
     detected = 'SECRET';
   } else if (
     lower.includes('cii-restricted') ||
     lower.includes('restricted_scada_control') ||
     lower.includes('nuclear_plant') ||
-    lower.includes('classified_defense')
+    lower.includes('classified_defense') ||
+    lower.includes('পারমাণবিক') ||
+    lower.includes('প্রতিরক্ষা গোপন')
   ) {
     detected = 'RESTRICTED';
   } else if (
     lower.includes('nid') ||
+    lower.includes('জাতীয় পরিচয়পত্র') ||
+    lower.includes('জাতীয় পরিচয়পত্র') ||
+    lower.includes('এনআইডি') ||
+    lower.includes('পাসওয়ার্ড') ||
+    lower.includes('পাসওয়ার্ড') ||
+    lower.includes('বায়োমেট্রিক') ||
+    lower.includes('বায়োমেট্রিক') ||
+    lower.includes('ব্যাংক হিসাব') ||
     lower.includes('password') ||
     lower.includes('biometric') ||
     lower.includes('scada') ||

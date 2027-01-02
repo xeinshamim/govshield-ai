@@ -288,7 +288,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
     root.classList.toggle('dark', commandTheme === 'dark');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', commandTheme === 'dark' ? '#080C14' : '#F8FAFC');
+      metaTheme.setAttribute('content', commandTheme === 'dark' ? '#0a0b0d' : '#f6f5f1');
     }
     try {
       window.localStorage.setItem('govshield_theme_mode', commandThemePref);
@@ -771,9 +771,9 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                   title={bn ? item.labelBn : item.labelEn}
                   aria-current={active ? 'page' : undefined}
                   onClick={() => handleNavClick(item.key)}
-                  className={`relative w-full min-h-[40px] flex items-center ${
+                  className={`w-full min-h-[38px] flex items-center ${
                     isCollapsedRail ? 'justify-center px-2' : 'justify-between px-2.5'
-                  } gap-2 py-2 rounded-md text-xs font-medium transition-colors cursor-pointer text-left ${
+                  } gap-2 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer text-left ${
                     active
                       ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
                       : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)]'
@@ -781,8 +781,8 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                 >
                   <span className="flex items-center gap-2 min-w-0">
                     <Icon
-                      className={`w-4 h-4 shrink-0 ${
-                        active ? 'text-[var(--accent-primary)]' : 'text-[var(--gs-text-muted)]'
+                      className={`w-3.5 h-3.5 shrink-0 ${
+                        active ? 'text-[var(--gs-text-primary)]' : 'text-[var(--gs-text-muted)]'
                       }`}
                       aria-hidden="true"
                     />
@@ -791,19 +791,9 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                     )}
                   </span>
                   {!isCollapsedRail && (
-                    <span
-                      className={`text-xs font-mono shrink-0 ${
-                        active ? 'text-[var(--accent-primary)]' : 'text-[var(--gs-text-muted)]'
-                      }`}
-                    >
+                    <span className="text-xs font-mono text-[var(--gs-text-muted)] tabular-nums shrink-0">
                       {item.code}
                     </span>
-                  )}
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-full bg-[var(--accent-primary)]"
-                    />
                   )}
                 </button>
               );
@@ -852,11 +842,11 @@ const CommandShell: React.FC<CommandPortalProps> = ({
             <GovShieldMark size={28} className="shrink-0" />
             {!sidebarCollapsed && (
               <div className="flex flex-col min-w-0 leading-tight">
-                <span className="text-sm font-bold tracking-tight text-[var(--gs-text-primary)] truncate">
+                <span className="text-sm font-semibold tracking-tight text-[var(--gs-text-primary)] truncate">
                   GovShield Command
                 </span>
-                <span className="text-xs font-mono text-[var(--accent-primary)] truncate">
-                  Z4 Privileged Portal
+                <span className="text-xs text-[var(--gs-text-muted)] truncate">
+                  Z4 Governance
                 </span>
               </div>
             )}
@@ -896,7 +886,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                 onChange={(e) => setModuleFilter(e.target.value)}
                 aria-label={bn ? 'কমান্ড ডোমেইন খুঁজুন' : 'Filter command domains'}
                 placeholder={bn ? 'কমান্ড ডোমেইন খুঁজুন...' : 'Filter command domains...'}
-                className="w-full min-h-[34px] rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] pl-8 pr-7 py-1 text-xs text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:border-emerald-500 focus:outline-none"
+                className="w-full min-h-[34px] rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] pl-8 pr-7 py-1 text-xs text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:border-[var(--gs-text-primary)] focus:outline-none"
               />
               {moduleFilter && (
                 <button
@@ -1030,7 +1020,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                   value={moduleFilter}
                   onChange={(e) => setModuleFilter(e.target.value)}
                   placeholder={bn ? 'কমান্ড ডোমেইন খুঁজুন...' : 'Filter command domains...'}
-                  className="w-full min-h-[44px] rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] pl-8 pr-7 py-2 text-base sm:text-xs text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:border-emerald-500 focus:outline-none"
+                  className="w-full min-h-[44px] rounded-md border border-[var(--gs-border-strong)] bg-[var(--gs-bg-surface)] pl-8 pr-7 py-2 text-base sm:text-xs text-[var(--gs-text-primary)] placeholder:text-[var(--gs-text-muted)] focus:border-[var(--accent-primary)] focus:outline-none"
                 />
               </div>
             </div>
@@ -1071,7 +1061,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               <Menu className="w-5 h-5" />
             </button>
             <div className="flex items-center gap-1.5 text-xs sm:text-sm min-w-0">
-              <span className="hidden sm:inline font-mono text-xs font-semibold text-[var(--accent-primary)] whitespace-nowrap">
+              <span className="hidden sm:inline text-xs font-medium text-[var(--text-muted)] whitespace-nowrap">
                 Z4 Command
               </span>
               <span className="hidden sm:inline text-[var(--text-muted)]" aria-hidden="true">/</span>
@@ -1105,7 +1095,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                   type="button"
                   onClick={() => void loadTenants(isPlatformAdmin)}
                   aria-label={bn ? 'সংস্থা তালিকা রিফ্রেশ করুন' : 'Refresh agencies'}
-                  className="p-0.5 text-[var(--gs-text-muted)] hover:text-emerald-500 cursor-pointer"
+                  className="p-0.5 text-[var(--gs-text-muted)] hover:text-[var(--gs-text-primary)] cursor-pointer"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${loadingTenants ? 'animate-spin' : ''}`} />
                 </button>
@@ -1130,7 +1120,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               className={`gs-no-print hidden md:inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border transition-colors shrink-0 cursor-pointer ${
                 privacyMode
                   ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
-                  : 'border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-emerald-500 hover:text-[var(--gs-text-primary)]'
+                  : 'border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-[var(--gs-border-strong)] hover:text-[var(--gs-text-primary)]'
               }`}
             >
               {privacyMode ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -1172,7 +1162,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               onClick={() => window.print()}
               aria-label={bn ? 'রিপোর্ট প্রিন্ট করুন' : 'Print report'}
               title={bn ? 'প্রিন্ট / PDF' : 'Print / Save PDF'}
-              className="gs-no-print hidden xl:inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-emerald-500 hover:text-[var(--gs-text-primary)] shrink-0 cursor-pointer"
+              className="gs-no-print hidden xl:inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--gs-text-primary)] shrink-0 cursor-pointer"
             >
               <Printer className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -1317,19 +1307,19 @@ const CommandShell: React.FC<CommandPortalProps> = ({
         <main
           id="command-main"
           tabIndex={-1}
-          className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5"
+          className="flex-1 w-full max-w-7xl mx-auto min-w-0 overflow-x-clip px-3.5 sm:px-6 lg:px-8 py-5 space-y-5"
         >
           <>
               {/* Mobile / Tablet Agency Selector */}
-              <div className="flex lg:hidden items-center justify-between gap-2 rounded-lg border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-3 py-2 text-xs">
-                <label htmlFor="command-mobile-tenant" className="font-mono text-[var(--gs-text-muted)]">
+              <div className="flex lg:hidden items-center justify-between gap-2 rounded-lg border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-3 py-2 text-xs min-w-0">
+                <label htmlFor="command-mobile-tenant" className="font-mono text-[var(--gs-text-muted)] shrink-0">
                   {bn ? 'সংস্থা:' : 'AGENCY:'}
                 </label>
                 <select
                   id="command-mobile-tenant"
                   value={selectedTenantId}
                   onChange={(e) => setSelectedTenantId(e.target.value)}
-                  className="flex-1 bg-transparent font-medium text-[var(--gs-text-primary)] focus:outline-none min-h-[34px]"
+                  className="flex-1 min-w-0 bg-transparent font-medium text-[var(--gs-text-primary)] focus:outline-none min-h-[34px] truncate"
                 >
                   {tenants.length === 0 ? (
                     <option value="">{bn ? 'সংস্থা নেই' : 'No Agencies'}</option>
@@ -1345,7 +1335,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
                   type="button"
                   onClick={() => void loadTenants(isPlatformAdmin)}
                   aria-label={bn ? 'সংস্থা রিফ্রেশ করুন' : 'Refresh agencies'}
-                  className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center text-[var(--gs-text-muted)] hover:text-emerald-500 cursor-pointer"
+                  className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center text-[var(--gs-text-muted)] hover:text-[var(--accent-primary)] cursor-pointer shrink-0"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${loadingTenants ? 'animate-spin' : ''}`} />
                 </button>
@@ -1483,7 +1473,7 @@ const CommandShell: React.FC<CommandPortalProps> = ({
               ? 'bg-red-950/95 border-red-700 text-red-200'
               : toast.tone === 'info'
                 ? 'bg-[var(--gs-bg-surface)] border-[var(--gs-border-strong)] text-[var(--gs-text-primary)]'
-                : 'bg-emerald-950/95 border-emerald-700 text-emerald-200'
+                : 'bg-[var(--surface-elevated)] border-[var(--status-success-border)] text-[var(--status-success)]'
           }`}
         >
           {toast.message}

@@ -129,22 +129,25 @@ class Phase4ApiKeycloakAndRulesHardeningTest(unittest.TestCase):
         self.assertIn("actor.jti", revoke_section)
 
         # /api/v1/auth/backchannel-logout uses atomic consume_jti_once
-        bcl_section = src[src.index("def oidc_backchannel_logout"):src.index("class AiKillSwitchGlobalRequest")]
+        bcl_section = src[src.index("def oidc_backchannel_logout"):src.index('@app.get("/api/v1/ai/kill-switch/status")')]
         self.assertIn("consume_jti_once(jti, ttl_seconds=86400)", bcl_section)
 
+        ai_gov_src = (MAIN_PY_PATH.parent / "handlers" / "ai_governance.py").read_text(encoding="utf-8")
+        combined_src = src + "\n" + ai_gov_src
+
         # Canonical MFA-enforced roles in scoped AI kill switch (zero phantom roles)
-        self.assertNotIn("soc_supervisor", src)
-        self.assertNotIn("agency_admin", src)
-        self.assertIn('is_tenant_admin = actor.role == "tenant_admin" and actor.mfa_verified', src)
+        self.assertNotIn("soc_supervisor", combined_src)
+        self.assertNotIn("agency_admin", combined_src)
+        self.assertIn('is_tenant_admin = actor.role == "tenant_admin" and actor.mfa_verified', combined_src)
 
         # AI metadata GET endpoints enforce RBAC authorization
         for fn_name in (
-            "def list_ai_model_cards",
-            "def list_ai_model_rollouts",
-            "def get_ai_reliability_metrics",
+            "def handle_list_ai_model_cards",
+            "def handle_list_ai_model_rollouts",
+            "def handle_get_ai_reliability_metrics",
         ):
-            idx = src.index(fn_name)
-            snippet = src[idx : idx + 350]
+            idx = ai_gov_src.index(fn_name)
+            snippet = ai_gov_src[idx : idx + 350]
             self.assertIn("authorize_action(", snippet, f"Missing authorize_action in {fn_name}")
 
     def test_keycloak_realm_phase4_hardening(self) -> None:

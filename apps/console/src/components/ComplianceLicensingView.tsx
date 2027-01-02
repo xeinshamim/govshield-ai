@@ -11,6 +11,7 @@ import {
   Lock,
 } from "lucide-react";
 import { useConsoleSession } from "@/context/ConsoleSessionContext";
+import { EnterpriseGovernancePanel } from "@/components/EnterpriseGovernancePanel";
 import type {
   AuditLogEntry,
   ComplianceRegion,
@@ -28,6 +29,7 @@ export function ComplianceLicensingView({
   onRefreshingChange,
 }: ComplianceLicensingViewProps) {
   const { locale, dict, activeTenantId, authHeaders, signOut } = useConsoleSession();
+  const [viewMode, setViewMode] = useState<"iso" | "governance">("iso");
   const [region, setRegion] = useState<ComplianceRegion>("bd_primary");
   const [pack, setPack] = useState<Iso27001EvidencePack | null>(null);
   const [auditHash, setAuditHash] = useState<string | null>(null);
@@ -176,6 +178,46 @@ export function ComplianceLicensingView({
 
   return (
     <div className="space-y-6">
+      <div
+        role="tablist"
+        aria-label={locale === "bn" ? "কমপ্লায়েন্স ও গভর্নেন্স ভিউ" : "Compliance and governance view"}
+        className="inline-flex rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-1"
+      >
+        <button
+          role="tab"
+          type="button"
+          aria-selected={viewMode === "iso"}
+          onClick={() => setViewMode("iso")}
+          className={`min-h-[36px] whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+            viewMode === "iso"
+              ? "bg-[var(--surface)] text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--border-strong)]"
+              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          }`}
+        >
+          {locale === "bn" ? "ISO 27001 ও লাইসেন্সিং" : "ISO 27001 & Licensing"}
+        </button>
+        <button
+          role="tab"
+          type="button"
+          aria-selected={viewMode === "governance"}
+          onClick={() => setViewMode("governance")}
+          className={`min-h-[36px] whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+            viewMode === "governance"
+              ? "bg-[var(--surface)] text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--border-strong)]"
+              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          }`}
+        >
+          {locale === "bn" ? "এন্টারপ্রাইজ গভর্নেন্স (M1–M7)" : "Enterprise Governance (M1–M7)"}
+        </button>
+      </div>
+
+      {viewMode === "governance" ? (
+        <EnterpriseGovernancePanel
+          refreshSignal={refreshSignal}
+          onRefreshingChange={onRefreshingChange}
+        />
+      ) : (
+        <>
       <div className="flex flex-col gap-4 border-b border-slate-800 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-xl font-semibold tracking-tight text-slate-50">
@@ -409,6 +451,8 @@ export function ComplianceLicensingView({
               )}
             </section>
           </div>
+        </>
+      )}
         </>
       )}
     </div>

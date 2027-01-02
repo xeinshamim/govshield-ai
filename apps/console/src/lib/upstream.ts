@@ -87,6 +87,7 @@ export async function fetchControlPlane(
     method?: "GET" | "PATCH" | "POST";
     authorization?: string;
     requestId?: string;
+    idempotencyKey?: string;
     body?: Record<string, unknown>;
   } = {}
 ): Promise<UpstreamFetchResult> {
@@ -103,6 +104,9 @@ export async function fetchControlPlane(
   }
   if (options.requestId) {
     headers["X-Request-Id"] = options.requestId;
+  }
+  if (options.idempotencyKey) {
+    headers["Idempotency-Key"] = options.idempotencyKey;
   }
   if (options.body) {
     headers["Content-Type"] = "application/json";

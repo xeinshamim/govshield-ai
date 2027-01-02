@@ -1,6 +1,22 @@
 # Security Summary
 
-### Full Four-Portal Security Audit (Public Corporate Website, Docs & Help Center, Enterprise Console, National Cyber Command Portal)
+### Full Platform Security & Architecture Audit (Latest Pass)
+
+We conducted a complete security review across all GovShield AI runtime surfaces—including the Express control plane (`server.ts`, `src/server/v1Router.ts`, domain sub-routers, and data services), the FastAPI core backend (`services/api/app/`), standalone Next.js portals (`apps/console` and `apps/corporate-web`), frontend Markdown/DOM rendering, Firestore security rules (`firestore.rules`), and all npm dependencies (`0` reported vulnerabilities across production and development packages).
+
+**Verified Safeguards Across the Platform:**
+- **Authentication, Session Security & Browser Isolation:** Every operational Express and FastAPI route enforces verified token authentication and role/portal checks (except intentionally public documentation catalog/allowlist and health/liveness/OIDC back-channel logout endpoints). Standalone console sessions use encrypted cookies with distributed revocation and one-time PKCE state validation; no auth tokens are persisted in browser local or session storage.
+- **Cross-Origin & Mutation Protection:** All standalone console state-changing routes enforce origin/header validation against cross-site requests, and FastAPI CORS strips wildcards while restricting allowed origins, methods, and headers.
+- **Content Rendering & Download Safety:** Documentation Markdown rendering allowlists safe `http(s):`, `mailto:`, and single-slash relative URLs; uploaded compliance evidence enforces an explicit MIME type allowlist and sanitized attachment download headers; structured JSON-LD output escapes HTML script boundaries under strict per-request nonce Content-Security-Policy.
+- **Database, Outbound Request & Firestore Controls:** Telemetry queries use validated identifiers and parameterized bindings; outbound AI gateway and threat-intel lookups enforce host allowlists, redirect blocking, and size/timeout caps; `firestore.rules` passed static linting with zero errors or warnings.
+
+**Verified Security Defect Found & Resolved in This Pass:**
+- **Tenant Storage Path Confinement & Input Validation (`src/server/caseAsmService.ts`, `src/server/v1Router.ts`, `server.ts`, `src/server/liveOpsService.ts`):** `CaseAsmService` previously built tenant storage paths using raw `tenantId` values and created directories even during read-only lookups, while the case/ASM/AI-governance list endpoints (`GET /api/v1/cases/list`, `GET /api/v1/asm/findings`, `GET /api/v1/ai/governance/list-logs`), `POST /api/ai/analyze`, and `liveAttestationRequestSchema` accepted unvalidated `tenantId` strings. A privileged caller supplying traversal sequences such as `../../escaped` could create directories or read/write JSON files outside the intended tenant storage root.
+  - **Fix:** Added strict alphanumeric/hyphen/underscore `tenantId` validation and canonical root-directory containment checks inside `CaseAsmService`, stopped creating directories during read-only list operations, applied owner-only `0600` file permissions (`0700` on directories) to written case/ASM/AI-audit files, and enforced strict `tenantId` schema validation at all affected Express routes and request schemas.
+
+---
+
+### Previous Four-Portal Security Audit (Public Corporate Website, Docs & Help Center, Enterprise Console, National Cyber Command Portal)
 
 We audited all four GovShield AI portals end-to-end—covering frontend rendering, standalone Next.js portal apps (`apps/corporate-web` and `apps/console`), all 172 versioned API routes (`src/server/v1Router.ts`), `server.ts`, authentication and tenant/portal authorization services, AI gateway egress controls, backup/WORM storage, PostgreSQL queries, Firestore rules (4,051 lines), and production dependencies (`0` vulnerabilities reported by `npm audit --omit=dev`).
 
@@ -33,6 +49,18 @@ During the preceding controlled-pilot engineering hardening cycle, we hardened a
 ---
 
 ## PoC Verification
+
+### Latest Full Platform Audit Verification
+
+1. **Tenant Storage Path Confinement & Input Validation (`CaseAsmService`, `v1Router.ts`, `server.ts`, `liveOpsService.ts`):**
+   - **Before:** Supplying traversal payloads such as `../../escaped-case-dir` or `../outside` as `tenantId` to `CaseAsmService` read or write methods—or via `GET /api/v1/cases/list`, `GET /api/v1/asm/findings`, `GET /api/v1/ai/governance/list-logs`, `POST /api/ai/analyze`, or `POST /api/v1/live/compliance-attestation`—escaped the tenant subdirectory and created directories outside the canonical `.govshield-data/{cases,asm,ai-gov}` roots, and saved JSON files without restrictive `0600` permissions.
+   - **After (Verified):** Automated regression tests in `src/server/__tests__/caseAsmBackend.test.ts` confirm that `../../escaped-case-dir`, `../outside`, `tenant/nested`, `tenant\\nested`, `*`, and blank tenant IDs are immediately rejected across all read and write methods and `liveAttestationRequestSchema` without creating any directories on disk; read-only lookups on nonexistent valid tenants do not create empty directories; and legitimate writes are confined to the tenant directory with `0600` file permissions.
+2. **Full Multi-Language & Dependency Verification:**
+   - Verified `0` npm vulnerabilities (`npm audit` and `npm audit --omit=dev`), `npx eslint firestore.rules` pass, `npm run verify:all` (design-token drift check, OpenAPI contract drift check, TypeScript typecheck, security lint, full Node/TS regression suite, and production release pre-flight checks), full Python FastAPI unit test suite, and the adversarial AI evaluation suite with zero failures.
+
+---
+
+### Previous Four-Portal Audit Verification
 
 All four security findings discovered in the full-portal audit were reproduced and verified as closed by live automated regression tests in `src/server/__tests__/fullPortalAuditHardening.test.ts`:
 

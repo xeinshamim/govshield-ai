@@ -41,7 +41,14 @@ export const SovereignAuthGate: React.FC<SovereignAuthGateProps> = ({
     setSigningIn(true);
     setErrorMsg(null);
     try {
-      await signInWithGoogle();
+      const credential = await signInWithGoogle();
+      if (!credential) {
+        setErrorMsg(
+          bn
+            ? 'সাইন-ইন পপআপ বাতিল করা হয়েছে। অনুমোদিত প্রাতিষ্ঠানিক অ্যাকাউন্ট দিয়ে আবার চেষ্টা করুন।'
+            : 'Sign-in popup was dismissed before verification completed. Retry with your authorized institutional account.',
+        );
+      }
     } catch (err: unknown) {
       const code =
         err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code ?? '') : '';

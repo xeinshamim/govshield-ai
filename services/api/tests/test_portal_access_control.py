@@ -68,7 +68,8 @@ def _make_token(
     }
     if tenant_id is not None:
         claims["tenant_id"] = tenant_id
-    return sign_hs256_test_jwt(claims, SECRET)
+    secret = os.environ.get("GOVSHIELD_OIDC_HS256_SECRET", SECRET)
+    return sign_hs256_test_jwt(claims, secret)
 
 
 class PortalAccessControlTests(unittest.TestCase):
@@ -289,7 +290,7 @@ class PortalAccessControlTests(unittest.TestCase):
     def test_phase2_me_renew_and_kill_switch_portal_enforcement(self) -> None:
         assert self.client is not None
         super_token = _make_token(sub="superadmin-p2", role="platform_superadmin", tenant_id=TENANT_A)
-        guest_token = _make_token(sub="guest-p2", role="guest", tenant_id=TENANT_A, mfa_verified=True)
+        unassigned_token = _make_token(sub="guest-p2", role="agent_ingestor", tenant_id=TENANT_A, mfa_verified=True)
         analyst_token = _make_token(sub="analyst-p2", role="soc_analyst", tenant_id=TENANT_A, mfa_verified=True)
 
         # /api/v1/me returns authoritative identity + module_grants + is_platform_admin
@@ -317,7 +318,7 @@ class PortalAccessControlTests(unittest.TestCase):
             f"/api/v1/ai/finops/summary?tenant_id={TENANT_A}",
             f"/api/v1/audit/verify-chain?tenant_id={TENANT_A}",
         ]:
-            resp = self.client.get(path, headers={"Authorization": f"Bearer {guest_token}"})
+            resp = self.client.get(path, headers={"Authorization": f"Bearer {unassigned_token}"})
             self.assertEqual(resp.status_code, 403)
 
         # Create temporary grant and renew via POST /api/v1/admin/portal-assignments/{id}/renew

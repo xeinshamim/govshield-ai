@@ -4,6 +4,7 @@ import type { ConsoleSection } from "@/context/ConsoleSessionContext";
 
 const VALID_SECTIONS: ReadonlySet<ConsoleSection> = new Set<ConsoleSection>([
   "alerts",
+  "approvals",
   "rules",
   "audit",
   "pilots",

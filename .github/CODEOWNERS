@@ -1,0 +1,80 @@
+# =============================================================================
+# GovShield AI — Human Engineering CODEOWNERS Registry
+# =============================================================================
+# Enforces mandatory human domain-owner review on protected branches (`main`,
+# `release/*`). Security-critical boundaries require dual sign-off from both
+# the domain owner team and `@govshield-ai/appsec-reviewers`.
+#
+# Replace placeholder organization team handles with verified sovereign Git
+# groups upon Git repository initialization (see CONTRIBUTING.md).
+# =============================================================================
+
+# Default fallback owner for all repository files
+* @govshield-ai/principal-architects
+
+# 1. Governance, Licensing & Provenance Policy
+/LICENSE @govshield-ai/principal-architects @govshield-ai/compliance-governance
+/SECURITY.md @govshield-ai/appsec-reviewers @govshield-ai/principal-architects
+/CONTRIBUTING.md @govshield-ai/principal-architects
+/.github/ @govshield-ai/devsecops-sre @govshield-ai/appsec-reviewers
+/.gitlab-ci.yml @govshield-ai/devsecops-sre @govshield-ai/appsec-reviewers
+/docs/governance/ @govshield-ai/compliance-governance @govshield-ai/principal-architects
+/docs/adr/ @govshield-ai/principal-architects
+
+# 2. Database Schema, Immutable Migrations & Multi-Tenant RLS (Dual Sign-Off)
+/database/ @govshield-ai/database-architects @govshield-ai/appsec-reviewers
+/database/migrations/ @govshield-ai/database-architects @govshield-ai/appsec-reviewers @govshield-ai/principal-architects
+/firestore.rules @govshield-ai/database-architects @govshield-ai/appsec-reviewers
+/firebase-blueprint.json @govshield-ai/database-architects
+
+# 3. Track A Sovereign Backend Control Plane (Python FastAPI)
+/services/api/ @govshield-ai/backend-core
+/services/api/app/core/ @govshield-ai/backend-core @govshield-ai/appsec-reviewers
+/services/api/app/approvals/ @govshield-ai/backend-core @govshield-ai/appsec-reviewers
+/services/api/app/ai/ @govshield-ai/ai-safety-engineering @govshield-ai/appsec-reviewers
+/services/api/app/commercial/ @govshield-ai/backend-core @govshield-ai/compliance-governance
+/services/pysigma_worker/ @govshield-ai/detection-engineering @govshield-ai/appsec-reviewers
+
+# 4. Track A Go High-Throughput Ingest & Endpoint Agents (Linux eBPF / Windows)
+/services/ingest/ @govshield-ai/systems-endpoint-eng @govshield-ai/appsec-reviewers
+/agents/linux-endpoint/ @govshield-ai/systems-endpoint-eng @govshield-ai/appsec-reviewers
+/agents/windows-endpoint/ @govshield-ai/systems-endpoint-eng @govshield-ai/appsec-reviewers
+
+# 5. Track A Standalone Enterprise Console (Next.js BFF)
+/apps/console/ @govshield-ai/frontend-platform
+/apps/console/src/app/api/auth/ @govshield-ai/frontend-platform @govshield-ai/appsec-reviewers
+/apps/console/src/lib/oidcCrypto.ts @govshield-ai/appsec-reviewers @govshield-ai/frontend-platform
+/apps/console/src/lib/oidcSession.ts @govshield-ai/appsec-reviewers @govshield-ai/frontend-platform
+/apps/console/src/lib/consoleRevocationStore.ts @govshield-ai/appsec-reviewers @govshield-ai/frontend-platform
+
+# 6. Track A Standalone Corporate Website & Public Documentation
+/apps/corporate-web/ @govshield-ai/frontend-platform
+/apps/corporate-web/src/app/api/ @govshield-ai/frontend-platform @govshield-ai/appsec-reviewers
+/docs/ @govshield-ai/technical-writing @govshield-ai/principal-architects
+
+# 7. Infrastructure, Helm, Terraform, Keycloak, Air-Gap & DR (Dual Sign-Off)
+/infrastructure/ @govshield-ai/devsecops-sre @govshield-ai/appsec-reviewers
+/infrastructure/keycloak/ @govshield-ai/appsec-reviewers @govshield-ai/devsecops-sre
+/infrastructure/secrets/ @govshield-ai/appsec-reviewers @govshield-ai/devsecops-sre
+/infrastructure/dr/ @govshield-ai/devsecops-sre
+/config/ @govshield-ai/devsecops-sre @govshield-ai/appsec-reviewers
+/Dockerfile @govshield-ai/devsecops-sre @govshield-ai/appsec-reviewers
+/docker-compose*.yml @govshield-ai/devsecops-sre
+
+# 8. Contracts, Design Tokens & Security Tooling
+/packages/contracts/ @govshield-ai/principal-architects @govshield-ai/backend-core
+/design-tokens/ @govshield-ai/frontend-platform
+/scripts/ @govshield-ai/devsecops-sre @govshield-ai/appsec-reviewers
+/security/ @govshield-ai/appsec-reviewers
+/tests/e2e/ @govshield-ai/qa-automation @govshield-ai/frontend-platform
+
+# 9. Track B Workspace Preview Control Plane & Unified UI
+/server.ts @govshield-ai/backend-core @govshield-ai/appsec-reviewers
+/src/server/ @govshield-ai/backend-core
+/src/server/authMiddleware.ts @govshield-ai/appsec-reviewers @govshield-ai/backend-core
+/src/server/aiKillSwitchService.ts @govshield-ai/ai-safety-engineering @govshield-ai/appsec-reviewers
+/src/server/sovereignAiGateway.ts @govshield-ai/ai-safety-engineering @govshield-ai/appsec-reviewers
+/src/server/storage/wormObjectStore.ts @govshield-ai/appsec-reviewers @govshield-ai/backend-core
+/src/shared/portalAccess.ts @govshield-ai/appsec-reviewers @govshield-ai/backend-core
+/src/components/ @govshield-ai/frontend-platform
+/src/site/ @govshield-ai/frontend-platform

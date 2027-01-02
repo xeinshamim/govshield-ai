@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import express from 'express';
-import { caseAsmService } from '../caseAsmService.ts';
-import { resolveOsvFixedVersionForComponent } from '../liveOpsService.ts';
+import { CaseAsmService, caseAsmService } from '../caseAsmService.ts';
+import { liveAttestationRequestSchema, resolveOsvFixedVersionForComponent } from '../liveOpsService.ts';
 import { v1Router } from '../v1Router.ts';
 
 test('Security Case Management: lifecycle state machine, linked alerts, timeline tracking & WORM dossier sealing', async () => {
@@ -291,4 +294,81 @@ test('SBOM OSV Fixed-Version Matcher: matches target package and semver branch i
     '8.1.6',
   );
 });
+
+test('CaseAsmService Path Confinement & Storage Hygiene: blocks traversal tenant IDs, avoids read-time mkdir, enforces 0600 mode', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'govshield-case-asm-audit-'));
+  try {
+    const isolatedService = new CaseAsmService(path.join(tmpRoot, 'data'));
+    const hostileTenants = [
+      '../../escaped-case-dir',
+      '../outside',
+      'tenant/nested',
+      'tenant\\nested',
+      '*',
+      '',
+      '   ',
+    ];
+
+    for (const badTenant of hostileTenants) {
+      assert.throws(() => isolatedService.listCases(badTenant), /Invalid tenantId format/);
+      assert.throws(() => isolatedService.listAsmFindings(badTenant), /Invalid tenantId format/);
+      assert.throws(() => isolatedService.listAiAuditLogs(badTenant), /Invalid tenantId format/);
+      assert.throws(
+        () =>
+          isolatedService.auditAiInference(
+            {
+              tenantId: badTenant,
+              decisionType: 'THREAT_TRIAGE_ASSIST',
+              promptContext: 'Normal triage request',
+              modelGeneratedOutput: 'Normal triage output',
+              groundedTelemetryIds: ['evt-1'],
+              claimedMitreTechniques: [],
+              humanApproverUid: '',
+            },
+            'uid-auditor',
+          ),
+        /Invalid tenantId format/,
+      );
+      assert.equal(
+        liveAttestationRequestSchema.safeParse({ tenantId: badTenant }).success,
+        false,
+        `liveAttestationRequestSchema must reject '${badTenant}'`,
+      );
+    }
+
+    // Verify no escaped directory was created anywhere under tmpRoot
+    assert.equal(fs.existsSync(path.join(tmpRoot, 'escaped-case-dir')), false);
+    assert.equal(fs.existsSync(path.join(tmpRoot, 'outside')), false);
+
+    // Read-only listing on an unknown valid tenant must not create a directory on disk
+    assert.deepEqual(isolatedService.listCases('tenant-nonexistent-readonly'), []);
+    assert.equal(
+      fs.existsSync(path.join(tmpRoot, 'data', 'cases', 'tenant-nonexistent-readonly')),
+      false,
+    );
+
+    // Valid write creates confined file with restrictive owner-only permissions (0600)
+    const auditResult = isolatedService.auditAiInference(
+      {
+        tenantId: 'tenant-valid-audit',
+        decisionType: 'THREAT_TRIAGE_ASSIST',
+        promptContext: 'Valid telemetry context',
+        modelGeneratedOutput: 'Valid summary output',
+        groundedTelemetryIds: ['evt-valid-1'],
+        claimedMitreTechniques: [],
+        humanApproverUid: 'uid-reviewer',
+      },
+      'uid-auditor',
+    );
+    assert.equal(auditResult.ok, true);
+    const ledgerPath = path.join(tmpRoot, 'data', 'ai-gov', 'tenant-valid-audit', 'ai-audit-ledger.json');
+    assert.equal(fs.existsSync(ledgerPath), true);
+    const fileMode = fs.statSync(ledgerPath).mode & 0o777;
+    assert.equal(fileMode, 0o600);
+    assert.equal(liveAttestationRequestSchema.safeParse({ tenantId: 'tenant-valid-audit' }).success, true);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
 

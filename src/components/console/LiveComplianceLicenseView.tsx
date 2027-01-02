@@ -21,6 +21,7 @@ import {
 } from '../../lib/liveOpsClient';
 import { LiveTenantEmptyState } from './LiveTenantEmptyState';
 import { AssuranceEvidencePanel } from './AssuranceEvidencePanel';
+import { EnterpriseGovernanceSuitePanel } from './EnterpriseGovernanceSuitePanel';
 import {
   ErrorState,
   LoadingSkeleton,
@@ -35,7 +36,7 @@ export const LiveComplianceLicenseView: React.FC<LiveConsoleModuleProps> = ({
   verifiedSession,
   onNavigateTab,
 }) => {
-  const [viewMode, setViewMode] = useState<'assurance' | 'attestation'>('assurance');
+  const [viewMode, setViewMode] = useState<'assurance' | 'governance' | 'attestation'>('assurance');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [attestation, setAttestation] = useState<LiveAttestationResult | null>(null);
@@ -45,6 +46,12 @@ export const LiveComplianceLicenseView: React.FC<LiveConsoleModuleProps> = ({
       verifiedSession?.identity.roles?.includes('ORG_ADMIN') ||
       verifiedSession?.identity.roles?.includes('PLATFORM_SUPER_ADMIN'),
   );
+  const readOnlyRoles = new Set(['VIEWER', 'EXTERNAL_AUDITOR', 'AUDITOR', 'READ_ONLY']);
+  const identityRoles = verifiedSession?.identity.roles ?? [];
+  const isReadOnlyGovernance =
+    !verifiedSession?.identity.isPlatformAdmin &&
+    identityRoles.length > 0 &&
+    identityRoles.every((role) => readOnlyRoles.has(String(role).toUpperCase()));
 
   const loadCompliance = async (tid: string) => {
     if (!tid) return;
@@ -157,6 +164,17 @@ export const LiveComplianceLicenseView: React.FC<LiveConsoleModuleProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => setViewMode('governance')}
+              className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
+                viewMode === 'governance'
+                  ? 'bg-[var(--accent-primary)] text-[var(--accent-primary-fg)]'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {bn ? 'গভর্নেন্স (M1–M7)' : 'Governance (M1–M7)'}
+            </button>
+            <button
+              type="button"
               onClick={() => setViewMode('attestation')}
               className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer ${
                 viewMode === 'attestation'
@@ -200,6 +218,12 @@ export const LiveComplianceLicenseView: React.FC<LiveConsoleModuleProps> = ({
           operatorEmail={verifiedSession?.identity.email || ''}
           operatorUid={verifiedSession?.identity.uid || ''}
           isAdmin={isAdmin}
+        />
+      ) : viewMode === 'governance' ? (
+        <EnterpriseGovernanceSuitePanel
+          tenantId={tenantId}
+          bn={bn}
+          isReadOnly={isReadOnlyGovernance}
         />
       ) : (
         <>

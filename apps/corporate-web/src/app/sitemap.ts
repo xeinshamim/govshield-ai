@@ -1,18 +1,35 @@
 import type { MetadataRoute } from 'next';
+import { PUBLIC_DOCS_CATALOG } from '@/lib/docsReader';
 import { getSiteUrl } from '@/lib/seo';
 
-const LOCALIZED_SLUGS = [
+const BASE_LOCALIZED_SLUGS = [
   '',
   '/platform',
+  '/products',
+  '/products/soc-analyst-console',
+  '/products/ai-forensic-studio',
+  '/products/ai-rule-builder',
+  '/products/executive-ciso',
+  '/capabilities',
   '/solutions',
   '/technology',
   '/industries',
   '/security',
+  '/docs',
+  '/resources',
   '/company',
   '/contact',
+  '/demo',
   '/privacy',
   '/terms',
+  '/responsible-disclosure',
+  '/sign-in',
 ] as const;
+
+const LOCALIZED_SLUGS: string[] = [
+  ...BASE_LOCALIZED_SLUGS,
+  ...PUBLIC_DOCS_CATALOG.map((doc) => `/docs/${doc.id}`),
+];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();

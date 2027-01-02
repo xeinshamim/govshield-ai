@@ -667,11 +667,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const handleGoogleSignIn = useCallback(async () => {
     try {
-      await signInWithGoogle();
-      notify(language === 'bn' ? 'গুগল অ্যাকাউন্টে সাইন ইন সফল' : 'Signed in with Google');
+      const credential = await signInWithGoogle();
+      if (credential) {
+        notify(language === 'bn' ? 'গুগল অ্যাকাউন্টে সাইন ইন সফল' : 'Signed in with Google');
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Sign-in cancelled';
-      if (!msg.includes('popup-closed-by-user')) {
+      if (!msg.includes('popup-closed-by-user') && !msg.includes('cancelled-popup-request')) {
         notify(
           language === 'bn' ? `সাইন ইন ব্যর্থ হয়েছে: ${msg}` : `Sign-in failed: ${msg}`,
           'error',

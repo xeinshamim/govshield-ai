@@ -108,13 +108,10 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
 
   const isDark = variant === 'dark';
   const containerClass = isDark
-    ? 'gs-dark-terminal rounded-xl border border-slate-800 bg-[var(--code-header-bg)] text-slate-200 p-4 sm:p-5'
-    : 'rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-primary)] p-4 sm:p-5 gs-card-elevated';
-  const mutedClass = isDark ? 'text-slate-400' : 'text-[var(--text-muted)]';
-  const valueClass = isDark ? 'text-white' : 'text-[var(--text-primary)]';
-  const tileClass = isDark
-    ? 'rounded-lg border border-slate-800/90 bg-[var(--code-bg)] px-3.5 py-2.5'
-    : 'rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3.5 py-2.5';
+    ? 'gs-dark-terminal border-y border-[var(--border-subtle)] bg-[var(--code-bg)] text-[var(--text-primary)] py-4 px-4 sm:px-5'
+    : 'border-y border-[var(--border-subtle)] py-4 text-[var(--text-primary)]';
+  const mutedClass = 'text-[var(--text-muted)]';
+  const valueClass = 'text-[var(--text-primary)]';
 
   return (
     <div
@@ -123,31 +120,36 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
       aria-live="polite"
       aria-label={bn ? 'লাইভ সার্ভার ও রিপোজিটরি অবস্থা' : 'Live server and repository status'}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-3.5">
-        <div className="flex items-center gap-2 text-xs font-mono">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-xs">
           {fetchState === 'LIVE' && snapshot?.status === 'ok' ? (
-            <Activity className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            <Activity className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
           ) : fetchState === 'UNAVAILABLE' ? (
-            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+            <AlertTriangle className="w-3.5 h-3.5 text-[var(--status-warning)] shrink-0" aria-hidden="true" />
           ) : (
-            <RefreshCw className="w-4 h-4 text-slate-400 animate-spin shrink-0" aria-hidden="true" />
+            <RefreshCw className="w-3.5 h-3.5 text-[var(--text-muted)] animate-spin shrink-0" aria-hidden="true" />
           )}
-          <span className={`font-semibold ${valueClass}`}>
+          <span className={`font-medium ${valueClass}`}>
             {fetchState === 'LIVE'
               ? bn
-                ? `লাইভ সার্ভার টেলিমেট্রি (${snapshot?.environmentTier})`
-                : `Live Server Telemetry (${snapshot?.environmentTier})`
+                ? 'সিস্টেম ভেরিফিকেশন লেজার'
+                : 'Live Runtime Ledger'
               : fetchState === 'LOADING'
                 ? bn
                   ? 'লাইভ সার্ভার অবস্থা যাচাই হচ্ছে...'
-                  : 'Checking live server status...'
+                  : 'Verifying live server status...'
                 : bn
-                  ? 'লাইভ টেলিমেট্রি অনুপলব্ধ — কোনো ডেমো সংখ্যা দেখানো হচ্ছে না'
-                  : 'Live telemetry unavailable — no simulated metrics displayed'}
+                  ? 'লাইভ সার্ভার অনুপলব্ধ'
+                  : 'Live runtime unreachable'}
           </span>
+          {fetchState === 'LIVE' && snapshot && (
+            <span className={`hidden sm:inline ${mutedClass}`}>
+              · {snapshot.environmentTier.replace(/_/g, ' ')}
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center gap-3 text-xs font-mono">
+        <div className="flex items-center gap-3 text-xs tabular-nums">
           {snapshot?.timestamp && (
             <span className={mutedClass}>
               {new Date(snapshot.timestamp).toLocaleTimeString()}
@@ -157,11 +159,7 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
             type="button"
             onClick={() => void fetchStatus(true)}
             disabled={refreshing}
-            className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-mono cursor-pointer transition-colors disabled:opacity-50 ${
-              isDark
-                ? 'border-slate-700 bg-slate-900 text-slate-200 hover:border-emerald-500'
-                : 'border-[var(--border-strong)] bg-[var(--surface-secondary)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]'
-            }`}
+            className={`inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer transition-colors disabled:opacity-50 ${mutedClass} hover:text-[var(--text-primary)]`}
           >
             <RefreshCw className={`w-3 h-3 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>{bn ? 'রিফ্রেশ' : 'Refresh'}</span>
@@ -170,7 +168,7 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
       </div>
 
       {fetchState === 'UNAVAILABLE' && (
-        <div className="text-xs font-mono text-amber-400">
+        <div className="mt-2 text-xs text-[var(--status-warning)]">
           {bn
             ? `সার্ভার /api/public/live-status সাড়া দেয়নি (${errorMsg || 'unreachable'})।`
             : `Unable to reach /api/public/live-status (${errorMsg || 'unreachable'}).`}
@@ -178,64 +176,52 @@ export const LivePlatformStatusStrip: React.FC<LivePlatformStatusStripProps> = (
       )}
 
       {snapshot && fetchState === 'LIVE' && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs tabular-nums">
-          <div className={tileClass}>
-            <div className={`text-xs font-mono uppercase ${mutedClass}`}>
-              {bn ? 'সার্ভিস অবস্থা' : 'Runtime'}
-            </div>
-            <div className={`font-mono font-semibold mt-0.5 ${snapshot.status === 'ok' ? 'text-emerald-400' : 'text-amber-400'}`}>
-              {snapshot.status.toUpperCase()} · {formatUptime(snapshot.uptimeSeconds)}
-            </div>
+        <dl className="mt-3 pt-3 border-t border-[var(--border-subtle)]/70 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-y-3 gap-x-6 text-xs tabular-nums">
+          <div>
+            <dt className={mutedClass}>{bn ? 'সার্ভিস অবস্থা' : 'Runtime'}</dt>
+            <dd className={`font-mono font-medium mt-0.5 ${snapshot.status === 'ok' ? 'text-[var(--accent-primary)]' : 'text-[var(--status-warning)]'}`}>
+              {snapshot.status === 'ok' ? 'Operational' : 'Degraded'} · {formatUptime(snapshot.uptimeSeconds)}
+            </dd>
           </div>
 
-          <div className={tileClass}>
-            <div className={`text-xs font-mono uppercase ${mutedClass}`}>
-              {bn ? 'প্রোফাইল' : 'Profile'}
-            </div>
-            <div className={`font-mono font-semibold mt-0.5 ${valueClass}`}>
-              {snapshot.deploymentProfile.toUpperCase()}
-            </div>
+          <div>
+            <dt className={mutedClass}>{bn ? 'প্রোফাইল' : 'Profile'}</dt>
+            <dd className={`font-mono font-medium mt-0.5 ${valueClass}`}>
+              {snapshot.deploymentProfile === 'airgapped' ? 'Air-Gapped' : 'Connected'}
+            </dd>
           </div>
 
-          <div className={tileClass}>
-            <div className={`text-xs font-mono uppercase ${mutedClass}`}>
-              {bn ? 'ডকুমেন্ট ক্যাটালগ' : 'Docs Catalog'}
-            </div>
-            <div className={`font-mono font-semibold mt-0.5 ${valueClass}`}>
+          <div>
+            <dt className={mutedClass}>{bn ? 'ডকুমেন্ট ক্যাটালগ' : 'Docs Catalog'}</dt>
+            <dd className={`font-mono font-medium mt-0.5 ${valueClass}`}>
               {snapshot.repositoryFacts.docsCatalogTotal} ({snapshot.repositoryFacts.docsPublicCount}{' '}
-              {bn ? 'পাবলিক' : 'pub'} / {snapshot.repositoryFacts.docsRestrictedCount}{' '}
+              {bn ? 'পাবলিক' : 'public'} / {snapshot.repositoryFacts.docsRestrictedCount}{' '}
               {bn ? 'RBAC' : 'RBAC'})
-            </div>
+            </dd>
           </div>
 
-          <div className={tileClass}>
-            <div className={`text-xs font-mono uppercase ${mutedClass}`}>
-              {bn ? 'SQL মাইগ্রেশন' : 'Migrations'}
-            </div>
-            <div className={`font-mono font-semibold mt-0.5 ${valueClass}`}>
+          <div>
+            <dt className={mutedClass}>{bn ? 'SQL মাইগ্রেশন' : 'SQL Migrations'}</dt>
+            <dd className={`font-mono font-medium mt-0.5 ${valueClass}`}>
               {snapshot.repositoryFacts.postgresMigrationsCount ?? 'N/A'}
-            </div>
+            </dd>
           </div>
 
-          <div className={tileClass}>
-            <div className={`text-xs font-mono uppercase ${mutedClass}`}>
-              {bn ? 'Helm ওভারলে' : 'Helm Overlays'}
-            </div>
-            <div className={`font-mono font-semibold mt-0.5 ${valueClass}`}>
+          <div>
+            <dt className={mutedClass}>{bn ? 'Helm ওভারলে' : 'Helm Overlays'}</dt>
+            <dd className={`font-mono font-medium mt-0.5 ${valueClass}`}>
               {snapshot.repositoryFacts.helmOverlaysCount ?? 'N/A'}
-            </div>
+            </dd>
           </div>
 
-          <div className={tileClass}>
-            <div className={`text-xs font-mono uppercase ${mutedClass}`}>
-              {bn ? 'ADR / অডিট রিপোর্ট' : 'ADRs / Audits'}
-            </div>
-            <div className={`font-mono font-semibold mt-0.5 ${valueClass}`}>
+          <div>
+            <dt className={mutedClass}>{bn ? 'ADR / অডিট রিপোর্ট' : 'ADRs / Audits'}</dt>
+            <dd className={`font-mono font-medium mt-0.5 ${valueClass}`}>
               {snapshot.repositoryFacts.adrDocumentsCount ?? 'N/A'} /{' '}
               {snapshot.repositoryFacts.auditReportsCount ?? 'N/A'}
-            </div>
+            </dd>
           </div>
-        </div>
+        </dl>
       )}
     </div>
   );

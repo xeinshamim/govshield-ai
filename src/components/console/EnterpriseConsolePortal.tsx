@@ -135,98 +135,13 @@ import { LivePilotReadinessView } from './LivePilotReadinessView';
 import { LiveComplianceLicenseView } from './LiveComplianceLicenseView';
 import { AgencySelfServiceWorkspace } from './AgencySelfServiceWorkspace';
 import { PlatformAdminWorkspace } from './PlatformAdminWorkspace';
+import {
+  SECTION_ICONS,
+  resolveInitialSection,
+  type ConsoleSection,
+} from './consoleSectionConfig';
 
-export type ConsoleSection =
-  | 'foundation'
-  | 'asset_registry'
-  | 'soc_siem'
-  | 'detection_workbench'
-  | 'forensic_custody'
-  | 'intel_vuln'
-  | 'soar_approvals'
-  | 'sector_modules'
-  | 'threat_map'
-  | 'defacement_sim'
-  | 'alerts'
-  | 'ai_rule_builder'
-  | 'dark_web_intel'
-  | 'network_topology'
-  | 'bgp_dns_sentinel'
-  | 'voice_dispatcher'
-  | 'pqc_inventory'
-  | 'supply_chain_sbom'
-  | 'scada_ics_defense'
-  | 'satellite_maritime'
-  | 'deepfake_radar'
-  | 'soar_playbooks'
-  | 'approvals'
-  | 'cirt_feed'
-  | 'cyber_range'
-  | 'asm_scanner'
-  | 'terminal'
-  | 'ciso_hub'
-  | 'forensic_dossier'
-  | 'rules'
-  | 'audit'
-  | 'pilots'
-  | 'compliance'
-  | 'session'
-  | 'agency_workspace'
-  | 'platform_admin';
-
-const SECTION_ICONS: Record<ConsoleSection, React.FC<{ className?: string }>> = {
-  foundation: ShieldCheck,
-  asset_registry: Database,
-  soc_siem: Server,
-  detection_workbench: Sparkles,
-  forensic_custody: Scale,
-  intel_vuln: Radio,
-  soar_approvals: Zap,
-  sector_modules: Gauge,
-  threat_map: Radio,
-  defacement_sim: Globe,
-  alerts: ShieldAlert,
-  ai_rule_builder: Sparkles,
-  dark_web_intel: Globe,
-  network_topology: Layers,
-  bgp_dns_sentinel: Radio,
-  voice_dispatcher: Volume2,
-  pqc_inventory: Cpu,
-  supply_chain_sbom: PackageCheck,
-  scada_ics_defense: Gauge,
-  satellite_maritime: Anchor,
-  deepfake_radar: Video,
-  soar_playbooks: Zap,
-  approvals: Users,
-  cirt_feed: Shield,
-  cyber_range: Crosshair,
-  asm_scanner: Globe,
-  terminal: Terminal,
-  ciso_hub: TrendingUp,
-  forensic_dossier: Scale,
-  rules: Layers,
-  audit: Activity,
-  pilots: Award,
-  compliance: FileText,
-  session: KeyRound,
-  agency_workspace: Users,
-  platform_admin: ShieldAlert,
-};
-
-const VALID_SECTIONS = new Set<string>(MODULE_CATALOG.map((m) => m.id));
-
-function resolveInitialSection(subpath?: string): ConsoleSection {
-  if (!subpath) return 'soc_siem';
-  const normalized = subpath.toLowerCase();
-  if (normalized === 'soc') return 'soc_siem';
-  if (normalized === 'forensics') return 'forensic_custody';
-  if (normalized === 'rules') return 'detection_workbench';
-  if (normalized === 'executive' || normalized === 'ciso') return 'ciso_hub';
-  if (normalized === 'agency') return 'agency_workspace';
-  if (normalized === 'admin') return 'platform_admin';
-  if (VALID_SECTIONS.has(normalized)) return normalized as ConsoleSection;
-  return 'soc_siem';
-}
+export type { ConsoleSection };
 
 interface EnterpriseConsolePortalProps {
   onReturnToWebsite: () => void;
@@ -1052,7 +967,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             }}
             className="flex-1 inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--gs-text-secondary)] hover:bg-[var(--gs-bg-surface)] hover:text-[var(--gs-text-primary)] whitespace-nowrap truncate"
           >
-            <Server className="h-3.5 w-3.5 text-emerald-500 shrink-0" aria-hidden="true" />
+            <Server className="h-3.5 w-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
             <span className="truncate">{bn ? COMMAND_PORTAL_META.nameBn : COMMAND_PORTAL_META.nameEn}</span>
           </a>
         )}
@@ -1110,18 +1025,15 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
           </button>
 
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            <GovShieldMark size={28} className="shrink-0" />
+            <GovShieldMark size={26} className="shrink-0" />
             <div className="leading-tight">
-              <div className="flex items-center gap-1.5 whitespace-nowrap">
-                <span className="text-sm font-bold tracking-tight text-[var(--gs-text-primary)]">
+              <div className="flex items-center gap-2 whitespace-nowrap">
+                <span className="text-sm font-semibold tracking-tight text-[var(--gs-text-primary)]">
                   GovShield AI
                 </span>
-                <span className="hidden 2xl:inline-block px-1.5 py-0.5 rounded border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] font-mono text-xs font-medium tracking-wider text-[var(--gs-text-muted)]">
-                  SANDBOX
-                </span>
               </div>
-              <div className="text-xs font-mono text-[var(--gs-text-muted)] hidden sm:block whitespace-nowrap">
-                {bn ? activePortal.shortBn : activePortal.shortEn} · {systemHealth.status === 'online' ? 'API LIVE' : systemHealth.status.toUpperCase()}
+              <div className="text-xs text-[var(--gs-text-muted)] hidden sm:block whitespace-nowrap">
+                {bn ? activePortal.shortBn : activePortal.shortEn}
               </div>
             </div>
           </div>
@@ -1140,19 +1052,13 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
                     type="button"
                     onClick={() => handleSelectPortal(portal.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`relative px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
                       active
                         ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
                         : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)] hover:bg-[var(--gs-bg-surface)]'
                     }`}
                   >
                     {bn ? portal.shortBn : portal.shortEn}
-                    {active && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute left-2 right-2 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
-                      />
-                    )}
                   </button>
                 );
               })}
@@ -1180,7 +1086,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             type="button"
             onClick={() => setCommandPaletteOpen(true)}
             aria-label={bn ? 'কমান্ড প্যালেট খুলুন (Ctrl+K)' : 'Open command palette (Ctrl+K)'}
-            className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 items-center justify-center gap-2 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2 sm:px-2.5 py-1 text-xs text-[var(--gs-text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--gs-text-primary)] cursor-pointer whitespace-nowrap"
+            className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 items-center justify-center gap-2 rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-2 sm:px-2.5 py-1 text-xs text-[var(--gs-text-secondary)] hover:border-[var(--gs-border-strong)] hover:text-[var(--gs-text-primary)] cursor-pointer whitespace-nowrap"
           >
             <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
             <span className="hidden md:inline">{bn ? 'অনুসন্ধান' : 'Search'}</span>
@@ -1211,7 +1117,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               type="button"
               onClick={() => void loadTenants(isSuperAdmin)}
               aria-label={bn ? 'টেন্যান্ট তালিকা রিফ্রেশ করুন' : 'Refresh accessible tenants'}
-              className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded text-[var(--gs-text-muted)] hover:text-[var(--accent-primary)] cursor-pointer"
+              className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded text-[var(--gs-text-muted)] hover:text-[var(--gs-text-primary)] cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loadingTenants ? 'animate-spin' : ''}`} />
             </button>
@@ -1224,16 +1130,16 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               onClick={() => setNotificationsOpen((prev) => !prev)}
               aria-expanded={notificationsOpen}
               aria-label={bn ? 'সিস্টেম নোটিফিকেশন খুলুন' : 'Open system notifications'}
-              className="relative inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--gs-text-primary)] cursor-pointer"
+              className="relative inline-flex min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-[var(--gs-border-strong)] hover:text-[var(--gs-text-primary)] cursor-pointer"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               <span
                 className={`absolute top-2 right-2 sm:top-1.5 sm:right-1.5 h-2 w-2 rounded-full ${
                   systemHealth.status === 'offline' || notificationAttentionCount > 0
-                    ? 'bg-red-500'
+                    ? 'bg-[var(--status-danger)]'
                     : systemHealth.status === 'online'
-                      ? 'bg-emerald-500'
-                      : 'bg-amber-500'
+                      ? 'bg-[var(--status-success)]'
+                      : 'bg-[var(--status-warning)]'
                 }`}
                 aria-hidden="true"
               />
@@ -1273,7 +1179,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             className={`gs-no-print hidden md:inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border transition-colors cursor-pointer ${
               privacyMode
                 ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]'
-                : 'border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--gs-text-primary)]'
+                : 'border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-[var(--gs-border-strong)] hover:text-[var(--gs-text-primary)]'
             }`}
           >
             {privacyMode ? <EyeOff className="h-3.5 w-3.5" aria-hidden="true" /> : <Eye className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -1284,7 +1190,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             onClick={() => window.print()}
             aria-label={bn ? 'রিপোর্ট প্রিন্ট করুন' : 'Print report'}
             title={bn ? 'প্রিন্ট / PDF' : 'Print / Save PDF'}
-            className="gs-no-print hidden xl:inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--gs-text-primary)] cursor-pointer"
+            className="gs-no-print hidden xl:inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-md border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] text-[var(--gs-text-secondary)] hover:border-[var(--gs-border-strong)] hover:text-[var(--gs-text-primary)] cursor-pointer"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
@@ -1310,11 +1216,11 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
             />
           </div>
 
-          {/* Bilingual Selector (বাংলা / EN) */}
+          {/* Bilingual Selector (বাংলা / EN — Desktop/Tablet header; moved into mobile drawer on <sm for 375px ergonomics) */}
           <div
             role="group"
             aria-label={bn ? 'ভাষা পরিবর্তন করুন' : 'Switch language'}
-            className="flex items-center p-0.5 bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] rounded-md shrink-0"
+            className="hidden sm:flex items-center p-0.5 bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] rounded-md shrink-0"
           >
             <button
               type="button"
@@ -1500,19 +1406,13 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
                 type="button"
                 onClick={() => handleSelectPortal(portal.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`relative min-h-[36px] px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`min-h-[36px] px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
                     ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
                     : 'text-[var(--gs-text-secondary)] hover:bg-[var(--gs-bg-surface)] hover:text-[var(--gs-text-primary)]'
                 }`}
               >
                 {bn ? portal.shortBn : portal.shortEn}
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-2.5 right-2.5 bottom-0 h-0.5 bg-[var(--accent-primary)] rounded-full"
-                  />
-                )}
               </button>
             );
           })}
@@ -1554,7 +1454,7 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         {mobileNavOpen && (
           <div id="console-mobile-drawer" className="fixed inset-0 z-[var(--z-drawer)] md:hidden flex">
             <div
-              className="fixed inset-0 bg-slate-950/75 backdrop-blur-xs"
+              className="fixed inset-0 bg-black/65 backdrop-blur-xs"
               onClick={() => setMobileNavOpen(false)}
               aria-hidden="true"
             />
@@ -1583,6 +1483,41 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
               <div className="sm:hidden border-t border-[var(--gs-border)] px-4 py-3 space-y-2.5 shrink-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-[var(--gs-text-secondary)]">
+                    {bn ? 'ভাষা' : 'Language'}
+                  </span>
+                  <div
+                    role="group"
+                    aria-label={bn ? 'ভাষা পরিবর্তন করুন' : 'Switch language'}
+                    className="inline-flex items-center p-0.5 bg-[var(--gs-bg-surface)] border border-[var(--gs-border)] rounded-md"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => updateLocale('bn')}
+                      aria-pressed={locale === 'bn'}
+                      className={`min-h-[36px] px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                        locale === 'bn'
+                          ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
+                          : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)]'
+                      }`}
+                    >
+                      বাংলা
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateLocale('en')}
+                      aria-pressed={locale === 'en'}
+                      className={`min-h-[36px] px-2.5 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                        locale === 'en'
+                          ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
+                          : 'text-[var(--gs-text-secondary)] hover:text-[var(--gs-text-primary)]'
+                      }`}
+                    >
+                      EN
+                    </button>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-[var(--gs-text-secondary)]">
                     {bn ? 'থিম মোড' : 'Theme'}
                   </span>
                   <ThemeModeSegmentedControl
@@ -1608,18 +1543,18 @@ export const EnterpriseConsolePortal: React.FC<EnterpriseConsolePortalProps> = (
         <main
           id="gs-main-workspace"
           tabIndex={-1}
-          className="flex-1 min-w-0 p-3.5 sm:p-5 overflow-y-auto space-y-4 gs-safe-bottom focus:outline-none"
+          className="flex-1 min-w-0 overflow-x-clip p-3 sm:p-5 overflow-y-auto space-y-4 gs-safe-bottom focus:outline-none"
         >
           {/* Mobile/Tablet Tenant Switcher */}
-          <div className="flex lg:hidden items-center justify-between gap-2 rounded-lg border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-3 py-2 text-xs">
-            <label htmlFor="mobile-tenant-select" className="font-mono text-[var(--gs-text-muted)]">
+          <div className="flex lg:hidden items-center justify-between gap-2 rounded-lg border border-[var(--gs-border)] bg-[var(--gs-bg-surface)] px-3 py-2 text-xs min-w-0">
+            <label htmlFor="mobile-tenant-select" className="font-mono text-[var(--gs-text-muted)] shrink-0">
               {bn ? 'সংস্থা:' : 'AGENCY:'}
             </label>
             <select
               id="mobile-tenant-select"
               value={selectedTenantId}
               onChange={(e) => setSelectedTenantId(e.target.value)}
-              className="flex-1 bg-transparent font-medium text-[var(--gs-text-primary)] focus:outline-none min-h-[34px]"
+              className="flex-1 min-w-0 bg-transparent font-medium text-[var(--gs-text-primary)] focus:outline-none min-h-[34px] truncate"
             >
               {tenants.length === 0 ? (
                 <option value="">{bn ? 'টেন্যান্ট নেই' : 'No Tenants'}</option>

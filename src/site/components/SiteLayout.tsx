@@ -162,35 +162,23 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
         {bn ? 'মূল কন্টেন্টে যান' : 'Skip to main content'}
       </a>
 
-      {/* Clean Enterprise Corporate Navigation */}
-      <header className="sticky top-0 z-40 h-16 bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl h-full mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
-          {/* Zone 1: Custom Faceted Brand Mark + Track B Environment Guardrail */}
-          <div className="inline-flex items-center gap-2.5 min-w-0 shrink-0">
-            <a
-              href={prefix}
-              onClick={(e) => handleLinkClick(e, prefix)}
-              className="inline-flex items-center gap-2.5 text-base font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0"
-            >
-              <GovShieldMark className="w-6 h-6 shrink-0" />
-              <span>{SITE_BRAND.wordmark}</span>
-            </a>
-            <span
-              title={
-                bn
-                  ? 'ট্র্যাক B ডেভেলপমেন্ট ও স্যান্ডবক্স ওয়ার্কস্পেস (প্রোডাকশন ট্র্যাক A থেকে পৃথক)'
-                  : 'Track B Development & Sandbox Workspace (distinct from live Track A production)'
-              }
-              className="hidden 2xl:inline-flex items-center px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-xs font-mono font-medium text-[var(--text-muted)] whitespace-nowrap select-none"
-            >
-              Sandbox · Dev Hub
-            </span>
-          </div>
+      {/* Clean Institutional Editorial Navigation */}
+      <header className="sticky top-0 z-40 h-16 bg-[var(--background)]/92 backdrop-blur-md border-b border-[var(--border-subtle)]">
+        <div className="max-w-7xl h-full mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 sm:gap-6 lg:gap-8">
+          {/* Zone 1: Single Clean Brand Wordmark */}
+          <a
+            href={prefix}
+            onClick={(e) => handleLinkClick(e, prefix)}
+            className="inline-flex items-center gap-2 sm:gap-2.5 text-[15px] font-semibold tracking-[-0.015em] text-[var(--text-primary)] whitespace-nowrap shrink-0"
+          >
+            <GovShieldMark className="w-5 h-5 shrink-0" />
+            <span>{SITE_BRAND.wordmark}</span>
+          </a>
 
-          {/* Zone 2: Clean Single-Line Navigation Links — Neutral Active + 2px Sovereign Emerald Indicator */}
+          {/* Zone 2: Clean Typographic Navigation Links */}
           <nav
             aria-label={bn ? 'প্রধান নেভিগেশন' : 'Primary navigation'}
-            className="hidden xl:flex items-center gap-1 text-sm font-medium"
+            className="hidden xl:flex items-center gap-6 text-[13.5px] font-medium"
           >
             {primaryNav.map((item) => {
               const active =
@@ -202,17 +190,17 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
                   href={item.path}
                   aria-current={active ? 'page' : undefined}
                   onClick={(e) => handleLinkClick(e, item.path)}
-                  className={`relative px-2.5 py-1.5 rounded-md whitespace-nowrap shrink-0 transition-colors ${
+                  className={`relative py-5 whitespace-nowrap shrink-0 transition-colors ${
                     active
-                      ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)] font-semibold'
-                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--nav-active-bg)]/60'
+                      ? 'text-[var(--text-primary)] font-semibold'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   {bn ? item.labelBn : item.labelEn}
                   {active && (
                     <span
                       aria-hidden="true"
-                      className="absolute bottom-0 left-2.5 right-2.5 h-0.5 rounded-full bg-[var(--accent-primary)]"
+                      className="absolute bottom-0 left-0 right-0 h-[1.5px] bg-[var(--text-primary)]"
                     />
                   )}
                 </a>
@@ -220,8 +208,8 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Theme -> Language -> Sign In -> Sovereign Emerald Primary CTA */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Zone 3: Quiet Utilities + Primary Action */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <div className="hidden sm:block">
               <ThemeSwitcher bn={bn} compact />
             </div>
@@ -229,27 +217,28 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
             <div
               role="group"
               aria-label={bn ? 'ভাষা নির্বাচন করুন' : 'Select language'}
-              className="inline-flex items-center p-0.5 bg-[var(--surface-secondary)] border border-[var(--border-subtle)] rounded-md shrink-0"
+              className="inline-flex items-center gap-0.5 sm:gap-1 text-xs shrink-0 sm:border-r sm:border-[var(--border-subtle)] sm:pr-3"
             >
               <button
                 type="button"
                 onClick={() => onSwitchLocale('bn')}
                 aria-pressed={locale === 'bn'}
-                className={`px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-1.5 py-1 min-h-[36px] sm:min-h-0 transition-colors cursor-pointer whitespace-nowrap ${
                   locale === 'bn'
-                    ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--border-subtle)]'
+                    ? 'text-[var(--text-primary)] font-semibold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 বাংলা
               </button>
+              <span aria-hidden="true" className="text-[var(--border-strong)]">/</span>
               <button
                 type="button"
                 onClick={() => onSwitchLocale('en')}
                 aria-pressed={locale === 'en'}
-                className={`px-2 py-1 text-xs font-semibold rounded transition-colors cursor-pointer whitespace-nowrap ${
+                className={`px-1.5 py-1 min-h-[36px] sm:min-h-0 transition-colors cursor-pointer whitespace-nowrap ${
                   locale === 'en'
-                    ? 'bg-[var(--surface)] text-[var(--text-primary)] shadow-xs ring-1 ring-[var(--border-subtle)]'
+                    ? 'text-[var(--text-primary)] font-semibold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -260,10 +249,10 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
             <a
               href={`${prefix}/sign-in`}
               onClick={(e) => handleLinkClick(e, `${prefix}/sign-in`)}
-              className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              className={`hidden md:inline-flex items-center text-[13px] font-medium whitespace-nowrap shrink-0 transition-colors ${
                 pageKey === 'sign-in'
-                  ? 'bg-[var(--nav-active-bg)] text-[var(--nav-active-text)]'
-                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--nav-active-bg)]/60'
+                  ? 'text-[var(--text-primary)] font-semibold'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
               <span>{bn ? 'সাইন ইন' : 'Sign In'}</span>
@@ -272,9 +261,9 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
             <a
               href={`${prefix}/demo`}
               onClick={(e) => handleLinkClick(e, `${prefix}/demo`)}
-              className="hidden sm:inline-flex items-center px-3.5 py-2 text-xs font-semibold rounded-md bg-[var(--accent-primary)] text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] transition-colors whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex items-center px-3.5 sm:px-4 py-2 text-[13px] font-semibold rounded-[var(--radius-sm)] bg-[var(--text-primary)] text-[var(--background)] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
             >
-              {bn ? 'ডেমো অনুরোধ করুন' : 'Request a Demo'}
+              {bn ? 'ডেমো অনুরোধ' : 'Request a Demo'}
             </a>
 
             <button
@@ -291,7 +280,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
                     ? 'মেনু খুলুন'
                     : 'Open menu'
               }
-              className="xl:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--nav-active-bg)] cursor-pointer"
+              className="xl:hidden min-h-[44px] min-w-[44px] -mr-2 inline-flex items-center justify-center rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -302,7 +291,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
         {mobileOpen && (
           <>
             <div
-              className="fixed inset-0 top-16 bg-slate-950/55 backdrop-blur-xs z-30 xl:hidden"
+              className="fixed inset-0 top-16 bg-black/55 backdrop-blur-xs z-30 xl:hidden"
               onClick={() => setMobileOpen(false)}
               aria-hidden="true"
             />
@@ -316,8 +305,8 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
               className="relative z-40 xl:hidden bg-[var(--surface-elevated)] gs-card-elevated border-b border-[var(--border-subtle)] px-4 py-4 space-y-3 shadow-xl max-h-[calc(100dvh-4rem)] overflow-y-auto gs-safe-bottom focus:outline-none"
             >
               <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-                <span className="inline-flex items-center px-2 py-0.5 rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-xs font-mono font-medium text-[var(--text-muted)]">
-                  Sandbox · Dev Hub
+                <span className="text-xs font-medium text-[var(--text-muted)]">
+                  {bn ? 'নেভিগেশন' : 'Navigation'}
                 </span>
                 <div className="sm:hidden">
                   <ThemeSwitcher bn={bn} compact />
@@ -412,7 +401,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
                     href={`mailto:${SITE_BRAND.email}`}
                     className="text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors inline-flex items-center gap-2"
                   >
-                    <Mail className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+                    <Mail className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                     <span>{SITE_BRAND.email}</span>
                   </a>
                 </div>
@@ -421,7 +410,7 @@ export const SiteLayout: React.FC<SiteLayoutProps> = ({
                     href={`mailto:${SITE_BRAND.securityEmail}`}
                     className="text-[var(--text-secondary)] hover:text-[var(--accent-primary)] transition-colors inline-flex items-center gap-2"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-[var(--accent-primary)] shrink-0" aria-hidden="true" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                     <span>{SITE_BRAND.securityEmail}</span>
                   </a>
                 </div>

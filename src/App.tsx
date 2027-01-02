@@ -24,15 +24,28 @@ import {
 import { SiteLocale, SitePageKey } from './localization/siteContent';
 import { CORPORATE_PRODUCTS, ProductSlug } from './localization/corporateCatalog';
 
-const CommandPortal = lazy(() =>
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  loader: () => Promise<{ default: T }>,
+) {
+  return lazy(async () => {
+    try {
+      return await loader();
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      return await loader();
+    }
+  });
+}
+
+const CommandPortal = lazyWithRetry(() =>
   import('./components/CommandPortal').then((m) => ({ default: m.CommandPortal })),
 );
-const EnterpriseConsolePortal = lazy(() =>
+const EnterpriseConsolePortal = lazyWithRetry(() =>
   import('./components/console/EnterpriseConsolePortal').then((m) => ({
     default: m.EnterpriseConsolePortal,
   })),
 );
-const HelpCenterPortal = lazy(() =>
+const HelpCenterPortal = lazyWithRetry(() =>
   import('./components/docs/HelpCenterPortal').then((m) => ({
     default: m.HelpCenterPortal,
   })),
@@ -330,7 +343,9 @@ export default function App() {
         {parsed.pageKey === 'capabilities' && (
           <CapabilitiesPage locale={activeLocale} onNavigate={navigate} />
         )}
-        {parsed.pageKey === 'technology' && <TechnologyPage locale={activeLocale} />}
+        {parsed.pageKey === 'technology' && (
+          <TechnologyPage locale={activeLocale} onNavigate={navigate} />
+        )}
         {parsed.pageKey === 'industries' && (
           <IndustriesPage locale={activeLocale} onNavigate={navigate} />
         )}
@@ -354,15 +369,15 @@ export default function App() {
         )}
         {parsed.pageKey === 'sign-in' && <SignInPage locale={activeLocale} onNavigate={navigate} />}
         {parsed.pageKey === 'not_found' && (
-          <div className="max-w-[700px] mx-auto px-4 py-24 text-center space-y-5">
-            <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">404</div>
-            <h1 className="text-2xl font-bold text-[var(--text-primary)]">
+          <div className="max-w-2xl mx-auto px-4 py-24 text-center space-y-6">
+            <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">HTTP 404</div>
+            <h1 className="text-3xl font-semibold tracking-[-0.025em] text-[var(--text-primary)]">
               {activeLocale === 'bn' ? 'পৃষ্ঠাটি খুঁজে পাওয়া যায়নি' : 'Page Not Found'}
             </h1>
-            <p className="text-sm text-[var(--text-secondary)]">
+            <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-lg mx-auto">
               {activeLocale === 'bn'
-                ? 'অনুরোধকৃত URL-টি পাওয়া যায়নি। নিচের বাটনে ক্লিক করে হোমপেজে ফিরে যান।'
-                : 'The requested URL could not be found. Return to the GovShield AI homepage below.'}
+                ? 'অনুরোধকৃত ঠিকানাটি বর্তমানে সক্রিয় নেই। নিচের মূল সেকশনগুলো থেকে আপনার প্রয়োজনীয় পৃষ্ঠায় যান।'
+                : 'The requested URL is not active. Continue to one of the core sections below.'}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
@@ -378,6 +393,20 @@ export default function App() {
                 className="px-4 py-2.5 min-h-[44px] text-sm font-semibold rounded-md bg-[var(--surface)] border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
               >
                 বাংলা হোম (/bn)
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate(`/${activeLocale}/platform`)}
+                className="px-4 py-2.5 min-h-[44px] text-sm font-medium rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              >
+                {activeLocale === 'bn' ? 'প্ল্যাটফর্ম' : 'Platform'}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate(`/${activeLocale}/docs`)}
+                className="px-4 py-2.5 min-h-[44px] text-sm font-medium rounded-md border border-[var(--border-subtle)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+              >
+                {activeLocale === 'bn' ? 'ডকুমেন্টেশন' : 'Documentation'}
               </button>
             </div>
           </div>

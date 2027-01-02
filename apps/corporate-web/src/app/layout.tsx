@@ -90,7 +90,7 @@ export default async function RootLayout({
         />
         <script nonce={nonce} src="/theme-init.js" />
       </head>
-      <body className="min-h-dvh bg-[var(--background)] text-[var(--text-primary)] antialiased selection:bg-emerald-500/25 selection:text-[var(--text-primary)]">
+      <body className="min-h-dvh bg-[var(--background)] text-[var(--text-primary)] antialiased selection:bg-[var(--accent-subtle)] selection:text-[var(--text-primary)]">
         {children}
       </body>
     </html>

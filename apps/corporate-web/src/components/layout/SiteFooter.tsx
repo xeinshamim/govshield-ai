@@ -49,30 +49,31 @@ export function SiteFooter({ locale }: SiteFooterProps) {
 
           <div className="md:col-span-2 space-y-3">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-              {bn ? 'প্ল্যাটফর্ম' : 'Platform'}
+              {bn ? 'প্ল্যাটফর্ম ও প্রোডাক্ট' : 'Platform & Products'}
             </h2>
             <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
               <li>
-                <Link
-                  href={`${prefix}/platform`}
-                  className="hover:text-[var(--accent-primary)] transition-colors"
-                >
-                  {bn ? 'কোর মডিউল' : 'Core Modules'}
+                <Link href={`${prefix}/platform`} className="hover:text-[var(--accent-primary)] transition-colors">
+                  {bn ? 'কোর মডিউল' : 'Platform Overview'}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={`${prefix}/solutions`}
-                  className="hover:text-[var(--accent-primary)] transition-colors"
-                >
+                <Link href={`${prefix}/products`} className="hover:text-[var(--accent-primary)] transition-colors">
+                  {bn ? 'প্রোডাক্ট স্যুট' : 'Product Suite'}
+                </Link>
+              </li>
+              <li>
+                <Link href={`${prefix}/capabilities`} className="hover:text-[var(--accent-primary)] transition-colors">
+                  {bn ? 'সক্ষমতাসমূহ' : 'Capabilities'}
+                </Link>
+              </li>
+              <li>
+                <Link href={`${prefix}/solutions`} className="hover:text-[var(--accent-primary)] transition-colors">
                   {bn ? 'সলিউশন ও ডিপ্লয়মেন্ট' : 'Solutions'}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={`${prefix}/technology`}
-                  className="hover:text-[var(--accent-primary)] transition-colors"
-                >
+                <Link href={`${prefix}/technology`} className="hover:text-[var(--accent-primary)] transition-colors">
                   {bn ? 'টেকনোলজি স্ট্যাক' : 'Technology'}
                 </Link>
               </li>
@@ -81,38 +82,41 @@ export function SiteFooter({ locale }: SiteFooterProps) {
 
           <div className="md:col-span-2 space-y-3">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-              {bn ? 'প্রতিষ্ঠান' : 'Company'}
+              {bn ? 'প্রতিষ্ঠান ও রিসোর্স' : 'Company & Resources'}
             </h2>
             <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
               <li>
-                <Link
-                  href={`${prefix}/industries`}
-                  className="hover:text-[var(--accent-primary)] transition-colors"
-                >
+                <Link href={`${prefix}/industries`} className="hover:text-[var(--accent-primary)] transition-colors">
                   {bn ? 'ইন্ডাস্ট্রি' : 'Industries'}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={`${prefix}/security`}
-                  className="hover:text-[var(--accent-primary)] transition-colors"
-                >
-                  {bn ? 'সিকিউরিটি ও ট্রাস্ট' : 'Security'}
+                <Link href={`${prefix}/docs`} className="hover:text-[var(--accent-primary)] transition-colors">
+                  {bn ? 'টেকনিক্যাল ডকুমেন্টেশন' : 'Documentation Portal'}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={`${prefix}/company`}
-                  className="hover:text-[var(--accent-primary)] transition-colors"
-                >
+                <Link href={`${prefix}/resources`} className="hover:text-[var(--accent-primary)] transition-colors">
+                  {bn ? 'রিসোর্স ও হোয়াইটপেপার' : 'Resources & Briefs'}
+                </Link>
+              </li>
+              <li>
+                <Link href={`${prefix}/security`} className="hover:text-[var(--accent-primary)] transition-colors">
+                  {bn ? 'সিকিউরিটি ও ট্রাস্ট' : 'Security & Trust'}
+                </Link>
+              </li>
+              <li>
+                <Link href={`${prefix}/company`} className="hover:text-[var(--accent-primary)] transition-colors">
                   {bn ? 'আমাদের সম্পর্কে' : 'About Company'}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={`${prefix}/contact`}
-                  className="hover:text-[var(--accent-primary)] transition-colors"
-                >
+                <Link href={`${prefix}/demo`} className="hover:text-[var(--accent-primary)] transition-colors">
+                  {bn ? 'টেকনিক্যাল ডেমো' : 'Request a Demo'}
+                </Link>
+              </li>
+              <li>
+                <Link href={`${prefix}/contact`} className="hover:text-[var(--accent-primary)] transition-colors">
                   {bn ? 'যোগাযোগ' : 'Contact'}
                 </Link>
               </li>
@@ -121,31 +125,33 @@ export function SiteFooter({ locale }: SiteFooterProps) {
 
           <div className="md:col-span-3 space-y-3">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
-              {bn ? 'আইনি ও নীতিমালা' : 'Legal & Governance'}
+              {bn ? 'আইনি ও পোর্টাল' : 'Legal & Portal'}
             </h2>
             <ul className="space-y-2 text-sm text-[var(--text-secondary)]">
               <li>
-                <Link
-                  href={`${prefix}/privacy`}
-                  className="hover:text-[var(--accent-primary)] transition-colors"
-                >
+                <Link href={`${prefix}/privacy`} className="hover:text-[var(--accent-primary)] transition-colors">
                   {bn ? 'প্রাইভেসি পলিসি' : 'Privacy Policy'}
                 </Link>
               </li>
               <li>
-                <Link
-                  href={`${prefix}/terms`}
-                  className="hover:text-[var(--accent-primary)] transition-colors"
-                >
+                <Link href={`${prefix}/terms`} className="hover:text-[var(--accent-primary)] transition-colors">
                   {bn ? 'ব্যবহারের শর্তাবলি' : 'Terms of Service'}
                 </Link>
               </li>
               <li>
                 <Link
-                  href={`${prefix}/security#responsible-disclosure`}
+                  href={`${prefix}/responsible-disclosure`}
                   className="hover:text-[var(--accent-primary)] transition-colors"
                 >
                   {bn ? 'রেসপন্সিবল ডিসক্লোজার' : 'Responsible Disclosure'}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href={`${prefix}/sign-in`}
+                  className="font-medium text-[var(--accent-primary)] hover:text-[var(--accent-primary-hover)] transition-colors"
+                >
+                  {bn ? 'সিকিউর পোর্টাল সাইন ইন' : 'Secure Platform Sign In'}
                 </Link>
               </li>
             </ul>

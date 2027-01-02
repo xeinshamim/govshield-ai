@@ -909,6 +909,362 @@ paths:
         "403":
           $ref: "#/components/responses/ForbiddenProblem"
 
+  /api/v1/governance/cross-agency-grants:
+    get:
+      tags: [National Governance]
+      summary: List warrant or crisis-order backed temporary cross-agency read grants (CCR-03 / AUTH-05)
+      responses:
+        "200":
+          description: Cross-agency grants and WORM fan-out audit ledger
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+    post:
+      tags: [National Governance]
+      summary: Request a warrant or crisis-order backed temporary cross-agency read grant (CCR-03 / AUTH-05)
+      responses:
+        "201":
+          description: Cross-agency read grant request created in PENDING status
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/governance/cross-agency-grants/{grant_id}/approve:
+    post:
+      tags: [National Governance]
+      summary: Approve a pending cross-agency read grant under mandatory 4-eyes separation of duties
+      parameters:
+        - name: grant_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cross-agency read grant approved
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/governance/cross-agency-grants/{grant_id}/revoke:
+    post:
+      tags: [National Governance]
+      summary: Immediately revoke an active cross-agency temporary read grant
+      parameters:
+        - name: grant_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cross-agency read grant revoked
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/forensics/legal-holds:
+    get:
+      tags: [Digital Forensics & WORM]
+      summary: List forensic and audit legal holds (CCR-04 / AUTH-18)
+      responses:
+        "200":
+          description: Legal holds and WORM audit trail returned
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+    post:
+      tags: [Digital Forensics & WORM]
+      summary: Place a retention-freezing legal_hold_active flag on a forensic case, evidence item, or audit window
+      responses:
+        "201":
+          description: Legal hold placed
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/forensics/legal-holds/{hold_id}/lift:
+    post:
+      tags: [Digital Forensics & WORM]
+      summary: Lift an active legal hold under mandatory 4-eyes dual control
+      parameters:
+        - name: hold_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Legal hold lifted
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/forensics/legal-holds/retention-check:
+    post:
+      tags: [Digital Forensics & WORM]
+      summary: Check whether retention or archive purge is permitted or blocked by an active legal hold (409)
+      responses:
+        "200":
+          description: No active legal hold; purge allowed
+        "409":
+          $ref: "#/components/responses/ConflictProblem"
+
+  /api/v1/incidents:
+    get:
+      tags: [SOC & SIEM Operations]
+      summary: List tenant-scoped or warrant-authorized cross-agency incidents (CCR-06)
+      responses:
+        "200":
+          description: Incident list returned
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+    post:
+      tags: [SOC & SIEM Operations]
+      summary: Declare a National SEV-1 crisis (NCA-only + MFA + SECRET clearance) or Agency SEV-2..SEV-4 incident
+      responses:
+        "201":
+          description: Incident declared
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/incidents/{incident_id}/transition:
+    post:
+      tags: [SOC & SIEM Operations]
+      summary: Transition incident lifecycle state with immutable audit trail
+      parameters:
+        - name: incident_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Incident status transitioned
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/assurance/assessor-grants:
+    get:
+      tags: [Enterprise Assurance]
+      summary: List time-limited, strictly read-only external assessor grants (CCR-07 / Migration 019)
+      responses:
+        "200":
+          description: Assessor grants returned
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+    post:
+      tags: [Enterprise Assurance]
+      summary: Issue a strictly read-only time-limited external assessor grant
+      responses:
+        "201":
+          description: Assessor grant created
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/assurance/assessor-grants/{grant_id}/revoke:
+    post:
+      tags: [Enterprise Assurance]
+      summary: Revoke an external assessor grant
+      parameters:
+        - name: grant_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Assessor grant revoked
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/assurance/vapt-findings:
+    get:
+      tags: [Enterprise Assurance]
+      summary: List independent VAPT findings and remediation verification status (Migration 019 parity)
+      responses:
+        "200":
+          description: VAPT findings returned
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+    post:
+      tags: [Enterprise Assurance]
+      summary: Record a VAPT finding in the tenant assurance vault
+      responses:
+        "201":
+          description: VAPT finding created
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/assurance/vapt-findings/{finding_id}:
+    patch:
+      tags: [Enterprise Assurance]
+      summary: Update VAPT finding status (VERIFIED_CLOSED requires remediation_evidence_id)
+      parameters:
+        - name: finding_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: VAPT finding updated
+        "400":
+          $ref: "#/components/responses/BadRequestProblem"
+
+  /api/v1/governance/policies:
+    get:
+      tags: [National Governance]
+      summary: List published national and agency governance policies (CCR-07)
+      responses:
+        "200":
+          description: Governance policies returned
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+    post:
+      tags: [National Governance]
+      summary: Publish a national governance policy (sovereign government authority with MFA only)
+      responses:
+        "201":
+          description: Governance policy published
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/governance/risks:
+    get:
+      tags: [National Governance]
+      summary: List time-bound residual risk acceptances (CCR-07)
+      responses:
+        "200":
+          description: Risk acceptances returned
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/governance/risks/{risk_id}/accept:
+    post:
+      tags: [National Governance]
+      summary: Record time-bound sovereign residual risk acceptance (AUTH-21)
+      parameters:
+        - name: risk_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Residual risk acceptance recorded
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/siem/shifts:
+    get:
+      tags: [SOC & SIEM Operations]
+      summary: List tenant-scoped immutable SOC shift handover records (Migration 032 / CR-UIUX-06)
+      parameters:
+        - name: tenant_id
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Tenant-scoped SOC shift handover feed
+        "401":
+          $ref: "#/components/responses/UnauthorizedProblem"
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
+  /api/v1/siem/shifts/handover:
+    post:
+      tags: [SOC & SIEM Operations]
+      summary: Record a WORM hash-chained SOC shift handover (Migration 032 / CR-UIUX-06)
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shift_code, incoming_analyst, handover_notes]
+              properties:
+                tenant_id:
+                  type: string
+                shift_code:
+                  type: string
+                incoming_analyst:
+                  type: string
+                open_critical_count:
+                  type: integer
+                  minimum: 0
+                open_high_count:
+                  type: integer
+                  minimum: 0
+                handover_notes:
+                  type: string
+      responses:
+        "201":
+          description: Shift handover recorded and hash-chained
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+        "409":
+          $ref: "#/components/responses/ConflictProblem"
+
+  /api/v1/rules/{rule_id}/validate:
+    post:
+      tags: [Detection Engineering]
+      summary: Deterministically validate a Sigma rule against positive and optional negative event fixtures
+      parameters:
+        - name: rule_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [positive_event]
+              properties:
+                tenant_id:
+                  type: string
+                positive_event:
+                  type: object
+                negative_event:
+                  type: object
+      responses:
+        "200":
+          description: Deterministic fixture evaluation result
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+        "404":
+          $ref: "#/components/responses/BadRequestProblem"
+
+  /api/v1/forensics/custody/verify-hash:
+    post:
+      tags: [Digital Forensics & WORM]
+      summary: Constant-time SHA-256 forensic custody digest and link-hash verifier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [evidence_id, payload_utf8, expected_sha256]
+              properties:
+                tenant_id:
+                  type: string
+                evidence_id:
+                  type: string
+                payload_utf8:
+                  type: string
+                expected_sha256:
+                  type: string
+                  pattern: "^[0-9a-f]{64}$"
+                prev_custody_hash:
+                  type: string
+                  pattern: "^[0-9a-f]{64}$"
+      responses:
+        "200":
+          description: Digest verification outcome and custody link hash
+        "403":
+          $ref: "#/components/responses/ForbiddenProblem"
+
 components:
   securitySchemes:
     BearerAuth:

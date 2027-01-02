@@ -85,34 +85,55 @@ export interface AiGovernanceAuditRecord {
 }
 
 export class CaseAsmService {
+  private static readonly SAFE_TENANT_ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
   private readonly baseDir: string;
 
   constructor(baseDir?: string) {
-    this.baseDir =
+    this.baseDir = path.resolve(
       baseDir ||
       process.env.GOVSHIELD_DATA_DIR?.trim() ||
-      path.resolve(process.cwd(), '.govshield-data');
-    fs.mkdirSync(path.join(this.baseDir, 'cases'), { recursive: true });
-    fs.mkdirSync(path.join(this.baseDir, 'asm'), { recursive: true });
-    fs.mkdirSync(path.join(this.baseDir, 'ai-gov'), { recursive: true });
+      path.resolve(process.cwd(), '.govshield-data'),
+    );
+    fs.mkdirSync(path.join(this.baseDir, 'cases'), { recursive: true, mode: 0o700 });
+    fs.mkdirSync(path.join(this.baseDir, 'asm'), { recursive: true, mode: 0o700 });
+    fs.mkdirSync(path.join(this.baseDir, 'ai-gov'), { recursive: true, mode: 0o700 });
   }
 
-  private getCasesFile(tenantId: string): string {
-    const dir = path.join(this.baseDir, 'cases', tenantId);
-    fs.mkdirSync(dir, { recursive: true });
-    return path.join(dir, 'security-cases.json');
+  private resolveSafeTenantFile(
+    subdir: 'cases' | 'asm' | 'ai-gov',
+    tenantId: string,
+    filename: string,
+    createDir: boolean,
+  ): string {
+    const normalizedTenant = typeof tenantId === 'string' ? tenantId.trim() : '';
+    if (!CaseAsmService.SAFE_TENANT_ID_PATTERN.test(normalizedTenant)) {
+      throw new Error('Invalid tenantId format for case/ASM storage.');
+    }
+    const rootDir = path.resolve(this.baseDir, subdir);
+    const tenantDir = path.resolve(rootDir, normalizedTenant);
+    if (!tenantDir.startsWith(rootDir + path.sep)) {
+      throw new Error('Tenant storage path escaped canonical storage root.');
+    }
+    const filePath = path.resolve(tenantDir, filename);
+    if (!filePath.startsWith(tenantDir + path.sep)) {
+      throw new Error('Target file path escaped tenant storage root.');
+    }
+    if (createDir) {
+      fs.mkdirSync(tenantDir, { recursive: true, mode: 0o700 });
+    }
+    return filePath;
   }
 
-  private getAsmFile(tenantId: string): string {
-    const dir = path.join(this.baseDir, 'asm', tenantId);
-    fs.mkdirSync(dir, { recursive: true });
-    return path.join(dir, 'asm-findings.json');
+  private getCasesFile(tenantId: string, createDir: boolean): string {
+    return this.resolveSafeTenantFile('cases', tenantId, 'security-cases.json', createDir);
   }
 
-  private getAiGovFile(tenantId: string): string {
-    const dir = path.join(this.baseDir, 'ai-gov', tenantId);
-    fs.mkdirSync(dir, { recursive: true });
-    return path.join(dir, 'ai-audit-ledger.json');
+  private getAsmFile(tenantId: string, createDir: boolean): string {
+    return this.resolveSafeTenantFile('asm', tenantId, 'asm-findings.json', createDir);
+  }
+
+  private getAiGovFile(tenantId: string, createDir: boolean): string {
+    return this.resolveSafeTenantFile('ai-gov', tenantId, 'ai-audit-ledger.json', createDir);
   }
 
   // ============================================================================
@@ -120,7 +141,7 @@ export class CaseAsmService {
   // ============================================================================
 
   public createCase(input: CreateCaseRequest, creatorUid: string): SecurityCaseRecord {
-    const filePath = this.getCasesFile(input.tenantId);
+    const filePath = this.getCasesFile(input.tenantId, true);
     const existing: SecurityCaseRecord[] = fs.existsSync(filePath)
       ? JSON.parse(fs.readFileSync(filePath, 'utf8'))
       : [];
@@ -161,12 +182,12 @@ export class CaseAsmService {
     };
 
     existing.unshift(newCase);
-    fs.writeFileSync(filePath, JSON.stringify(existing, null, 2), 'utf8');
+    fs.writeFileSync(filePath, JSON.stringify(existing, null, 2), { encoding: 'utf8', mode: 0o600 });
     return newCase;
   }
 
   public listCases(tenantId: string, statusFilter?: CaseStatus): SecurityCaseRecord[] {
-    const filePath = this.getCasesFile(tenantId);
+    const filePath = this.getCasesFile(tenantId, false);
     if (!fs.existsSync(filePath)) return [];
     try {
       const all: SecurityCaseRecord[] = JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -185,7 +206,7 @@ export class CaseAsmService {
     input: TransitionCaseRequest & { assignedInvestigatorUid?: string },
     actorUid: string,
   ): { ok: true; result: SecurityCaseRecord } | { ok: false; statusCode: number; error: string } {
-    const filePath = this.getCasesFile(input.tenantId);
+    const filePath = this.getCasesFile(input.tenantId, false);
     if (!fs.existsSync(filePath)) {
       return { ok: false, statusCode: 404, error: `Case '${input.caseId}' not found.` };
     }
@@ -227,7 +248,7 @@ export class CaseAsmService {
     });
 
     cases[targetIdx] = currentCase;
-    fs.writeFileSync(filePath, JSON.stringify(cases, null, 2), 'utf8');
+    fs.writeFileSync(filePath, JSON.stringify(cases, null, 2), { encoding: 'utf8', mode: 0o600 });
     return { ok: true, result: currentCase };
   }
 
@@ -286,7 +307,7 @@ export class CaseAsmService {
     });
 
     // Update case record to CLOSED and sealed
-    const filePath = this.getCasesFile(input.tenantId);
+    const filePath = this.getCasesFile(input.tenantId, true);
     const cases: SecurityCaseRecord[] = JSON.parse(fs.readFileSync(filePath, 'utf8'));
     const targetIdx = cases.findIndex((it) => it.id === input.caseId);
     const nowIso = new Date().toISOString();
@@ -303,7 +324,7 @@ export class CaseAsmService {
     });
 
     cases[targetIdx] = c;
-    fs.writeFileSync(filePath, JSON.stringify(cases, null, 2), 'utf8');
+    fs.writeFileSync(filePath, JSON.stringify(cases, null, 2), { encoding: 'utf8', mode: 0o600 });
 
     return { ok: true, result: { ...c, dossierObjectKey } };
   }
@@ -380,18 +401,18 @@ export class CaseAsmService {
       assessedAtIso: new Date().toISOString(),
     };
 
-    const filePath = this.getAsmFile(input.tenantId);
+    const filePath = this.getAsmFile(input.tenantId, true);
     const existing: AsmFindingRecord[] = fs.existsSync(filePath)
       ? JSON.parse(fs.readFileSync(filePath, 'utf8'))
       : [];
     existing.unshift(record);
-    fs.writeFileSync(filePath, JSON.stringify(existing, null, 2), 'utf8');
+    fs.writeFileSync(filePath, JSON.stringify(existing, null, 2), { encoding: 'utf8', mode: 0o600 });
 
     return { ok: true, result: record };
   }
 
   public listAsmFindings(tenantId: string): AsmFindingRecord[] {
-    const filePath = this.getAsmFile(tenantId);
+    const filePath = this.getAsmFile(tenantId, false);
     if (!fs.existsSync(filePath)) return [];
     try {
       return JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -442,18 +463,18 @@ export class CaseAsmService {
       loggedAtIso: new Date().toISOString(),
     };
 
-    const filePath = this.getAiGovFile(input.tenantId);
+    const filePath = this.getAiGovFile(input.tenantId, true);
     const existing: AiGovernanceAuditRecord[] = fs.existsSync(filePath)
       ? JSON.parse(fs.readFileSync(filePath, 'utf8'))
       : [];
     existing.unshift(record);
-    fs.writeFileSync(filePath, JSON.stringify(existing, null, 2), 'utf8');
+    fs.writeFileSync(filePath, JSON.stringify(existing, null, 2), { encoding: 'utf8', mode: 0o600 });
 
     return { ok: true, result: record };
   }
 
   public listAiAuditLogs(tenantId: string): AiGovernanceAuditRecord[] {
-    const filePath = this.getAiGovFile(tenantId);
+    const filePath = this.getAiGovFile(tenantId, false);
     if (!fs.existsSync(filePath)) return [];
     try {
       return JSON.parse(fs.readFileSync(filePath, 'utf8'));

@@ -65,10 +65,12 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
 
   const primaryNav = [
     { href: `${prefix}/platform`, label: bn ? 'প্ল্যাটফর্ম' : 'Platform' },
+    { href: `${prefix}/products`, label: bn ? 'প্রোডাক্ট' : 'Products' },
     { href: `${prefix}/solutions`, label: bn ? 'সলিউশন' : 'Solutions' },
-    { href: `${prefix}/technology`, label: bn ? 'টেকনোলজি' : 'Technology' },
     { href: `${prefix}/industries`, label: bn ? 'ইন্ডাস্ট্রি' : 'Industries' },
     { href: `${prefix}/security`, label: bn ? 'সিকিউরিটি' : 'Security' },
+    { href: `${prefix}/docs`, label: bn ? 'ডকুমেন্টেশন' : 'Docs' },
+    { href: `${prefix}/resources`, label: bn ? 'রিসোর্স' : 'Resources' },
   ];
 
   const bnHref = switchLocalePath(pathname, 'bn');
@@ -209,7 +211,7 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
           <div
             aria-hidden="true"
             onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 top-16 z-30 bg-slate-950/60 backdrop-blur-[1px] lg:hidden"
+            className="fixed inset-0 top-16 z-30 bg-black/55 backdrop-blur-[1px] lg:hidden"
           />
           <nav
             ref={mobileNavRef}
@@ -222,8 +224,12 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
           >
             {[
               ...primaryNav,
+              { href: `${prefix}/capabilities`, label: bn ? 'সক্ষমতা' : 'Capabilities' },
+              { href: `${prefix}/technology`, label: bn ? 'টেকনোলজি' : 'Technology' },
               { href: `${prefix}/company`, label: bn ? 'কোম্পানি' : 'Company' },
+              { href: `${prefix}/demo`, label: bn ? 'ডেমো অনুরোধ' : 'Request a Demo' },
               { href: `${prefix}/contact`, label: bn ? 'যোগাযোগ' : 'Contact' },
+              { href: `${prefix}/sign-in`, label: bn ? 'সাইন ইন' : 'Sign In' },
             ].map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (

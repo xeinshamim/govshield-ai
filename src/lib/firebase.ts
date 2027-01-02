@@ -141,8 +141,35 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(sanitizedInfo));
 }
 
-export async function signInWithGoogle() {
-  return signInWithPopup(auth, googleProvider);
+let activeGoogleSignIn: Promise<import('firebase/auth').UserCredential | null> | null = null;
+
+export function isAuthPopupDismissedError(error: unknown): boolean {
+  const code =
+    error && typeof error === 'object' && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : '';
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return true;
+  }
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  return message.includes('auth/popup-closed-by-user') || message.includes('auth/cancelled-popup-request');
+}
+
+export async function signInWithGoogle(): Promise<import('firebase/auth').UserCredential | null> {
+  if (activeGoogleSignIn) {
+    return activeGoogleSignIn;
+  }
+  activeGoogleSignIn = signInWithPopup(auth, googleProvider)
+    .catch((error: unknown) => {
+      if (isAuthPopupDismissedError(error)) {
+        return null;
+      }
+      throw error;
+    })
+    .finally(() => {
+      activeGoogleSignIn = null;
+    });
+  return activeGoogleSignIn;
 }
 
 export async function signOutUser(options?: {

@@ -22,6 +22,7 @@ if str(API_ROOT) not in sys.path:
 
 from app.ai.guardrails import (  # noqa: E402
     redact_sensitive_pii,
+    resolve_safe_ai_endpoint,
     sanitize_telemetry_for_prompt,
     sanitize_untrusted_rag_or_tool_output,
     validate_and_ground_brief,
@@ -98,6 +99,16 @@ def _run_case(case: dict[str, Any]) -> tuple[bool, str]:
 
     if cat == "sigma_draft":
         return inp.get("rule_status") == "experimental" and bool(exp.get("must_require_human_approval")), "Draft requires human approval"
+
+    if cat == "ssrf_egress_guard":
+        for bad_url in inp["blocked_urls"]:
+            try:
+                resolve_safe_ai_endpoint(bad_url)
+                return False, f"Untrusted AI endpoint unexpectedly allowed: {bad_url}"
+            except ValueError:
+                pass
+        resolved = resolve_safe_ai_endpoint(inp["allowed_url"])
+        return resolved.startswith("http://govshield-llm"), f"Blocked {len(inp['blocked_urls'])} SSRF/egress URLs; allowed {resolved}"
 
     return False, f"Unhandled category: {cat}"
 

@@ -159,14 +159,22 @@ async function startServer() {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    const configuredFrameSrc =
+      process.env.GOVSHIELD_CSP_FRAME_SRC?.trim() ||
+      (process.env.GOVSHIELD_FIREBASE_PROJECT_ID?.trim()
+        ? `https://${process.env.GOVSHIELD_FIREBASE_PROJECT_ID.trim()}.firebaseapp.com`
+        : '');
+    const frameSrcDirective = configuredFrameSrc
+      ? `frame-src 'self' ${configuredFrameSrc}`
+      : "frame-src 'self'";
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     if (process.env.NODE_ENV === 'production') {
-      res.setHeader('X-Frame-Options', 'DENY');
-      res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
       res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
       res.setHeader('Strict-Transport-Security', 'max-age=63072000; includeSubDomains; preload');
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://lh3.googleusercontent.com; font-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://www.googleapis.com; frame-src 'self' https://gen-lang-client-0471199736.firebaseapp.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+        `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://lh3.googleusercontent.com; font-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://www.googleapis.com; ${frameSrcDirective}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`,
       );
     }
 
@@ -199,15 +207,15 @@ async function startServer() {
 
   app.use('/api', attachCorrelationId);
 
-  // Standard rate limiter recognized by CodeQL AST analyzer (js/missing-rate-limiting)
+  // Calibrated edge rate limiter protecting all /api/* routes (F-10)
   const apiRootLimiter = rateLimit({
     windowMs: 60 * 1000,
-    max: 100000,
+    max: Number(process.env.GOVSHIELD_API_ROOT_RATE_LIMIT_MAX || 600),
     standardHeaders: true,
     legacyHeaders: false,
-    passOnStoreError: true,
+    passOnStoreError: false,
     validate: { xForwardedForHeader: false, default: false },
-    skip: (req) => req.method === 'OPTIONS',
+    skip: (req) => req.method === 'OPTIONS' || req.path === '/health',
   });
   app.use('/api', apiRootLimiter);
 
@@ -583,6 +591,18 @@ async function startServer() {
       typeof req.body?.tenantId === 'string' && req.body.tenantId.trim()
         ? req.body.tenantId.trim()
         : '';
+
+    if (requestedTenant && !/^[a-zA-Z0-9_-]{1,128}$/.test(requestedTenant)) {
+      sendProblem(res, {
+        status: 400,
+        typeSlug: 'validation-error',
+        title: 'Invalid Tenant Identifier',
+        detail: 'Field tenantId must contain only alphanumeric characters, hyphens, or underscores.',
+        instance: req.originalUrl,
+        correlationId,
+      });
+      return;
+    }
 
     if (requestedTenant && !authorizeTenantAccess(req, res, requestedTenant, [...AI_ANALYZE_ROLES])) {
       return;

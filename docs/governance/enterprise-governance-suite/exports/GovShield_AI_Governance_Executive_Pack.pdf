@@ -1,0 +1,247 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R 11 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 5153 >>
+stream
+0.11 0.21 0.36 rg BT /F2 9 Tf 50 762 Td (GovShield AI - Enterprise Governance Executive Pack v2.1.0 | D001-D275) Tj ET
+0.11 0.21 0.36 RG 0.7 w 50 755 m 562 755 l S 0 0 0 rg
+0.11 0.21 0.36 rg BT /F2 14 Tf 50 729 Td (GovShield AI ? Enterprise & National Governance Executive) Tj ET 0 0 0 rg
+0.11 0.21 0.36 rg BT /F2 14 Tf 50 711 Td (Pack) Tj ET 0 0 0 rg
+BT /F1 9 Tf 50 693 Td (Version: 2.1.0 | Scope: Complete D001-D275 Governance Suite \(68+ Markdown files\) | Status:) Tj ET
+BT /F1 9 Tf 50 681 Td (PROPOSED / AWAITING WRITTEN HUMAN SIGN-OFF) Tj ET
+BT /F1 9 Tf 50 667 Td (Evidence Baseline: Non-git workspace snapshot \(inspection date 2027-01-01\). Zero application) Tj ET
+BT /F1 9 Tf 50 655 Td (source code, historical PostgreSQL migrations \(001-024\), API routes, or RBAC enforcement were) Tj ET
+BT /F1 9 Tf 50 643 Td (modified.) Tj ET
+BT /F1 9 Tf 50 629 Td (Non-Claim Safeguard: Zero fabricated certifications \(ISO 27001, SOC 2, ISO 22301, ISO 42001\),) Tj ET
+BT /F1 9 Tf 50 617 Td (statutory enactments, legal approvals, revenues, customer counts, valuations, or live) Tj ET
+BT /F1 9 Tf 50 605 Td (SLA/RTO/RPO/EPS metrics.) Tj ET
+0.17 0.33 0.49 rg BT /F2 11 Tf 50 585 Td (1. Coverage & Parity Summary) Tj ET 0 0 0 rg
+BT /F1 9 Tf 50 571 Td (- Master Index Rows Verified: 275 documents \(DOC-001 through DOC-275, including DOC-193 merged) Tj ET
+BT /F1 9 Tf 58 559 Td (into DOC-077\).) Tj ET
+BT /F1 9 Tf 50 545 Td (- New Deliverables Authored: 1,870/1,870 \(D089-A..J through D275-A..J\); prior 1,833) Tj ET
+BT /F1 9 Tf 58 533 Td (DOC-001..088 sub-deliverables preserved.) Tj ET
+BT /F1 9 Tf 50 519 Td (- Part I Parity Verified \(XDOC-016\): Normalized token diff confirmed 0 missing) Tj ET
+BT /F1 9 Tf 58 507 Td (documents/clauses between D001-D275 Part I and earlier 7_05AM attachment.) Tj ET
+BT /F1 9 Tf 50 493 Td (- XDOC-002 Resolved \(Documentation\): DOC-161 upstream reference collision \(113\) redirected) Tj ET
+BT /F1 9 Tf 58 481 Td (cleanly to DOC-056, DOC-156, and DOC-168.) Tj ET
+0.17 0.33 0.49 rg BT /F2 11 Tf 50 461 Td (2. Consolidated Approval Gates \(GATE-01 to GATE-10\) ? Awaiting Signature) Tj ET 0 0 0 rg
+BT /F1 9 Tf 50 447 Td (- GATE-01 | National Mandate, Command Authority & Sovereign Boundaries | Authority: G-01 /) Tj ET
+BT /F1 9 Tf 58 435 Td (G-02 \(NCA / Ministry\) | Status: PENDING) Tj ET
+BT /F1 9 Tf 50 421 Td (- GATE-02 | Corporate Board Charter, Executive Rights & DoA Thresholds | Authority: Board of) Tj ET
+BT /F1 9 Tf 58 409 Td (Directors Chair \(TBC\) | Status: PENDING) Tj ET
+BT /F1 9 Tf 50 395 Td (- GATE-03 | Financial Controls, Treasury, Deal Desk, Tax & Insurance | Authority: CFO / Audit) Tj ET
+BT /F1 9 Tf 58 383 Td (Committee / G-05 \(public funds\) | Status: PENDING) Tj ET
+BT /F1 9 Tf 50 369 Td (- GATE-04 | Secure SDLC, Product Liability, Recall, EoL & Resilience | Authority: CTO / CISO /) Tj ET
+BT /F1 9 Tf 58 357 Td (G-02 \(CII recalls\) | Status: PENDING) Tj ET
+BT /F1 9 Tf 50 343 Td (- GATE-05 | Sovereignty, Control-Plane, Crypto, Exit & G2G Operations | Authority: G-01 / G-02) Tj ET
+BT /F1 9 Tf 58 331 Td (/ Sovereignty Architect | Status: PENDING) Tj ET
+BT /F1 9 Tf 50 317 Td (- GATE-06 | Workforce, Insider Risk, Physical Security \(077+193\) & Privacy | Authority: HR /) Tj ET
+BT /F1 9 Tf 58 305 Td (CISO / DPO / Legal Counsel | Status: PENDING) Tj ET
+BT /F1 9 Tf 50 291 Td (- GATE-07 | Responsible AI, Kill-Switch & Standards Certification Scope | Authority: AI) Tj ET
+BT /F1 9 Tf 58 279 Td (Oversight Committee / G-02 / I-01 | Status: PENDING) Tj ET
+BT /F1 9 Tf 50 265 Td (- GATE-08 | Intelligence, PQC, Bug Bounty, Localization & Public Claims | Authority: Exec) Tj ET
+BT /F1 9 Tf 58 253 Td (Committee / Legal / G-02 | Status: PENDING) Tj ET
+BT /F1 9 Tf 50 239 Td (- GATE-09 | Portfolio, M&A, Insolvency, Maintenance Fund & Legacy | Authority: Board / CFO /) Tj ET
+BT /F1 9 Tf 58 227 Td (G-01 \(sovereign continuity\) | Status: PENDING) Tj ET
+BT /F1 9 Tf 50 213 Td (- GATE-10 | Independent Read-Only Assurance Readiness Attestation | Authority: I-01?I-03) Tj ET
+BT /F1 9 Tf 58 201 Td (\(Independent Auditor\) | Status: PENDING) Tj ET
+0.17 0.33 0.49 rg BT /F2 11 Tf 50 181 Td (3. Bangladesh & Jurisdictional Legal Counsel Brief \(LEG-01 to LEG-08\)) Tj ET 0 0 0 rg
+BT /F1 9 Tf 50 167 Td (- LEG-01 | Statutory authority of NCA / host agency to mandate telemetry ingestion, issue) Tj ET
+BT /F1 9 Tf 58 155 Td (cross-agency warrants, and enforce CII directives under applicable Bangladesh cybersecurity) Tj ET
+BT /F1 9 Tf 58 143 Td (law. | Docs: DOC-001, 012, 014, 016, 109, 165 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 129 Td (- LEG-02 | Corporate entity structure, Board fiduciary duties, committee quorum, and) Tj ET
+BT /F1 9 Tf 58 117 Td (Bangladesh Companies Act obligations for Vendor vs. SPV/JV entities. | Docs: DOC-051, 052,) Tj ET
+BT /F1 9 Tf 58 105 Td (089?091, 179?180 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 91 Td (- LEG-03 | Personal data protection, statutory breach notification clocks, DSAR timelines,) Tj ET
+BT /F1 9 Tf 58 79 Td (cross-border data transfer rules, and lawful interception boundaries. | Docs: DOC-006, 166,) Tj ET
+BT /F1 9 Tf 58 67 Td (201?205, 208 | Status: TBC) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 5490 >>
+stream
+0.11 0.21 0.36 rg BT /F2 9 Tf 50 762 Td (GovShield AI - Enterprise Governance Executive Pack v2.1.0 | D001-D275) Tj ET
+0.11 0.21 0.36 RG 0.7 w 50 755 m 562 755 l S 0 0 0 rg
+BT /F1 9 Tf 50 735 Td (- LEG-04 | Forensic evidence admissibility, judicial legal holds) Tj ET
+BT /F1 9 Tf 58 723 Td (\(024_forensic_legal_holds.sql\), retention schedules, and chain-of-custody standards in court.) Tj ET
+BT /F1 9 Tf 58 711 Td (| Docs: DOC-009, 080, 100, 101, 205 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 697 Td (- LEG-05 | Public Procurement Rules \(PPR\), tender compliance, conflict-of-interest,) Tj ET
+BT /F1 9 Tf 58 685 Td (anti-corruption, and public-fund accountability rules. | Docs: DOC-011, 056, 072, 106?107,) Tj ET
+BT /F1 9 Tf 58 673 Td (119, 167 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 659 Td (- LEG-06 | Liability caps, sovereign immunity, product/AI liability, indemnification,) Tj ET
+BT /F1 9 Tf 58 647 Td (cyber/E&O/D&O insurance adequacy, and safe-harbour language for VDP/Bug Bounty. | Docs:) Tj ET
+BT /F1 9 Tf 58 635 Td (DOC-073, 074, 124, 126?133, 139, 148, 150, 239 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 621 Td (- LEG-07 | Export controls, dual-use cryptography restrictions, sanctions screening, and) Tj ET
+BT /F1 9 Tf 58 609 Td (foreign jurisdiction governing-law clauses. | Docs: DOC-102, 116, 168, 185, 186 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 595 Td (- LEG-08 | IP ownership \(Vendor platform IP vs. Government 100% data/rules/evidence) Tj ET
+BT /F1 9 Tf 58 583 Td (ownership\), OSS license obligations, AI training-data rights, and source-code escrow) Tj ET
+BT /F1 9 Tf 58 571 Td (enforceability. | Docs: DOC-081, 137, 139, 213?214, 233, 273 | Status: TBC) Tj ET
+0.17 0.33 0.49 rg BT /F2 11 Tf 50 551 Td (4. Master TBC Decision Register \(TBC-GOV-01 to TBC-GOV-32\)) Tj ET 0 0 0 rg
+BT /F1 9 Tf 50 537 Td (- TBC-GOV-01 | Exact Board size, independent director ratio, and committee consolidation |) Tj ET
+BT /F1 9 Tf 58 525 Td (Owner: Board Chair \(TBC\) | Target: GATE-02 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 511 Td (- TBC-GOV-02 | Single Delegation of Authority \(DoA\) monetary approval tiers \(BDT/USD\) | Owner:) Tj ET
+BT /F1 9 Tf 58 499 Td (Board / CFO \(TBC\) | Target: GATE-02 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 485 Td (- TBC-GOV-03 | Incompatible dual-hatting matrix \(CEO/CTO/CISO/DPO/Audit\) | Owner: Board / G-01) Tj ET
+BT /F1 9 Tf 58 473 Td (| Target: GATE-02 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 459 Td (- TBC-GOV-04 | Official sovereign hosting region, DC tier & DR site locations | Owner: G-01 /) Tj ET
+BT /F1 9 Tf 58 447 Td (G-02 | Target: GATE-05 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 433 Td (- TBC-GOV-05 | Formal national RTO / RPO / EPS / uptime SLA targets | Owner: G-02 / CTO |) Tj ET
+BT /F1 9 Tf 58 421 Td (Target: GATE-04 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 407 Td (- TBC-GOV-06 | Vulnerability remediation SLAs by severity \(Critical/High/Medium/Low\) | Owner:) Tj ET
+BT /F1 9 Tf 58 395 Td (CISO / G-02 | Target: GATE-04 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 381 Td (- TBC-GOV-07 | Emergency product recall & CII withdrawal notice/approval clock | Owner: CTO /) Tj ET
+BT /F1 9 Tf 58 369 Td (G-02 | Target: GATE-04 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 355 Td (- TBC-GOV-08 | Software EoL minimum notice window & extended security support period | Owner:) Tj ET
+BT /F1 9 Tf 58 343 Td (VP Eng / G-02 | Target: GATE-04 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 329 Td (- TBC-GOV-09 | Warranty term, service credit cap, and liability cap formula | Owner: Legal /) Tj ET
+BT /F1 9 Tf 58 317 Td (CFO | Target: GATE-03 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 303 Td (- TBC-GOV-10 | Cyber, PI/E&O, D&O, and Product Liability insurance policy limits | Owner: CFO) Tj ET
+BT /F1 9 Tf 58 291 Td (/ Risk Lead | Target: GATE-03 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 277 Td (- TBC-GOV-11 | Annual budget envelope, variance re-forecast trigger \(%\) & liquidity reserve |) Tj ET
+BT /F1 9 Tf 58 265 Td (Owner: CFO / Board | Target: GATE-03 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 251 Td (- TBC-GOV-12 | Sales pricing authority floor, discount cap & channel commission rules | Owner:) Tj ET
+BT /F1 9 Tf 58 239 Td (CFO / Commercial Lead | Target: GATE-03 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 225 Td (- TBC-GOV-13 | Customer credit limits, payment terms & default suspension policy | Owner: CFO) Tj ET
+BT /F1 9 Tf 58 213 Td (| Target: GATE-03 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 199 Td (- TBC-GOV-14 | Sovereign cryptographic key custody model & HSM ceremony quorum \(M-of-N\) |) Tj ET
+BT /F1 9 Tf 58 187 Td (Owner: G-02 / CISO | Target: GATE-05 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 173 Td (- TBC-GOV-15 | Post-Quantum Cryptography \(PQC\) target algorithm suite & migration year |) Tj ET
+BT /F1 9 Tf 58 161 Td (Owner: CISO / Crypto Lead | Target: GATE-08 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 147 Td (- TBC-GOV-16 | Source-code escrow agent, deposit cadence & release trigger events | Owner:) Tj ET
+BT /F1 9 Tf 58 135 Td (Legal / G-01 | Target: GATE-05 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 121 Td (- TBC-GOV-17 | Ring-fenced long-term maintenance fund sizing & custody bank mandate | Owner:) Tj ET
+BT /F1 9 Tf 58 109 Td (CFO / G-01 | Target: GATE-09 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 95 Td (- TBC-GOV-18 | Data retention schedules per class \(telemetry, audit, HR, financial, forensic\)) Tj ET
+BT /F1 9 Tf 58 83 Td (| Owner: Legal / DPO / G-02 | Target: GATE-06 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 69 Td (- TBC-GOV-19 | Statutory data breach & incident notification deadlines \(hours/days\) | Owner:) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 5093 >>
+stream
+0.11 0.21 0.36 rg BT /F2 9 Tf 50 762 Td (GovShield AI - Enterprise Governance Executive Pack v2.1.0 | D001-D275) Tj ET
+0.11 0.21 0.36 RG 0.7 w 50 755 m 562 755 l S 0 0 0 rg
+BT /F1 9 Tf 58 735 Td (Legal / DPO / G-02 | Target: GATE-06 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 721 Td (- TBC-GOV-20 | DSAR response SLA, identity-verification rule & exception list | Owner: DPO /) Tj ET
+BT /F1 9 Tf 58 709 Td (Legal | Target: GATE-06 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 695 Td (- TBC-GOV-21 | Cross-border transfer adequacy list & approved supplementary controls | Owner:) Tj ET
+BT /F1 9 Tf 58 683 Td (G-02 / DPO | Target: GATE-05 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 669 Td (- TBC-GOV-22 | Personnel vetting / security clearance tiers & re-vetting intervals | Owner: HR) Tj ET
+BT /F1 9 Tf 58 657 Td (/ CISO / G-02 | Target: GATE-06 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 643 Td (- TBC-GOV-23 | Physical facility security zone tiers & CCTV retention duration \(DOC-077+193\) |) Tj ET
+BT /F1 9 Tf 58 631 Td (Owner: Corporate Security | Target: GATE-06 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 617 Td (- TBC-GOV-24 | Executive incapacity trigger criteria & temporary delegation duration | Owner:) Tj ET
+BT /F1 9 Tf 58 605 Td (Board / Legal | Target: GATE-09 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 591 Td (- TBC-GOV-25 | AI risk classification tiers, fairness metrics & human-oversight threshold |) Tj ET
+BT /F1 9 Tf 58 579 Td (Owner: AI Committee / G-02 | Target: GATE-07 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 565 Td (- TBC-GOV-26 | External certification priority order & budget \(ISO 27001/SOC 2/22301/42001\) |) Tj ET
+BT /F1 9 Tf 58 553 Td (Owner: CISO / CFO / Board | Target: GATE-07 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 539 Td (- TBC-GOV-27 | Bug bounty scope, safe-harbour terms & monetary reward bands | Owner: CISO /) Tj ET
+BT /F1 9 Tf 58 527 Td (Legal / CFO | Target: GATE-08 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 513 Td (- TBC-GOV-28 | ISAC threat-sharing TLP handling rules & bilateral MoU templates | Owner: G-02) Tj ET
+BT /F1 9 Tf 58 501 Td (/ CTI Lead | Target: GATE-08 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 487 Td (- TBC-GOV-29 | Bilingual \(Bangla/English\) official terminology glossary & sign-off owner |) Tj ET
+BT /F1 9 Tf 58 475 Td (Owner: Comms / G-02 | Target: GATE-08 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 461 Td (- TBC-GOV-30 | Target WCAG conformance level & independent accessibility audit cadence |) Tj ET
+BT /F1 9 Tf 58 449 Td (Owner: Product / QA | Target: GATE-08 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 435 Td (- TBC-GOV-31 | Public claims evidence review SLA & retraction escalation owner | Owner: Legal) Tj ET
+BT /F1 9 Tf 58 423 Td (/ Exec Committee | Target: GATE-08 | Status: TBC) Tj ET
+BT /F1 9 Tf 50 409 Td (- TBC-GOV-32 | Strategic wind-down / insolvency continuity duration & creditor priority plan |) Tj ET
+BT /F1 9 Tf 58 397 Td (Owner: Board / Legal / G-01 | Target: GATE-09 | Status: TBC) Tj ET
+0.17 0.33 0.49 rg BT /F2 11 Tf 50 377 Td (5. Cross-Document Consistency & Discrepancy Highlights) Tj ET 0 0 0 rg
+BT /F1 9 Tf 50 363 Td (- XDOC-001 \(MEDIUM\): DOC-077 ? DOC-193 ? RESOLVED \(DOC\)) Tj ET
+BT /F1 9 Tf 50 349 Td (- XDOC-002 \(HIGH\): DOC-161 ? DOC-113 ? RESOLVED \(DOC\)) Tj ET
+BT /F1 9 Tf 50 335 Td (- XDOC-003 \(MEDIUM\): DOC-089?091 ? DOC-051/064/072 ? OPEN ? TBC) Tj ET
+BT /F1 9 Tf 50 321 Td (- XDOC-004 \(MEDIUM\): DOC-124 ? DOC-150 ? OPEN ? TBC) Tj ET
+BT /F1 9 Tf 50 307 Td (- XDOC-005 \(LOW\): DOC-138 ? DOC-239 ? MITIGATED) Tj ET
+BT /F1 9 Tf 50 293 Td (- XDOC-006 \(LOW\): DOC-140 ? DOC-153 ? MITIGATED) Tj ET
+BT /F1 9 Tf 50 279 Td (- XDOC-007 \(MEDIUM\): DOC-145 ? DOC-264 ? OPEN ? TBC) Tj ET
+BT /F1 9 Tf 50 265 Td (- XDOC-008 \(MEDIUM\): DOC-146/162/169/178 ? OPEN ? TBC) Tj ET
+BT /F1 9 Tf 50 251 Td (- XDOC-009 \(LOW\): DOC-192 ? DOC-195 ? MITIGATED) Tj ET
+BT /F1 9 Tf 50 237 Td (- XDOC-010 \(MEDIUM\): DOC-198 ? DOC-257 ? OPEN ? TBC) Tj ET
+BT /F1 9 Tf 50 223 Td (- XDOC-011 \(MEDIUM\): DOC-166 ? DOC-203 ? OPEN ? TBC) Tj ET
+BT /F1 9 Tf 50 209 Td (- XDOC-012 \(LOW\): DOC-226 ? DOC-265 ? MITIGATED) Tj ET
+BT /F1 9 Tf 50 195 Td (- XDOC-013 \(MEDIUM\): DOC-096 ? DOC-227 ? OPEN ? TBC) Tj ET
+BT /F1 9 Tf 50 181 Td (- XDOC-014 \(HIGH\): DOC-259 \(Suite-Wide\) ? ACTIVE POLICY) Tj ET
+BT /F1 9 Tf 50 167 Td (- XDOC-015 \(INFO\): Part I Wrapper Anomalies ? RESOLVED \(DOC\)) Tj ET
+BT /F1 9 Tf 50 153 Td (- XDOC-016 \(INFO\): Part I \(D001?D088\) vs 7_05AM ? VERIFIED \(PARITY\)) Tj ET
+0.17 0.33 0.49 rg BT /F2 11 Tf 50 133 Td (6. Phase 2-4 Additive System Implementation Modules \(Migrations 025-031\)) Tj ET 0 0 0 rg
+BT /F1 9 Tf 50 119 Td (- M1: Board Registry, Committees, Resolutions & DoA \(DOC-089?091, 263\) | Migration:) Tj ET
+BT /F1 9 Tf 58 107 Td (025_board_doa_and_decision_registry.sql | Note: Sovereign internal governance registry ? build) Tj ET
+BT /F1 9 Tf 58 95 Td (natively \(RLS + immutable audit hash chain\)) Tj ET
+BT /F1 9 Tf 50 81 Td (- M2: Enterprise Risk, Obligation, Legal Hold & Claims Register \(DOC-096, 101, 227, 259\) |) Tj ET
+BT /F1 9 Tf 58 69 Td (Migration: 026_obligations_claims_and_policy_register.sql | Note: Integrates directly with) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R >>
+endobj
+12 0 obj
+<< /Length 2488 >>
+stream
+0.11 0.21 0.36 rg BT /F2 9 Tf 50 762 Td (GovShield AI - Enterprise Governance Executive Pack v2.1.0 | D001-D275) Tj ET
+0.11 0.21 0.36 RG 0.7 w 50 755 m 562 755 l S 0 0 0 rg
+BT /F1 9 Tf 58 735 Td (existing legal-hold table; enforces DOC-259 evidence link) Tj ET
+BT /F1 9 Tf 50 721 Td (- M3: DPO, Privacy, DSAR Portal & Breach Notification Clock \(DOC-201?205\) | Migration:) Tj ET
+BT /F1 9 Tf 58 709 Td (027_privacy_dsar_and_breach_clocks.sql | Note: Keeps strict confidentiality barrier \(DOC-199\)) Tj ET
+BT /F1 9 Tf 58 697 Td (& honors 024_forensic_legal_holds.sql) Tj ET
+BT /F1 9 Tf 50 683 Td (- M4: Cryptographic Inventory & PQC Transition Tracker \(DOC-158, 207, 235\) | Migration:) Tj ET
+BT /F1 9 Tf 58 671 Td (028_crypto_inventory_and_pqc_roadmap.sql | Note: Tracks algorithm, key length, expiry,) Tj ET
+BT /F1 9 Tf 58 659 Td (quantum-risk class, hybrid migration wave) Tj ET
+BT /F1 9 Tf 50 645 Td (- M5: Source/IP Escrow Verification & Continuity Vault \(DOC-162, 271, 273\) | Migration:) Tj ET
+BT /F1 9 Tf 58 633 Td (029_escrow_deposits_and_continuity_vault.sql | Note: Stores SHA-256 manifests, escrow deposit) Tj ET
+BT /F1 9 Tf 58 621 Td (receipts & restore-drill evidence \(no plaintext keys\)) Tj ET
+BT /F1 9 Tf 50 607 Td (- M6: External Certification & Assurance Evidence Vault \(DOC-005, 217?225\) | Migration:) Tj ET
+BT /F1 9 Tf 58 595 Td (030_assurance_cert_evidence_vault.sql | Note: Maps controls to ISO 27001 / SOC 2 / ISO 22301 /) Tj ET
+BT /F1 9 Tf 58 583 Td (ISO 42001 \(strictly zero self-certified badges\)) Tj ET
+BT /F1 9 Tf 50 569 Td (- M7: ERP / Finance / HRIS Integration Adapter \(DOC-111?133, 187?192\) | Migration:) Tj ET
+BT /F1 9 Tf 58 557 Td (031_finance_hr_integration_stubs_and_ledgers.sql | Note: RECOMMEND BUY/INTEGRATE: Connect) Tj ET
+BT /F1 9 Tf 58 545 Td (approved sovereign ERP/HRIS via OIDC + signed webhooks rather than rebuilding GL/payroll) Tj ET
+BT /F1 9 Tf 58 533 Td (inside SIEM) Tj ET
+0.17 0.33 0.49 rg BT /F2 11 Tf 50 513 Td (7. Formal Signature Block \(Intentionally Unsigned\)) Tj ET 0 0 0 rg
+BT /F1 9 Tf 50 499 Td (Government Sovereign Authority \(G-01 / G-02\): ______________________ Date: __________) Tj ET
+BT /F1 9 Tf 50 485 Td (Board of Directors Chair \(TBC\): ______________________ Date: __________) Tj ET
+BT /F1 9 Tf 50 471 Td (Qualified Legal Counsel \(Bangladesh\): ______________________ Date: __________) Tj ET
+BT /F1 9 Tf 50 457 Td (Independent Assurance Reviewer \(I-01\): ______________________ Date: __________) Tj ET
+endstream
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000134 00000 n 
+0000000231 00000 n 
+0000000333 00000 n 
+0000000469 00000 n 
+0000005673 00000 n 
+0000005809 00000 n 
+0000011350 00000 n 
+0000011487 00000 n 
+0000016632 00000 n 
+0000016770 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+19310
+%%EOF

@@ -1,0 +1,620 @@
+{
+  "schema_version": "1.0.0",
+  "service": "govshield-api",
+  "route_count": 102,
+  "unique_path_count": 84,
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/v1/admin/portal-assignments",
+      "handler": "list_portal_assignments",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/portal-assignments",
+      "handler": "assign_portal_access_endpoint",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/portal-assignments/{assignment_id}/renew",
+      "handler": "renew_portal_access_endpoint",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/admin/portal-assignments/{assignment_id}/revoke",
+      "handler": "revoke_portal_access_endpoint",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/audit/chain",
+      "handler": "get_ai_inference_audit_chain",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/cache/invalidate",
+      "handler": "invalidate_tenant_ai_cache",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/finops/summary",
+      "handler": "get_ai_finops_summary",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/kill-switch/global",
+      "handler": "update_global_ai_kill_switch",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/kill-switch/scoped",
+      "handler": "update_scoped_ai_kill_switch",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/kill-switch/status",
+      "handler": "get_ai_kill_switch_status",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/model-cards",
+      "handler": "list_ai_model_cards",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/reliability/metrics",
+      "handler": "get_ai_reliability_metrics",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai/rollouts",
+      "handler": "list_ai_model_rollouts",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/rollouts/promote",
+      "handler": "promote_ai_model_rollout",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai/rollouts/rollback",
+      "handler": "rollback_ai_model_rollout",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/alerts",
+      "handler": "get_alerts",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/alerts/{alert_id}/analyze",
+      "handler": "analyze_alert_forensics",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/alerts/{alert_id}/triage",
+      "handler": "triage_alert",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/approvals/requests",
+      "handler": "create_human_approval_request",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/approvals/{approval_id}/decide",
+      "handler": "decide_human_approval_request",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/approvals/{approval_id}/execute",
+      "handler": "execute_human_approved_action",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assurance/assessor-grants",
+      "handler": "list_assurance_assessor_grants",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assurance/assessor-grants",
+      "handler": "create_assurance_assessor_grant",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assurance/assessor-grants/{grant_id}/revoke",
+      "handler": "revoke_assurance_assessor_grant",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assurance/capa",
+      "handler": "create_assurance_capa",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assurance/standard-mappings",
+      "handler": "upsert_standard_mapping",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assurance/standards/{framework}/coverage",
+      "handler": "get_standard_coverage",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/assurance/vapt-findings",
+      "handler": "list_assurance_vapt_findings",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/assurance/vapt-findings",
+      "handler": "create_assurance_vapt_finding",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/assurance/vapt-findings/{finding_id}",
+      "handler": "update_assurance_vapt_finding",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit/logs",
+      "handler": "get_audit_logs",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/audit/merkle/verify",
+      "handler": "verify_worm_merkle_proof",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audit/verify-chain",
+      "handler": "verify_worm_audit_chain",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/backchannel-logout",
+      "handler": "oidc_backchannel_logout",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/revoke",
+      "handler": "revoke_access_token",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/compliance/iso27001",
+      "handler": "get_iso27001_evidence_pack",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/continuity/escrow-deposits",
+      "handler": "list_escrow_deposits",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/continuity/escrow-deposits",
+      "handler": "record_escrow_deposit",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/continuity/escrow-deposits/{deposit_id}/verify",
+      "handler": "verify_escrow_deposit",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/continuity/restore-drills",
+      "handler": "record_restore_drill",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/events/ingest",
+      "handler": "ingest_telemetry_event",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/events/stream",
+      "handler": "stream_tenant_security_events",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/exports/watermark",
+      "handler": "create_tenant_export_watermark",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/forensics/custody/verify-hash",
+      "handler": "verify_forensic_custody_digest",
+      "source": "services/api/app/routers/soc_core_hardening.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/forensics/legal-holds",
+      "handler": "list_forensic_legal_holds",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/forensics/legal-holds",
+      "handler": "place_forensic_legal_hold",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/forensics/legal-holds/retention-check",
+      "handler": "check_forensic_retention_purge",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/forensics/legal-holds/{hold_id}/lift",
+      "handler": "lift_forensic_legal_hold",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/governance/board/committees",
+      "handler": "list_board_committees",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/board/committees",
+      "handler": "create_board_committee",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/governance/board/resolutions",
+      "handler": "list_board_resolutions",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/board/resolutions",
+      "handler": "propose_board_resolution",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/board/resolutions/{resolution_id}/ratify",
+      "handler": "ratify_board_resolution",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/governance/cross-agency-grants",
+      "handler": "list_cross_agency_grants",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/cross-agency-grants",
+      "handler": "request_cross_agency_grant",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/cross-agency-grants/{grant_id}/approve",
+      "handler": "approve_cross_agency_grant",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/cross-agency-grants/{grant_id}/revoke",
+      "handler": "revoke_cross_agency_grant",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/governance/decisions",
+      "handler": "list_executive_decisions",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/decisions",
+      "handler": "log_executive_decision",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/governance/doa-thresholds",
+      "handler": "list_doa_thresholds",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/doa-thresholds",
+      "handler": "record_doa_threshold",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/governance/obligations",
+      "handler": "list_legal_obligations",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/obligations",
+      "handler": "record_legal_obligation",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/governance/policies",
+      "handler": "list_governance_policies",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/policies",
+      "handler": "publish_governance_policy",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/governance/public-claims",
+      "handler": "list_public_claims",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/public-claims",
+      "handler": "submit_public_claim",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/public-claims/{claim_id}/verify",
+      "handler": "verify_public_claim",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/governance/regulatory-changes",
+      "handler": "list_regulatory_changes",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/regulatory-changes",
+      "handler": "log_regulatory_change",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/governance/risks",
+      "handler": "list_governance_risks",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/governance/risks/{risk_id}/accept",
+      "handler": "accept_governance_risk",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "handler": "health",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/incidents",
+      "handler": "list_incidents",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/incidents",
+      "handler": "declare_incident",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/incidents/{incident_id}/transition",
+      "handler": "transition_incident",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/integrations/erp-hr/summary",
+      "handler": "list_erp_hr_summary",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/erp/budget-variances",
+      "handler": "record_budget_variance",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/erp/insurance-policies",
+      "handler": "record_insurance_policy",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/integrations/hris/workforce-clearances",
+      "handler": "sync_workforce_clearance",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/licensing/verify",
+      "handler": "verify_commercial_license",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/livez",
+      "handler": "health",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me",
+      "handler": "get_authenticated_identity",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/metrics",
+      "handler": "prometheus_metrics",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/navigation",
+      "handler": "get_assigned_portal_navigation",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/pilots/report",
+      "handler": "get_pilot_executive_report",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/privacy/breach-clocks",
+      "handler": "list_privacy_breach_clocks",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/privacy/breach-clocks",
+      "handler": "start_privacy_breach_clock",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/privacy/disposal-approvals",
+      "handler": "approve_privacy_disposal",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/privacy/dsar",
+      "handler": "list_privacy_dsars",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/privacy/dsar",
+      "handler": "create_privacy_dsar",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/privacy/tia",
+      "handler": "list_privacy_tias",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/privacy/tia",
+      "handler": "create_privacy_tia",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/readyz",
+      "handler": "readiness",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/rules",
+      "handler": "list_detection_rules",
+      "source": "services/api/app/main.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/rules/{rule_id}/validate",
+      "handler": "validate_detection_rule_fixtures",
+      "source": "services/api/app/routers/soc_core_hardening.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/security/crypto-inventory",
+      "handler": "list_crypto_inventory",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/security/crypto-inventory/assets",
+      "handler": "record_crypto_asset",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/security/crypto-inventory/scan",
+      "handler": "trigger_crypto_inventory_scan",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/security/pqc-waves",
+      "handler": "create_pqc_migration_wave",
+      "source": "services/api/app/routers/national_governance.py"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/siem/shifts",
+      "handler": "list_soc_shift_handovers",
+      "source": "services/api/app/routers/soc_core_hardening.py"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/siem/shifts/handover",
+      "handler": "create_soc_shift_handover",
+      "source": "services/api/app/routers/soc_core_hardening.py"
+    }
+  ]
+}

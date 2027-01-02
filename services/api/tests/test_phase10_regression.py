@@ -247,9 +247,13 @@ class Phase10RegressionTests(unittest.TestCase):
         self.assertIn("triage_alert", func_names)
         self.assertIn('authorize_action(actor, "alerts:read", target_tenant_id=tenant_id)', main_src)
         self.assertIn('media_type="text/event-stream"', main_src)
-        self.assertIn("IdempotencyConflictError", main_src)
-        self.assertIn("X-Idempotency-Replay", main_src)
-        self.assertIn("Idempotency-Key", main_src)
+        alerts_handler_src = (
+            REPO_ROOT / "services" / "api" / "app" / "handlers" / "alerts_and_triage.py"
+        ).read_text(encoding="utf-8")
+        combined_src = main_src + "\n" + alerts_handler_src
+        self.assertIn("IdempotencyConflictError", combined_src)
+        self.assertIn("X-Idempotency-Replay", combined_src)
+        self.assertIn("Idempotency-Key", combined_src)
 
         if HAS_FASTAPI:
             from fastapi import HTTPException

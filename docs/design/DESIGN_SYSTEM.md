@@ -11,28 +11,28 @@
 
 | Token | Dark Theme (`[data-theme="dark"]`) | Light Theme (`[data-theme="light"]`) | Purpose |
 | :--- | :--- | :--- | :--- |
-| `--background` | `#080c14` | `#f6f8fb` | Application canvas |
-| `--surface` | `#0d131f` | `#ffffff` | Primary cards, sidebars, headers, tables |
-| `--surface-secondary` | `#111927` | `#eff3f8` | Nested sections, zebra rows, secondary controls |
-| `--surface-elevated` | `#162033` | `#ffffff` | Modals, drawers, popovers, dropdowns |
-| `--surface-subtle` | `#0a101b` | `#f8fafc` | Recessed code wells, subtle inset strips |
-| `--border-subtle` | `#1e293b` | `#dde4ee` | Hairline structural card & table dividers |
-| `--border-default` | `#26354d` | `#cbd5e1` | Standard input & control borders |
-| `--border-strong` | `#334155` | `#94a3b8` | Hover states, emphasized frames |
-| `--text-primary` | `#f1f5f9` | `#0f172a` | Primary headings & data values (`> 15:1` AA/AAA) |
-| `--text-secondary` | `#b6c3d5` | `#334155` | Body copy & descriptions (`> 9:1` AA/AAA) |
-| `--text-muted` | `#8b9bb4` | `#526074` | Metadata, timestamps, helper text (`> 5.5:1` AA) |
-| `--accent-primary` | `#10b981` | `#047857` | Sovereign Emerald primary actions & focus ring |
-| `--accent-primary-hover` | `#34d399` | `#065f46` | Primary button hover |
-| `--accent-primary-fg` | `#04120c` | `#ffffff` | Text on `--accent-primary` |
-| `--accent-subtle` | `rgba(16, 185, 129, 0.14)` | `rgba(4, 120, 87, 0.09)` | Accent icon wells & active indicators |
-| `--nav-active-bg` | `#1e293b` | `#e9eff6` | Active navigation item (neutral surface, no green block fatigue) |
-| `--nav-active-text` | `#f8fafc` | `#0f172a` | Active navigation item foreground |
-| `--status-success` | `#34d399` | `#047857` | Verified / Nominal / Passed |
-| `--status-warning` | `#fbbf24` | `#92400e` | Medium / Pending Approval / Degraded |
-| `--status-high` | `#fb923c` | `#c2410c` | High severity alerts |
-| `--status-danger` | `#f87171` | `#b91c1c` | Critical / Tamper Detected / Failing |
-| `--status-info` | `#38bdf8` | `#0369a1` | Telemetry / Informational notices |
+| `--background` | `#0a0b0d` | `#f6f5f1` | Application canvas |
+| `--surface` | `#111316` | `#ffffff` | Primary cards, sidebars, headers, tables |
+| `--surface-secondary` | `#171a1e` | `#eeece5` | Nested sections, zebra rows, secondary controls |
+| `--surface-elevated` | `#1d2127` | `#ffffff` | Modals, drawers, popovers, dropdowns |
+| `--surface-subtle` | `#0e1013` | `#faf9f6` | Recessed code wells, subtle inset strips |
+| `--border-subtle` | `#23272e` | `#e2dfd7` | Hairline structural card & table dividers |
+| `--border-default` | `#2f353f` | `#cdc9be` | Standard input & control borders |
+| `--border-strong` | `#424a57` | `#9e998d` | Hover states, emphasized frames |
+| `--text-primary` | `#f3f2ee` | `#121312` | Primary headings & data values (WCAG 2.2 AA/AAA) |
+| `--text-secondary` | `#b6b5ae` | `#3b3c3a` | Body copy & descriptions (WCAG 2.2 AA/AAA) |
+| `--text-muted` | `#8f8e87` | `#595954` | Metadata, timestamps, helper text (WCAG 2.2 AA) |
+| `--accent-primary` | `#2eb88a` | `#0f4c3a` | Sovereign Emerald primary actions & focus ring |
+| `--accent-primary-hover` | `#43ce9f` | `#0a382a` | Primary button hover |
+| `--accent-primary-fg` | `#05140e` | `#ffffff` | Text on `--accent-primary` |
+| `--accent-subtle` | `rgba(46, 184, 138, 0.12)` | `rgba(15, 76, 58, 0.08)` | Accent icon wells & active indicators |
+| `--nav-active-bg` | `#1f242b` | `#e8e5dc` | Active navigation item (neutral surface, no green block fatigue) |
+| `--nav-active-text` | `#f3f2ee` | `#121312` | Active navigation item foreground |
+| `--status-success` | `#3fd19d` | `#0f5c44` | Verified / Nominal / Passed |
+| `--status-warning` | `#f0b429` | `#8f4408` | Medium / Pending Approval / Degraded |
+| `--status-high` | `#f59042` | `#b83c0c` | High severity alerts |
+| `--status-danger` | `#f26b6b` | `#b31b25` | Critical / Tamper Detected / Failing |
+| `--status-info` | `#5ab2f5` | `#0d5c8f` | Telemetry / Informational notices |
 
 ---
 

@@ -38,7 +38,20 @@ const EPHEMERAL_GOV_ATTESTATION_KEY = crypto.randomBytes(32);
 
 function getAttestationSecret(): Buffer | string {
   const configured = process.env.GOVSHIELD_ATTESTATION_KEY?.trim();
-  return configured && configured.length >= 16 ? configured : EPHEMERAL_GOV_ATTESTATION_KEY;
+  if (configured && configured.length >= 16) {
+    if (process.env.NODE_ENV === 'production' && configured.length < 32) {
+      throw new Error(
+        'Production Security Failure: GOVSHIELD_ATTESTATION_KEY must be at least 32 characters.',
+      );
+    }
+    return configured;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'Production Security Failure: GOVSHIELD_ATTESTATION_KEY (>=32 chars) is required for cryptographic governance attestation.',
+    );
+  }
+  return EPHEMERAL_GOV_ATTESTATION_KEY;
 }
 
 function sha256Hex(value: string): string {

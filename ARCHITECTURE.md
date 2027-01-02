@@ -29,12 +29,12 @@ GovShield AI isolates public-facing web surfaces from Security Operations, Telem
 
 ## 3. Website Sitemap & Route Matrix
 
-| Route (Bengali — Default) | Route (English) | Purpose |
+| Route (Bengali) | Route (English — Default `/`) | Purpose |
 | :--- | :--- | :--- |
-| `/bn` (`/` redirects here) | `/en` | Full 15-section Corporate Homepage |
+| `/bn` | `/en` (`/` resolves to `en`) | Full 15-section Corporate Homepage |
 | `/bn/platform` | `/en/platform` | Core Product Suite (`ENDPOINT`, `INGEST`, `DETECT`, `INTELLIGENCE`) |
 | `/bn/solutions` | `/en/solutions` | Connected On-Premises & Air-Gapped On-Premises Deployment Profiles |
-| `/bn/technology` | `/en/technology` | Approved Tech Stack, ADR-001–ADR-017, Engineering Targets |
+| `/bn/technology` | `/en/technology` | Approved Tech Stack, ADR-001–ADR-023 (note: two legacy `ADR-018` files preserved for contract compatibility), Engineering Targets |
 | `/bn/industries` | `/en/industries` | Banking, Government & CIRT, Critical National Infrastructure |
 | `/bn/security` | `/en/security` | Security-by-Design, mTLS, Air-Gap Verification, AI Safety, Responsible Disclosure |
 | `/bn/company` | `/en/company` | Mission, Sovereign Independence Thesis, Governance & Leadership Structure |
@@ -48,6 +48,6 @@ GovShield AI isolates public-facing web surfaces from Security Operations, Telem
 
 ## 4. Design System & Accessibility Baseline
 
-- **Dual Light/Dark Sovereign Canvas & Single Accent Discipline:** Light mode `#F8FAFC` canvas (`#FFFFFF` cards, `#E2E8F0` borders) and Dark mode `#080C14` obsidian canvas (`#0F172A` surfaces, `#1E293B` borders), governed strictly by a single brand action accent — **Sovereign Emerald** (`#059669` light / `#10B981` dark) — paired with semantic status tokens and explicit provenance metadata (`REAL`, `DEMO`, `SIMULATED`, `UNVERIFIED`).
+- **Dual Light/Dark Sovereign Canvas & v2 Token Discipline (`design-tokens/tokens.v2.json`):** Dark mode obsidian canvas (`#0a0b0d` background, `#111316` surface, `#23272e` subtle border, `#f3f2ee` primary text) paired with a single calibrated brand accent (`--accent-primary: #2eb88a` dark) and semantic status tokens synced across `src/index.css`, `apps/console/src/app/globals.css`, and `apps/corporate-web/src/app/globals.css` (`345/345` token parity via `npm run tokens:check`).
 - **Air-Gap Zero-CDN Typography:** Self-hosted `.woff2` bundles (`@fontsource/plus-jakarta-sans`, `@fontsource/hind-siliguri`, `@fontsource/jetbrains-mono`) with `[lang="bn"]` optical legibility (`1.04em` / `1.65` line-height) and print-ready terminal overrides (`@media print`).
 - **WCAG 2.2 AA & OS Accessibility:** Semantic landmarks, keyboard navigation, `:focus-visible` outlines, ≥ 44px mobile touch targets, `prefers-reduced-motion: reduce`, and `forced-colors: active` fallbacks.

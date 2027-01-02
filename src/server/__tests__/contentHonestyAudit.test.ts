@@ -35,6 +35,8 @@ const PUBLIC_AND_DOCS_FILES = [
   ...collectFiles('src/localization'),
   'src/data/masterPlanData.ts',
   'src/components/docs/HelpCenterPortal.tsx',
+  'src/components/docs/helpCenterArticles.tsx',
+  ...collectFiles('src/components/docs/articles'),
 ];
 
 const CONSOLE_AUDITED_FILES = [

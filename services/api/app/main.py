@@ -6,15 +6,16 @@ import json
 import logging
 import os
 import pathlib
+import re
+import threading
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
 
 from app.ai.kill_switch import ai_kill_switch_registry
 from app.ai.service import SovereignAiAdvisor
@@ -52,6 +53,71 @@ from app.repositories.storage import InMemorySovereignRepository, PostgresSovere
 from app.repositories.telemetry_tier import build_telemetry_cold_tier_sink
 from app.services.pipeline import EventValidationError, SovereignDefensePipeline
 from app.workers.nats_consumer import NATSTelemetryConsumer
+from app.handlers.ai_governance import (
+    handle_create_export_watermark,
+    handle_get_ai_audit_chain,
+    handle_get_ai_finops_summary,
+    handle_get_ai_kill_switch_status,
+    handle_get_ai_reliability_metrics,
+    handle_invalidate_tenant_ai_cache,
+    handle_list_ai_model_cards,
+    handle_list_ai_model_rollouts,
+    handle_promote_ai_model_rollout,
+    handle_rollback_ai_model_rollout,
+    handle_update_global_ai_kill_switch,
+    handle_update_scoped_ai_kill_switch,
+)
+from app.handlers.alerts_and_triage import (
+    handle_analyze_alert,
+    handle_get_alerts,
+    handle_ingest_telemetry_event,
+    handle_list_detection_rules,
+    handle_triage_alert,
+)
+from app.handlers.approvals_and_compliance import (
+    handle_create_approval_request,
+    handle_decide_approval_request,
+    handle_execute_approved_action,
+    handle_get_iso27001_pack,
+    handle_get_pilot_report,
+    handle_verify_commercial_license,
+)
+from app.handlers.audit_and_merkle import (
+    handle_get_audit_logs,
+    handle_verify_worm_audit_chain,
+    handle_verify_worm_merkle_proof,
+)
+from app.handlers.health_and_metrics import (
+    handle_health,
+    handle_prometheus_metrics,
+    handle_readiness,
+)
+from app.handlers.portal_admin import (
+    handle_assign_portal_access,
+    handle_list_portal_assignments,
+    handle_renew_portal_access,
+    handle_revoke_portal_access,
+)
+from app.routers.national_governance import create_national_governance_router
+from app.routers.soc_core_hardening import create_soc_core_hardening_router
+from app.schemas.requests import (
+    AiKillSwitchGlobalRequest,
+    AiKillSwitchScopedRequest,
+    AnalyzeAlertRequest,
+    CreateApprovalRequestBody,
+    CreateExportWatermarkRequest,
+    DecideApprovalRequestBody,
+    ExecuteApprovalRequestBody,
+    PortalAssignmentRequest,
+    PromoteRolloutRequest,
+    RenewPortalAssignmentRequest,
+    RevokePortalAssignmentRequest,
+    RevokeTokenRequest,
+    RollbackRolloutRequest,
+    TriageAlertRequest,
+    VerifyLicenseRequest,
+    VerifyMerkleProofRequest,
+)
 
 logger = logging.getLogger("govshield.api")
 
@@ -110,14 +176,12 @@ from app.ai import (
     build_tenant_ai_cache,
     default_platform_model_cards,
 )
-from app.ai.rollout import FALLBACK_DISCLOSURE_TEXT
 from app.commercial.licensing import (
     InMemoryClockStateStore,
     JsonFileClockStateStore,
     RevocationList,
     parse_public_key_ring,
 )
-from app.commercial.watermarking import create_export_watermark_manifest
 
 license_public_keys = parse_public_key_ring(settings.license_public_keys_json)
 license_clock_store = (
@@ -195,100 +259,66 @@ _NATS_CONSUMER_ENABLED = (
     and bool(settings.nats_url.strip())
 )
 
+_METRICS_LOCK = threading.Lock()
 _API_REQUEST_COUNT = 0
 _API_ERROR_COUNT = 0
+_W3C_TRACEPARENT_RE = re.compile(r"^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$")
+_ZERO_TRACE_ID = "0" * 32
+_ZERO_SPAN_ID = "0" * 16
 
 
-# ---------------------------------------------------------------------------
-# Strict Pydantic v2 Request Models (extra="forbid" blocks mass assignment)
-# ---------------------------------------------------------------------------
-class TriageAlertRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
-    status: str = Field(..., min_length=1, max_length=40)
-    note: str = Field(default="", max_length=500)
-
-
-class AnalyzeAlertRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
-
-
-class VerifyLicenseRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
-    license_token: str = Field(..., min_length=16, max_length=8192)
-    region: str | None = Field(default=None, min_length=2, max_length=40)
-
-
-class CreateApprovalRequestBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
-    category: str = Field(..., min_length=1, max_length=64)
-    action_name: str = Field(..., min_length=1, max_length=80)
-    target_resource: str = Field(..., min_length=1, max_length=160)
-    justification: str = Field(..., min_length=8, max_length=500)
-    ttl_minutes: int = Field(default=120, ge=5, le=1440)
-
-
-class DecideApprovalRequestBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
-    decision: str = Field(..., min_length=1, max_length=32)
-    note: str = Field(default="", max_length=500)
-
-
-class ExecuteApprovalRequestBody(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
-    expected_category: str = Field(..., min_length=1, max_length=64)
-
-
-class RevokeTokenRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    jti: str = Field(..., min_length=4, max_length=256)
-    ttl_seconds: int = Field(default=3600, ge=60, le=604800)
-
-
-class MerkleProofStep(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    position: Literal["left", "right"]
-    hash: str = Field(..., pattern=r"^[0-9a-f]{64}$")
-
-
-class VerifyMerkleProofRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
-    merkle_root: str = Field(..., pattern=r"^[0-9a-f]{64}$")
-    leaf_record: dict[str, Any]
-    proof: list[MerkleProofStep] = Field(default_factory=list, max_length=64)
-
-
-class PortalAssignmentRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    target_sub: str = Field(..., min_length=2, max_length=128)
-    tenant_id: str = Field(..., min_length=1, max_length=128)
-    portal_id: PortalId
-    authorized_modules: list[str] = Field(..., min_length=1, max_length=20)
-    scope_type: Literal["STANDARD", "TEMPORARY", "EMERGENCY"] = "STANDARD"
-    reason: str = Field(..., min_length=6, max_length=400)
-    ttl_minutes: int | None = Field(default=None, ge=15, le=43200)
-    incident_ticket_ref: str | None = Field(default=None, max_length=80)
-
-
-class RevokePortalAssignmentRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    reason: str = Field(..., min_length=6, max_length=300)
-
-
-class RenewPortalAssignmentRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    ttl_minutes: int = Field(..., ge=15, le=43200)
-    reason: str = Field(..., min_length=6, max_length=300)
+def _is_valid_w3c_traceparent(value: str) -> bool:
+    match = _W3C_TRACEPARENT_RE.match(value)
+    if not match:
+        return False
+    return match.group(1) != _ZERO_TRACE_ID and match.group(2) != _ZERO_SPAN_ID
 
 
 class _PayloadTooLargeError(Exception):
     """Internal sentinel raised when a streamed/chunked body exceeds MAX_REQUEST_BODY_BYTES."""
+
+
+class BoundedBodySizeMiddleware:
+    """Pure ASGI middleware capping streamed/chunked HTTP request bodies without mutating request._receive (F-14)."""
+
+    def __init__(self, app_asgi: Any, max_bytes: int) -> None:
+        self.app_asgi = app_asgi
+        self.max_bytes = max_bytes
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        if scope.get("type") != "http":
+            await self.app_asgi(scope, receive, send)
+            return
+
+        bytes_received = 0
+
+        async def _bounded_receive() -> dict[str, Any]:
+            nonlocal bytes_received
+            message = await receive()
+            if message.get("type") == "http.request":
+                chunk = message.get("body", b"") or b""
+                bytes_received += len(chunk)
+                if bytes_received > self.max_bytes:
+                    raise _PayloadTooLargeError()
+            return message
+
+        try:
+            await self.app_asgi(scope, _bounded_receive, send)
+        except _PayloadTooLargeError:
+            response = JSONResponse(
+                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                content={"detail": f"Request body exceeds maximum size of {self.max_bytes} bytes."},
+                headers={
+                    "X-Content-Type-Options": "nosniff",
+                    "X-Frame-Options": "DENY",
+                    "Referrer-Policy": "no-referrer",
+                    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+                    "Cross-Origin-Resource-Policy": "same-origin",
+                    "X-Permitted-Cross-Domain-Policies": "none",
+                    "Cache-Control": "no-store",
+                },
+            )
+            await response(scope, receive, send)
 
 
 @asynccontextmanager
@@ -350,6 +380,8 @@ if _cors_origins:
         ],
     )
 
+app.add_middleware(BoundedBodySizeMiddleware, max_bytes=MAX_REQUEST_BODY_BYTES)
+
 
 def _extract_rate_limit_key(
     request: Request,
@@ -370,10 +402,10 @@ _EXEMPT_RATE_LIMIT_PATHS = frozenset({"/api/v1/health", "/api/v1/livez", "/api/v
 @app.middleware("http")
 async def security_headers_and_rate_limit_middleware(request: Request, call_next: Any):
     global _API_REQUEST_COUNT, _API_ERROR_COUNT
-    _API_REQUEST_COUNT += 1
+    with _METRICS_LOCK:
+        _API_REQUEST_COUNT += 1
 
-    # Enforce strict request body size ceiling (256 KiB default) for both Content-Length
-    # and Transfer-Encoding: chunked streaming bodies (HIGH-04).
+    # Enforce Content-Length ceiling early (chunked bodies are enforced by BoundedBodySizeMiddleware)
     content_length = request.headers.get("content-length")
     if content_length is not None:
         try:
@@ -387,21 +419,6 @@ async def security_headers_and_rate_limit_middleware(request: Request, call_next
                 status_code=status.HTTP_400_BAD_REQUEST,
                 content={"detail": "Invalid Content-Length header."},
             )
-
-    original_receive = request._receive
-    bytes_received = 0
-
-    async def _bounded_receive() -> dict[str, Any]:
-        nonlocal bytes_received
-        message = await original_receive()
-        if message.get("type") == "http.request":
-            chunk = message.get("body", b"") or b""
-            bytes_received += len(chunk)
-            if bytes_received > MAX_REQUEST_BODY_BYTES:
-                raise _PayloadTooLargeError()
-        return message
-
-    request._receive = _bounded_receive
 
     if request.url.path not in _EXEMPT_RATE_LIMIT_PATHS:
         rl_key = _extract_rate_limit_key(request)
@@ -428,31 +445,16 @@ async def security_headers_and_rate_limit_middleware(request: Request, call_next
         decision = None
 
     incoming_tp = (request.headers.get("traceparent") or "").strip()
-    if len(incoming_tp) == 55 and incoming_tp.startswith("00-"):
+    if _is_valid_w3c_traceparent(incoming_tp):
         traceparent = incoming_tp
     else:
         traceparent = f"00-{uuid.uuid4().hex}-{uuid.uuid4().hex[:16]}-01"
     request_id = (request.headers.get("x-request-id") or "").strip() or str(uuid.uuid4())
 
-    try:
-        response = await call_next(request)
-    except _PayloadTooLargeError:
-        return JSONResponse(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            content={"detail": f"Request body exceeds maximum size of {MAX_REQUEST_BODY_BYTES} bytes."},
-            headers={
-                "X-Content-Type-Options": "nosniff",
-                "X-Frame-Options": "DENY",
-                "Referrer-Policy": "no-referrer",
-                "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-                "Cross-Origin-Resource-Policy": "same-origin",
-                "X-Permitted-Cross-Domain-Policies": "none",
-                "Cache-Control": "no-store",
-                **({} if IS_TESTING else {"Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload"}),
-            },
-        )
+    response = await call_next(request)
     if response.status_code >= 500:
-        _API_ERROR_COUNT += 1
+        with _METRICS_LOCK:
+            _API_ERROR_COUNT += 1
     response.headers["traceparent"] = traceparent
     response.headers["X-Request-Id"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -532,6 +534,10 @@ def get_authenticated_identity(
         "identity": {
             "sub": actor.sub,
             "role": actor.role,
+            "governance_role": actor.governance_role,
+            "org_type": actor.org_type,
+            "clearance_tier": actor.clearance_tier,
+            "sovereign_enclave": actor.sovereign_enclave,
             "mfa_verified": actor.mfa_verified,
             "is_platform_admin": navigation["is_platform_admin"],
             "tenant_id": navigation["tenant_id"],
@@ -560,28 +566,12 @@ def list_portal_assignments(
     portal_id: PortalId | None = Query(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    if actor.role != "platform_superadmin" or not actor.mfa_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Portal assignment administration requires MFA-verified platform_superadmin.",
-        )
-    try:
-        authorize_portal_access(
-            actor,
-            [("command", None), ("executive", "platform_admin")],
-            target_tenant_id=tenant_id,
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    return {
-        "portal_catalog": {k: list(v) for k, v in PORTAL_OWNED_MODULES.items()},
-        "assignments": portal_assignment_registry.list_assignments(
-            sub=sub,
-            tenant_id=tenant_id,
-            portal_id=portal_id,
-        ),
-        "audit_events": portal_assignment_registry.list_audit_events(),
-    }
+    return handle_list_portal_assignments(
+        actor=actor,
+        sub=sub,
+        tenant_id=tenant_id,
+        portal_id=portal_id,
+    )
 
 
 @app.post("/api/v1/admin/portal-assignments", status_code=status.HTTP_201_CREATED)
@@ -589,33 +579,7 @@ def assign_portal_access_endpoint(
     body: PortalAssignmentRequest,
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    if actor.role != "platform_superadmin" or not actor.mfa_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Portal assignment administration requires MFA-verified platform_superadmin.",
-        )
-    try:
-        authorize_portal_access(
-            actor,
-            [("command", None), ("executive", "platform_admin")],
-            target_tenant_id=body.tenant_id if body.tenant_id != "*" else None,
-        )
-        rec = portal_assignment_registry.assign(
-            target_sub=body.target_sub,
-            tenant_id=body.tenant_id,
-            portal_id=body.portal_id,
-            authorized_modules=body.authorized_modules,
-            scope_type=body.scope_type,
-            granted_by_sub=actor.sub,
-            reason=body.reason,
-            ttl_minutes=body.ttl_minutes,
-            incident_ticket_ref=body.incident_ticket_ref,
-        )
-        return {"assignment": rec.to_dict()}
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_assign_portal_access(actor=actor, body=body)
 
 
 @app.post("/api/v1/admin/portal-assignments/{assignment_id}/revoke")
@@ -624,23 +588,11 @@ def revoke_portal_access_endpoint(
     body: RevokePortalAssignmentRequest,
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    if actor.role != "platform_superadmin" or not actor.mfa_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Portal assignment revocation requires MFA-verified platform_superadmin.",
-        )
-    try:
-        authorize_portal_access(actor, [("command", None), ("executive", "platform_admin")])
-        rec = portal_assignment_registry.revoke(
-            assignment_id=assignment_id,
-            revoked_by_sub=actor.sub,
-            reason=body.reason,
-        )
-        return {"assignment": rec.to_dict()}
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except KeyError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    return handle_revoke_portal_access(
+        actor=actor,
+        assignment_id=assignment_id,
+        body=body,
+    )
 
 
 @app.post("/api/v1/admin/portal-assignments/{assignment_id}/renew")
@@ -649,123 +601,45 @@ def renew_portal_access_endpoint(
     body: RenewPortalAssignmentRequest,
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    if actor.role != "platform_superadmin" or not actor.mfa_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Portal assignment renewal requires MFA-verified platform_superadmin.",
-        )
-    try:
-        authorize_portal_access(actor, [("command", None), ("executive", "platform_admin")])
-        rec = portal_assignment_registry.renew(
-            assignment_id=assignment_id,
-            renewed_by_sub=actor.sub,
-            ttl_minutes=body.ttl_minutes,
-            reason=body.reason,
-        )
-        return {"assignment": rec.to_dict()}
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except KeyError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_renew_portal_access(
+        actor=actor,
+        assignment_id=assignment_id,
+        body=body,
+    )
 
 
 @app.get("/api/v1/health")
 @app.get("/api/v1/livez")
 def health() -> dict[str, Any]:
-    return {
-        "status": "ok",
-        "service": settings.service_name,
-        "version": settings.version,
-        "deployment_profile": settings.deployment_profile,
-        "region": settings.region,
-        "rules_loaded": len(detection_engine.rules),
-        "ai_provider": settings.ai_provider,
-        "ai_model": settings.ai_model if settings.ai_provider != "deterministic" else "govshield-rule-playbook-v1",
-        "telemetry_tier_mode": cold_tier_sink.mode,
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-    }
+    return handle_health(
+        settings=settings,
+        rules_loaded=len(detection_engine.rules),
+        telemetry_tier_mode=cold_tier_sink.mode,
+    )
 
 
 @app.get("/api/v1/readyz")
 def readiness() -> JSONResponse:
-    db_ok = repository.ping()
-    redis_status = rate_limiter.ping_redis()
-    cold_tier_status = cold_tier_sink.ping()
-    nats_ok = True if not _NATS_CONSUMER_ENABLED else bool(nats_consumer and nats_consumer.is_connected())
-
-    checks = {
-        "database": "ok" if db_ok else "unreachable",
-        "redis": "not_configured" if redis_status is None else ("ok" if redis_status else "degraded"),
-        "cold_tier": "disabled" if cold_tier_status is None else ("ok" if cold_tier_status else "degraded"),
-        "nats_consumer": "disabled" if not _NATS_CONSUMER_ENABLED else ("ok" if nats_ok else "disconnected"),
-    }
-    ready = db_ok and (redis_status is not False) and nats_ok
-    return JSONResponse(
-        status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
-        content={
-            "status": "ready" if ready else "not_ready",
-            "service": settings.service_name,
-            "checks": checks,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-        },
+    return handle_readiness(
+        settings=settings,
+        db_ok=repository.ping(),
+        redis_status=rate_limiter.ping_redis(),
+        cold_tier_status=cold_tier_sink.ping(),
+        nats_consumer_enabled=_NATS_CONSUMER_ENABLED,
+        nats_ok=True if not _NATS_CONSUMER_ENABLED else bool(nats_consumer and nats_consumer.is_connected()),
     )
 
 
 @app.get("/api/v1/metrics", response_class=PlainTextResponse)
 def prometheus_metrics(authorization: str | None = Header(default=None)) -> Response:
-    scrape_token = os.environ.get("GOVSHIELD_METRICS_SCRAPE_TOKEN", "").strip()
-    authorized = False
-    if scrape_token and authorization and authorization.startswith("Bearer "):
-        provided = authorization.removeprefix("Bearer ").strip()
-        if hmac.compare_digest(provided, scrape_token):
-            authorized = True
-
-    if not authorized:
-        actor = require_authenticated_actor(authorization)
-        if actor.role != "platform_superadmin" or not actor.mfa_verified:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Metrics endpoint requires valid scrape token or MFA-verified platform_superadmin.",
-            )
-
-    cm = nats_consumer.metrics if nats_consumer is not None else None
-    lines = [
-        "# HELP govshield_api_requests_total Total HTTP requests handled by GovShield Core API",
-        "# TYPE govshield_api_requests_total counter",
-        f"govshield_api_requests_total {_API_REQUEST_COUNT}",
-        "# HELP govshield_api_errors_5xx_total Total 5xx responses emitted by GovShield Core API",
-        "# TYPE govshield_api_errors_5xx_total counter",
-        f"govshield_api_errors_5xx_total {_API_ERROR_COUNT}",
-        "# HELP govshield_api_rules_loaded Number of loaded Sigma detection rules",
-        "# TYPE govshield_api_rules_loaded gauge",
-        f"govshield_api_rules_loaded {len(detection_engine.rules)}",
-        "# HELP govshield_nats_consumer_connected Whether durable NATS JetStream consumer is connected",
-        "# TYPE govshield_nats_consumer_connected gauge",
-        f"govshield_nats_consumer_connected {1 if (nats_consumer and nats_consumer.is_connected()) else 0}",
-        "# HELP govshield_nats_consumer_processed_total Telemetry events processed from NATS JetStream",
-        "# TYPE govshield_nats_consumer_processed_total counter",
-        f"govshield_nats_consumer_processed_total {cm.processed_total if cm else 0}",
-        "# HELP govshield_nats_consumer_alerts_generated_total Alerts emitted from NATS JetStream telemetry",
-        "# TYPE govshield_nats_consumer_alerts_generated_total counter",
-        f"govshield_nats_consumer_alerts_generated_total {cm.alerts_generated_total if cm else 0}",
-        "# HELP govshield_nats_consumer_terminated_total Malformed/unauthorized telemetry messages terminated",
-        "# TYPE govshield_nats_consumer_terminated_total counter",
-        f"govshield_nats_consumer_terminated_total {cm.terminated_invalid_total if cm else 0}",
-        "# HELP govshield_nats_consumer_retried_total Transiently failed telemetry messages NAKed for retry",
-        "# TYPE govshield_nats_consumer_retried_total counter",
-        f"govshield_nats_consumer_retried_total {cm.retried_transient_total if cm else 0}",
-        "# HELP govshield_telemetry_cold_tier_written_total Total EventV0 records archived to ClickHouse cold tier",
-        "# TYPE govshield_telemetry_cold_tier_written_total counter",
-        f"govshield_telemetry_cold_tier_written_total {cold_tier_sink.metrics_snapshot()['written_total']}",
-        "# HELP govshield_telemetry_cold_tier_errors_total Total ClickHouse cold-tier archival errors",
-        "# TYPE govshield_telemetry_cold_tier_errors_total counter",
-        f"govshield_telemetry_cold_tier_errors_total {cold_tier_sink.metrics_snapshot()['errors_total']}",
-    ]
-    return PlainTextResponse(
-        content="\n".join(lines) + "\n",
-        media_type="text/plain; version=0.0.4; charset=utf-8",
+    return handle_prometheus_metrics(
+        authorization=authorization,
+        require_authenticated_actor_fn=require_authenticated_actor,
+        api_request_count=_API_REQUEST_COUNT,
+        api_error_count=_API_ERROR_COUNT,
+        rules_loaded=len(detection_engine.rules),
+        nats_consumer=nats_consumer,
+        cold_tier_metrics=cold_tier_sink.metrics_snapshot(),
     )
 
 
@@ -773,32 +647,7 @@ def prometheus_metrics(authorization: str | None = Header(default=None)) -> Resp
 def list_detection_rules(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    try:
-        authorize_action(actor, "alerts:read", target_tenant_id=actor.tenant_id)
-        authorize_portal_access(
-            actor,
-            [("rules", "rules"), ("rules", None), ("soc", None), ("executive", None), ("command", None)],
-            target_tenant_id=actor.tenant_id,
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-
-    return {
-        "count": len(detection_engine.rules),
-        "rules": [
-            {
-                "rule_id": r.rule_id,
-                "version": r.version,
-                "title_bn": r.title_bn,
-                "title_en": r.title_en,
-                "severity": r.severity,
-                "event_type": r.event_type,
-                "mitre_techniques": list(r.mitre_techniques),
-                "enabled": r.enabled,
-            }
-            for r in detection_engine.rules
-        ],
-    }
+    return handle_list_detection_rules(actor=actor, detection_engine=detection_engine)
 
 
 @app.post("/api/v1/events/ingest")
@@ -807,20 +656,12 @@ def ingest_telemetry_event(
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> JSONResponse:
-    try:
-        outcome = pipeline.ingest_event(
-            actor=actor,
-            raw_event=body,
-            request_id=x_request_id or str(uuid.uuid4()),
-        )
-        return JSONResponse(status_code=status.HTTP_202_ACCEPTED, content=outcome)
-    except EventValidationError as exc:
-        return JSONResponse(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            content={"accepted": False, "errors": exc.errors},
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    return handle_ingest_telemetry_event(
+        actor=actor,
+        pipeline=pipeline,
+        body=body,
+        x_request_id=x_request_id,
+    )
 
 
 @app.get("/api/v1/alerts")
@@ -831,34 +672,14 @@ def get_alerts(
     offset: int = Query(default=0, ge=0),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    try:
-        authorize_portal_access(
-            actor,
-            [("soc", "siem"), ("soc", None), ("executive", None), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-        rows = pipeline.list_alerts(
-            actor,
-            tenant_id=tenant_id,
-            status_filter=status_filter,
-            limit=min(500, limit + 1) if limit < 500 else 500,
-            offset=offset,
-        )
-        if limit < 500:
-            has_more = len(rows) > limit
-            alerts = rows[:limit]
-        else:
-            has_more = len(rows) == 500
-            alerts = rows
-        return {
-            "count": len(alerts),
-            "limit": limit,
-            "offset": offset,
-            "has_more": has_more,
-            "alerts": alerts,
-        }
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    return handle_get_alerts(
+        actor=actor,
+        pipeline=pipeline,
+        tenant_id=tenant_id,
+        status_filter=status_filter,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @app.patch("/api/v1/alerts/{alert_id}/triage")
@@ -870,49 +691,16 @@ def triage_alert(
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = body.tenant_id or actor.tenant_id or ""
-    payload_obj = {"alert_id": alert_id, **body.model_dump()}
-    path = f"/api/v1/alerts/{alert_id}/triage"
-    try:
-        authorize_portal_access(actor, [("soc", "siem"), ("soc", None), ("command", None)], target_tenant_id=tenant_id)
-        cached = idempotency_store.lookup(
-            tenant_id=tenant_id,
-            actor_sub=actor.sub,
-            method="PATCH",
-            path=path,
-            idempotency_key=idempotency_key,
-            payload=payload_obj,
-        )
-        if cached is not None:
-            response.headers["X-Idempotency-Replay"] = "true"
-            return cached.body
-        result = pipeline.triage_alert(
-            actor=actor,
-            tenant_id=tenant_id,
-            alert_id=alert_id,
-            new_status=body.status,
-            note=body.note,
-            request_id=x_request_id or str(uuid.uuid4()),
-        )
-        idempotency_store.record(
-            tenant_id=tenant_id,
-            actor_sub=actor.sub,
-            method="PATCH",
-            path=path,
-            idempotency_key=idempotency_key,
-            payload=payload_obj,
-            status_code=status.HTTP_200_OK,
-            body=result,
-        )
-        return result
-    except IdempotencyConflictError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except KeyError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_triage_alert(
+        actor=actor,
+        pipeline=pipeline,
+        idempotency_store=idempotency_store,
+        alert_id=alert_id,
+        body=body,
+        response=response,
+        x_request_id=x_request_id,
+        idempotency_key=idempotency_key,
+    )
 
 
 @app.get("/api/v1/events/stream")
@@ -989,25 +777,13 @@ def analyze_alert_forensics(
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = body.tenant_id or actor.tenant_id or ""
-    try:
-        authorize_portal_access(
-            actor,
-            [("forensics", "forensic_custody"), ("soc", "siem"), ("soc", None), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-        return pipeline.analyze_alert(
-            actor=actor,
-            tenant_id=tenant_id,
-            alert_id=alert_id,
-            request_id=x_request_id or str(uuid.uuid4()),
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except KeyError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_analyze_alert(
+        actor=actor,
+        pipeline=pipeline,
+        alert_id=alert_id,
+        body=body,
+        x_request_id=x_request_id,
+    )
 
 
 @app.get("/api/v1/audit/logs")
@@ -1017,35 +793,13 @@ def get_audit_logs(
     after_id: int = Query(default=0, ge=0),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    try:
-        authorize_portal_access(
-            actor,
-            [("forensics", "audit"), ("forensics", None), ("executive", "compliance"), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-        rows = pipeline.list_audit_logs(
-            actor,
-            tenant_id=tenant_id,
-            limit=min(500, limit + 1) if limit < 500 else 500,
-            after_id=after_id,
-        )
-        if limit < 500:
-            has_more = len(rows) > limit
-            entries = rows[:limit]
-        else:
-            has_more = len(rows) == 500
-            entries = rows
-        next_after_id = int(entries[-1]["id"]) if entries and "id" in entries[-1] else after_id
-        return {
-            "count": len(entries),
-            "limit": limit,
-            "after_id": after_id,
-            "next_after_id": next_after_id,
-            "has_more": has_more,
-            "entries": entries,
-        }
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    return handle_get_audit_logs(
+        actor=actor,
+        pipeline=pipeline,
+        tenant_id=tenant_id,
+        limit=limit,
+        after_id=after_id,
+    )
 
 
 @app.get("/api/v1/audit/verify-chain")
@@ -1053,15 +807,11 @@ def verify_worm_audit_chain(
     tenant_id: str = Query(...),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    try:
-        authorize_portal_access(
-            actor,
-            [("forensics", "audit"), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-        return pipeline.verify_tenant_audit_chain(actor, tenant_id=tenant_id)
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    return handle_verify_worm_audit_chain(
+        actor=actor,
+        pipeline=pipeline,
+        tenant_id=tenant_id,
+    )
 
 
 @app.post("/api/v1/audit/merkle/verify")
@@ -1069,22 +819,11 @@ def verify_worm_merkle_proof(
     body: VerifyMerkleProofRequest,
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = body.tenant_id or actor.tenant_id or ""
-    try:
-        authorize_portal_access(
-            actor,
-            [("forensics", "audit"), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-        return pipeline.verify_merkle_inclusion(
-            actor=actor,
-            tenant_id=tenant_id,
-            merkle_root=body.merkle_root,
-            leaf_record=body.leaf_record,
-            proof=[step.model_dump() for step in body.proof],
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
+    return handle_verify_worm_merkle_proof(
+        actor=actor,
+        pipeline=pipeline,
+        body=body,
+    )
 
 
 @app.get("/api/v1/pilots/report")
@@ -1094,24 +833,14 @@ def get_pilot_executive_report(
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    try:
-        authorize_portal_access(
-            actor,
-            [("executive", None), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-        return pipeline.generate_pilot_report(
-            actor=actor,
-            tenant_id=tenant_id,
-            track=track,
-            deployment_profile=settings.deployment_profile,
-            ai_provider=settings.ai_provider,
-            request_id=x_request_id or str(uuid.uuid4()),
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_get_pilot_report(
+        actor=actor,
+        pipeline=pipeline,
+        settings=settings,
+        tenant_id=tenant_id,
+        track=track,
+        x_request_id=x_request_id,
+    )
 
 
 @app.get("/api/v1/compliance/iso27001")
@@ -1121,24 +850,14 @@ def get_iso27001_evidence_pack(
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    try:
-        authorize_portal_access(
-            actor,
-            [("executive", None), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-        return pipeline.generate_iso27001_evidence_pack(
-            actor=actor,
-            tenant_id=tenant_id,
-            region=region,
-            deployment_profile=settings.deployment_profile,
-            ai_provider=settings.ai_provider,
-            request_id=x_request_id or str(uuid.uuid4()),
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_get_iso27001_pack(
+        actor=actor,
+        pipeline=pipeline,
+        settings=settings,
+        tenant_id=tenant_id,
+        region=region,
+        x_request_id=x_request_id,
+    )
 
 
 @app.post("/api/v1/licensing/verify")
@@ -1147,26 +866,13 @@ def verify_commercial_license(
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = body.tenant_id or actor.tenant_id or ""
-    region = body.region or settings.region
-    try:
-        authorize_portal_access(
-            actor,
-            [("executive", None), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-        return pipeline.verify_tenant_license(
-            actor=actor,
-            tenant_id=tenant_id,
-            license_token=body.license_token,
-            deployment_profile=settings.deployment_profile,
-            region=region,
-            request_id=x_request_id or str(uuid.uuid4()),
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_verify_commercial_license(
+        actor=actor,
+        pipeline=pipeline,
+        settings=settings,
+        body=body,
+        x_request_id=x_request_id,
+    )
 
 
 @app.post("/api/v1/approvals/requests")
@@ -1177,52 +883,15 @@ def create_human_approval_request(
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = body.tenant_id or actor.tenant_id or ""
-    payload_obj = body.model_dump()
-    try:
-        authorize_portal_access(
-            actor,
-            [("soc", "approvals"), ("soc", None), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-        cached = idempotency_store.lookup(
-            tenant_id=tenant_id,
-            actor_sub=actor.sub,
-            method="POST",
-            path="/api/v1/approvals/requests",
-            idempotency_key=idempotency_key,
-            payload=payload_obj,
-        )
-        if cached is not None:
-            response.headers["X-Idempotency-Replay"] = "true"
-            return cached.body
-        result = pipeline.request_human_approval(
-            actor=actor,
-            tenant_id=tenant_id,
-            category=body.category,
-            action_name=body.action_name,
-            target_resource=body.target_resource,
-            justification=body.justification,
-            ttl_minutes=body.ttl_minutes,
-            request_id=x_request_id or str(uuid.uuid4()),
-        )
-        idempotency_store.record(
-            tenant_id=tenant_id,
-            actor_sub=actor.sub,
-            method="POST",
-            path="/api/v1/approvals/requests",
-            idempotency_key=idempotency_key,
-            payload=payload_obj,
-            status_code=status.HTTP_200_OK,
-            body=result,
-        )
-        return result
-    except IdempotencyConflictError as exc:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except (ValueError, TypeError) as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_create_approval_request(
+        actor=actor,
+        pipeline=pipeline,
+        idempotency_store=idempotency_store,
+        body=body,
+        response=response,
+        x_request_id=x_request_id,
+        idempotency_key=idempotency_key,
+    )
 
 
 @app.post("/api/v1/approvals/{approval_id}/decide")
@@ -1232,27 +901,13 @@ def decide_human_approval_request(
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = body.tenant_id or actor.tenant_id or ""
-    try:
-        authorize_portal_access(
-            actor,
-            [("soc", "approvals"), ("soc", None), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-        return pipeline.decide_human_approval(
-            actor=actor,
-            tenant_id=tenant_id,
-            approval_id=approval_id,
-            decision=body.decision,
-            note=body.note,
-            request_id=x_request_id or str(uuid.uuid4()),
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except KeyError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_decide_approval_request(
+        actor=actor,
+        pipeline=pipeline,
+        approval_id=approval_id,
+        body=body,
+        x_request_id=x_request_id,
+    )
 
 
 @app.post("/api/v1/approvals/{approval_id}/execute")
@@ -1262,26 +917,13 @@ def execute_human_approved_action(
     x_request_id: str | None = Header(default=None),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = body.tenant_id or actor.tenant_id or ""
-    try:
-        authorize_portal_access(
-            actor,
-            [("soc", "approvals"), ("soc", None), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-        return pipeline.execute_approved_action(
-            actor=actor,
-            tenant_id=tenant_id,
-            approval_id=approval_id,
-            expected_category=body.expected_category,
-            request_id=x_request_id or str(uuid.uuid4()),
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except KeyError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_execute_approved_action(
+        actor=actor,
+        pipeline=pipeline,
+        approval_id=approval_id,
+        body=body,
+        x_request_id=x_request_id,
+    )
 
 
 @app.post("/api/v1/auth/revoke")
@@ -1422,57 +1064,12 @@ async def oidc_backchannel_logout(request: Request) -> JSONResponse:
     )
 
 
-class AiKillSwitchGlobalRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    disabled: bool
-    reason: str = Field(..., min_length=8, max_length=500)
-    approval_id: str | None = Field(default=None, max_length=128)
-    break_glass: bool = False
-
-
-class AiKillSwitchScopedRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    scope: Literal["EXTERNAL_EGRESS", "MODEL", "FEATURE", "AGENCY"]
-    target: str = Field(..., min_length=1, max_length=128)
-    disabled: bool
-    reason: str = Field(..., min_length=8, max_length=500)
-    approved_alternative_model: str | None = Field(default=None, max_length=128)
-
-
 @app.get("/api/v1/ai/kill-switch/status")
 def get_ai_kill_switch_status(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
     """Assigned portal actors can inspect AI kill switch status; full audit logs require Command/Executive Admin."""
-    try:
-        resolved = authorize_portal_access(
-            actor,
-            [
-                ("soc", None),
-                ("forensics", None),
-                ("rules", None),
-                ("executive", None),
-                ("command", None),
-            ],
-            target_tenant_id=actor.tenant_id,
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    assigned_portals = set(resolved["assigned_portals"])
-    exec_mods = set(resolved["authorized_modules"].get("executive", []))
-    can_inspect_audit = "command" in assigned_portals or "platform_admin" in exec_mods
-    snapshot = ai_kill_switch_registry.snapshot()
-    if not can_inspect_audit:
-        snapshot = {
-            **snapshot,
-            "audit_log": [],
-            "notifications": [],
-        }
-    return {
-        "viewer_role": actor.role,
-        "redacted_audit_details": not can_inspect_audit,
-        "state": snapshot,
-    }
+    return handle_get_ai_kill_switch_status(actor=actor)
 
 
 @app.post("/api/v1/ai/kill-switch/global")
@@ -1480,33 +1077,7 @@ def update_global_ai_kill_switch(
     body: AiKillSwitchGlobalRequest,
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    if actor.role != "platform_superadmin" or not actor.mfa_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Global AI Emergency Kill Switch requires MFA-verified platform_superadmin.",
-        )
-    try:
-        authorize_portal_access(actor, [("command", None), ("executive", "platform_admin")])
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    if body.disabled and not body.break_glass and not body.approval_id:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Global AI shutdown requires a verified dual-control approval_id or explicit break_glass=true.",
-        )
-    try:
-        state = ai_kill_switch_registry.set_global_shutdown(
-            disabled=body.disabled,
-            actor_sub=actor.sub,
-            reason=body.reason,
-            approval_id=body.approval_id,
-            break_glass=body.break_glass,
-        )
-        return {"updated": True, "state": state}
-    except PermissionError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_update_global_ai_kill_switch(actor=actor, body=body)
 
 
 @app.post("/api/v1/ai/kill-switch/scoped")
@@ -1514,127 +1085,24 @@ def update_scoped_ai_kill_switch(
     body: AiKillSwitchScopedRequest,
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    is_national = actor.role == "platform_superadmin" and actor.mfa_verified
-    is_governance = actor.role in ("platform_superadmin", "soc_lead") and actor.mfa_verified
-    is_tenant_admin = actor.role == "tenant_admin" and actor.mfa_verified
-
-    if body.scope == "EXTERNAL_EGRESS" and not is_national:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="External AI egress controls require MFA-verified platform_superadmin.",
-        )
-    if body.scope in ("MODEL", "FEATURE") and not is_governance:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Model and feature AI isolation require MFA-verified platform_superadmin or soc_lead.",
-        )
-    if body.scope == "AGENCY":
-        if not is_national and not (is_tenant_admin and actor.tenant_id == body.target.strip()):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Tenant administrators (MFA verified) may only restrict AI access for their own assigned agency.",
-            )
-
-    try:
-        authorize_portal_access(
-            actor,
-            [("command", None), ("soc", None), ("executive", None)],
-            target_tenant_id=body.target.strip() if body.scope == "AGENCY" else actor.tenant_id,
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-
-    try:
-        state = ai_kill_switch_registry.set_scoped_control(
-            scope=body.scope,
-            target=body.target,
-            disabled=body.disabled,
-            actor_sub=actor.sub,
-            reason=body.reason,
-            is_national_admin=is_national,
-            approved_alternative_model=body.approved_alternative_model,
-        )
-        return {"updated": True, "state": state}
-    except PermissionError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_update_scoped_ai_kill_switch(actor=actor, body=body)
 
 
 # ---------------------------------------------------------------------------
 # Phase 3–7 Enterprise AI Governance, FinOps, Rollout & Watermark APIs
 # ---------------------------------------------------------------------------
-class PromoteRolloutRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    model_id: str = Field(..., min_length=1, max_length=128)
-    target_stage: Literal["canary_5", "canary_25", "canary_100"]
-    deterministic_eval_pass_rate: float = Field(..., ge=0.0, le=1.0)
-
-
-class RollbackRolloutRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    model_id: str = Field(..., min_length=1, max_length=128)
-    reason: str = Field(..., min_length=4, max_length=300)
-
-
-class CreateExportWatermarkRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    tenant_id: str | None = Field(default=None, min_length=1, max_length=128)
-    artifact_label: str = Field(..., min_length=2, max_length=128)
-    artifact_content_utf8: str = Field(..., min_length=1, max_length=65536)
-    build_id: str = Field(default="build-local", min_length=2, max_length=128)
-
-
 @app.get("/api/v1/ai/model-cards")
 def list_ai_model_cards(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    try:
-        authorize_action(actor, "alerts:read", target_tenant_id=actor.tenant_id)
-        authorize_portal_access(
-            actor,
-            [
-                ("soc", None),
-                ("forensics", None),
-                ("rules", None),
-                ("executive", None),
-                ("command", None),
-            ],
-            target_tenant_id=actor.tenant_id,
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    return {
-        "count": len(ai_model_cards),
-        "fallback_disclosure": FALLBACK_DISCLOSURE_TEXT,
-        "yara_implemented": False,
-        "model_cards": [card.to_dict() for card in ai_model_cards.values()],
-    }
+    return handle_list_ai_model_cards(actor=actor, ai_model_cards=ai_model_cards)
 
 
 @app.get("/api/v1/ai/rollouts")
 def list_ai_model_rollouts(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    try:
-        authorize_action(actor, "alerts:read", target_tenant_id=actor.tenant_id)
-        authorize_portal_access(
-            actor,
-            [
-                ("soc", None),
-                ("forensics", None),
-                ("rules", None),
-                ("executive", None),
-                ("command", None),
-            ],
-            target_tenant_id=actor.tenant_id,
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    return {
-        "count": len(ai_model_rollouts),
-        "rollouts": [r.to_dict() for r in ai_model_rollouts.values()],
-    }
+    return handle_list_ai_model_rollouts(actor=actor, ai_model_rollouts=ai_model_rollouts)
 
 
 @app.post("/api/v1/ai/rollouts/promote")
@@ -1642,27 +1110,11 @@ def promote_ai_model_rollout(
     body: PromoteRolloutRequest,
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    if actor.role != "platform_superadmin" or not actor.mfa_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Model rollout promotion requires MFA-verified platform_superadmin.",
-        )
-    try:
-        authorize_portal_access(actor, [("command", None), ("executive", "platform_admin")])
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    rollout = ai_model_rollouts.get(body.model_id)
-    if rollout is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model rollout not found.")
-    try:
-        rollout.promote(
-            target_stage=body.target_stage,
-            approver_sub=actor.sub,
-            deterministic_eval_pass_rate=body.deterministic_eval_pass_rate,
-        )
-        return {"updated": True, "rollout": rollout.to_dict()}
-    except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return handle_promote_ai_model_rollout(
+        actor=actor,
+        body=body,
+        ai_model_rollouts=ai_model_rollouts,
+    )
 
 
 @app.post("/api/v1/ai/rollouts/rollback")
@@ -1670,24 +1122,11 @@ def rollback_ai_model_rollout(
     body: RollbackRolloutRequest,
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    if actor.role not in ("platform_superadmin", "soc_lead") or not actor.mfa_verified:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Model rollout rollback requires MFA-verified platform_superadmin or soc_lead.",
-        )
-    try:
-        authorize_portal_access(
-            actor,
-            [("command", None), ("soc", None), ("rules", None), ("executive", "platform_admin")],
-            target_tenant_id=actor.tenant_id,
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    rollout = ai_model_rollouts.get(body.model_id)
-    if rollout is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Model rollout not found.")
-    rollout.rollback(reason=body.reason, actor_sub=actor.sub)
-    return {"updated": True, "rollout": rollout.to_dict()}
+    return handle_rollback_ai_model_rollout(
+        actor=actor,
+        body=body,
+        ai_model_rollouts=ai_model_rollouts,
+    )
 
 
 @app.get("/api/v1/ai/audit/chain")
@@ -1695,23 +1134,11 @@ def get_ai_inference_audit_chain(
     tenant_id: str = Query(...),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    try:
-        authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
-        authorize_portal_access(
-            actor,
-            [("forensics", "audit"), ("executive", "compliance"), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    entries = ai_audit_log.list_for_tenant(tenant_id)
-    return {
-        "tenant_id": tenant_id,
-        "count": len(entries),
-        "chain_valid": ai_audit_log.verify_tenant_chain(tenant_id),
-        "merkle_root": ai_audit_log.merkle_root_for_tenant(tenant_id),
-        "entries": entries,
-    }
+    return handle_get_ai_audit_chain(
+        actor=actor,
+        tenant_id=tenant_id,
+        ai_audit_log=ai_audit_log,
+    )
 
 
 @app.get("/api/v1/ai/finops/summary")
@@ -1719,35 +1146,22 @@ def get_ai_finops_summary(
     tenant_id: str = Query(...),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    try:
-        authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
-        authorize_portal_access(
-            actor,
-            [("command", None), ("executive", None)],
-            target_tenant_id=tenant_id,
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    return ai_metering.summarize_tenant(tenant_id)
+    return handle_get_ai_finops_summary(
+        actor=actor,
+        tenant_id=tenant_id,
+        ai_metering=ai_metering,
+    )
 
 
 @app.get("/api/v1/ai/reliability/metrics")
 def get_ai_reliability_metrics(
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    try:
-        authorize_action(actor, "audit_logs:read", target_tenant_id=actor.tenant_id)
-        authorize_portal_access(
-            actor,
-            [("command", None), ("executive", None)],
-            target_tenant_id=actor.tenant_id,
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    return {
-        "service": settings.service_name,
-        "metrics": ai_backpressure.metrics_snapshot(),
-    }
+    return handle_get_ai_reliability_metrics(
+        actor=actor,
+        settings=settings,
+        ai_backpressure=ai_backpressure,
+    )
 
 
 @app.post("/api/v1/ai/cache/invalidate")
@@ -1755,17 +1169,11 @@ def invalidate_tenant_ai_cache(
     tenant_id: str = Query(...),
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    try:
-        authorize_action(actor, "rules:manage", target_tenant_id=tenant_id)
-        authorize_portal_access(
-            actor,
-            [("rules", None), ("soc", None), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    deleted = ai_cache.invalidate_tenant(tenant_id)
-    return {"tenant_id": tenant_id, "invalidated_entries": deleted}
+    return handle_invalidate_tenant_ai_cache(
+        actor=actor,
+        tenant_id=tenant_id,
+        ai_cache=ai_cache,
+    )
 
 
 @app.post("/api/v1/exports/watermark")
@@ -1773,31 +1181,19 @@ def create_tenant_export_watermark(
     body: CreateExportWatermarkRequest,
     actor: ActorPrincipal = Depends(require_authenticated_actor),
 ) -> dict[str, Any]:
-    tenant_id = body.tenant_id or actor.tenant_id or ""
-    try:
-        authorize_action(actor, "audit_logs:read", target_tenant_id=tenant_id)
-        authorize_portal_access(
-            actor,
-            [("forensics", None), ("executive", None), ("command", None)],
-            target_tenant_id=tenant_id,
-        )
-    except AuthorizationError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(exc)) from exc
-    signing_key = settings.export_watermark_key or os.environ.get("GOVSHIELD_EXPORT_WATERMARK_KEY")
-    if not signing_key or len(signing_key) < 16:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Dedicated export watermark signing key (GOVSHIELD_EXPORT_WATERMARK_KEY) is not configured.",
-        )
-    manifest = create_export_watermark_manifest(
-        raw_artifact_bytes=body.artifact_content_utf8.encode("utf-8"),
-        tenant_id=tenant_id,
-        build_id=body.build_id,
-        product_version=settings.version,
-        artifact_label=body.artifact_label,
-        signing_key_id=settings.export_watermark_kid,
-        hmac_signing_key=signing_key,
+    return handle_create_export_watermark(
+        actor=actor,
+        body=body,
+        settings=settings,
     )
-    return {"manifest": manifest.to_dict()}
 
+
+app.include_router(
+    create_soc_core_hardening_router(
+        require_authenticated_actor,
+        detection_engine=detection_engine,
+        idempotency_store=idempotency_store,
+    )
+)
+app.include_router(create_national_governance_router(require_authenticated_actor))
 

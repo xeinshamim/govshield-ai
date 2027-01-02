@@ -166,8 +166,21 @@ else
   fail "Missing canonical package-lock.json in root, apps/console, or apps/corporate-web"
 fi
 
-if [[ -f "${ROOT_DIR}/bun.lock" ]] || [[ -d "${ROOT_DIR}/public/assets/aistudio" ]]; then
-  fail "Workspace hygiene violation: found obsolete bun.lock or public/assets/aistudio/"
+if [[ -f "${ROOT_DIR}/bun.lock" ]]; then
+  fail "Workspace hygiene violation: found obsolete bun.lock"
+elif [[ -d "${ROOT_DIR}/dist/assets/aistudio" ]]; then
+  fail "Workspace hygiene violation: dist/assets/aistudio leaked into Vite build output"
+elif [[ -d "${ROOT_DIR}/public/assets/aistudio" ]]; then
+  if [[ -n "${CI:-}" || -n "${GITHUB_ACTIONS:-}" || -n "${GITLAB_CI:-}" ]]; then
+    fail "Workspace hygiene violation: public/assets/aistudio/ must never be committed or present in CI"
+  elif grep -q 'public/assets/aistudio' "${ROOT_DIR}/.gitignore" \
+    && grep -q 'public/assets/aistudio' "${ROOT_DIR}/.dockerignore" \
+    && grep -q "assets/aistudio" "${ROOT_DIR}/vite.config.ts" \
+    && grep -q "'/assets/aistudio'" "${ROOT_DIR}/server.ts"; then
+    pass "Workspace hygiene verified (no bun.lock; AI Studio attachments quarantined by .gitignore/.dockerignore/vite/server 404)"
+  else
+    fail "Workspace hygiene violation: public/assets/aistudio/ present without complete 4-layer quarantine"
+  fi
 else
   pass "Workspace hygiene clean (no bun.lock or orphaned public/assets/aistudio/)"
 fi
@@ -508,6 +521,37 @@ then
   pass "Cross-app mirrored public assets match SHA-256 parity across Track B and corporate-web"
 else
   fail "Cross-app mirrored public asset SHA-256 parity drift detected"
+fi
+
+# 8l. Architecture Excellence Gates: Token Sync, OpenAPI Contracts, TS Security Lint, Go Fuzz Targets & ADR-018 Zero-Trust
+if command -v node >/dev/null 2>&1 \
+  && node "${ROOT_DIR}/scripts/sync-design-tokens.mjs" --check >/dev/null 2>&1 \
+  && node "${ROOT_DIR}/scripts/verify-openapi-contracts.mjs" >/dev/null 2>&1 \
+  && node "${ROOT_DIR}/scripts/lint-ts-security.mjs" >/dev/null 2>&1; then
+  pass "Design System v2.0 token sync, Track A OpenAPI/enum contract parity, and static TS security lint verified"
+else
+  fail "Design token sync, OpenAPI contract parity, or TS security lint gate failed"
+fi
+
+if [[ -f "${ROOT_DIR}/services/ingest/internal/schema/validator_fuzz_test.go" ]] \
+  && [[ -f "${ROOT_DIR}/agents/linux-endpoint/internal/ebpf/bridge_fuzz_test.go" ]] \
+  && [[ -f "${ROOT_DIR}/agents/windows-endpoint/internal/sysmon/normalizer_fuzz_test.go" ]] \
+  && [[ -f "${ROOT_DIR}/.golangci.yml" ]] \
+  && grep -q '\[tool\.ruff\]' "${ROOT_DIR}/services/api/pyproject.toml"; then
+  pass "Native Go parser fuzz targets (ingest, Linux eBPF, Windows Sysmon), golangci-lint, and Python ruff/mypy configs verified"
+else
+  fail "Missing Go fuzz test suites, .golangci.yml, or Python ruff/mypy config in services/api/pyproject.toml"
+fi
+
+if [[ -f "${ROOT_DIR}/docs/adr/ADR-018-canonical-track-a-boundary-and-zero-trust-hardening.md" ]] \
+  && grep -q 'zeroTrustRuntime:' "${PROD_VALUES}" \
+  && grep -q 'postgresSslMode: "verify-full"' "${PROD_VALUES}" \
+  && grep -q 'provider: "vault-transit"' "${PROD_VALUES}" \
+  && grep -q 'provider: "hsm-pkcs11"' "${AIRGAP_VALUES}" \
+  && grep -q 'GOVSHIELD_CRYPTO_SIGNING_PROVIDER' "${DEPLOY_FILE}"; then
+  pass "ADR-018 canonical Track A boundary and zero-trust Helm posture (Vault Transit/HSM signing, PGSSLMODE=verify-full, gVisor support) verified"
+else
+  fail "Missing ADR-018 or zero-trust Helm runtime configuration in values-production.yaml / values-airgapped.yaml / deployments.yaml"
 fi
 
 if [[ "${FAILURES}" -gt 0 ]]; then

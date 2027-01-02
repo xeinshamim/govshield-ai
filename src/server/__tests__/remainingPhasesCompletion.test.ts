@@ -118,11 +118,17 @@ test('Phase 2 — OpenAPI 3.1 contract exists and stays synchronized with canoni
   }
 
   // Verify corresponding backend routers actually expose the governed paths
-  const v1RouterSrc = fs.readFileSync(path.join(ROOT, 'src/server/v1Router.ts'), 'utf8');
-  assert.ok(v1RouterSrc.includes("'/governance/policies'"));
-  assert.ok(v1RouterSrc.includes("'/governance/risks'"));
-  assert.ok(v1RouterSrc.includes("'/devices/register'"));
-  assert.ok(v1RouterSrc.includes("'/ai/kill-switch/status'"));
+  const combinedRouterSrc = [
+    'src/server/v1Router.ts',
+    'src/server/routers/governancePolicyDeviceRoutes.ts',
+    'src/server/routers/track1SecurityHardeningRoutes.ts',
+  ]
+    .map((rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8'))
+    .join('\n');
+  assert.ok(combinedRouterSrc.includes("'/governance/policies'"));
+  assert.ok(combinedRouterSrc.includes("'/governance/risks'"));
+  assert.ok(combinedRouterSrc.includes("'/devices/register'"));
+  assert.ok(combinedRouterSrc.includes("'/ai/kill-switch/status'"));
 });
 
 test('Phase 6 — DomainStateRepository enforces tenant validation, parameterized RLS SQL, SHA-256 tamper detection, and canonical view queries', async () => {

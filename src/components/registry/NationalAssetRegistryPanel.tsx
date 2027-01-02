@@ -76,6 +76,9 @@ import {
   ModalDialog,
   WorkflowGuidanceBanner,
 } from '../ui/PlatformPrimitives';
+import { RegistryStagingTab } from './RegistryStagingTab';
+import { RegistryGrantsTab } from './RegistryGrantsTab';
+import { RegistryGateEvaluatorTab } from './RegistryGateEvaluatorTab';
 
 export type RegistrySubTab = 'inventory' | 'staging' | 'grants' | 'gate';
 
@@ -83,13 +86,6 @@ interface NationalAssetRegistryPanelProps {
   locale: 'bn' | 'en';
   initialSubTab?: RegistrySubTab;
 }
-
-const SAMPLE_STAGING_CSV = [
-  'organization_name,organization_name_bn,category_code,asset_type,identifier,criticality,ot_passive_only,source_url',
-  'Bangladesh National Web Portal,বাংলাদেশ জাতীয় তথ্য বাতায়ন,gov_ministries,root_domain,bangladesh.gov.bd,CRITICAL_CII,false,https://bangladesh.gov.bd',
-  'Sonali Bank PLC (Sample Candidate),সোনালী ব্যাংক পিএলসি (নমুনা),banks,website,https://www.sonalibank.com.bd/,CRITICAL_CII,false,https://www.bb.org.bd',
-  'Power Grid Bangladesh SCADA Telemetry (Sample),পাওয়ার গ্রিড বাংলাদেশ (নমুনা OT),power_energy,org_infrastructure,pgcb-grid-telemetry-tap-01,CRITICAL_CII,true,https://pgcb.gov.bd',
-].join('\n');
 
 const VERIFICATION_BADGE_CLASS: Record<VerificationStatus, string> = {
   VERIFIED: 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]',
@@ -101,14 +97,6 @@ const VERIFICATION_BADGE_CLASS: Record<VerificationStatus, string> = {
   STALE: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/40',
   EXPIRED: 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]',
   REJECTED: 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]',
-};
-
-const GRANT_STATUS_BADGE_CLASS: Record<AuthorizationGrantRecord['status'], string> = {
-  APPROVED: 'bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]',
-  PENDING: 'bg-[var(--status-warning-bg)] text-[var(--status-warning)] border-[var(--status-warning-border)]',
-  SUSPENDED: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border-orange-500/40',
-  REVOKED: 'bg-[var(--status-danger-bg)] text-[var(--status-danger)] border-[var(--status-danger-border)]',
-  EXPIRED: 'bg-[var(--surface-secondary)] text-[var(--text-muted)] border-[var(--border-subtle)]',
 };
 
 export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProps> = ({
@@ -1434,760 +1422,90 @@ export const NationalAssetRegistryPanel: React.FC<NationalAssetRegistryPanelProp
       {/* TAB 2: STAGING IMPORT PIPELINE                                     */}
       {/* ================================================================== */}
       {subTab === 'staging' && (
-        <div className="space-y-5">
-          <form
-            onSubmit={(e) => void handleRunStagePreview(e)}
-            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
-              <div>
-                <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-                  <Upload className="w-4 h-4 text-[var(--accent-primary)]" />
-                  <span>
-                    {bn
-                      ? 'CSV / JSON স্টেজিং ইমপোর্ট পাইপলাইন (সার্ভার-যাচাইকৃত)'
-                      : 'CSV / JSON Staging Import Pipeline (Server-Validated)'}
-                  </span>
-                </h3>
-                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                  {bn
-                    ? 'সকল ইমপোর্টকৃত সারি সার্ভারে ক্যানোনিকালাইজ, ডুপ্লিকেট-মুক্ত এবং SHA-256 হ্যাশ করা হয়। কোনো অ্যাসেট স্বয়ংক্রিয়ভাবে VERIFIED হয় না।'
-                    : 'Every row is normalized, deduplicated, SSRF-checked, and SHA-256 hashed server-side by the staging validator. Imported rows stay DISCOVERED or CANDIDATE.'}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setImportFormat('csv');
-                  setImportProvenance('UNVERIFIED');
-                  setImportSourceTrust('INSTITUTIONAL');
-                  setRawImportPayload(SAMPLE_STAGING_CSV);
-                }}
-                className="shrink-0 rounded border border-[var(--status-info-border)] bg-[var(--accent-subtle)] px-3 py-1.5 text-xs font-mono font-semibold text-[var(--accent-primary)] hover:opacity-90 cursor-pointer"
-              >
-                {bn ? '৩-সারির নমুনা CSV লোড করুন (UNVERIFIED)' : 'Load 3-Row Sample CSV (UNVERIFIED)'}
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'ব্যাচ লেবেল *' : 'Batch Label *'}</span>
-                <input
-                  required
-                  minLength={3}
-                  maxLength={120}
-                  value={batchLabel}
-                  onChange={(e) => setBatchLabel(e.target.value)}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
-                />
-              </label>
-
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'উৎসের নাম *' : 'Source Name *'}</span>
-                <input
-                  required
-                  minLength={2}
-                  maxLength={160}
-                  value={importSourceName}
-                  onChange={(e) => setImportSourceName(e.target.value)}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
-                />
-              </label>
-
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'ফরম্যাট' : 'Format'}</span>
-                <select
-                  value={importFormat}
-                  onChange={(e) => setImportFormat(e.target.value as 'csv' | 'json')}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
-                >
-                  <option value="csv">CSV (Header Row Required)</option>
-                  <option value="json">JSON Array</option>
-                </select>
-              </label>
-
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'উৎস ক্যাটাগরি' : 'Source Category'}</span>
-                <select
-                  value={importSourceCategory}
-                  onChange={(e) => setImportSourceCategory(e.target.value as SourceCategory)}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
-                >
-                  {SOURCE_CATEGORY_VALUES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'উৎস ট্রাস্ট স্তর' : 'Source Trust Level'}</span>
-                <select
-                  value={importSourceTrust}
-                  onChange={(e) => setImportSourceTrust(e.target.value as SourceTrustLevel)}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
-                >
-                  {SOURCE_TRUST_LEVEL_VALUES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'ডেটা প্রোভেন্যান্স' : 'Provenance Tag'}</span>
-                <select
-                  value={importProvenance}
-                  onChange={(e) => setImportProvenance(e.target.value as AssetProvenance)}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
-                >
-                  {ASSET_PROVENANCE_VALUES.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <label className="block space-y-1 text-xs">
-              <span className="text-[var(--text-secondary)] font-medium">
-                {bn ? 'স্টেজিং পেলোড (CSV বা JSON, সর্বোচ্চ ২০০ সারি)' : 'Staging Payload (CSV or JSON, max 200 rows)'}
-              </span>
-              <textarea
-                required
-                rows={6}
-                value={rawImportPayload}
-                onChange={(e) => setRawImportPayload(e.target.value)}
-                placeholder="organization_name,organization_name_bn,category_code,asset_type,identifier,criticality,ot_passive_only,source_url"
-                className="w-full rounded border border-[var(--border-strong)] bg-[var(--code-bg)] p-3 font-mono text-xs text-[var(--code-text)] focus:border-[var(--accent-primary)] focus:outline-none"
-              />
-            </label>
-
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>{bn ? 'ধাপ ১: সার্ভার ড্রাই-রান ও SHA-256 ম্যানিফেস্ট যাচাই' : 'Step 1: Validate & Hash Staging Batch'}</span>
-              </button>
-            </div>
-          </form>
-
-          {/* Dry-Run Preview Results */}
-          {stagePreview && (
-            <div className="rounded-lg border border-[var(--accent-primary)]/40 bg-[var(--surface-elevated)] p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
-                <div>
-                  <div className="text-xs font-mono text-[var(--accent-primary)] font-semibold break-all">
-                    MANIFEST SHA-256: {stagePreview.batch.manifestSha256}
-                  </div>
-                  <div className="text-xs text-[var(--text-secondary)] mt-1">
-                    Total: {stagePreview.batch.totalRows} · Accepted: {stagePreview.batch.acceptedRows} · Rejected:{' '}
-                    {stagePreview.batch.rejectedRows} · Duplicates: {stagePreview.batch.duplicateRows}
-                  </div>
-                </div>
-
-                {stagePreview.batch.acceptedRows > 0 && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void handleCommitStagedBatch()}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[var(--status-success)] px-4 py-2 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-50 cursor-pointer"
-                  >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>{bn ? 'ধাপ ২: ফায়ারস্টোরে স্টেজিং কমিট করুন' : 'Step 2: Commit Staged Batch to Registry'}</span>
-                  </button>
-                )}
-              </div>
-
-              {stagePreview.batch.stagedAssets.length > 0 && (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="border-b border-[var(--border-subtle)] text-xs font-mono uppercase text-[var(--text-muted)]">
-                        <th scope="col" className="py-2 pr-3">Identifier</th>
-                        <th scope="col" className="py-2 pr-3">Organization</th>
-                        <th scope="col" className="py-2 pr-3">Category</th>
-                        <th scope="col" className="py-2 pr-3">OT Guard</th>
-                        <th scope="col" className="py-2">Initial Status</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--border-subtle)]">
-                      {stagePreview.batch.stagedAssets.map((item) => (
-                        <tr key={item.suggestedAssetId}>
-                          <td className="py-2 pr-3 font-mono text-[var(--accent-primary)]">{item.canonicalIdentifier}</td>
-                          <td className="py-2 pr-3 text-[var(--text-primary)]">{item.organizationName}</td>
-                          <td className="py-2 pr-3 text-[var(--text-secondary)]">{item.categoryCode}</td>
-                          <td className="py-2 pr-3 font-mono text-[var(--status-warning)]">
-                            {item.otPassiveOnly ? 'OT_PASSIVE_ONLY' : 'STANDARD'}
-                          </td>
-                          <td className="py-2 font-mono text-[var(--text-secondary)]">{item.verificationStatus}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {stagePreview.batch.rejections.length > 0 && (
-                <div className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 space-y-1.5">
-                  <div className="text-xs font-semibold text-[var(--status-danger)]">
-                    {bn ? 'প্রত্যাখ্যাত সারি (Rejections)' : 'Rejected Rows'}
-                  </div>
-                  {stagePreview.batch.rejections.map((r, idx) => (
-                    <div key={idx} className="text-xs font-mono text-[var(--status-danger)]">
-                      Row #{r.rowNumber} ({r.rawIdentifier}): {r.reason}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Immutable Batch History */}
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden">
-            <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-xs font-semibold text-[var(--text-primary)]">
-              {bn ? 'অপরিবর্তনীয় স্টেজিং ব্যাচ ম্যানিফেস্ট ইতিহাস' : 'Immutable Staging Batch Manifest History'}
-            </div>
-            {batches.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[var(--text-muted)]">
-                {bn ? 'এখনো কোনো স্টেজিং ব্যাচ কমিট হয়নি।' : 'No staging import batches recorded yet.'}
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-[var(--border-subtle)] text-xs font-mono uppercase text-[var(--text-muted)]">
-                      <th scope="col" className="px-4 py-2.5">Batch</th>
-                      <th scope="col" className="px-4 py-2.5">Source & Provenance</th>
-                      <th scope="col" className="px-4 py-2.5">Row Counts</th>
-                      <th scope="col" className="px-4 py-2.5">Manifest SHA-256</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {batches.map((b) => (
-                      <tr key={b.id}>
-                        <td className="px-4 py-2.5">
-                          <div className="font-semibold text-[var(--text-primary)]">{b.batchLabel}</div>
-                          <div className="text-xs font-mono text-[var(--text-muted)]">{b.id}</div>
-                        </td>
-                        <td className="px-4 py-2.5">
-                          <div className="text-[var(--text-secondary)]">{b.sourceName}</div>
-                          <div className="text-xs font-mono text-[var(--accent-primary)]">
-                            {b.provenance} · {b.sourceTrustLevel}
-                          </div>
-                        </td>
-                        <td className="px-4 py-2.5 font-mono text-xs text-[var(--text-secondary)]">
-                          total={b.totalRows} · ok={b.acceptedRows} · rej={b.rejectedRows} · dup={b.duplicateRows}
-                        </td>
-                        <td className="px-4 py-2.5 font-mono text-xs text-[var(--status-success)]">
-                          {b.manifestSha256.slice(0, 20)}...
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        </div>
+        <RegistryStagingTab
+          bn={bn}
+          busy={busy}
+          batchLabel={batchLabel}
+          setBatchLabel={setBatchLabel}
+          importSourceName={importSourceName}
+          setImportSourceName={setImportSourceName}
+          importFormat={importFormat}
+          setImportFormat={setImportFormat}
+          importSourceCategory={importSourceCategory}
+          setImportSourceCategory={setImportSourceCategory}
+          importSourceTrust={importSourceTrust}
+          setImportSourceTrust={setImportSourceTrust}
+          importProvenance={importProvenance}
+          setImportProvenance={setImportProvenance}
+          rawImportPayload={rawImportPayload}
+          setRawImportPayload={setRawImportPayload}
+          stagePreview={stagePreview}
+          batches={batches}
+          onRunStagePreview={handleRunStagePreview}
+          onCommitStagedBatch={handleCommitStagedBatch}
+        />
       )}
 
       {/* ================================================================== */}
       {/* TAB 3: SEPARATE EXECUTION-TIME AUTHORIZATION GRANTS                */}
       {/* ================================================================== */}
       {subTab === 'grants' && (
-        <div className="space-y-5">
-          <form
-            onSubmit={(e) => void handleRequestGrant(e)}
-            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4"
-          >
-            <div className="border-b border-[var(--border-subtle)] pb-3">
-              <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-[var(--accent-primary)]" />
-                <span>
-                  {bn
-                    ? 'নতুন এক্সিকিউশন অথরাইজেশন গ্র্যান্ট অনুরোধ (PENDING)'
-                    : 'Request Execution Authorization Grant (Time-Bounded & Scoped)'}
-                </span>
-              </h3>
-              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                {bn
-                  ? 'লিখিত অনুমোদন রেফারেন্স, SHA-256 ডকুমেন্ট ডাইজেস্ট, রেট লিমিট এবং সময়সীমা বাধ্যতামূলক। কেবলমাত্র VERIFIED অ্যাসেটের গ্র্যান্ট অনুমোদন করা যায়।'
-                  : 'Requires written authorization reference, SHA-256 digest, explicit activity scope, rate cap, and time window. Security policy strictly blocks approving a grant unless the target asset is VERIFIED.'}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'লক্ষ্য অ্যাসেট *' : 'Target Digital Asset *'}</span>
-                <select
-                  required
-                  value={grantAssetId}
-                  onChange={(e) => setGrantAssetId(e.target.value)}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
-                >
-                  <option value="">{bn ? '-- অ্যাসেট নির্বাচন করুন --' : '-- Select Asset --'}</option>
-                  {assets.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.canonicalIdentifier} [{a.verificationStatus}] {a.otPassiveOnly ? '(OT PASSIVE)' : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'লিখিত অনুমোদন রেফারেন্স *' : 'Written Authority Reference *'}</span>
-                <input
-                  required
-                  minLength={3}
-                  maxLength={120}
-                  value={grantWrittenRef}
-                  onChange={(e) => setGrantWrittenRef(e.target.value)}
-                  placeholder="e.g., CIRT-MEMO-AUTH-2026-088"
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
-                />
-              </label>
-
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">
-                  {bn ? 'নথির SHA-256 (বা নথি-টেক্সট স্বয়ংক্রিয় হ্যাশ)' : 'Document SHA-256 (or text auto-hashed)'}
-                </span>
-                <input
-                  value={grantDocSha256Input}
-                  onChange={(e) => setGrantDocSha256Input(e.target.value)}
-                  placeholder="64-char hex SHA-256 or signed directive text"
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
-                />
-              </label>
-
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'সময়সীমা (ঘণ্টা)' : 'Validity Window (Hours)'}</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={8760}
-                  value={grantDurationHours}
-                  onChange={(e) => setGrantDurationHours(Number(e.target.value))}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
-                />
-              </label>
-
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'সর্বোচ্চ রেট লিমিট (req/min)' : 'Rate Limit Cap (req/min)'}</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={10000}
-                  value={grantMaxRpm}
-                  onChange={(e) => setGrantMaxRpm(Number(e.target.value))}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
-                />
-              </label>
-
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'জরুরি ডেস্ক রেফারেন্স (PII-মুক্ত)' : 'Emergency Desk Handle (No PII)'}</span>
-                <input
-                  required
-                  minLength={2}
-                  maxLength={120}
-                  value={grantEmergencyDesk}
-                  onChange={(e) => setGrantEmergencyDesk(e.target.value)}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
-                />
-              </label>
-            </div>
-
-            <div className="space-y-2">
-              <div className="text-xs font-medium text-[var(--text-secondary)]">
-                {bn ? 'অনুমোদিত কার্যক্রম (Approved Activities) *' : 'Approved Activities Scope *'}
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                {AUTHORIZATION_ACTIVITY_VALUES.map((act) => {
-                  const meta = AUTHORIZATION_ACTIVITY_LABELS[act];
-                  const checked = grantActivities.includes(act);
-                  return (
-                    <label
-                      key={act}
-                      className={`flex items-start gap-2 rounded border px-3 py-2 text-xs cursor-pointer ${
-                        checked
-                          ? 'border-[var(--accent-primary)]/50 bg-[var(--accent-subtle)] text-[var(--text-primary)]'
-                          : 'border-[var(--border-subtle)] bg-[var(--surface-secondary)] text-[var(--text-secondary)]'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleGrantActivity(act)}
-                        className="mt-0.5"
-                      />
-                      <div>
-                        <div className="font-medium">{bn ? meta.bn : meta.en}</div>
-                        <div className="text-xs font-mono text-[var(--text-muted)]">
-                          {act} {meta.activeProbe ? '· ACTIVE PROBE' : '· PASSIVE'}
-                        </div>
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'প্রযোজ্য নীতি (Policy)' : 'Applicable Policy'}</span>
-                <input
-                  required
-                  value={grantPolicy}
-                  onChange={(e) => setGrantPolicy(e.target.value)}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
-                />
-              </label>
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'সুস্পষ্ট বর্জন (Explicit Exclusions)' : 'Explicit Exclusions'}</span>
-                <input
-                  value={grantExclusions}
-                  onChange={(e) => setGrantExclusions(e.target.value)}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
-                />
-              </label>
-            </div>
-
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={busy || assets.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
-              >
-                <KeyRound className="w-3.5 h-3.5" />
-                <span>{bn ? 'PENDING গ্র্যান্ট অনুরোধ জমা দিন' : 'Submit PENDING Grant Request'}</span>
-              </button>
-            </div>
-          </form>
-
-          {/* Grants Ledger */}
-          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] overflow-hidden">
-            <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--surface-secondary)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[var(--text-primary)]">
-                {bn ? 'অথরাইজেশন গ্র্যান্ট লেজার (ইমিউটেবল রিভোকেশন)' : 'Authorization Grants Ledger (Immutable Revocation)'}
-              </span>
-              <input
-                type="text"
-                value={grantDecisionNotes}
-                onChange={(e) => setGrantDecisionNotes(e.target.value)}
-                placeholder={bn ? 'অনুমোদন/প্রত্যাহার নোট (ঐচ্ছিক)...' : 'Approval / revocation note (audited)...'}
-                className="rounded border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-1 text-xs text-[var(--text-primary)] sm:w-72"
-              />
-            </div>
-
-            {grants.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[var(--text-muted)]">
-                {bn ? 'কোনো অথরাইজেশন গ্র্যান্ট এখনো তৈরি হয়নি।' : 'No execution authorization grants requested yet.'}
-              </div>
-            ) : (
-              <div className="divide-y divide-[var(--border-subtle)]">
-                {grants.map((grant) => {
-                  const targetAsset = assets.find((a) => a.id === grant.assetId);
-                  const isTerminal = grant.status === 'REVOKED' || grant.status === 'EXPIRED';
-                  return (
-                    <div key={grant.id} className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono font-semibold text-[var(--accent-primary)] text-xs">{grant.assetIdentifier}</span>
-                          <span
-                            className={`px-2 py-0.5 text-xs font-mono font-semibold rounded border ${
-                              GRANT_STATUS_BADGE_CLASS[grant.status]
-                            }`}
-                          >
-                            {grant.status}
-                          </span>
-                          <span className="text-xs font-mono text-[var(--text-muted)]">{grant.writtenAuthRef}</span>
-                        </div>
-                        <div className="text-xs text-[var(--text-secondary)]">
-                          {grant.organizationName} · Cap: {grant.maxRequestsPerMinute} req/min · Desk:{' '}
-                          <span className="font-mono">{grant.emergencyDeskRef}</span>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {grant.allowedActivities.map((act) => (
-                            <span
-                              key={act}
-                              className="px-1.5 py-0.5 text-xs font-mono rounded bg-[var(--surface-secondary)] text-[var(--text-secondary)] border border-[var(--border-subtle)]"
-                            >
-                              {act}
-                            </span>
-                          ))}
-                        </div>
-                        <div className="text-xs font-mono text-[var(--text-muted)]">
-                          SHA-256: {grant.documentSha256.slice(0, 24)}... · Window:{' '}
-                          {new Date(grant.validFromMs).toLocaleString()} -&gt;{' '}
-                          {new Date(grant.validUntilMs).toLocaleString()}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                        {!isTerminal && (grant.status === 'PENDING' || grant.status === 'SUSPENDED') && (() => {
-                          const assetUnverified = targetAsset?.verificationStatus !== 'VERIFIED';
-                          const selfApprovalBlocked =
-                            grant.requesterUid === session?.identity.uid && !fsAuthority.isFirestorePlatformAdmin;
-                          const tenantAdminMissing = !fsAuthority.isFirestoreTenantAdmin;
-                          const approveDisabled = busy || assetUnverified || selfApprovalBlocked || tenantAdminMissing;
-                          const approveTitle = assetUnverified
-                            ? 'Asset must be VERIFIED before grant can be approved'
-                            : selfApprovalBlocked
-                              ? 'Self-approval requires active Platform Super Admin role or a second ORG_ADMIN reviewer'
-                              : tenantAdminMissing
-                                ? 'Requires active ORG_ADMIN or PLATFORM_SUPER_ADMIN role'
-                                : 'Approve grant';
-                          return (
-                            <button
-                              type="button"
-                              disabled={approveDisabled}
-                              title={approveTitle}
-                              onClick={() => void handleGrantDecision(grant, 'APPROVED')}
-                              className="rounded bg-[var(--status-success)] px-3 py-1.5 text-xs font-semibold text-[var(--status-success-fg)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                            >
-                              {bn ? 'অনুমোদন (APPROVE)' : 'Approve'}
-                            </button>
-                          );
-                        })()}
-                        {!isTerminal && grant.status === 'APPROVED' && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void handleGrantDecision(grant, 'SUSPENDED')}
-                            className="rounded border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-warning)] hover:opacity-90 cursor-pointer"
-                          >
-                            {bn ? 'স্থগিত (SUSPEND)' : 'Suspend'}
-                          </button>
-                        )}
-                        {!isTerminal && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void handleGrantDecision(grant, 'REVOKED')}
-                            className="rounded border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--status-danger)] hover:opacity-90 cursor-pointer"
-                          >
-                            {bn ? 'বাতিল (REVOKE)' : 'Revoke'}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
+        <RegistryGrantsTab
+          bn={bn}
+          busy={busy}
+          assets={assets}
+          grants={grants}
+          session={session}
+          fsAuthority={fsAuthority}
+          grantAssetId={grantAssetId}
+          setGrantAssetId={setGrantAssetId}
+          grantWrittenRef={grantWrittenRef}
+          setGrantWrittenRef={setGrantWrittenRef}
+          grantDocSha256Input={grantDocSha256Input}
+          setGrantDocSha256Input={setGrantDocSha256Input}
+          grantDurationHours={grantDurationHours}
+          setGrantDurationHours={setGrantDurationHours}
+          grantMaxRpm={grantMaxRpm}
+          setGrantMaxRpm={setGrantMaxRpm}
+          grantEmergencyDesk={grantEmergencyDesk}
+          setGrantEmergencyDesk={setGrantEmergencyDesk}
+          grantActivities={grantActivities}
+          onToggleGrantActivity={toggleGrantActivity}
+          grantPolicy={grantPolicy}
+          setGrantPolicy={setGrantPolicy}
+          grantExclusions={grantExclusions}
+          setGrantExclusions={setGrantExclusions}
+          grantDecisionNotes={grantDecisionNotes}
+          setGrantDecisionNotes={setGrantDecisionNotes}
+          onRequestGrant={handleRequestGrant}
+          onGrantDecision={handleGrantDecision}
+        />
       )}
 
       {/* ================================================================== */}
       {/* TAB 4: FAIL-CLOSED EXECUTION-TIME AUTHORIZATION GATE EVALUATOR     */}
       {/* ================================================================== */}
       {subTab === 'gate' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <form
-            onSubmit={(e) => void handleRunGateEvaluation(e)}
-            className="lg:col-span-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4"
-          >
-            <div className="border-b border-[var(--border-subtle)] pb-3">
-              <h3 className="text-sm font-bold text-[var(--text-primary)] flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[var(--accent-primary)]" />
-                <span>{bn ? 'এক্সিকিউশন-টাইম প্রি-ফ্লাইট গেট টেস্ট' : 'Execution-Time Pre-Flight Gate Evaluator'}</span>
-              </h3>
-              <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-                {bn
-                  ? 'সার্ভার-সাইড প্রি-ফ্লাইট নীতি ইঞ্জিন কল করে রিয়েল-টাইম ALLOW/DENY ও SHA-256 ডিসিশন রসিদ যাচাই করুন।'
-                  : 'Evaluates 9 fail-closed server-side authorization checks in real time and issues a cryptographic SHA-256 decision receipt.'}
-              </p>
-            </div>
-
-            <label className="block space-y-1 text-xs">
-              <span className="text-[var(--text-secondary)] font-medium">{bn ? 'লক্ষ্য অ্যাসেট *' : 'Target Digital Asset *'}</span>
-              <select
-                required
-                value={gateAssetId}
-                onChange={(e) => {
-                  const nextId = e.target.value;
-                  setGateAssetId(nextId);
-                  const matching = grants.find((g) => g.assetId === nextId && g.status === 'APPROVED');
-                  setGateGrantId(matching ? matching.id : 'NONE');
-                }}
-                className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
-              >
-                <option value="">{bn ? '-- অ্যাসেট নির্বাচন করুন --' : '-- Select Asset --'}</option>
-                {assets.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.canonicalIdentifier} [{a.verificationStatus}] {a.otPassiveOnly ? '· OT PASSIVE' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block space-y-1 text-xs">
-              <span className="text-[var(--text-secondary)] font-medium">{bn ? 'উপস্থাপিত অথরাইজেশন গ্র্যান্ট' : 'Presented Authorization Grant'}</span>
-              <select
-                value={gateGrantId}
-                onChange={(e) => setGateGrantId(e.target.value)}
-                className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
-              >
-                <option value="NONE">NONE (NOT_REQUESTED — Test Fail-Closed Deny)</option>
-                {grants.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.writtenAuthRef} [{g.status}] -&gt; {g.assetIdentifier}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="block space-y-1 text-xs">
-              <span className="text-[var(--text-secondary)] font-medium">{bn ? 'অনুরোধকৃত কার্যক্রম' : 'Requested Operation Activity'}</span>
-              <select
-                value={gateActivity}
-                onChange={(e) => setGateActivity(e.target.value as AuthorizationActivity)}
-                className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 text-[var(--text-primary)]"
-              >
-                {AUTHORIZATION_ACTIVITY_VALUES.map((act) => (
-                  <option key={act} value={act}>
-                    {bn ? AUTHORIZATION_ACTIVITY_LABELS[act].bn : AUTHORIZATION_ACTIVITY_LABELS[act].en} ({act})
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="grid grid-cols-2 gap-3">
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'অনুরোধকৃত রেট (req/min)' : 'Requested Rate (rpm)'}</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={10000}
-                  value={gateRpm}
-                  onChange={(e) => setGateRpm(Number(e.target.value))}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
-                />
-              </label>
-
-              <label className="space-y-1 text-xs">
-                <span className="text-[var(--text-secondary)] font-medium">{bn ? 'ক্লক অফসেট টেস্ট (ঘণ্টা)' : 'Clock Offset Test (hrs)'}</span>
-                <input
-                  type="number"
-                  min={-1000}
-                  max={10000}
-                  value={gateClockOffsetHours}
-                  onChange={(e) => setGateClockOffsetHours(Number(e.target.value))}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-1.5 font-mono text-[var(--text-primary)]"
-                />
-              </label>
-            </div>
-
-            <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
-              <input
-                type="checkbox"
-                checked={gateRecordAudit}
-                onChange={(e) => setGateRecordAudit(e.target.checked)}
-              />
-              <span>
-                {bn
-                  ? 'সিদ্ধান্তটি WORM SHA-256 অডিট লেজারে সংরক্ষণ করুন'
-                  : 'Append gate verdict to WORM SHA-256 audit ledger'}
-              </span>
-            </label>
-
-            <button
-              type="submit"
-              disabled={busy || assets.length === 0}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-xs font-semibold text-[var(--accent-primary-fg)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-50 cursor-pointer"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>{bn ? 'অথরাইজেশন গেট মূল্যায়ন চালান' : 'Evaluate Authorization Gate'}</span>
-            </button>
-          </form>
-
-          {/* Gate Evaluation Result */}
-          <div className="lg:col-span-7 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface)] p-5 space-y-4">
-            {!gateResult ? (
-              <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center space-y-2 text-[var(--text-secondary)]">
-                <ShieldAlert className="w-8 h-8 text-[var(--text-muted)]" />
-                <div className="text-sm font-semibold text-[var(--text-primary)]">
-                  {bn ? 'প্রি-ফ্লাইট মূল্যায়ন ফলাফল এখানে দেখা যাবে' : 'Pre-Flight Authorization Verdict Will Appear Here'}
-                </div>
-                <p className="text-xs max-w-md">
-                  {bn
-                    ? 'বাম দিক থেকে একটি অ্যাসেট ও কার্যক্রম নির্বাচন করুন। গ্র্যান্ট না থাকলে, মেয়াদোত্তীর্ণ হলে, অথবা OT অ্যাসেটে সক্রিয় স্ক্যান চাইলে গেট স্বয়ংক্রিয়ভাবে DENY করবে।'
-                    : 'Select an asset and activity on the left. Missing grants, unverified assets, expired windows, rate excess, or active probes on OT assets will deterministically return DENY.'}
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                <div
-                  className={`rounded-md border p-4 flex items-start justify-between gap-3 ${
-                    gateResult.decision === 'ALLOW'
-                      ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)]'
-                      : 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)]'
-                  }`}
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {gateResult.decision === 'ALLOW' ? (
-                        <CheckCircle2 className="w-5 h-5 text-[var(--status-success)]" />
-                      ) : (
-                        <XCircle className="w-5 h-5 text-[var(--status-danger)]" />
-                      )}
-                      <span
-                        className={`text-base font-bold font-mono ${
-                          gateResult.decision === 'ALLOW' ? 'text-[var(--status-success)]' : 'text-[var(--status-danger)]'
-                        }`}
-                      >
-                        DECISION: {gateResult.decision}
-                      </span>
-                      <span className="px-2 py-0.5 text-xs font-mono rounded bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]">
-                        {gateResult.reasonCode}
-                      </span>
-                    </div>
-                    <p className="text-xs text-[var(--text-primary)]">{gateResult.summary}</p>
-                  </div>
-                </div>
-
-                <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-3 font-mono text-xs text-[var(--text-secondary)] space-y-1">
-                  <div>CORRELATION ID: {gateResult.correlationId}</div>
-                  <div>EVALUATED AT:   {gateResult.evaluatedAt}</div>
-                  <div className="break-all text-[var(--accent-primary)]">
-                    RECEIPT SHA-256: {gateResult.decisionDigestSha256}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="text-xs font-semibold text-[var(--text-primary)]">
-                    {bn ? 'নীতিমালা যাচাইকরণ ধাপসমূহ' : 'Fail-Closed Policy Check Trace'}
-                  </div>
-                  <div className="space-y-1.5">
-                    {gateResult.checks.map((chk) => (
-                      <div
-                        key={chk.code}
-                        className="rounded border border-[var(--border-subtle)] bg-[var(--surface-secondary)] px-3 py-2 flex items-start gap-2.5 text-xs"
-                      >
-                        {chk.passed ? (
-                          <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0 mt-0.5" />
-                        ) : (
-                          <XCircle className="w-4 h-4 text-[var(--status-danger)] shrink-0 mt-0.5" />
-                        )}
-                        <div className="min-w-0">
-                          <div className="font-mono text-xs font-semibold text-[var(--text-primary)]">{chk.code}</div>
-                          <div className="text-[var(--text-secondary)]">{chk.detail}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        <RegistryGateEvaluatorTab
+          bn={bn}
+          busy={busy}
+          assets={assets}
+          grants={grants}
+          gateAssetId={gateAssetId}
+          setGateAssetId={setGateAssetId}
+          gateGrantId={gateGrantId}
+          setGateGrantId={setGateGrantId}
+          gateActivity={gateActivity}
+          setGateActivity={setGateActivity}
+          gateRpm={gateRpm}
+          setGateRpm={setGateRpm}
+          gateClockOffsetHours={gateClockOffsetHours}
+          setGateClockOffsetHours={setGateClockOffsetHours}
+          gateRecordAudit={gateRecordAudit}
+          setGateRecordAudit={setGateRecordAudit}
+          gateResult={gateResult}
+          onRunGateEvaluation={handleRunGateEvaluation}
+        />
       )}
     </div>
   );

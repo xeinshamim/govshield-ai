@@ -804,9 +804,33 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 	_ = json.NewEncoder(w).Encode(payload)
 }
 
+func isValidW3CTraceparent(value string) bool {
+	if len(value) != 55 || !strings.HasPrefix(value, "00-") {
+		return false
+	}
+	if value[35] != '-' || value[52] != '-' {
+		return false
+	}
+	traceID := value[3:35]
+	spanID := value[36:52]
+	flags := value[53:55]
+	if traceID == "00000000000000000000000000000000" || spanID == "0000000000000000" {
+		return false
+	}
+	for _, seg := range []string{traceID, spanID, flags} {
+		if _, err := hex.DecodeString(seg); err != nil {
+			return false
+		}
+		if seg != strings.ToLower(seg) {
+			return false
+		}
+	}
+	return true
+}
+
 func extractOrGenerateTraceparent(raw string) string {
 	trimmed := strings.TrimSpace(raw)
-	if len(trimmed) == 55 && strings.HasPrefix(trimmed, "00-") {
+	if isValidW3CTraceparent(trimmed) {
 		return trimmed
 	}
 	var traceID [16]byte

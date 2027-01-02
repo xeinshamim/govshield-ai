@@ -1501,7 +1501,12 @@ export const liveAttestationMetricsSchema = z.object({
 export type LiveAttestationMetrics = z.infer<typeof liveAttestationMetricsSchema>;
 
 export const liveAttestationRequestSchema = z.object({
-  tenantId: z.string().min(1).max(128),
+  tenantId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(128)
+    .regex(/^[a-zA-Z0-9_-]+$/, 'tenantId must contain only alphanumeric characters, hyphens, or underscores.'),
   metrics: liveAttestationMetricsSchema.optional(),
 });
 

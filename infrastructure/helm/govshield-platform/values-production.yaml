@@ -98,3 +98,16 @@ correlator:
     natsUrl: "tls://govshield-nats:4222"
     consumerConcurrency: 16
     batchSize: 128
+
+zeroTrustRuntime:
+  cryptoSigning:
+    provider: "vault-transit"
+    vaultTransitKeyName: "govshield-audit-merkle-ed25519"
+    keyRotationDays: 90
+  sandboxRuntime:
+    enabled: false # Enable on clusters provisioned with gVisor RuntimeClass
+    runtimeClassName: "gvisor"
+  internalMtls:
+    enabled: true
+    postgresSslMode: "verify-full"
+

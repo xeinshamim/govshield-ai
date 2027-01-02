@@ -107,7 +107,20 @@ function getAssuranceSigningKey(): Buffer | string {
   const configured =
     process.env.GOVSHIELD_ATTESTATION_KEY?.trim() ||
     process.env.GOVSHIELD_ASSURANCE_SIGNING_KEY?.trim();
-  return configured && configured.length >= 16 ? configured : EPHEMERAL_ASSURANCE_KEY;
+  if (configured && configured.length >= 16) {
+    if (process.env.NODE_ENV === 'production' && configured.length < 32) {
+      throw new Error(
+        'Production Security Failure: GOVSHIELD_ATTESTATION_KEY or GOVSHIELD_ASSURANCE_SIGNING_KEY must be at least 32 characters.',
+      );
+    }
+    return configured;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error(
+      'Production Security Failure: GOVSHIELD_ATTESTATION_KEY or GOVSHIELD_ASSURANCE_SIGNING_KEY (>=32 chars) is required for cryptographic assurance signing.',
+    );
+  }
+  return EPHEMERAL_ASSURANCE_KEY;
 }
 
 function hmacSha256Hex(payload: string): string {

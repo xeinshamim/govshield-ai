@@ -36,9 +36,12 @@ export const SITE_BRAND = {
   },
   email: 'info@govshield.ai',
   securityEmail: 'security@govshield.ai',
-  heroImage: '/src/assets/images/govshield-hero.webp',
-  sovereignCenterImage: '/src/assets/images/govshield-hero.webp',
-  airgapImage: '/src/assets/images/airgap-vault-topology.webp',
+  heroImage: '/src/assets/images/sovereign_ops_center_1798671903632.jpg',
+  sovereignCenterImage: '/src/assets/images/sovereign_ops_center_1798671903632.jpg',
+  airgapImage: '/src/assets/images/sovereign_datacenter_hall_1798671906023.jpg',
+  forensicLabImage: '/src/assets/images/sovereign_forensic_lab_1798782360500.jpg',
+  gridInfrastructureImage: '/src/assets/images/sovereign_grid_infrastructure_1798782361257.jpg',
+  vaultHardwareImage: '/src/assets/images/sovereign_vault_hardware_1798782360696.jpg',
   ogImage: '/assets/og-govshield-hero.jpg',
 };
 

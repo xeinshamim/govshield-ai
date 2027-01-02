@@ -33,6 +33,9 @@ spec:
     spec:
       serviceAccountName: {{ $item.name }}
       automountServiceAccountToken: false
+      {{- if and (eq $item.envType "api") $.Values.zeroTrustRuntime $.Values.zeroTrustRuntime.sandboxRuntime $.Values.zeroTrustRuntime.sandboxRuntime.enabled }}
+      runtimeClassName: {{ $.Values.zeroTrustRuntime.sandboxRuntime.runtimeClassName | default "gvisor" | quote }}
+      {{- end }}
       securityContext:
         {{- toYaml $.Values.podSecurityContext | nindent 8 }}
       {{- with $.Values.global.imagePullSecrets }}
@@ -162,6 +165,18 @@ spec:
               value: {{ $.Values.clickhouse.allowedHosts | default "govshield-clickhouse" | quote }}
             - name: GOVSHIELD_CLICKHOUSE_REQUIRE_TLS
               value: "true"
+            {{- end }}
+            {{- if and $.Values.zeroTrustRuntime $.Values.zeroTrustRuntime.cryptoSigning }}
+            - name: GOVSHIELD_CRYPTO_SIGNING_PROVIDER
+              value: {{ $.Values.zeroTrustRuntime.cryptoSigning.provider | default "software" | quote }}
+            - name: GOVSHIELD_VAULT_TRANSIT_KEY
+              value: {{ $.Values.zeroTrustRuntime.cryptoSigning.vaultTransitKeyName | default "govshield-audit-merkle-ed25519" | quote }}
+            - name: GOVSHIELD_CRYPTO_KEY_ROTATION_DAYS
+              value: {{ ($.Values.zeroTrustRuntime.cryptoSigning.keyRotationDays | default 90) | quote }}
+            {{- end }}
+            {{- if and $.Values.zeroTrustRuntime $.Values.zeroTrustRuntime.internalMtls $.Values.zeroTrustRuntime.internalMtls.enabled }}
+            - name: PGSSLMODE
+              value: {{ $.Values.zeroTrustRuntime.internalMtls.postgresSslMode | default "verify-full" | quote }}
             {{- end }}
             {{- else if eq $item.envType "ingest" }}
             - name: GOVSHIELD_LISTEN_ADDR

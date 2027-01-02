@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { Check, ShieldCheck } from 'lucide-react';
+import { Server } from 'lucide-react';
 import {
   ARCHITECTURE_LAYERS,
   DEPLOYMENT_PROFILES,
@@ -14,6 +14,13 @@ interface ArchitectureExplorerProps {
   showProfiles?: boolean;
 }
 
+const TRUST_ZONE_NODES = [
+  { zone: 'Z1', labelEn: 'Endpoints & OT', labelBn: 'এন্ডপয়েন্ট ও OT', x: 16 },
+  { zone: 'Z2', labelEn: 'OCSF & NATS', labelBn: 'OCSF ও NATS', x: 176 },
+  { zone: 'Z3', labelEn: 'Sigma & Local AI', labelBn: 'Sigma ও AI', x: 336 },
+  { zone: 'Z4', labelEn: 'WORM & Command', labelBn: 'WORM ও কমান্ড', x: 496 },
+];
+
 export function ArchitectureExplorer({
   locale,
   showProfiles = true,
@@ -23,8 +30,15 @@ export function ArchitectureExplorer({
   const [airgapImgError, setAirgapImgError] = useState(false);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  const activeLayer =
-    ARCHITECTURE_LAYERS.find((layer) => layer.id === activeLayerId) ?? ARCHITECTURE_LAYERS[0]!;
+  const activeLayerIndex = Math.max(
+    0,
+    ARCHITECTURE_LAYERS.findIndex((layer) => layer.id === activeLayerId),
+  );
+  const activeLayer = ARCHITECTURE_LAYERS[activeLayerIndex] ?? ARCHITECTURE_LAYERS[0]!;
+  const activeZoneIdx = Math.min(
+    TRUST_ZONE_NODES.length - 1,
+    Math.floor((activeLayerIndex / ARCHITECTURE_LAYERS.length) * TRUST_ZONE_NODES.length),
+  );
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
     const count = ARCHITECTURE_LAYERS.length;
@@ -49,14 +63,14 @@ export function ArchitectureExplorer({
   };
 
   return (
-    <div className="space-y-12">
-      {/* Interactive 5-Layer Architecture Explorer */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div className="space-y-16 min-w-0">
+      {/* Interactive 5-Layer Architecture Explorer — Clean Hairline Master-Detail */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
         <div
           role="tablist"
           aria-orientation="vertical"
           aria-label={bn ? 'প্ল্যাটফর্ম আর্কিটেকচার লেয়ার' : 'Platform architecture layers'}
-          className="lg:col-span-5 space-y-2"
+          className="lg:col-span-5 border-t border-[var(--border-subtle)] divide-y divide-[var(--border-subtle)] min-w-0"
         >
           {ARCHITECTURE_LAYERS.map((layer, index) => {
             const active = layer.id === activeLayer.id;
@@ -74,22 +88,43 @@ export function ArchitectureExplorer({
                 aria-controls={`panel-${layer.id}`}
                 onClick={() => setActiveLayerId(layer.id)}
                 onKeyDown={(e) => handleTabKeyDown(e, index)}
-                className={`relative w-full text-left p-4 rounded-xl border transition-colors duration-150 cursor-pointer ${
+                className={`w-full min-h-[48px] text-left py-4 px-3.5 transition-colors duration-150 cursor-pointer relative ${
                   active
-                    ? 'bg-[var(--nav-active-bg)] border-[var(--accent-primary)]/50 text-[var(--nav-active-text)]'
-                    : 'bg-[var(--surface)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--accent-primary)]/35 hover:text-[var(--text-primary)]'
+                    ? 'bg-[var(--surface-secondary)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)]/50'
                 }`}
               >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-0 top-2 bottom-2 w-[2px] bg-[var(--accent-primary)]"
+                  />
+                )}
+                <div className="flex items-baseline justify-between gap-3">
+                  <div className="flex items-baseline gap-3 min-w-0">
+                    <span
+                      className={`text-xs font-mono tabular-nums shrink-0 ${
+                        active
+                          ? 'text-[var(--accent-primary)] font-semibold'
+                          : 'text-[var(--text-muted)]'
+                      }`}
+                    >
+                      L{index + 1}
+                    </span>
+                    <span
+                      className={`text-sm truncate ${
+                        active ? 'font-semibold text-[var(--text-primary)]' : 'font-medium'
+                      }`}
+                    >
+                      {layer.name[locale]}
+                    </span>
+                  </div>
+                  <span className="text-xs font-mono text-[var(--text-muted)] shrink-0">
                     {layer.adr}
                   </span>
-                  <span className="text-xs text-[var(--text-muted)] font-mono truncate max-w-[65%]">
-                    {layer.components.split('·')[0]?.trim()}
-                  </span>
                 </div>
-                <div className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
-                  {layer.name[locale]}
+                <div className="mt-1 pl-7 text-xs text-[var(--text-muted)] truncate">
+                  {layer.components}
                 </div>
               </button>
             );
@@ -101,98 +136,11 @@ export function ArchitectureExplorer({
           role="tabpanel"
           aria-labelledby={`tab-${activeLayer.id}`}
           tabIndex={0}
-          className="lg:col-span-7 bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl p-6 sm:p-7 space-y-5"
+          className="lg:col-span-7 border border-[var(--border-subtle)] rounded-[var(--radius-md)] bg-[var(--surface)] overflow-hidden min-w-0"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
-            <div>
-              <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
-                {activeLayer.adr}
-              </div>
-              <h3 className="text-xl font-semibold text-[var(--text-primary)] mt-1">
-                {activeLayer.name[locale]}
-              </h3>
-            </div>
-            <div className="text-xs font-mono text-[var(--text-muted)]">{activeLayer.components}</div>
-          </div>
-
-          <p className="text-sm sm:text-base text-[var(--text-secondary)] leading-[1.6] max-w-[65ch] text-pretty">
-            {activeLayer.description[locale]}
-          </p>
-
-          <div className="space-y-3 pt-2">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              {bn ? 'মূল প্রকৌশল ও নিরাপত্তা গ্যারান্টি' : 'Core Engineering & Security Guarantees'}
-            </div>
-            <ul className="space-y-2.5">
-              {activeLayer.guarantees.map((item, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-start gap-2.5 text-sm text-[var(--text-primary)]/90"
-                >
-                  <Check
-                    className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5"
-                    aria-hidden="true"
-                  />
-                  <span>{item[locale]}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      {/* Connected vs. Air-Gapped Dual Profiles */}
-      {showProfiles && (
-        <div className="space-y-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-            {[DEPLOYMENT_PROFILES.connected, DEPLOYMENT_PROFILES.airgapped].map((profile, idx) => (
-              <article
-                key={idx}
-                className={`bg-[var(--surface)] gs-card-elevated border rounded-xl p-6 sm:p-7 flex flex-col justify-between space-y-5 ${
-                  idx === 1
-                    ? 'border-[var(--accent-primary)]/45'
-                    : 'border-[var(--border-subtle)]'
-                }`}
-              >
-                <div className="space-y-3">
-                  <div className="text-xs font-mono font-semibold text-[var(--accent-primary)]">
-                    {profile.tag[locale]} ·{' '}
-                    {idx === 0
-                      ? bn
-                        ? 'গ্রাহক ডেটা সেন্টার'
-                        : 'Customer Data Center'
-                      : bn
-                        ? 'ভৌতভাবে বিচ্ছিন্ন নেটওয়ার্ক'
-                        : 'Physically Isolated Network'}
-                  </div>
-                  <h3 className="text-xl font-semibold text-[var(--text-primary)]">
-                    {profile.title[locale]}
-                  </h3>
-                  <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
-                    {profile.subtitle[locale]}
-                  </p>
-                </div>
-
-                <ul className="space-y-2.5 pt-4 border-t border-[var(--border-subtle)]">
-                  {profile.points.map((point, pIdx) => (
-                    <li
-                      key={pIdx}
-                      className="flex items-start gap-2.5 text-sm text-[var(--text-primary)]/90"
-                    >
-                      <Check
-                        className="w-4 h-4 text-[var(--accent-primary)] shrink-0 mt-0.5"
-                        aria-hidden="true"
-                      />
-                      <span>{point[locale]}</span>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
-
-          <div className="bg-[var(--surface)] gs-card-elevated border border-[var(--border-subtle)] rounded-xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-            <div className="gs-dark-terminal lg:col-span-7 relative min-h-[240px] bg-[var(--code-bg)]">
+          {/* Unobstructed Documentary Plate (Zero Overlay Gradients) */}
+          <figure className="border-b border-[var(--border-subtle)]">
+            <div className="gs-dark-terminal relative aspect-16/9 w-full bg-[var(--code-bg)] overflow-hidden">
               {!airgapImgError ? (
                 <img
                   src={SITE_BRAND.airgapImage}
@@ -210,32 +158,151 @@ export function ArchitectureExplorer({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center gap-3 p-8 text-slate-400">
-                  <ShieldCheck className="w-10 h-10 text-emerald-400" aria-hidden="true" />
-                  <span className="text-xs font-mono">
-                    {bn ? 'এয়ার-গ্যাপড ভল্ট টপোলজি' : 'Air-Gapped Vault Topology'}
-                  </span>
+                <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-8 text-[var(--text-secondary)]">
+                  <Server className="w-8 h-8 text-[var(--text-muted)]" aria-hidden="true" />
+                  <span className="text-xs font-mono">{activeLayer.components}</span>
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
             </div>
+            <figcaption className="px-5 py-3 bg-[var(--surface-secondary)]/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-mono text-[var(--accent-primary)]">{activeLayer.adr}</span>
+              <span className="font-mono text-[var(--text-muted)] break-words">
+                {activeLayer.components}
+              </span>
+            </figcaption>
+          </figure>
 
-            <div className="lg:col-span-5 p-6 sm:p-7 flex flex-col justify-center space-y-4">
-              <div className="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--accent-primary)]">
-                {bn ? 'সাইনড অফলাইন ডেলিভারি' : 'Signed Offline Delivery'}
-              </div>
-              <h3 className="text-xl font-semibold text-[var(--text-primary)] text-balance">
-                {bn
-                  ? 'একই প্রোডাক্ট কোডবেস, দুটি ডিপ্লয়মেন্ট প্রোফাইল'
-                  : 'Single Product Codebase, Two Deployment Profiles'}
+          {/* Custom Inline SVG Trust-Zone Pipeline Topology (Z1 → Z4) */}
+          <div className="px-5 sm:px-7 pt-5 pb-2 border-b border-[var(--border-subtle)] bg-[var(--surface-subtle)]">
+            <svg
+              viewBox="0 0 640 76"
+              role="img"
+              aria-label={
+                bn
+                  ? 'Z1 থেকে Z4 সার্বভৌম ট্রাস্ট জোন প্রবাহ'
+                  : 'Z1 to Z4 Sovereign Trust Zone pipeline'
+              }
+              className="w-full h-auto"
+            >
+              <line
+                x1="80"
+                y1="38"
+                x2="560"
+                y2="38"
+                stroke="var(--border-strong)"
+                strokeWidth="1.5"
+                strokeDasharray="4 4"
+              />
+              {TRUST_ZONE_NODES.map((node, i) => {
+                const isActive = i === activeZoneIdx;
+                return (
+                  <g key={node.zone} transform={`translate(${node.x}, 10)`}>
+                    <rect
+                      x="0"
+                      y="0"
+                      width="128"
+                      height="56"
+                      rx="4"
+                      fill={isActive ? 'var(--accent-subtle)' : 'var(--surface)'}
+                      stroke={isActive ? 'var(--accent-primary)' : 'var(--border-default)'}
+                      strokeWidth={isActive ? '1.5' : '1'}
+                    />
+                    <text
+                      x="12"
+                      y="22"
+                      fill={isActive ? 'var(--accent-primary)' : 'var(--text-muted)'}
+                      fontSize="11"
+                      fontFamily="JetBrains Mono, monospace"
+                      fontWeight="600"
+                    >
+                      {node.zone}
+                    </text>
+                    <text
+                      x="12"
+                      y="41"
+                      fill="var(--text-primary)"
+                      fontSize="11.5"
+                      fontFamily="Plus Jakarta Sans, sans-serif"
+                      fontWeight={isActive ? '600' : '500'}
+                    >
+                      {bn ? node.labelBn : node.labelEn}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          <div className="p-5 sm:p-7 space-y-5">
+            <div className="space-y-2">
+              <h3 className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
+                {activeLayer.name[locale]}
               </h3>
-              <p className="text-sm text-[var(--text-secondary)] leading-[1.6] text-pretty">
-                {bn
-                  ? 'এয়ার-গ্যাপড ডিপ্লয়মেন্ট কোনো আলাদা ফর্ক নয়। প্রতিটি রিলিজ cosign সিগনেচার, Syft SBOM এবং অফলাইন ইনস্টলার বান্ডলসহ প্রস্তুত করা হয় যাতে ইন্টারনেট-বিচ্ছিন্ন নেটওয়ার্কেও শূন্য বাহ্যিক কলে পূর্ণ নিরাপত্তা নিশ্চিত থাকে।'
-                  : 'Air-gapped operation is not a separate fork. Every release is designed to ship with cosign image signatures, Syft SBOM manifests, and offline installer bundles validated against zero-egress firewall rules.'}
+              <p className="text-sm text-[var(--text-secondary)] leading-[1.65] max-w-[65ch] text-pretty">
+                {activeLayer.description[locale]}
               </p>
             </div>
+            <ul className="divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
+              {activeLayer.guarantees.map((item, idx) => (
+                <li
+                  key={idx}
+                  className="py-3 flex items-baseline gap-3 text-sm text-[var(--text-primary)]"
+                >
+                  <span
+                    className="text-xs font-mono text-[var(--accent-primary)] shrink-0"
+                    aria-hidden="true"
+                  >
+                    —
+                  </span>
+                  <span>{item[locale]}</span>
+                </li>
+              ))}
+            </ul>
           </div>
+        </div>
+      </div>
+
+      {/* Connected vs. Air-Gapped Dual Profiles — Architectural Hairline Split */}
+      {showProfiles && (
+        <div className="border-t border-b border-[var(--border-subtle)] grid grid-cols-1 lg:grid-cols-2 lg:divide-x divide-y lg:divide-y-0 divide-[var(--border-subtle)]">
+          {[DEPLOYMENT_PROFILES.connected, DEPLOYMENT_PROFILES.airgapped].map((profile, idx) => (
+            <article
+              key={idx}
+              className={`py-8 space-y-5 min-w-0 ${idx === 0 ? 'lg:pr-10' : 'lg:pl-10'}`}
+            >
+              <div className="space-y-2">
+                <div
+                  className={`text-xs font-mono ${
+                    idx === 1 ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'
+                  }`}
+                >
+                  {profile.tag[locale]}
+                </div>
+                <h3 className="text-xl font-semibold text-[var(--text-primary)] tracking-[-0.015em]">
+                  {profile.title[locale]}
+                </h3>
+                <p className="text-sm text-[var(--text-secondary)] leading-[1.65] text-pretty">
+                  {profile.subtitle[locale]}
+                </p>
+              </div>
+
+              <ul className="space-y-2.5 pt-4 border-t border-[var(--border-subtle)] text-sm text-[var(--text-secondary)]">
+                {profile.points.map((point, pIdx) => (
+                  <li key={pIdx} className="flex items-baseline gap-2.5">
+                    <span
+                      className={`shrink-0 ${
+                        idx === 1 ? 'text-[var(--accent-primary)]' : 'text-[var(--text-muted)]'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      —
+                    </span>
+                    <span>{point[locale]}</span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
         </div>
       )}
     </div>

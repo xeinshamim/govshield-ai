@@ -12,70 +12,70 @@
 :root,
 [data-theme="dark"] {
   /* Core Surfaces */
-  --background: #080c14;
-  --surface: #0d131f;
-  --surface-secondary: #111927;
-  --surface-elevated: #162033;
-  --surface-subtle: #0a101b;
+  --background: #0a0b0d;
+  --surface: #111316;
+  --surface-secondary: #171a1e;
+  --surface-elevated: #1d2127;
+  --surface-subtle: #0e1013;
 
   /* Structural Borders */
-  --border-subtle: #1e293b;
-  --border-default: #26354d;
-  --border-strong: #334155;
+  --border-subtle: #23272e;
+  --border-default: #2f353f;
+  --border-strong: #424a57;
 
   /* Typography Ink (Dark: >= 5.6:1 AA on elevated surfaces) */
-  --text-primary: #f1f5f9;
-  --text-secondary: #b6c3d5;
-  --text-muted: #8b9bb4;
+  --text-primary: #f3f2ee;
+  --text-secondary: #b6b5ae;
+  --text-muted: #8f8e87;
 
   /* Sovereign Emerald Brand Accent (10% Color Budget) */
-  --accent-primary: #10b981;
-  --accent-primary-hover: #34d399;
-  --accent-primary-fg: #04120c;
-  --accent-subtle: rgba(16, 185, 129, 0.14);
+  --accent-primary: #2eb88a;
+  --accent-primary-hover: #43ce9f;
+  --accent-primary-fg: #05140e;
+  --accent-subtle: rgba(46, 184, 138, 0.12);
 
   /* Neutral Active Navigation Surface (Zero Green-Block Fatigue) */
-  --nav-active-bg: #1e293b;
-  --nav-active-text: #f8fafc;
+  --nav-active-bg: #1f242b;
+  --nav-active-text: #f3f2ee;
 
   /* Semantic Status System */
-  --status-success: #34d399;
-  --status-success-fg: #04120c;
-  --status-success-bg: rgba(16, 185, 129, 0.12);
-  --status-success-border: rgba(16, 185, 129, 0.32);
+  --status-success: #3fd19d;
+  --status-success-fg: #05140e;
+  --status-success-bg: rgba(46, 184, 138, 0.12);
+  --status-success-border: rgba(46, 184, 138, 0.30);
 
-  --status-warning: #fbbf24;
-  --status-warning-fg: #1a1002;
-  --status-warning-bg: rgba(245, 158, 11, 0.12);
-  --status-warning-border: rgba(245, 158, 11, 0.32);
+  --status-warning: #f0b429;
+  --status-warning-fg: #1a1102;
+  --status-warning-bg: rgba(240, 180, 41, 0.12);
+  --status-warning-border: rgba(240, 180, 41, 0.30);
 
-  --status-high: #fb923c;
+  --status-high: #f59042;
   --status-high-fg: #1a0b02;
-  --status-high-bg: rgba(249, 115, 22, 0.14);
-  --status-high-border: rgba(251, 146, 60, 0.34);
+  --status-high-bg: rgba(245, 144, 66, 0.14);
+  --status-high-border: rgba(245, 144, 66, 0.32);
 
-  --status-danger: #f87171;
+  --status-danger: #f26b6b;
   --status-danger-fg: #1a0404;
-  --status-danger-bg: rgba(239, 68, 68, 0.12);
-  --status-danger-border: rgba(239, 68, 68, 0.32);
+  --status-danger-bg: rgba(242, 107, 107, 0.12);
+  --status-danger-border: rgba(242, 107, 107, 0.30);
 
-  --status-info: #38bdf8;
-  --status-info-fg: #031521;
-  --status-info-bg: rgba(56, 189, 248, 0.12);
-  --status-info-border: rgba(56, 189, 248, 0.32);
+  --status-info: #5ab2f5;
+  --status-info-fg: #041521;
+  --status-info-bg: rgba(90, 178, 245, 0.12);
+  --status-info-border: rgba(90, 178, 245, 0.30);
 
   /* Code & Terminal Surfaces */
-  --code-bg: #080c14;
-  --code-header-bg: #0d131f;
-  --code-text: #e2e8f0;
+  --code-bg: #0a0b0d;
+  --code-header-bg: #111316;
+  --code-text: #e7e5df;
   --code-fg: var(--code-text);
 
   /* Data Visualization */
-  --chart-grid: #1e293b;
-  --chart-axis: #94a3b8;
-  --chart-tooltip-bg: #162033;
-  --chart-tooltip-border: #334155;
-  --chart-tooltip-text: #f1f5f9;
+  --chart-grid: #23272e;
+  --chart-axis: #8f8e87;
+  --chart-tooltip-bg: #1d2127;
+  --chart-tooltip-border: #383f4a;
+  --chart-tooltip-text: #f3f2ee;
 
   /* Radius, Elevation, Motion & Layering */
   --radius-sm: 0.25rem;
@@ -85,9 +85,9 @@
   --radius-card: var(--radius-lg);
   --radius-modal: 0.75rem;
 
-  --shadow-surface: 0 1px 2px rgba(2, 6, 23, 0.45);
-  --shadow-dropdown: 0 10px 28px rgba(2, 6, 23, 0.55);
-  --shadow-modal: 0 24px 48px rgba(2, 6, 23, 0.7);
+  --shadow-surface: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --shadow-dropdown: 0 12px 32px rgba(0, 0, 0, 0.6);
+  --shadow-modal: 0 24px 56px rgba(0, 0, 0, 0.72);
 
   --duration-fast: 120ms;
   --duration-base: 180ms;
@@ -140,75 +140,75 @@
 
 [data-theme="light"] {
   /* Native Institutional Daylight Surfaces */
-  --background: #f6f8fb;
+  --background: #f6f5f1;
   --surface: #ffffff;
-  --surface-secondary: #eff3f8;
+  --surface-secondary: #eeece5;
   --surface-elevated: #ffffff;
-  --surface-subtle: #f8fafc;
+  --surface-subtle: #faf9f6;
 
   /* Structural Borders */
-  --border-subtle: #dde4ee;
-  --border-default: #cbd5e1;
-  --border-strong: #94a3b8;
+  --border-subtle: #e2dfd7;
+  --border-default: #cdc9be;
+  --border-strong: #9e998d;
 
   /* Typography Ink (Light: >= 5.9:1 AA on white/canvas) */
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #526074;
+  --text-primary: #121312;
+  --text-secondary: #3b3c3a;
+  --text-muted: #595954;
 
   /* Sovereign Emerald Brand Accent (5.48:1 AA on white) */
-  --accent-primary: #047857;
-  --accent-primary-hover: #065f46;
+  --accent-primary: #0f4c3a;
+  --accent-primary-hover: #0a382a;
   --accent-primary-fg: #ffffff;
-  --accent-subtle: rgba(4, 120, 87, 0.09);
+  --accent-subtle: rgba(15, 76, 58, 0.08);
 
   /* Neutral Active Navigation Surface */
-  --nav-active-bg: #e9eff6;
-  --nav-active-text: #0f172a;
+  --nav-active-bg: #e8e5dc;
+  --nav-active-text: #121312;
 
   /* Semantic Status System */
-  --status-success: #047857;
+  --status-success: #0f5c44;
   --status-success-fg: #ffffff;
-  --status-success-bg: #ecfdf5;
-  --status-success-border: #a7f3d0;
+  --status-success-bg: #edf7f2;
+  --status-success-border: #b5dfcd;
 
-  --status-warning: #92400e;
+  --status-warning: #8f4408;
   --status-warning-fg: #ffffff;
-  --status-warning-bg: #fffbeb;
-  --status-warning-border: #fde68a;
+  --status-warning-bg: #fdf6ea;
+  --status-warning-border: #f0d3a1;
 
-  --status-high: #c2410c;
+  --status-high: #b83c0c;
   --status-high-fg: #ffffff;
-  --status-high-bg: #fff7ed;
-  --status-high-border: #fed7aa;
+  --status-high-bg: #fdf2ec;
+  --status-high-border: #f5c5ad;
 
-  --status-danger: #b91c1c;
+  --status-danger: #b31b25;
   --status-danger-fg: #ffffff;
-  --status-danger-bg: #fef2f2;
-  --status-danger-border: #fecaca;
+  --status-danger-bg: #fdf0f1;
+  --status-danger-border: #f2b8bc;
 
-  --status-info: #0369a1;
+  --status-info: #0d5c8f;
   --status-info-fg: #ffffff;
-  --status-info-bg: #f0f9ff;
-  --status-info-border: #bae6fd;
+  --status-info-bg: #eef6fc;
+  --status-info-border: #b3d7f0;
 
   /* Code & Terminal Surfaces */
-  --code-bg: #f1f5f9;
-  --code-header-bg: #e2e8f0;
-  --code-text: #0f172a;
+  --code-bg: #f0eee8;
+  --code-header-bg: #e5e2d9;
+  --code-text: #121312;
   --code-fg: var(--code-text);
 
   /* Data Visualization */
-  --chart-grid: #e2e8f0;
-  --chart-axis: #475569;
+  --chart-grid: #e2dfd7;
+  --chart-axis: #595954;
   --chart-tooltip-bg: #ffffff;
-  --chart-tooltip-border: #cbd5e1;
-  --chart-tooltip-text: #0f172a;
+  --chart-tooltip-border: #cdc9be;
+  --chart-tooltip-text: #121312;
 
   /* Elevation (subtle institutional depth in daylight mode) */
-  --shadow-surface: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-dropdown: 0 10px 24px rgba(15, 23, 42, 0.1);
-  --shadow-modal: 0 24px 48px rgba(15, 23, 42, 0.18);
+  --shadow-surface: 0 1px 2px rgba(18, 19, 18, 0.05);
+  --shadow-dropdown: 0 10px 24px rgba(18, 19, 18, 0.09);
+  --shadow-modal: 0 24px 48px rgba(18, 19, 18, 0.16);
 
   /* Unified --gs-* Aliases */
   --gs-bg-canvas: var(--background);
@@ -499,55 +499,64 @@ html[lang="bn"] .bn-dense-label {
   color: #0369a1;
 }
 
-/* Cohesive high-contrast dark terminal & rule-IDE surfaces across both Light & Dark themes */
+/* Cohesive high-contrast obsidian dark terminal & editorial showcase surfaces across both Light & Dark themes */
 .gs-dark-terminal {
-  background-color: #0b1120;
-  border-color: #1e293b;
-  color: #e2e8f0;
+  --accent-primary: #3fd19d;
+  --accent-primary-hover: #5eead4;
+  --accent-subtle: rgba(46, 184, 138, 0.14);
+  --border-subtle: #23272e;
+  --border-default: #2f353f;
+  --border-strong: #424a57;
+  --text-primary: #f3f2ee;
+  --text-secondary: #b6b5ae;
+  --text-muted: #8f8e87;
+  background-color: #0d0f12;
+  border-color: #23272e;
+  color: #e7e5df;
   color-scheme: dark;
 }
 
 .gs-dark-terminal .gs-terminal-header {
-  background-color: #111827;
-  border-bottom: 1px solid #1e293b;
-  color: #f1f5f9;
+  background-color: #14171b;
+  border-bottom: 1px solid #23272e;
+  color: #f3f2ee;
 }
 
 .gs-dark-terminal .gs-terminal-desc {
-  background-color: #0d1422;
-  border-bottom: 1px solid #1e293b;
-  color: #cbd5e1;
+  background-color: #101216;
+  border-bottom: 1px solid #23272e;
+  color: #b6b5ae;
 }
 
 .gs-dark-terminal .gs-terminal-lang {
-  color: #94a3b8;
+  color: #8f8e87;
 }
 
 .gs-dark-terminal .gs-terminal-code {
-  background-color: #080c14;
-  color: #6ee7b7;
+  background-color: #0a0b0d;
+  color: #5eead4;
 }
 
 .gs-dark-terminal .gs-terminal-code-neutral {
-  background-color: #080c14;
-  color: #e2e8f0;
+  background-color: #0a0b0d;
+  color: #e7e5df;
 }
 
 .gs-dark-terminal .gs-terminal-copy {
-  background-color: #1e293b;
-  border-color: #334155;
-  color: #f1f5f9;
+  background-color: #1d2127;
+  border-color: #2f353f;
+  color: #f3f2ee;
 }
 
 .gs-dark-terminal .gs-terminal-copy:hover {
-  background-color: #334155;
-  border-color: #475569;
+  background-color: #272c34;
+  border-color: #424a57;
 }
 
 .gs-dark-terminal .gs-terminal-copy-done {
-  background-color: rgba(16, 185, 129, 0.18);
-  border-color: rgba(16, 185, 129, 0.45);
-  color: #6ee7b7;
+  background-color: rgba(46, 184, 138, 0.16);
+  border-color: rgba(46, 184, 138, 0.42);
+  color: #5eead4;
 }
 
 [data-theme="light"] .gs-portal-shell .gs-module-viewport input:not(.gs-dark-terminal input),

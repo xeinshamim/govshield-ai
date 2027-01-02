@@ -79,10 +79,14 @@ test('DEF-06 — Compose image tags, healthchecks, metrics token enforcement, an
 test('DEF-07 — Workspace hygiene excludes obsolete artifacts and mirrored cross-app public assets maintain SHA-256 parity', () => {
   assert.equal(fs.existsSync(path.join(ROOT, 'bun.lock')), false, 'Obsolete bun.lock must not exist');
   assert.equal(
-    fs.existsSync(path.join(ROOT, 'public/assets/aistudio')),
+    fs.existsSync(path.join(ROOT, 'dist/assets/aistudio')),
     false,
-    'Orphaned public/assets/aistudio directory must not exist',
+    'Production dist/assets/aistudio must never be emitted by Vite build',
   );
+  assert.ok(readText('.gitignore').includes('public/assets/aistudio/'));
+  assert.ok(readText('.dockerignore').includes('public/assets/aistudio'));
+  assert.ok(readText('vite.config.ts').includes("path.resolve(distDir, 'assets/aistudio')"));
+  assert.ok(readText('server.ts').includes("app.use('/assets/aistudio'"));
   assert.equal(fs.existsSync(path.join(ROOT, 'test-results')), false, 'Stale test-results must not exist');
 
   const mirroredPairs: Array<[string, string]> = [

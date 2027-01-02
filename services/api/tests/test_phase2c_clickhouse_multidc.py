@@ -268,11 +268,16 @@ class Phase2CClickHouseMultiDCTests(unittest.TestCase):
 
     def test_api_health_readyz_and_metrics_expose_telemetry_tier(self) -> None:
         main_src = (REPO_ROOT / "services" / "api" / "app" / "main.py").read_text(encoding="utf-8")
+        health_handler_src = (
+            REPO_ROOT / "services" / "api" / "app" / "handlers" / "health_and_metrics.py"
+        ).read_text(encoding="utf-8")
+        combined = main_src + "\n" + health_handler_src
         self.assertIn("build_telemetry_cold_tier_sink()", main_src)
-        self.assertIn('"telemetry_tier_mode": cold_tier_sink.mode', main_src)
-        self.assertIn('"cold_tier":', main_src)
-        self.assertIn("govshield_telemetry_cold_tier_written_total", main_src)
-        self.assertIn("govshield_telemetry_cold_tier_errors_total", main_src)
+        self.assertIn("telemetry_tier_mode=cold_tier_sink.mode", main_src)
+        self.assertIn('"telemetry_tier_mode": telemetry_tier_mode', health_handler_src)
+        self.assertIn('"cold_tier":', combined)
+        self.assertIn("govshield_telemetry_cold_tier_written_total", combined)
+        self.assertIn("govshield_telemetry_cold_tier_errors_total", combined)
 
         try:
             import fastapi  # noqa: F401

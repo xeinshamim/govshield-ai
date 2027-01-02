@@ -412,8 +412,8 @@ export const PHASES: PhaseDefinition[] = [
       {
         id: 'p1-fonts',
         title: {
-          bn: 'self-hosted ফন্ট (Hind Siliguri / Inter / JetBrains Mono) — রানটাইমে শূন্য CDN কল',
-          en: 'Self-hosted fonts (Hind Siliguri / JetBrains Mono) — zero runtime CDN calls',
+          bn: 'শূন্য-CDN ফন্ট স্ট্যাক (Hind Siliguri / Plus Jakarta Sans / JetBrains Mono); air-gapped .woff2 ফাইল বান্ডলিং প্রক্রিয়াধীন',
+          en: 'Zero-CDN CSS font stack (Hind Siliguri / Plus Jakarta Sans / JetBrains Mono); self-hosted .woff2 binary bundling pending',
         },
       },
       {

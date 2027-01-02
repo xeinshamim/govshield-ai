@@ -271,3 +271,21 @@ multiDc:
   siteId: "dc-kaliakoir-primary"
   peerNatsGatewayCidrs: []
 
+# Zero-Trust Runtime & Cryptographic Hardening (ADR-018)
+zeroTrustRuntime:
+  # Signing backend for WORM Merkle roots, forensic attestations, and offline licenses.
+  # Allowed values: software | vault-transit | hsm-pkcs11
+  cryptoSigning:
+    provider: "software"
+    vaultTransitKeyName: "govshield-audit-merkle-ed25519"
+    keyRotationDays: 90
+  # Optional gVisor/Kata RuntimeClass isolation for untrusted rule/AI workloads.
+  sandboxRuntime:
+    enabled: false
+    runtimeClassName: "gvisor"
+  # Internal PostgreSQL/TimescaleDB TLS verification posture (prefer | verify-ca | verify-full).
+  internalMtls:
+    enabled: false
+    postgresSslMode: "prefer"
+
+

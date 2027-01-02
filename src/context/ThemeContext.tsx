@@ -77,7 +77,7 @@ function applyThemeToDocument(theme: ThemeMode): void {
   }
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', theme === 'dark' ? '#080C14' : '#F8FAFC');
+    metaTheme.setAttribute('content', theme === 'dark' ? '#0a0b0d' : '#f6f5f1');
   }
 }
 

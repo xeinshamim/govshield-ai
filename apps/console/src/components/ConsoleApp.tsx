@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { AgencyWorkspaceView } from "@/components/AgencyWorkspaceView";
 import { AlertsWorkbench } from "@/components/AlertsWorkbench";
+import { ApprovalsCenterView } from "@/components/ApprovalsCenterView";
 import { AuditChainVerifier } from "@/components/AuditChainVerifier";
 import { AuthGate } from "@/components/AuthGate";
 import { ComplianceLicensingView } from "@/components/ComplianceLicensingView";
@@ -18,7 +19,7 @@ import {
 } from "@/context/ConsoleSessionContext";
 import { isConsoleSectionAuthorized, resolveDefaultConsoleSection } from "@/lib/contracts";
 
-const PRIVILEGED_SECTIONS = new Set<ConsoleSection>(["admin", "audit"]);
+const PRIVILEGED_SECTIONS = new Set<ConsoleSection>(["admin", "audit", "approvals"]);
 
 function AuthenticatedWorkspace({
   initialSection,
@@ -201,6 +202,12 @@ function AuthenticatedWorkspace({
         <>
           {activeSection === "alerts" && (
             <AlertsWorkbench
+              refreshSignal={refreshSignal}
+              onRefreshingChange={setRefreshing}
+            />
+          )}
+          {activeSection === "approvals" && (
+            <ApprovalsCenterView
               refreshSignal={refreshSignal}
               onRefreshingChange={setRefreshing}
             />

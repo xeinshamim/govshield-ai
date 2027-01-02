@@ -454,17 +454,17 @@ export function useChartTheme() {
     const isLight = theme === 'light';
     return {
       isLight,
-      grid: isLight ? '#e2e8f0' : '#1e293b',
-      axis: isLight ? '#475569' : '#94a3b8',
-      tooltipBg: isLight ? '#ffffff' : '#162033',
-      tooltipBorder: isLight ? '#cbd5e1' : '#334155',
-      tooltipText: isLight ? '#0f172a' : '#f1f5f9',
+      grid: isLight ? '#e2dfd7' : '#23272e',
+      axis: isLight ? '#595954' : '#8f8e87',
+      tooltipBg: isLight ? '#ffffff' : '#1d2127',
+      tooltipBorder: isLight ? '#cdc9be' : '#383f4a',
+      tooltipText: isLight ? '#121312' : '#f3f2ee',
       series: {
-        primary: isLight ? '#059669' : '#10b981',
-        success: isLight ? '#047857' : '#34d399',
-        warning: isLight ? '#d97706' : '#f59e0b',
-        danger: isLight ? '#dc2626' : '#ef4444',
-        info: isLight ? '#0284c7' : '#38bdf8',
+        primary: isLight ? '#0f4c3a' : '#2eb88a',
+        success: isLight ? '#0f5c44' : '#3fd19d',
+        warning: isLight ? '#8f4408' : '#f0b429',
+        danger: isLight ? '#b31b25' : '#f26b6b',
+        info: isLight ? '#0d5c8f' : '#5ab2f5',
       },
     };
   }, [theme]);

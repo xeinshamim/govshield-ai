@@ -42,6 +42,19 @@ import {
   StatusBadge,
 } from '../ui/PlatformPrimitives';
 import { ReauthenticationDialog } from '../ui/SecurityDialogs';
+import {
+  ASSURANCE_EXPORT_FORMATS as EXPORT_FORMATS,
+  ASSURANCE_FRAMEWORKS as FRAMEWORKS,
+  controlTone,
+  fileToBase64,
+  formatBytes,
+  formatDateShort,
+  reviewTone,
+  vaptSeverityTone,
+  vaptStatusTone,
+  type AssuranceWorkspaceTab as WorkspaceTab,
+} from './assurance/assuranceHelpers';
+import { AssuranceVaptAndGrantModals } from './assurance/AssuranceVaptAndGrantModals';
 
 export interface AssuranceEvidencePanelProps {
   tenantId: string;
@@ -50,84 +63,6 @@ export interface AssuranceEvidencePanelProps {
   operatorEmail?: string;
   operatorUid?: string;
   isAdmin?: boolean;
-}
-
-type WorkspaceTab = 'controls' | 'evidence' | 'vapt' | 'assessors' | 'exports';
-
-const FRAMEWORKS: { id: AssuranceFramework; labelEn: string; labelBn: string }[] = [
-  { id: 'ISO27001_2022', labelEn: 'ISO/IEC 27001:2022', labelBn: 'ISO/IEC 27001:2022' },
-  { id: 'SOC2_TYPE_II', labelEn: 'SOC 2 Type II', labelBn: 'SOC 2 Type II' },
-  { id: 'VAPT', labelEn: 'Independent VAPT', labelBn: 'স্বাধীন VAPT' },
-];
-
-const EXPORT_FORMATS: { id: ExportPackFormat; label: string }[] = [
-  { id: 'pdf', label: 'PDF' },
-  { id: 'zip', label: 'ZIP' },
-  { id: 'json', label: 'JSON' },
-  { id: 'csv', label: 'CSV' },
-];
-
-function controlTone(status: AssuranceControlClient['status']): 'nominal' | 'warning' | 'critical' | 'neutral' {
-  switch (status) {
-    case 'EVIDENCE_READY':
-      return 'nominal';
-    case 'IN_PROGRESS':
-      return 'warning';
-    case 'EXCEPTION_LOGGED':
-      return 'critical';
-    default:
-      return 'neutral';
-  }
-}
-
-function reviewTone(status: AssuranceEvidenceClient['reviewStatus']): 'nominal' | 'warning' | 'critical' {
-  switch (status) {
-    case 'APPROVED':
-      return 'nominal';
-    case 'REJECTED':
-      return 'critical';
-    default:
-      return 'warning';
-  }
-}
-
-function vaptSeverityTone(sev: VaptSeverity): 'critical' | 'warning' | 'neutral' {
-  if (sev === 'CRITICAL' || sev === 'HIGH') return 'critical';
-  if (sev === 'MEDIUM') return 'warning';
-  return 'neutral';
-}
-
-function vaptStatusTone(status: VaptFindingStatus): 'nominal' | 'warning' | 'critical' | 'neutral' {
-  if (status === 'VERIFIED_CLOSED') return 'nominal';
-  if (status === 'OPEN') return 'critical';
-  if (status === 'IN_REMEDIATION' || status === 'READY_FOR_RETEST') return 'warning';
-  return 'neutral';
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function formatDateShort(iso?: string): string {
-  if (!iso) return '—';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
-  return d.toISOString().slice(0, 10);
-}
-
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = typeof reader.result === 'string' ? reader.result : '';
-      const idx = result.indexOf(',');
-      resolve(idx >= 0 ? result.slice(idx + 1) : result);
-    };
-    reader.onerror = () => reject(new Error('Failed to read selected file.'));
-    reader.readAsDataURL(file);
-  });
 }
 
 export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
@@ -1461,269 +1396,50 @@ export const AssuranceEvidencePanel: React.FC<AssuranceEvidencePanelProps> = ({
         )}
       </ModalDialog>
 
-      {/* Create VAPT Finding Modal */}
-      <ModalDialog
-        open={showVaptForm}
-        title={bn ? 'নতুন VAPT ফাইন্ডিং নিবন্ধন' : 'Record External VAPT Finding'}
-        closeLabel={bn ? 'বন্ধ' : 'Close'}
-        maxWidthClass="max-w-md"
-        onClose={() => setShowVaptForm(false)}
-      >
-        <form onSubmit={handleCreateVapt} className="space-y-4">
-          <div className="space-y-3 text-xs">
-            <div className="grid grid-cols-2 gap-2.5">
-              <label className="block space-y-1">
-                <span className="text-[var(--text-secondary)]">{bn ? 'অ্যাসেসর রেফ' : 'Assessor Ref'}</span>
-                <input
-                  required
-                  value={vaptRef}
-                  onChange={(e) => setVaptRef(e.target.value)}
-                  placeholder="VAPT-2026-01"
-                  className="w-full min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-[var(--text-secondary)]">{bn ? 'তীব্রতা' : 'Severity'}</span>
-                <select
-                  value={vaptSeverity}
-                  onChange={(e) => setVaptSeverity(e.target.value as VaptSeverity)}
-                  className="w-full min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-                >
-                  {(['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'INFORMATIONAL'] as VaptSeverity[]).map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <label className="block space-y-1">
-              <span className="text-[var(--text-secondary)]">{bn ? 'শিরোনাম' : 'Title'}</span>
-              <input
-                required
-                value={vaptTitle}
-                onChange={(e) => setVaptTitle(e.target.value)}
-                className="w-full min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[var(--text-secondary)]">{bn ? 'প্রভাবিত স্কোপ' : 'Affected Scope'}</span>
-              <input
-                required
-                value={vaptScope}
-                onChange={(e) => setVaptScope(e.target.value)}
-                className="w-full min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[var(--text-secondary)]">{bn ? 'SLA সময়সীমা (ঐচ্ছিক)' : 'SLA Due (optional)'}</span>
-              <input
-                type="date"
-                value={vaptSla}
-                onChange={(e) => setVaptSla(e.target.value)}
-                className="w-full min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[var(--text-secondary)]">{bn ? 'রিমেডিয়েশন নোট' : 'Remediation Notes'}</span>
-              <textarea
-                rows={2}
-                value={vaptNotes}
-                onChange={(e) => setVaptNotes(e.target.value)}
-                className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-              />
-            </label>
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowVaptForm(false)}
-              className="min-h-[44px] sm:min-h-[34px] rounded border border-[var(--border-strong)] px-3 py-1.5 text-xs text-[var(--text-secondary)] cursor-pointer"
-            >
-              {bn ? 'বাতিল' : 'Cancel'}
-            </button>
-            <button
-              type="submit"
-              disabled={busyAction === 'vapt-create'}
-              className="min-h-[44px] sm:min-h-[34px] rounded bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50 cursor-pointer"
-            >
-              {bn ? 'সংরক্ষণ' : 'Save Finding'}
-            </button>
-          </div>
-        </form>
-      </ModalDialog>
-
-      {/* Update VAPT Finding Modal */}
-      <ModalDialog
-        open={Boolean(editingFinding)}
-        title={
-          editingFinding
-            ? `${bn ? 'আপডেট' : 'Update'} ${editingFinding.assessorReference}`
-            : ''
-        }
-        closeLabel={bn ? 'বন্ধ' : 'Close'}
-        maxWidthClass="max-w-md"
-        onClose={() => setEditingFinding(null)}
-      >
-        {editingFinding && (
-          <form onSubmit={handleUpdateVapt} className="space-y-4">
-            <div className="space-y-3 text-xs">
-              <label className="block space-y-1">
-                <span className="text-[var(--text-secondary)]">{bn ? 'অবস্থা' : 'Status'}</span>
-                <select
-                  value={editFindingStatus}
-                  onChange={(e) => setEditFindingStatus(e.target.value as VaptFindingStatus)}
-                  className="w-full min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-                >
-                  {(['OPEN', 'IN_REMEDIATION', 'READY_FOR_RETEST', 'VERIFIED_CLOSED', 'RISK_ACCEPTED'] as VaptFindingStatus[]).map((s) => (
-                    <option key={s} value={s}>{s}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block space-y-1">
-                <span className="text-[var(--text-secondary)]">
-                  {bn ? 'রিমেডিয়েশন এভিডেন্স (VERIFIED_CLOSED-এর জন্য বাধ্যতামূলক)' : 'Remediation Evidence (required for VERIFIED_CLOSED)'}
-                </span>
-                <select
-                  value={editFindingEvidenceId}
-                  onChange={(e) => setEditFindingEvidenceId(e.target.value)}
-                  className="w-full min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-                >
-                  <option value="">{bn ? 'কোনোটি সংযুক্ত নয়' : 'None linked'}</option>
-                  {approvedEvidenceOptions.map((ev) => (
-                    <option key={ev.id} value={ev.id}>
-                      {ev.controlCode} — {ev.originalFilename}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block space-y-1">
-                <span className="text-[var(--text-secondary)]">{bn ? 'রিমেডিয়েশন নোট' : 'Remediation Notes'}</span>
-                <textarea
-                  rows={2}
-                  value={editFindingNotes}
-                  onChange={(e) => setEditFindingNotes(e.target.value)}
-                  className="w-full rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-                />
-              </label>
-            </div>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setEditingFinding(null)}
-                className="min-h-[44px] sm:min-h-[34px] rounded border border-[var(--border-strong)] px-3 py-1.5 text-xs text-[var(--text-secondary)] cursor-pointer"
-              >
-                {bn ? 'বাতিল' : 'Cancel'}
-              </button>
-              <button
-                type="submit"
-                disabled={busyAction === 'vapt-update'}
-                className="min-h-[44px] sm:min-h-[34px] rounded bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50 cursor-pointer"
-              >
-                {bn ? 'আপডেট' : 'Update Finding'}
-              </button>
-            </div>
-          </form>
-        )}
-      </ModalDialog>
-
-      {/* External Assessor Grant Modal */}
-      <ModalDialog
-        open={showGrantForm}
-        title={bn ? 'Read-Only এক্সটার্নাল অ্যাসেসর গ্র্যান্ট (MFA)' : 'Grant Read-Only External Assessor Access (MFA)'}
-        closeLabel={bn ? 'বন্ধ' : 'Close'}
-        maxWidthClass="max-w-md"
-        onClose={() => setShowGrantForm(false)}
-      >
-        <form onSubmit={initiateGrantCreate} className="space-y-4">
-          <div className="space-y-3 text-xs">
-            <label className="block space-y-1">
-              <span className="text-[var(--text-secondary)]">{bn ? 'অ্যাসেসর UID' : 'Assessor UID'}</span>
-              <input
-                required
-                value={grantUid}
-                onChange={(e) => setGrantUid(e.target.value)}
-                className="w-full min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-              />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-[var(--text-secondary)]">{bn ? 'অ্যাসেসর ইমেইল' : 'Assessor Email'}</span>
-              <input
-                type="email"
-                required
-                value={grantEmail}
-                onChange={(e) => setGrantEmail(e.target.value)}
-                className="w-full min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-              />
-            </label>
-            <div className="grid grid-cols-2 gap-2.5">
-              <label className="block space-y-1">
-                <span className="text-[var(--text-secondary)]">{bn ? 'অডিট সংস্থা' : 'Audit Firm'}</span>
-                <input
-                  required
-                  value={grantOrg}
-                  onChange={(e) => setGrantOrg(e.target.value)}
-                  className="w-full min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-                />
-              </label>
-              <label className="block space-y-1">
-                <span className="text-[var(--text-secondary)]">{bn ? 'মেয়াদ (ঘণ্টা)' : 'TTL Hours'}</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={720}
-                  required
-                  value={grantTtlHours}
-                  onChange={(e) => setGrantTtlHours(Number(e.target.value) || 24)}
-                  className="w-full min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)] font-mono"
-                />
-              </label>
-            </div>
-            <div className="space-y-1.5">
-              <span className="text-[var(--text-secondary)]">{bn ? 'অনুমোদিত ফ্রেমওয়ার্ক' : 'Allowed Frameworks'}</span>
-              <div className="flex flex-wrap gap-2">
-                {FRAMEWORKS.map((fw) => (
-                  <label
-                    key={fw.id}
-                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2 py-1 cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={grantFrameworks.includes(fw.id)}
-                      onChange={() => toggleGrantFramework(fw.id)}
-                    />
-                    <span className="font-mono text-xs">{bn ? fw.labelBn : fw.labelEn}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-            <label className="block space-y-1">
-              <span className="text-[var(--text-secondary)]">{bn ? 'অনুমোদন রেফারেন্স' : 'Authorization Reference'}</span>
-              <input
-                required
-                value={grantReason}
-                onChange={(e) => setGrantReason(e.target.value)}
-                placeholder="Engagement letter / SoW ref"
-                className="w-full min-h-[38px] rounded border border-[var(--border-strong)] bg-[var(--surface-secondary)] px-2.5 py-2 text-[var(--text-primary)]"
-              />
-            </label>
-          </div>
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={() => setShowGrantForm(false)}
-              className="min-h-[44px] sm:min-h-[34px] rounded border border-[var(--border-strong)] px-3 py-1.5 text-xs text-[var(--text-secondary)] cursor-pointer"
-            >
-              {bn ? 'বাতিল' : 'Cancel'}
-            </button>
-            <button
-              type="submit"
-              disabled={busyAction === 'grant-create' || grantFrameworks.length === 0}
-              className="min-h-[44px] sm:min-h-[34px] rounded bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)] px-3.5 py-1.5 text-xs font-semibold text-[var(--accent-primary-fg)] disabled:opacity-50 cursor-pointer"
-            >
-              {bn ? 'MFA যাচাই ও প্রদান' : 'Verify MFA & Grant'}
-            </button>
-          </div>
-        </form>
-      </ModalDialog>
+      <AssuranceVaptAndGrantModals
+        bn={bn}
+        busyAction={busyAction}
+        showVaptForm={showVaptForm}
+        setShowVaptForm={setShowVaptForm}
+        vaptRef={vaptRef}
+        setVaptRef={setVaptRef}
+        vaptSeverity={vaptSeverity}
+        setVaptSeverity={setVaptSeverity}
+        vaptTitle={vaptTitle}
+        setVaptTitle={setVaptTitle}
+        vaptScope={vaptScope}
+        setVaptScope={setVaptScope}
+        vaptSla={vaptSla}
+        setVaptSla={setVaptSla}
+        vaptNotes={vaptNotes}
+        setVaptNotes={setVaptNotes}
+        handleCreateVapt={handleCreateVapt}
+        editingFinding={editingFinding}
+        setEditingFinding={setEditingFinding}
+        editFindingStatus={editFindingStatus}
+        setEditFindingStatus={setEditFindingStatus}
+        editFindingEvidenceId={editFindingEvidenceId}
+        setEditFindingEvidenceId={setEditFindingEvidenceId}
+        editFindingNotes={editFindingNotes}
+        setEditFindingNotes={setEditFindingNotes}
+        approvedEvidenceOptions={approvedEvidenceOptions}
+        handleUpdateVapt={handleUpdateVapt}
+        showGrantForm={showGrantForm}
+        setShowGrantForm={setShowGrantForm}
+        grantUid={grantUid}
+        setGrantUid={setGrantUid}
+        grantEmail={grantEmail}
+        setGrantEmail={setGrantEmail}
+        grantOrg={grantOrg}
+        setGrantOrg={setGrantOrg}
+        grantTtlHours={grantTtlHours}
+        setGrantTtlHours={setGrantTtlHours}
+        grantFrameworks={grantFrameworks}
+        toggleGrantFramework={toggleGrantFramework}
+        grantReason={grantReason}
+        setGrantReason={setGrantReason}
+        initiateGrantCreate={initiateGrantCreate}
+      />
 
       <ReauthenticationDialog
         open={reauth.open}

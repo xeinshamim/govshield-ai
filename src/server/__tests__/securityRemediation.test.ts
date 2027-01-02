@@ -708,7 +708,8 @@ test('F-AUD-002 / F-AUD-003 / F-AUD-004: root Dockerfile runtime assets, contact
   const dockerfile = fs.readFileSync(path.resolve(process.cwd(), 'Dockerfile'), 'utf8');
   assert.ok(dockerfile.includes('firebase-applet-config.json'));
   assert.ok(dockerfile.includes('/app/docs'));
-  assert.ok(dockerfile.includes('/app/walkthrough.md'));
+  assert.ok(!dockerfile.includes('/app/walkthrough.md'), 'walkthrough.md must not be shipped into production runtime image');
+  assert.ok(dockerfile.includes('rm -rf /app/src/server/__tests__'), 'server test suite must be stripped from production runtime image');
 
   const serverSrc = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
   assert.ok(serverSrc.includes('contact_smtp_unconfigured_fail_closed'));

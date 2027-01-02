@@ -31,11 +31,14 @@ RUN npm ci --omit=dev --legacy-peer-deps --no-audit --no-fund && npm cache clean
 
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/server.ts ./
-COPY --from=builder /app/src ./src
+COPY --from=builder /app/src/server ./src/server
+COPY --from=builder /app/src/shared ./src/shared
+COPY --from=builder /app/src/localization ./src/localization
+RUN rm -rf /app/src/server/__tests__
 COPY --from=builder /app/services/pysigma_worker ./services/pysigma_worker
 COPY --from=builder /app/firebase-applet-config.json ./firebase-applet-config.json
 COPY --from=builder /app/docs ./docs
-COPY --from=builder /app/README.md /app/ARCHITECTURE.md /app/SECURITY.md /app/DEPLOYMENT.md /app/PROJECT_STATUS.md /app/walkthrough.md ./
+COPY --from=builder /app/README.md /app/ARCHITECTURE.md /app/SECURITY.md /app/DEPLOYMENT.md /app/PROJECT_STATUS.md ./
 
 # Optional isolated pySigma virtualenv (LGPL-3.0 subprocess boundary).
 # Default GOVSHIELD_ENABLE_PYSIGMA=0 keeps runtime minimal; transpilationService fails closed

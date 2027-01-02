@@ -10,6 +10,11 @@ import time
 from typing import Any, Callable
 from urllib.parse import urlparse
 
+from app.core.governance_rbac import (
+    normalize_clearance_tier,
+    normalize_org_type,
+    resolve_governance_role,
+)
 from app.core.security import ActorPrincipal
 
 SUPPORTED_ROLES = (
@@ -414,16 +419,40 @@ def sign_hs256_test_jwt(claims: dict[str, Any], secret: str) -> str:
     return f"{h_b64}.{p_b64}.{_b64url_encode(sig)}"
 
 
-def _extract_primary_role(claims: dict[str, Any]) -> str:
+def _extract_primary_and_governance_role(claims: dict[str, Any]) -> tuple[str, str | None]:
     realm_roles = claims.get("realm_access", {}).get("roles", [])
+    explicit_gov = claims.get("governance_role")
+    gov_spec = resolve_governance_role(explicit_gov) if isinstance(explicit_gov, str) else None
+
+    if gov_spec is None and isinstance(realm_roles, list):
+        for candidate in realm_roles:
+            spec = resolve_governance_role(candidate)
+            if spec is not None:
+                gov_spec = spec
+                break
+
     if isinstance(realm_roles, list):
         for role in SUPPORTED_ROLES:
             if role in realm_roles:
-                return role
+                return role, (gov_spec.role_id if gov_spec else None)
+
     direct_role = claims.get("role")
-    if isinstance(direct_role, str) and direct_role in SUPPORTED_ROLES:
-        return direct_role
+    if isinstance(direct_role, str):
+        if direct_role in SUPPORTED_ROLES:
+            return direct_role, (gov_spec.role_id if gov_spec else None)
+        direct_gov = resolve_governance_role(direct_role)
+        if direct_gov is not None:
+            return direct_gov.canonical_role, direct_gov.role_id
+
+    if gov_spec is not None:
+        return gov_spec.canonical_role, gov_spec.role_id
+
     raise TokenVerificationError("JWT contains no recognized GovShield role.")
+
+
+def _extract_primary_role(claims: dict[str, Any]) -> str:
+    role, _ = _extract_primary_and_governance_role(claims)
+    return role
 
 
 def _extract_mfa_verified(claims: dict[str, Any]) -> bool:
@@ -601,10 +630,26 @@ def verify_oidc_jwt(
     if is_sub_revoked(clean_sub, raw_iat):
         raise TokenVerificationError("OIDC subject session has been revoked.")
 
-    role = _extract_primary_role(claims)
+    role, gov_role_id = _extract_primary_and_governance_role(claims)
+    gov_spec = resolve_governance_role(gov_role_id)
     tenant_id = claims.get("tenant_id")
     if tenant_id is not None and not isinstance(tenant_id, str):
         raise TokenVerificationError("Invalid tenant_id claim type.")
+
+    raw_enclave = claims.get("sovereign_enclave")
+    sovereign_enclave = (
+        raw_enclave.strip()
+        if isinstance(raw_enclave, str) and raw_enclave.strip()
+        else "bd-sovereign-primary"
+    )
+    org_type = normalize_org_type(claims.get("org_type"), gov_spec)
+    clearance_tier = normalize_clearance_tier(claims.get("clearance_tier"), gov_spec)
+
+    # ABAC fail-closed: Vendor identities may never claim standing platform_superadmin via JWT
+    if org_type == "vendor" and role == "platform_superadmin":
+        raise TokenVerificationError(
+            "ABAC sovereign boundary: vendor principal cannot hold standing platform_superadmin role."
+        )
 
     return ActorPrincipal(
         sub=clean_sub,
@@ -614,6 +659,10 @@ def verify_oidc_jwt(
         jti=verified_jti,
         sid=verified_sid,
         iat=verified_iat,
+        governance_role=gov_role_id,
+        org_type=org_type,
+        clearance_tier=clearance_tier,
+        sovereign_enclave=sovereign_enclave,
     )
 
 

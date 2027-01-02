@@ -7,6 +7,7 @@ import {
   KeyRound,
   Lock,
   RefreshCw,
+  Search,
   ShieldCheck,
   AlertTriangle,
   X,
@@ -388,6 +389,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
   const [catalogStatus, setCatalogStatus] = useState<'LOADING' | 'REAL' | 'UNVERIFIED'>('LOADING');
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [filterCategory, setFilterCategory] = useState<string>('ALL');
+  const [docSearch, setDocSearch] = useState<string>('');
 
   const [activeDoc, setActiveDoc] = useState<LoadedDocState | null>(null);
   const [docLoading, setDocLoading] = useState(false);
@@ -526,10 +528,22 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
     }
   };
 
-  const filteredCatalog =
-    filterCategory === 'ALL'
-      ? catalog
-      : catalog.filter((entry) => entry.category === filterCategory);
+  const normalizedSearch = docSearch.trim().toLowerCase();
+  const filteredCatalog = catalog.filter((entry) => {
+    if (filterCategory !== 'ALL' && entry.category !== filterCategory) {
+      return false;
+    }
+    if (!normalizedSearch) {
+      return true;
+    }
+    return (
+      entry.titleEn.toLowerCase().includes(normalizedSearch) ||
+      entry.titleBn.toLowerCase().includes(normalizedSearch) ||
+      entry.docId.toLowerCase().includes(normalizedSearch) ||
+      entry.category.toLowerCase().includes(normalizedSearch) ||
+      entry.trustZone.toLowerCase().includes(normalizedSearch)
+    );
+  });
 
   return (
     <div className="space-y-4">
@@ -543,7 +557,7 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
           )}
           <span className="font-mono text-xs text-[var(--text-primary)]">
             {catalogStatus === 'REAL'
-              ? `PROVENANCE: REAL · ${catalog.length} ${bn ? 'টি ভেরিফায়েড রিপোজিটরি ডকুমেন্ট' : 'Verified Repository Documents'}`
+              ? `PROVENANCE: REAL · ${filteredCatalog.length}/${catalog.length} ${bn ? 'টি ভেরিফায়েড রিপোজিটরি ডকুমেন্ট' : 'Verified Repository Documents'}`
               : catalogStatus === 'LOADING'
               ? bn
                 ? 'ক্যাটালগ লোড হচ্ছে...'
@@ -552,7 +566,18 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative">
+            <Search className="h-3.5 w-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+            <input
+              type="text"
+              value={docSearch}
+              onChange={(e) => setDocSearch(e.target.value)}
+              aria-label={bn ? 'মাস্টার ডকুমেন্ট খুঁজুন' : 'Search master documents'}
+              placeholder={bn ? 'ডক খুঁজুন (adr, soc, ebpf, pqc)...' : 'Filter docs (adr, soc, ebpf, pqc)...'}
+              className="rounded border border-[var(--border-strong)] bg-[var(--surface)] pl-8 pr-2.5 py-1 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent-primary)] focus:outline-hidden w-48 sm:w-56"
+            />
+          </div>
           <select
             value={filterCategory}
             onChange={(e) => setFilterCategory(e.target.value)}
@@ -579,6 +604,23 @@ export const MasterDocsReader: React.FC<MasterDocsReaderProps> = ({
       </div>
 
       {/* Clickable Document Cards */}
+      {filteredCatalog.length === 0 && catalogStatus === 'REAL' ? (
+        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--surface-secondary)] p-6 text-center space-y-2 text-xs">
+          <div className="text-[var(--text-primary)] font-semibold">
+            {bn ? 'এই ফিল্টারে কোনো মাস্টার ডকুমেন্ট পাওয়া যায়নি' : 'No master documents matched your filter'}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setDocSearch('');
+              setFilterCategory('ALL');
+            }}
+            className="text-[var(--accent-primary)] hover:underline cursor-pointer"
+          >
+            {bn ? 'ফিল্টার রিসেট করুন' : 'Reset filters'}
+          </button>
+        </div>
+      ) : null}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {filteredCatalog.map((doc) => {
           const isLocked = doc.restricted && !isRestrictedVerified;
